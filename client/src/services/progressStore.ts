@@ -1,5 +1,18 @@
 import { ref } from "vue";
 import { getItem, removeItem, resetStorage, setItem } from "./storage";
+import {
+  calculateProgressStats as sharedCalculateProgressStats,
+  latestPerQuestion as sharedLatestPerQuestion,
+  type DomainProgress,
+  type OverallProgress,
+} from "../../../shared/progress.mjs";
+
+export type { DomainProgress, OverallProgress };
+
+/** One row per question: the most recent attempt (see shared/progress.mjs). */
+export function latestPerQuestion(attempts: QuestionAttempt[]): QuestionAttempt[] {
+  return sharedLatestPerQuestion(attempts);
+}
 
 /** Shared invalidation for every learning surface, including the navigation badge. */
 export const progressVersion = ref(0);
@@ -48,46 +61,6 @@ export interface QuestionAttempt {
  */
 function isLocalOnly(a: QuestionAttempt): boolean {
   return a.optionId === undefined || a.serverRejected === true;
-}
-
-/**
- * Reduces a raw attempt log (possibly several attempts per question, in any
- * order) down to one row per question — the most recent by `attemptedAt`.
- * The log itself stays append-only (see recordAttempt); this is purely a
- * read-time view for progress/mistake computation, mirroring what the server
- * already does with `DISTINCT ON (question_id) ... ORDER BY attempted_at DESC`.
- */
-export function latestPerQuestion(attempts: QuestionAttempt[]): QuestionAttempt[] {
-  const latest = new Map<string, QuestionAttempt>();
-  for (const a of attempts) {
-    const existing = latest.get(a.questionId);
-    if (!existing || new Date(a.attemptedAt).getTime() >= new Date(existing.attemptedAt).getTime()) {
-      latest.set(a.questionId, a);
-    }
-  }
-  return [...latest.values()];
-}
-
-export interface DomainProgress {
-  domainId: string;
-  domainTitle: string;
-  totalQuestions: number;
-  attemptedQuestions: number;
-  correctQuestions: number;
-  accuracy: number; // percentage 0 - 100
-  solvedPercent: number;
-  unseenQuestions: number;
-}
-
-export interface OverallProgress {
-  totalBankQuestions: number;
-  totalAttempted: number;
-  totalCorrect: number;
-  overallAccuracy: number; // percentage 0 - 100
-  totalMistakes: number;
-  totalUnseen: number;
-  solvedPercent: number;
-  domainProgress: DomainProgress[];
 }
 
 /**
@@ -666,88 +639,14 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
 }
 
 /**
- * Statistics for one course.
- *
- * `bundle` is the scope, and the only scope: callers pass the active course's
- * questions, and every number below is derived by intersecting stored attempts
- * with those question ids. Attempts from another course simply do not match
- * any id, so a course's progress is isolated without the attempt records
- * knowing anything about courses.
- *
- * `domainTitles` comes from the generated course catalog rather than a
- * hardcoded map, so a course whose domains differ still reads correctly.
+ * Statistics for one course. The pure projection lives in shared/progress.mjs
+ * so the server computes identical numbers; this wrapper only supplies the
+ * default of the locally stored attempt log.
  */
 export function calculateProgressStats(
   bundle: Array<{ id: string; domain: string }>,
   attempts: QuestionAttempt[] = getStoredAttempts(),
   domainTitles: Record<string, string> = {},
 ): OverallProgress {
-  const attemptsMap = new Map<string, QuestionAttempt>();
-  for (const a of latestPerQuestion(attempts)) {
-    attemptsMap.set(a.questionId, a);
-  }
-
-  const domainGroups = new Map<string, { total: number; attempted: number; correct: number }>();
-
-  for (const q of bundle) {
-    if (!domainGroups.has(q.domain)) {
-      domainGroups.set(q.domain, { total: 0, attempted: 0, correct: 0 });
-    }
-    const group = domainGroups.get(q.domain)!;
-    group.total += 1;
-
-    const attempt = attemptsMap.get(q.id);
-    if (attempt) {
-      group.attempted += 1;
-      if (attempt.correct) {
-        group.correct += 1;
-      }
-    }
-  }
-
-  let totalAttempted = 0;
-  let totalCorrect = 0;
-  let totalMistakes = 0;
-
-  const domainProgress: DomainProgress[] = [];
-
-  for (const [domainId, stats] of domainGroups.entries()) {
-    totalAttempted += stats.attempted;
-    totalCorrect += stats.correct;
-
-    const accuracy = stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
-
-    domainProgress.push({
-      domainId,
-      domainTitle: domainTitles[domainId] || domainId,
-      totalQuestions: stats.total,
-      attemptedQuestions: stats.attempted,
-      correctQuestions: stats.correct,
-      accuracy,
-      solvedPercent: stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0,
-      unseenQuestions: stats.total - stats.attempted,
-    });
-  }
-
-  // Mistakes are counted inside the scope too — an open mistake in another
-  // course is not this course's business.
-  for (const q of bundle) {
-    const attempt = attemptsMap.get(q.id);
-    if (attempt && !attempt.correct) {
-      totalMistakes += 1;
-    }
-  }
-
-  const overallAccuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
-
-  return {
-    totalBankQuestions: bundle.length,
-    totalAttempted,
-    totalCorrect,
-    overallAccuracy,
-    totalMistakes,
-    totalUnseen: bundle.length - totalAttempted,
-    solvedPercent: bundle.length > 0 ? Math.round((totalCorrect / bundle.length) * 100) : 0,
-    domainProgress: domainProgress.sort((a, b) => a.domainId.localeCompare(b.domainId)),
-  };
+  return sharedCalculateProgressStats(bundle, attempts, domainTitles);
 }

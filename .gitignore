@@ -25,3 +25,6 @@ client/src/data/mock-bundle.generated.json
 # reading `git status` after a failed run. boundaryProblems excludes both
 # directories by pathspec.
 _run/
+
+# build-content-bundle.mjs: internal server copy of the eligible bundle.
+server/generated/

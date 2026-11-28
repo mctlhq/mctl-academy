@@ -12,7 +12,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
@@ -77,11 +78,13 @@ function build({
   courses = [course()],
   receipts = [],
   sitemap = false,
+  server = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
   const catalogOut = join(dir, "out", "course-catalog.json");
   const sitemapOut = join(dir, "out", "sitemap.xml");
+  const serverDir = join(dir, "out", "server-generated");
   try {
     mkdirSync(join(dir, "questions"), { recursive: true });
     mkdirSync(join(dir, "sources"), { recursive: true });
@@ -99,6 +102,7 @@ function build({
       ACADEMY_BUNDLE_OUT: out,
       ACADEMY_CATALOG_OUT: catalogOut,
       ...(sitemap ? { ACADEMY_SITEMAP_OUT: sitemapOut } : {}),
+      ...(server ? { ACADEMY_SERVER_GENERATED_DIR: serverDir } : {}),
     };
 
     execFileSync("node", [join(ROOT, "scripts", "build-content-bundle.mjs")], {
@@ -109,6 +113,18 @@ function build({
       bundle: JSON.parse(readFileSync(out, "utf8")),
       catalog: JSON.parse(readFileSync(catalogOut, "utf8")),
       sitemap: sitemap ? readFileSync(sitemapOut, "utf8") : null,
+      serverDirExists: existsSync(serverDir),
+      raw: {
+        bundle: readFileSync(out, "utf8"),
+        catalog: readFileSync(catalogOut, "utf8"),
+      },
+      server: server
+        ? {
+            bundle: readFileSync(join(serverDir, "eligible-bundle.json"), "utf8"),
+            catalog: readFileSync(join(serverDir, "course-catalog.json"), "utf8"),
+            manifest: JSON.parse(readFileSync(join(serverDir, "manifest.json"), "utf8")),
+          }
+        : null,
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -342,4 +358,51 @@ test("emits sitemap.xml with all catalog courses when ACADEMY_SITEMAP_OUT is con
     sitemap,
     /<loc>https:\/\/academy\.mctl\.ai\/courses\/ai-leader<\/loc>[\s\S]*?<priority>0\.7<\/priority>/,
   );
+});
+
+// ------------------------------------------------- internal server copy
+
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+
+test("server copy is byte-identical to the web artefacts, with deterministic manifest hashes", () => {
+  const opts = {
+    questions: [question("q-published0001", "published")],
+    server: true,
+  };
+  const a = build(opts);
+  const b = build(opts);
+  assert.equal(a.server.bundle, a.raw.bundle);
+  assert.equal(a.server.catalog, a.raw.catalog);
+  assert.equal(a.server.manifest.files["eligible-bundle.json"].sha256, sha(a.raw.bundle));
+  assert.equal(a.server.manifest.files["course-catalog.json"].sha256, sha(a.raw.catalog));
+  assert.deepEqual(a.server.manifest, b.server.manifest);
+  assert.deepEqual(a.server.manifest.counts, { questions: 1, courses: 1 });
+});
+
+test("server copy carries only eligible questions: excluded and drifted never enter", () => {
+  const { server } = build({
+    questions: [
+      question("q-published0001", "published"),
+      question("q-draft00000001", "draft"),
+      question("q-retired0000001", "retired"),
+    ],
+    server: true,
+  });
+  assert.deepEqual(
+    JSON.parse(server.bundle).map((q) => q.id),
+    ["q-published0001"],
+  );
+  assert.equal(JSON.parse(server.catalog)[0].publishedQuestionCount, 1);
+  const drifted = build({
+    questions: [question("q-drifted0000001", "published")],
+    sources: [source({ status: "drifted" })],
+    server: true,
+  });
+  assert.deepEqual(JSON.parse(drifted.server.bundle), []);
+  assert.equal(drifted.server.manifest.counts.questions, 0);
+});
+
+test("a fixture run without an explicit server directory writes no server copy", () => {
+  const { serverDirExists } = build({ questions: [question("q-published0001", "published")] });
+  assert.equal(serverDirExists, false);
 });

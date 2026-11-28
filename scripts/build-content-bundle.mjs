@@ -26,7 +26,16 @@
  * The catalog exposes only vendor-neutral fields. `prepares_for`, the course
  * description and the disclaimer name a certification vendor and stay in
  * content/ — LEGAL.md forbids them in nav labels, URLs, page titles or images.
+ *
+ * It also emits an internal, server-readable copy under server/generated/
+ * (eligible-bundle.json, course-catalog.json, manifest.json): the exact bytes
+ * written for the web, plus a manifest of their SHA-256 hashes. It is built
+ * from the same validated run, never from a second eligibility rule, and is
+ * read only by the opt-in local MCP adapter (ACADEMY_MCP=on). When
+ * ACADEMY_BUNDLE_OUT points elsewhere (a test fixture), the server copy is
+ * skipped unless ACADEMY_SERVER_GENERATED_DIR names an isolated directory.
  */
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +52,11 @@ const OUT = process.env.ACADEMY_BUNDLE_OUT
 const CATALOG_OUT = process.env.ACADEMY_CATALOG_OUT
   ? resolve(process.env.ACADEMY_CATALOG_OUT)
   : join(ROOT, "client", "src", "course-catalog.json");
+const SERVER_OUT_DIR = process.env.ACADEMY_SERVER_GENERATED_DIR
+  ? resolve(process.env.ACADEMY_SERVER_GENERATED_DIR)
+  : process.env.ACADEMY_BUNDLE_OUT || process.env.ACADEMY_CATALOG_OUT
+    ? null
+    : join(ROOT, "server", "generated");
 const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
   ? resolve(process.env.ACADEMY_SITEMAP_OUT)
   : process.env.ACADEMY_BUNDLE_OUT
@@ -149,10 +163,28 @@ if (contractErrors.length > 0) {
   process.exit(1);
 }
 
+const bundleBytes = JSON.stringify(bundle, null, 2) + "\n";
+const catalogBytes = JSON.stringify(catalog, null, 2) + "\n";
 mkdirSync(join(OUT, ".."), { recursive: true });
-writeFileSync(OUT, JSON.stringify(bundle, null, 2) + "\n");
+writeFileSync(OUT, bundleBytes);
 mkdirSync(join(CATALOG_OUT, ".."), { recursive: true });
-writeFileSync(CATALOG_OUT, JSON.stringify(catalog, null, 2) + "\n");
+writeFileSync(CATALOG_OUT, catalogBytes);
+
+if (SERVER_OUT_DIR) {
+  const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+  const manifest = {
+    schema_version: 1,
+    files: {
+      "eligible-bundle.json": { sha256: sha256(bundleBytes), bytes: Buffer.byteLength(bundleBytes) },
+      "course-catalog.json": { sha256: sha256(catalogBytes), bytes: Buffer.byteLength(catalogBytes) },
+    },
+    counts: { questions: bundle.length, courses: catalog.length },
+  };
+  mkdirSync(SERVER_OUT_DIR, { recursive: true });
+  writeFileSync(join(SERVER_OUT_DIR, "eligible-bundle.json"), bundleBytes);
+  writeFileSync(join(SERVER_OUT_DIR, "course-catalog.json"), catalogBytes);
+  writeFileSync(join(SERVER_OUT_DIR, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+}
 
 if (SITEMAP_OUT) {
   const sitemapLines = [
