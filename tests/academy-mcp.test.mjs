@@ -144,6 +144,43 @@ describe("request guards", () => {
     assert.equal((await app.request("/mcp", rpc(INIT))).status, 200);
   });
 
+  test("without a configured base URL the Host header is not trusted (DNS rebinding)", async () => {
+    const saved = process.env.PUBLIC_BASE_URL;
+    delete process.env.PUBLIC_BASE_URL;
+    try {
+      const app = appWith({});
+      const rebound = await app.request(
+        "http://rebind.example:8080/mcp",
+        rpc(INIT, { origin: "http://rebind.example:8080", host: "rebind.example:8080" }),
+      );
+      assert.equal(rebound.status, 403);
+      assert.equal(
+        (await app.request("http://localhost:8080/mcp", rpc(INIT, { origin: ORIGIN }))).status,
+        200,
+      );
+      assert.equal(
+        (await app.request("http://127.0.0.1:8080/mcp", rpc(INIT, { origin: "http://127.0.0.1:8080" })))
+          .status,
+        200,
+      );
+    } finally {
+      if (saved !== undefined) process.env.PUBLIC_BASE_URL = saved;
+    }
+  });
+
+  test("a configured base URL with a trailing slash still accepts its own origin", async () => {
+    const saved = process.env.PUBLIC_BASE_URL;
+    process.env.PUBLIC_BASE_URL = "https://academy.example/";
+    try {
+      const app = appWith({});
+      assert.equal((await app.request("/mcp", rpc(INIT, { origin: "https://academy.example" }))).status, 200);
+      assert.equal((await app.request("/mcp", rpc(INIT, { origin: "http://localhost:8080" }))).status, 403);
+    } finally {
+      if (saved === undefined) delete process.env.PUBLIC_BASE_URL;
+      else process.env.PUBLIC_BASE_URL = saved;
+    }
+  });
+
   test("Authorization and Cookie headers are refused, never consumed", async () => {
     const app = appWith();
     for (const headers of [{ authorization: "Bearer abc" }, { cookie: "session=1" }, { authorization: "" }]) {
