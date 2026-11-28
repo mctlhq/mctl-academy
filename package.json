@@ -30,7 +30,7 @@
     "discover:docs": "node scripts/discover-docs.mjs",
     "review:receipt": "node scripts/review-receipt.mjs",
     "test:content": "node --test 'tests/content-lint.test.mjs' 'tests/build-content-bundle.test.mjs' 'tests/build-preview.test.mjs' 'tests/verify-evidence.test.mjs' 'tests/verify-evidence-pinning.test.mjs' 'tests/approve-pr-questions.test.mjs' 'tests/revalidate-content.test.mjs' 'tests/quarantine-drifted-questions.test.mjs' 'tests/drift-intake.test.mjs' 'tests/capture-source-check.test.mjs' 'tests/discover-docs.test.mjs' 'tests/review-receipt.test.mjs' 'tests/replenish-prepare.test.mjs' 'tests/nebius-relay.test.mjs' 'tests/detect-docs-delta.test.mjs' 'tests/question-author-contract.test.mjs' 'tests/validate-generated-artifacts.test.mjs' 'tests/check-mctlhq-pins.test.mjs' 'tests/check-action-bun-pin.test.mjs'",
-    "test:server": "node --import ./tests/helpers/client-dist-fixture.mjs --test 'tests/server.test.mjs' 'tests/auth.test.mjs' 'tests/zitadel.test.mjs' 'tests/zitadel-signin.test.mjs' 'tests/github-signin.test.mjs' 'tests/attempts.test.mjs' 'tests/votes.test.mjs' 'tests/account.test.mjs' 'tests/db-hard-fail.test.mjs' 'tests/readyz-live.test.mjs' 'tests/security-headers.test.mjs' 'tests/rate-limit.test.mjs' 'tests/spa.test.mjs' 'tests/request-log.test.mjs'",
+    "test:server": "node --import ./tests/helpers/client-dist-fixture.mjs --test 'tests/server.test.mjs' 'tests/auth.test.mjs' 'tests/zitadel.test.mjs' 'tests/zitadel-signin.test.mjs' 'tests/github-signin.test.mjs' 'tests/attempts.test.mjs' 'tests/votes.test.mjs' 'tests/account.test.mjs' 'tests/db-hard-fail.test.mjs' 'tests/readyz-live.test.mjs' 'tests/security-headers.test.mjs' 'tests/rate-limit.test.mjs' 'tests/spa.test.mjs' 'tests/request-log.test.mjs' 'tests/progress-shared.test.mjs' 'tests/academy-catalog.test.mjs' 'tests/academy-mcp.test.mjs' 'tests/academy-flag-off.test.mjs'",
     "start": "node server/index.mjs",
     "build:preview": "node scripts/build-preview.mjs",
     "migrate": "node scripts/migrate.mjs up",
@@ -40,6 +40,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "better-auth": "^1.7.15",
@@ -47,7 +48,8 @@
     "jose": "^6.1.3",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.22.0",
-    "yaml": "^2.6.1"
+    "yaml": "^2.6.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9",

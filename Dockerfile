@@ -29,6 +29,8 @@ COPY package*.json ./
 RUN bun install --production --frozen-lockfile
 
 COPY server ./server
+# Pure progress projection shared by the client and the server.
+COPY shared ./shared
 COPY content ./content
 COPY migrations ./migrations
 COPY --from=builder /app/client/dist ./client/dist
@@ -37,6 +39,10 @@ COPY --from=builder /app/client/dist ./client/dist
 # server refuses to boot without them, so they ship next to client/dist.
 COPY --from=builder /app/client/src/seo ./client/src/seo
 COPY --from=builder /app/client/src/course-catalog.json ./client/src/course-catalog.json
+# Internal eligible bundle, catalogue and hash manifest for the opt-in local MCP
+# adapter (ACADEMY_MCP=on). Outside client/dist, so never served statically;
+# flag-off boot does not read it.
+COPY --from=builder /app/server/generated ./server/generated
 
 EXPOSE 8080
 

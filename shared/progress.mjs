@@ -1,0 +1,110 @@
+/**
+ * Pure progress projection, shared by the Vue client (progressStore.ts) and
+ * the server. No storage, sync or I/O lives here: given an attempt log and a
+ * question scope, it returns numbers, the same ones on every runtime.
+ */
+
+/**
+ * Reduces a raw attempt log (possibly several attempts per question, in any
+ * order) down to one row per question: the most recent by `attemptedAt`.
+ * On equal timestamps the later item in the input wins (`>=`).
+ * The log itself stays append-only; this is a read-time view, mirroring the
+ * server's `DISTINCT ON (question_id) ... ORDER BY attempted_at DESC`.
+ *
+ * @template {{ questionId: string, attemptedAt: string }} A
+ * @param {A[]} attempts
+ * @returns {A[]}
+ */
+export function latestPerQuestion(attempts) {
+  const latest = new Map();
+  for (const a of attempts) {
+    const existing = latest.get(a.questionId);
+    if (!existing || new Date(a.attemptedAt).getTime() >= new Date(existing.attemptedAt).getTime()) {
+      latest.set(a.questionId, a);
+    }
+  }
+  return [...latest.values()];
+}
+
+/**
+ * Statistics for one course.
+ *
+ * `bundle` is the scope, and the only scope: every number is derived by
+ * intersecting attempts with those question ids, so attempts from another
+ * course simply do not match. `domainTitles` comes from the generated course
+ * catalog.
+ *
+ * @param {Array<{ id: string, domain: string }>} bundle
+ * @param {Array<{ questionId: string, correct: boolean, attemptedAt: string }>} attempts
+ * @param {Record<string, string>} [domainTitles]
+ */
+export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
+  const attemptsMap = new Map();
+  for (const a of latestPerQuestion(attempts)) {
+    attemptsMap.set(a.questionId, a);
+  }
+
+  const domainGroups = new Map();
+
+  for (const q of bundle) {
+    if (!domainGroups.has(q.domain)) {
+      domainGroups.set(q.domain, { total: 0, attempted: 0, correct: 0 });
+    }
+    const group = domainGroups.get(q.domain);
+    group.total += 1;
+
+    const attempt = attemptsMap.get(q.id);
+    if (attempt) {
+      group.attempted += 1;
+      if (attempt.correct) {
+        group.correct += 1;
+      }
+    }
+  }
+
+  let totalAttempted = 0;
+  let totalCorrect = 0;
+  let totalMistakes = 0;
+
+  const domainProgress = [];
+
+  for (const [domainId, stats] of domainGroups.entries()) {
+    totalAttempted += stats.attempted;
+    totalCorrect += stats.correct;
+
+    const accuracy = stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
+
+    domainProgress.push({
+      domainId,
+      domainTitle: domainTitles[domainId] || domainId,
+      totalQuestions: stats.total,
+      attemptedQuestions: stats.attempted,
+      correctQuestions: stats.correct,
+      accuracy,
+      solvedPercent: stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0,
+      unseenQuestions: stats.total - stats.attempted,
+    });
+  }
+
+  // Mistakes are counted inside the scope too: an open mistake in another
+  // course is not this course's business.
+  for (const q of bundle) {
+    const attempt = attemptsMap.get(q.id);
+    if (attempt && !attempt.correct) {
+      totalMistakes += 1;
+    }
+  }
+
+  const overallAccuracy = totalAttempted > 0 ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
+
+  return {
+    totalBankQuestions: bundle.length,
+    totalAttempted,
+    totalCorrect,
+    overallAccuracy,
+    totalMistakes,
+    totalUnseen: bundle.length - totalAttempted,
+    solvedPercent: bundle.length > 0 ? Math.round((totalCorrect / bundle.length) * 100) : 0,
+    domainProgress: domainProgress.sort((a, b) => a.domainId.localeCompare(b.domainId)),
+  };
+}

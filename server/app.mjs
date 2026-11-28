@@ -29,6 +29,8 @@ import {
 } from "./middleware/security-headers.mjs";
 import { createSpaHandler, loadCourseCatalog } from "./spa.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
+import { loadAcademyCatalog } from "./academy/catalog.mjs";
+import { mountAcademyMcp } from "./academy/mcp.mjs";
 
 export const app = new Hono();
 
@@ -88,6 +90,16 @@ try {
   courseCatalog = loadCourseCatalog();
   assertAuthSecretConfigured();
   assertZitadelConfigValid();
+} catch (err) {
+  console.error("[boot] Fatal:", err.message);
+  process.exit(1);
+}
+// Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
+// ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
+// at boot, like the catalogue above. Registered before the static/SPA
+// fallback below so /mcp never reaches it.
+try {
+  mountAcademyMcp(app, loadAcademyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
