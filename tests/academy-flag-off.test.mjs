@@ -2,6 +2,8 @@
 import "./helpers/client-dist-fixture.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { probe, assertProbe, BASE_STATUS_MCP_OFF } from "./helpers/mcp-auth-probe.mjs";
 
 // ACADEMY_MCP is unset in the suite, so this is the flag-off baseline: /mcp
 // is whatever it was before the adapter existed (the SPA's not-found page for
@@ -27,4 +29,13 @@ test("flag off: no protected-resource-metadata path is served", async () => {
     const res = await app.request(path);
     assert.equal(res.status, 404, path);
   }
+});
+
+test("flag off: OAuth and well-known paths answer as on base 929b216, and the route table is unchanged", async () => {
+  assertProbe(assert, await probe(app, BASE_STATUS_MCP_OFF));
+  const expected = JSON.parse(readFileSync(new URL("./fixtures/app-routes.json", import.meta.url), "utf8"));
+  assert.deepEqual(
+    app.routes.map((r) => `${r.method} ${r.path}`),
+    expected,
+  );
 });

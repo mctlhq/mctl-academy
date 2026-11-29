@@ -3,6 +3,7 @@ import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { readMcpAuthConfig, mcpAuthPlugins } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
   ZITADEL_PROVIDER_ID,
@@ -77,6 +78,20 @@ const zitadel = readZitadelConfig(process.env);
 
 export function assertZitadelConfigValid() {
   if (zitadel.problem) throw new Error(zitadel.problem);
+}
+
+/**
+ * ACADEMY_MCP_AUTH: validated like ZITADEL (read at load, thrown from
+ * assertMcpAuthConfigValid at boot). Registers nothing yet: mcpAuthPlugins
+ * returns [] in every case.
+ */
+const mcpAuth = readMcpAuthConfig(process.env, { isProduction });
+
+export function assertMcpAuthConfigValid() {
+  if (mcpAuth.problem) throw new Error(mcpAuth.problem);
+  if (mcpAuth.config) {
+    console.warn("[mcp-auth] ACADEMY_MCP_AUTH=on: configuration validated; no OAuth provider is registered in this build.");
+  }
 }
 
 /** What the client needs to decide which sign-in buttons to show. */
@@ -268,7 +283,8 @@ export const auth = betterAuth({
         }
       : {}),
   },
-  plugins: zitadel.config
+  plugins: [
+    ...(zitadel.config
     ? [
         genericOAuth({
           config: [
@@ -309,7 +325,9 @@ export const auth = betterAuth({
           ],
         }),
       ]
-    : [],
+    : []),
+    ...mcpAuthPlugins(mcpAuth.config),
+  ],
 });
 
 /**
