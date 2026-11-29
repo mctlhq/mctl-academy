@@ -1,0 +1,370 @@
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import { betterAuth } from "better-auth";
+import { oauthProvider, getOAuthProviderApi } from "@better-auth/oauth-provider";
+import { createThrowawayDb, migrateMain, migrateStaged, OAUTH_TABLES } from "./helpers/staged-oauth-db.mjs";
+
+/**
+ * The staged OAuth provider migration (migrations-staged/oauth/), applied only
+ * here and by scripts/migrate-oauth-staged.mjs, on throwaway databases.
+ */
+
+const provider = oauthProvider({ disableJwtPlugin: true, loginPage: "/login", consentPage: "/consent" });
+
+// FK ON DELETE actions as pg_constraint.confdeltype: c = CASCADE, n = SET NULL.
+// Deliberate: the model declares none for userId/clientId/refreshId; the
+// migration states CASCADE (PRIVACY.md deletion relies on it).
+const EXPECTED_FK = {
+  "oauthClient.userId": ["user", "id", "c"],
+  "oauthClientResource.clientId": ["oauthClient", "clientId", "c"],
+  "oauthClientResource.resourceId": ["oauthResource", "identifier", "c"],
+  "oauthRefreshToken.clientId": ["oauthClient", "clientId", "c"],
+  "oauthRefreshToken.sessionId": ["session", "id", "n"],
+  "oauthRefreshToken.userId": ["user", "id", "c"],
+  "oauthAccessToken.clientId": ["oauthClient", "clientId", "c"],
+  "oauthAccessToken.sessionId": ["session", "id", "n"],
+  "oauthAccessToken.userId": ["user", "id", "c"],
+  "oauthAccessToken.refreshId": ["oauthRefreshToken", "id", "c"],
+  "oauthConsent.clientId": ["oauthClient", "clientId", "c"],
+  "oauthConsent.userId": ["user", "id", "c"],
+};
+
+const PG_TYPE = {
+  string: "text",
+  boolean: "boolean",
+  number: "integer",
+  date: "timestamp with time zone",
+  json: "jsonb",
+  "string[]": "jsonb",
+};
+
+/** Maps the installed model to the shape the 1.7.29 generator produces. */
+function expectedFromModel() {
+  const out = {};
+  for (const [key, model] of Object.entries(/** @type {Record<string, any>} */ (provider.schema))) {
+    const table = model.modelName ?? key;
+    const columns = { id: { type: "text", nullable: false } };
+    const uniques = [];
+    const indexes = [];
+    for (const [name, f] of Object.entries(model.fields)) {
+      columns[name] = { type: PG_TYPE[f.type], nullable: f.required === false };
+      if (f.unique) uniques.push(name);
+      if (f.index) indexes.push(`${table}_${name}_idx`);
+    }
+    for (const idx of model.indexes ?? []) {
+      indexes.push(`${table}_${idx.fields.join("_")}_${idx.unique ? "uidx" : "idx"}`);
+    }
+    out[table] = { columns, uniques: uniques.sort(), indexes: indexes.sort() };
+  }
+  return out;
+}
+
+async function oauthTables(c) {
+  const { rows } = await c.query(
+    `select table_name from information_schema.tables where table_schema = 'public' and table_name like 'oauth%' order by 1`,
+  );
+  return rows.map((r) => r.table_name);
+}
+
+async function columnSnapshot(c) {
+  const { rows } = await c.query(
+    `select table_name, column_name, data_type, is_nullable from information_schema.columns
+     where table_schema = 'public' and table_name not like 'oauth%'
+       -- node-pg-migrate's own bookkeeping table for the staged directory: the
+       -- runner creates it on the first up and keeps it after down, as it does
+       -- pgmigrations. Its rows are asserted separately below.
+       and table_name <> 'pgmigrations_oauth_staged'
+     order by 1, 2`,
+  );
+  return rows;
+}
+
+const count = async (c, sql, params) => Number((await c.query(sql, params)).rows[0].n);
+const now = () => new Date();
+
+describe("staged OAuth provider migration", async () => {
+  const db = await createThrowawayDb();
+  const opts = { skip: db.skip ?? false };
+  /** @type {pg.Client} */
+  let c;
+
+  before(async () => {
+    if (db.skip) return;
+    await migrateMain(db.url, "up");
+    c = new pg.Client({ connectionString: db.url });
+    await c.connect();
+  });
+  after(async () => {
+    await c?.end();
+    await db.drop();
+  });
+
+  test("T1 up/down/up creates seven tables, then none, then seven", opts, async () => {
+    const mainRows = () => count(c, `select count(*) n from pgmigrations`);
+    const before = await columnSnapshot(c);
+    const mainCount = await mainRows();
+    assert.deepEqual(await oauthTables(c), []);
+
+    await migrateStaged(db.url, "up");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    assert.equal(await mainRows(), mainCount);
+    assert.deepEqual(await columnSnapshot(c), before);
+
+    await migrateStaged(db.url, "down");
+    assert.deepEqual(await oauthTables(c), []);
+    assert.equal(await mainRows(), mainCount);
+    assert.deepEqual(await columnSnapshot(c), before);
+    assert.equal(await count(c, `select count(*) n from pgmigrations_oauth_staged`), 0);
+
+    await migrateStaged(db.url, "up");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    assert.equal(await mainRows(), mainCount);
+    assert.equal(await count(c, `select count(*) n from pgmigrations_oauth_staged`), 1);
+  });
+
+  test(
+    "T2 schema matches the installed 1.7.29 model; FK actions match the explicit table",
+    opts,
+    async () => {
+      const expected = expectedFromModel();
+      assert.deepEqual(Object.keys(expected).sort(), [...OAUTH_TABLES].sort());
+
+      for (const [table, exp] of Object.entries(expected)) {
+        const { rows } = await c.query(
+          `select column_name, data_type, is_nullable from information_schema.columns
+         where table_schema = 'public' and table_name = $1`,
+          [table],
+        );
+        const actual = Object.fromEntries(
+          rows.map((r) => [r.column_name, { type: r.data_type, nullable: r.is_nullable === "YES" }]),
+        );
+        assert.deepEqual(actual, exp.columns, `${table} columns`);
+
+        const uq = await c.query(
+          `select a.attname from pg_constraint k join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+         where k.conrelid = $1::regclass and k.contype = 'u' and array_length(k.conkey, 1) = 1`,
+          [`"${table}"`],
+        );
+        assert.deepEqual(uq.rows.map((r) => r.attname).sort(), exp.uniques, `${table} uniques`);
+
+        const ix = await c.query(
+          `select indexname from pg_indexes where schemaname = 'public' and tablename = $1 and indexname !~ '(_pkey|_key)$'`,
+          [table],
+        );
+        assert.deepEqual(ix.rows.map((r) => r.indexname).sort(), exp.indexes, `${table} indexes`);
+      }
+
+      const cu = await c.query(
+        `select i.indexname, x.indisunique from pg_indexes i join pg_class k on k.relname = i.indexname
+       join pg_index x on x.indexrelid = k.oid where i.indexname = 'oauthClientResource_clientId_resourceId_uidx'`,
+      );
+      assert.equal(cu.rows.length, 1);
+      assert.equal(cu.rows[0].indisunique, true);
+
+      const fk = await c.query(
+        `select k.conrelid::regclass::text as tbl, a.attname as col, k.confrelid::regclass::text as ref,
+              fa.attname as refcol, k.confdeltype
+       from pg_constraint k
+       join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+       join pg_attribute fa on fa.attrelid = k.confrelid and fa.attnum = k.confkey[1]
+       where k.contype = 'f' and k.conrelid::regclass::text like '%oauth%'`,
+      );
+      const actualFk = Object.fromEntries(
+        fk.rows.map((r) => [
+          `${r.tbl.replaceAll('"', "")}.${r.col}`,
+          [r.ref.replaceAll('"', ""), r.refcol, r.confdeltype],
+        ]),
+      );
+      assert.deepEqual(actualFk, EXPECTED_FK);
+    },
+  );
+
+  test("T3 adapter round trip writes and reads every table unchanged", opts, async () => {
+    const pool = new pg.Pool({ connectionString: db.url });
+    try {
+      const auth = betterAuth({
+        database: pool,
+        secret: "x".repeat(40),
+        baseURL: "http://localhost:3000",
+        plugins: [provider],
+      });
+      const { adapter } = await auth.$context;
+      await c.query(
+        `insert into "user" (id, name, email, "emailVerified") values ('rt-u', 'rt', 'rt@example.test', true)`,
+      );
+
+      await adapter.create({
+        model: "oauthClient",
+        data: {
+          clientId: "rt-client",
+          redirectUris: ["https://a.test/cb", "https://b.test/cb"],
+          scopes: ["x", "y"],
+          userId: "rt-u",
+          createdAt: now(),
+          metadata: { k: [1, 2] },
+        },
+      });
+      await adapter.create({
+        model: "oauthResource",
+        data: { identifier: "https://a.test/mcp", name: "r", allowedScopes: ["x"], policyVersion: 1 },
+      });
+      await adapter.create({
+        model: "oauthClientResource",
+        data: { clientId: "rt-client", resourceId: "https://a.test/mcp", createdAt: now() },
+      });
+      const rt = await adapter.create({
+        model: "oauthRefreshToken",
+        data: {
+          token: "rt-hash",
+          clientId: "rt-client",
+          userId: "rt-u",
+          scopes: ["x", "y"],
+          resources: ["https://a.test/mcp"],
+          expiresAt: now(),
+          createdAt: now(),
+        },
+      });
+      await adapter.create({
+        model: "oauthAccessToken",
+        data: {
+          token: "at-hash",
+          clientId: "rt-client",
+          userId: "rt-u",
+          refreshId: rt.id,
+          scopes: ["x"],
+          expiresAt: now(),
+          createdAt: now(),
+        },
+      });
+      await adapter.create({
+        model: "oauthConsent",
+        data: {
+          clientId: "rt-client",
+          userId: "rt-u",
+          scopes: ["x", "y"],
+          createdAt: now(),
+          updatedAt: now(),
+        },
+      });
+      await adapter.create({ model: "oauthClientAssertion", data: { expiresAt: now() } });
+
+      for (const t of OAUTH_TABLES) assert.equal(await count(c, `select count(*) n from "${t}"`), 1, t);
+
+      const client = await adapter.findOne({
+        model: "oauthClient",
+        where: [{ field: "clientId", value: "rt-client" }],
+      });
+      assert.deepEqual(client.redirectUris, ["https://a.test/cb", "https://b.test/cb"]);
+      assert.deepEqual(client.scopes, ["x", "y"]);
+      const raw = await c.query(
+        `select "redirectUris", "metadata" from "oauthClient" where "clientId" = 'rt-client'`,
+      );
+      assert.deepEqual(raw.rows[0].redirectUris, ["https://a.test/cb", "https://b.test/cb"]);
+      assert.deepEqual(raw.rows[0].metadata, { k: [1, 2] });
+      const refresh = await adapter.findOne({
+        model: "oauthRefreshToken",
+        where: [{ field: "token", value: "rt-hash" }],
+      });
+      assert.deepEqual(refresh.scopes, ["x", "y"]);
+      assert.deepEqual(refresh.resources, ["https://a.test/mcp"]);
+    } finally {
+      await pool.end();
+      await c.query(`delete from "user" where id = 'rt-u'`);
+      await c.query(`delete from "oauthResource"`);
+      await c.query(`delete from "oauthClientAssertion"`);
+    }
+  });
+
+  /** One user with a client, consent, refresh token and access token. */
+  async function seedUser(tag) {
+    const u = `u-${tag}`;
+    const s = `s-${tag}`;
+    const cl = `client-${tag}`;
+    await c.query(`insert into "user" (id, name, email, "emailVerified") values ($1, $1, $2, true)`, [
+      u,
+      `${tag}@example.test`,
+    ]);
+    await c.query(
+      `insert into "session" (id, "expiresAt", token, "updatedAt", "userId") values ($1, now() + interval '1 day', $2, now(), $3)`,
+      [s, `st-${tag}`, u],
+    );
+    await c.query(
+      `insert into "oauthClient" (id, "clientId", "redirectUris", "userId") values ($1, $1, '["https://a.test/cb"]', $2)`,
+      [cl, u],
+    );
+    await c.query(
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, '[]', now(), now())`,
+      [`consent-${tag}`, cl, u],
+    );
+    await c.query(
+      `insert into "oauthRefreshToken" (id, token, "clientId", "sessionId", "userId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, '[]', now(), now())`,
+      [`rt-${tag}`, `rth-${tag}`, cl, s, u],
+    );
+    await c.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", "refreshId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, $6, '[]', now(), now())`,
+      [`at-${tag}`, `ath-${tag}`, cl, s, u, `rt-${tag}`],
+    );
+    return { u, s, cl };
+  }
+  const rowsFor = async (tag) => {
+    const out = {};
+    for (const t of ["oauthClient", "oauthConsent", "oauthRefreshToken", "oauthAccessToken"]) {
+      out[t] = await c.query(`select * from "${t}" where id like $1 order by id`, [`%${tag}`]);
+      out[t] = out[t].rows;
+    }
+    return out;
+  };
+
+  test("T4 deleting a user removes exactly that user's OAuth rows", opts, async () => {
+    await seedUser("a");
+    await seedUser("b");
+    const bBefore = await rowsFor("b");
+    await c.query(`delete from "user" where id = 'u-a'`);
+    const a = await rowsFor("a");
+    for (const [t, rows] of Object.entries(a)) assert.equal(rows.length, 0, t);
+    assert.deepEqual(await rowsFor("b"), bBefore);
+    for (const t of ["oauthClient", "oauthConsent", "oauthRefreshToken", "oauthAccessToken"]) {
+      assert.equal(await count(c, `select count(*) n from "${t}"`), 1, t);
+    }
+  });
+
+  test("T5 deleting a session keeps both token rows with sessionId NULL", opts, async () => {
+    // User b from T4 still exists (tests run in order); reseed if run alone.
+    if ((await count(c, `select count(*) n from "user" where id = 'u-b'`)) === 0) await seedUser("b");
+    await c.query(`delete from "session" where id = 's-b'`);
+    for (const t of ["oauthRefreshToken", "oauthAccessToken"]) {
+      const { rows } = await c.query(`select "sessionId" from "${t}" where id like '%b'`);
+      assert.equal(rows.length, 1, t);
+      assert.equal(rows[0].sessionId, null, t);
+    }
+  });
+
+  test("T6 token storage is the plugin's hash, not the bearer value", opts, async () => {
+    // Needs client-b, which T4 seeds; reseed if run alone, as T5 does.
+    if ((await count(c, `select count(*) n from "user" where id = 'u-b'`)) === 0) await seedUser("b");
+    const hashed = getOAuthProviderApi(/** @type {any} */ ({}), {
+      storeTokens: "hashed",
+      loginPage: "/login",
+      consentPage: "/consent",
+    });
+    const dflt = getOAuthProviderApi(/** @type {any} */ ({}), {
+      loginPage: "/login",
+      consentPage: "/consent",
+    });
+    const raw = "raw-bearer-token-value";
+    for (const type of ["access_token", "refresh_token"]) {
+      const h = await hashed.hashToken(raw, type);
+      assert.equal(h, await dflt.hashToken(raw, type));
+      assert.notEqual(h, raw);
+      assert.match(h, /^[A-Za-z0-9_-]{43}$/);
+    }
+    const h = await dflt.hashToken(raw, "access_token");
+    await c.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", scopes, "expiresAt", "createdAt") values ('at-hash', $1, 'client-b', '[]', now(), now())`,
+      [h],
+    );
+    assert.equal(await count(c, `select count(*) n from "oauthAccessToken" where token = $1`, [h]), 1);
+    assert.equal(await count(c, `select count(*) n from "oauthAccessToken" where token = $1`, [raw]), 0);
+  });
+});
