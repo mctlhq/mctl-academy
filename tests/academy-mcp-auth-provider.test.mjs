@@ -378,3 +378,17 @@ test("T15g DELETE /api/account removes that user's OAuth rows and keeps another 
   assert.equal(await count(a.userId), 0);
   assert.ok((await count(b.userId)) >= 1);
 });
+
+test("T3 an unknown or a disabled client gets no code", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t3c" });
+  await createClient("t3-client");
+  const { challenge } = pkce();
+  const pk = { code_challenge: challenge, code_challenge_method: "S256" };
+  // Control: the same request from the enabled client is granted.
+  assert.ok((await authorize(cookie, "t3-client", pk)).params.get("code"));
+  const unknown = await authorize(cookie, "t3-nobody", pk);
+  assert.ok(!unknown.params.get("code"), `unknown client: ${unknown.loc}`);
+  await authPool.query(`update "oauthClient" set disabled = true where "clientId" = 't3-client'`);
+  const disabled = await authorize(cookie, "t3-client", pk);
+  assert.ok(!disabled.params.get("code"), `disabled client: ${disabled.loc}`);
+});

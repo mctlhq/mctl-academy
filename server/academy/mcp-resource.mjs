@@ -12,9 +12,8 @@
  * The check runs as a better-auth before-hook on the matched endpoint path
  * (`ctx.path`), not on the raw request path, so no spelling of the URL can
  * route around it. It never redirects. The consent step re-runs authorization
- * internally from the signed query that was checked on the first request, and
- * that internal call is a function call, not an endpoint call, so it is not
- * checked a second time.
+ * from the signed query that was checked on the first request; should that
+ * re-run pass through this hook, it reads the same query the provider uses.
  */
 import { createAuthMiddleware, APIError } from "better-auth/api";
 

@@ -332,25 +332,20 @@ test(
     assert.equal((await verify(second.json.access_token)).ok, true);
     const reuse = await refresh(first.refresh_token);
     assert.equal(reuse.json.error, "invalid_grant");
-    // Whatever the plugin did with the family, no access token may be accepted
-    // whose refresh row is revoked or gone.
-    const rows = (
-      await authPool.query(
-        `select t.id, r.revoked from "oauthAccessToken" t left join "oauthRefreshToken" r on r.id = t."refreshId"
-       where t."clientId" = $1`,
-        [u.clientId],
-      )
-    ).rows;
-    for (const t of [first, second.json]) {
-      const accepted = (await verify(t.access_token)).ok;
-      const family = rows.length === 0 || rows.every((r) => r.revoked !== null);
-      if (family) assert.equal(accepted, false);
-    }
-    // The verifier's refresh condition itself: revoke the live refresh row.
-    await authPool.query(`update "oauthRefreshToken" set revoked = now() where "clientId" = $1`, [
-      u.clientId,
+    // 1.7.29 invalidates the whole family: no access token of the grant works.
+    assert.equal((await verify(first.access_token)).status, 401, "first access token");
+    assert.equal((await verify(second.json.access_token)).status, 401, "second access token");
+
+    // The verifier's own refresh condition: a live access row whose refresh row
+    // is revoked is refused.
+    const w = await freshUserAndClient("t8r");
+    const live = await flow.fullFlow(w.cookie, w.clientId, OFFLINE_SCOPE);
+    assert.equal((await verify(live.access_token)).ok, true);
+    const upd = await authPool.query(`update "oauthRefreshToken" set revoked = now() where "clientId" = $1`, [
+      w.clientId,
     ]);
-    assert.equal((await verify(second.json.access_token)).status, 401);
+    assert.equal(upd.rowCount, 1);
+    assert.equal((await verify(live.access_token)).status, 401, "refresh row revoked");
   },
 );
 
