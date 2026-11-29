@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.104](https://github.com/mctlhq/mctl-academy/compare/0.1.103...0.1.104) (2026-11-29)
+
+
+### Features
+
+* **agents:** issue-647-w1b-task-4-configure-oauthprovider-flag ([4872b4d](https://github.com/mctlhq/mctl-academy/commit/4872b4dc1853fe5efe5338ff17b4099548d68b3a))
+* **agents:** issue-647-w1b-task-4-configure-oauthprovider-flag ([4b64607](https://github.com/mctlhq/mctl-academy/commit/4b646077a208f0fe11c05ca11c1f4b7ffa026341))
+
+
+### Bug Fixes
+
+* **auth:** allow offline_access so the provider issues refresh tokens ([9486ce9](https://github.com/mctlhq/mctl-academy/commit/9486ce93dc44322f483dfc838ade0b928169c210))
+* **auth:** deny session client and resource writes inside the provider ([3054dee](https://github.com/mctlhq/mctl-academy/commit/3054dee03ab00e331983c00b0b4f24d707fc6303))
+* **auth:** typed plugin seam, CHECK-safe seeds, real T15b-g and T17 ([22cfda8](https://github.com/mctlhq/mctl-academy/commit/22cfda8e062ec21a79ac32b48d76d50cd13077bd))
+
 ## [0.1.103](https://github.com/mctlhq/mctl-academy/compare/0.1.102...0.1.103) (2026-11-29)
 
 
