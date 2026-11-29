@@ -7,6 +7,8 @@ import {
   assertAuthSecretConfigured,
   assertZitadelConfigValid,
   assertMcpAuthConfigValid,
+  mcpAuthConfig,
+  asServerMetadata,
   zitadelSignIn,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
@@ -32,6 +34,9 @@ import { createSpaHandler, loadCourseCatalog } from "./spa.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
+import { mountPersonalMcp } from "./academy/mcp-me.mjs";
+import { createBearerVerifier } from "./academy/bearer.mjs";
+import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 
 export const app = new Hono();
 
@@ -101,6 +106,24 @@ try {
 // at boot, like the catalogue above. Registered before the static/SPA
 // fallback below so /mcp never reaches it.
 try {
+  // Personal /mcp/me first, so it is matched before the anonymous /mcp router
+  // (whose catch-all would otherwise take it). Mounts nothing with the
+  // ACADEMY_MCP_AUTH flag off.
+  if (
+    mountPersonalMcp(app, {
+      config: mcpAuthConfig,
+      verifier: mcpAuthConfig && createBearerVerifier({ pool: authPool, resource: mcpAuthConfig.resource }),
+      asServerMetadata,
+    })
+  ) {
+    // The provider's token and revoke endpoints take unauthenticated POSTs.
+    const tokenLimiter = rateLimit({
+      windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
+      max: MCP_AUTH_INVARIANTS.tokenEndpointRateMax,
+      store: new Map(),
+    });
+    app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
+  }
   mountAcademyMcp(app, loadAcademyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);

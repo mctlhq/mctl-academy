@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
-import { probe, assertProbe, BASE_STATUS_MCP_ON } from "./helpers/mcp-auth-probe.mjs";
+import { probe, assertProbe, BASE_STATUS_MCP_AUTH_ON } from "./helpers/mcp-auth-probe.mjs";
 import { MCP_AUTH_INVARIANTS } from "../server/academy/mcp-auth.mjs";
 
 process.env.ACADEMY_MCP = "on";
@@ -22,19 +22,12 @@ const { app } = await import("../server/app.mjs");
 console.warn = origWarn;
 
 // The paths the provider now answers itself; every other probed path keeps its
-// base status, and the blocked client-writing path behaves like an unknown one.
-const PROVIDER_ANSWERS = new Set([
-  "/api/auth/oauth2/authorize",
-  "/api/auth/oauth2/token",
-  "/api/auth/.well-known/oauth-authorization-server",
-]);
+// base status, and the blocked paths (including the provider's own AS metadata
+// under /api/auth) behave like an unknown one.
+const PROVIDER_ANSWERS = new Set(["/api/auth/oauth2/authorize", "/api/auth/oauth2/token"]);
 
 test("T14 flag on and valid: probed paths keep base statuses except the provider's own", async () => {
-  const results = await probe(app, BASE_STATUS_MCP_ON);
-  const meta = results.find(
-    (r) => r.method === "GET" && r.path === "/api/auth/.well-known/oauth-authorization-server",
-  );
-  assert.equal(meta.status, 200, "the provider serves its AS metadata");
+  const results = await probe(app, BASE_STATUS_MCP_AUTH_ON);
   assertProbe(
     assert,
     results.filter((r) => !PROVIDER_ANSWERS.has(r.path)),
@@ -66,9 +59,9 @@ test("T14 blocked client-writing paths behave like an unknown /api/auth path", a
   }
 });
 
-test("T14 the route table equals the flag-off one", async () => {
+test("T14 the route table equals the flag-on fixture", async () => {
   const expected = JSON.parse(
-    readFileSync(new URL("./fixtures/app-routes-mcp-on.json", import.meta.url), "utf8"),
+    readFileSync(new URL("./fixtures/app-routes-mcp-auth-on.json", import.meta.url), "utf8"),
   );
   assert.deepEqual(
     app.routes.map((r) => `${r.method} ${r.path}`),

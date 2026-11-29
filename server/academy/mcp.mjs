@@ -22,14 +22,14 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
-import { originAllowed, LOOPBACK_HOSTS } from "../middleware/origin.mjs";
+import { originAllowed } from "../middleware/origin.mjs";
+import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
 
-export { originAllowed };
+export { originAllowed, MAX_BODY_BYTES };
 
 export const MCP_PATH = "/mcp";
-export const MAX_BODY_BYTES = 8 * 1024;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 60;
 
@@ -52,15 +52,6 @@ function typedError(code) {
     content: [{ type: /** @type {const} */ ("text"), text: JSON.stringify(payload) }],
     structuredContent: payload,
   };
-}
-
-/** @param {string | undefined} host */
-function hostIsLoopback(host) {
-  if (host === undefined) return true;
-  // The whole header must be a loopback name plus an optional port, so
-  // "[::1].evil.example" or "localhost:80@evil.example" is not loopback.
-  const m = /^(\[[^\]]*\]|[^:[\]]+)(?::\d{1,5})?$/.exec(host);
-  return m !== null && LOOPBACK_HOSTS.has(m[1].toLowerCase());
 }
 
 /**
@@ -98,27 +89,6 @@ export function createAcademyMcpServer(catalog) {
 function reject(c, status, code, headers = {}) {
   for (const [k, v] of Object.entries(headers)) c.header(k, v);
   return c.json({ error: code }, status);
-}
-
-/** Reads at most `max` bytes; returns null when the body is larger. */
-async function readBounded(req, max) {
-  const declared = req.headers.get("content-length");
-  if (declared !== null && Number(declared) > max) return null;
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 /**

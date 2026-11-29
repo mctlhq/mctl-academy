@@ -4,6 +4,7 @@ import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { academyMcpResourcePlugin } from "./academy/mcp-resource.mjs";
 import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
@@ -96,6 +97,24 @@ export function assertMcpAuthConfigValid() {
     );
   }
 }
+
+/** The validated personal-endpoint config; undefined while ACADEMY_MCP_AUTH is off. */
+export const mcpAuthConfig = mcpAuth.config;
+
+/**
+ * The provider's own authorization server metadata, read through the
+ * server-side API (the HTTP route under /api/auth is blocked), without the
+ * introspection members: introspection is blocked, so it is not advertised.
+ * Undefined while the flag is off.
+ */
+export const asServerMetadata = mcpAuth.config
+  ? async () => {
+      const meta = await auth.api.getOAuthServerConfig({ asResponse: false });
+      return Object.fromEntries(
+        Object.entries(meta).filter(([k]) => !k.startsWith("introspection_endpoint")),
+      );
+    }
+  : undefined;
 
 /** What the client needs to decide which sign-in buttons to show. */
 export function zitadelSignIn() {
@@ -329,7 +348,7 @@ export const auth = betterAuth({
           }),
         ]
       : []),
-    ...mcpAuthPlugins(mcpAuth.config, { oauthProvider }),
+    ...mcpAuthPlugins(mcpAuth.config, { oauthProvider, resourcePlugin: academyMcpResourcePlugin }),
   ],
 });
 

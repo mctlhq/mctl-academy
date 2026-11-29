@@ -27,6 +27,17 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // 1.7.29 issues a refresh token only when offline_access is granted. It adds
   // no identity claim; openid, profile and email stay absent.
   scopes: ["academy:progress.read", "offline_access"],
+  // The only scope /mcp/me requires; offline_access is requested, not required.
+  requiredScope: "academy:progress.read",
+  maxBearerLength: 256,
+  prmPath: "/.well-known/oauth-protected-resource/mcp/me",
+  // RFC 8414 section 3.1: the well-known segment goes before the issuer's
+  // path, and the issuer is ${BETTER_AUTH_URL}/api/auth.
+  asMetadataPath: "/.well-known/oauth-authorization-server/api/auth",
+  rateWindowMs: 60 * 1000,
+  meRateMax: 60,
+  meTokenRateMax: 60,
+  tokenEndpointRateMax: 20,
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",
@@ -52,6 +63,15 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
     "/oauth2/delete-client",
     "/oauth2/client/rotate-secret",
     "/oauth2/client/rotate-keys",
+    // Token-reading endpoints. Academy is an OAuth authorization server for one
+    // resource, not an OpenID provider, and its resource server verifies
+    // in-process, so none of these has a legitimate caller. The AS metadata is
+    // published once, at the RFC 8414 location at the site root.
+    "/oauth2/userinfo",
+    "/oauth2/introspect",
+    "/oauth2/end-session",
+    "/oauth2/end-session/confirm",
+    "/.well-known/oauth-authorization-server",
   ],
   // Every plugin admin endpoint (client and resource writes) is blocked.
   blockedAuthPrefixes: ["/admin/oauth2/"],
@@ -155,17 +175,21 @@ export function mcpAuthProviderOptions(config) {
 
 /**
  * The single seam for OAuth provider plugins: [] when the flag is off (config
- * undefined), the one injected oauthProvider otherwise. The factory is
- * injected so this file keeps no better-auth import.
+ * undefined), otherwise the injected oauthProvider followed by the injected
+ * resource-parameter plugin. Both factories are injected so this file keeps
+ * no better-auth import.
  */
 /**
  * @template P
+ * @template R
  * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
- * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P }} [deps]
- * @returns {P[]}
+ * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P,
+ *           resourcePlugin?: (config: { resource: string }) => R }} [deps]
+ * @returns {(P | R)[]}
  */
-export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider } = {}) {
+export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin } = {}) {
   if (mcpAuthConfig === undefined) return [];
   if (!oauthProvider) throw new Error("mcpAuthPlugins: oauthProvider factory is required when configured");
-  return [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig))];
+  if (!resourcePlugin) throw new Error("mcpAuthPlugins: resourcePlugin factory is required when configured");
+  return [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
 }

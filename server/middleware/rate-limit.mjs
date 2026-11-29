@@ -111,6 +111,9 @@ function since(claimed) {
  * @param {number} [options.maxEntries]
  * @param {string} [options.trustedIpHeader]
  * @param {number} [options.logIntervalMs]
+ * @param {(c: import("hono").Context) => string | symbol} [options.keyOf] Bucket key;
+ *   defaults to the trusted client IP. The key is never logged.
+ * @param {string} [options.bucketLabel] Wording for the log line of a quota rejection.
  * @param {() => number} [options.now]
  * @param {{ warn: (message: string) => void }} [options.logger] Only `warn`
  *   is ever called, so that is all this asks for. Inferring the type from the
@@ -128,11 +131,13 @@ export function rateLimit({
   now = Date.now,
   logger = console,
   store = new Map(), // key -> { count, resetAt }
+  keyOf,
+  bucketLabel = "a per-IP bucket",
 } = {}) {
   const claimLog = createLogThrottle({ intervalMs: logIntervalMs, now });
 
   return async (c, next) => {
-    const key = clientKey(c, trustedIpHeader);
+    const key = keyOf ? keyOf(c) : clientKey(c, trustedIpHeader);
     const currentTime = now();
 
     if (key === NO_IP_KEY) {
@@ -185,7 +190,7 @@ export function rateLimit({
       // caller addresses would put personal data into Loki for no added
       // diagnostic value.
       const isNoIp = key === NO_IP_KEY;
-      const bucket = isNoIp ? "the shared no-IP bucket" : "a per-IP bucket";
+      const bucket = isNoIp ? "the shared no-IP bucket" : bucketLabel;
       // Throttled as two separate events, not one "quota": a single client
       // hammering its own bucket would otherwise hold the shared token and
       // fold every site-wide rejection into its own line's suppressed count,

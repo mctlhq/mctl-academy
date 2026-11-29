@@ -31,6 +31,21 @@ export const BASE_STATUS_MCP_ON = {
   POST: { ...OTHER, "/mcp": 406, "/mcp/me": 406 },
 };
 
+/**
+ * ACADEMY_MCP=on and ACADEMY_MCP_AUTH=on: /mcp/me is the personal router (401
+ * without a token, GET 405), and the PRM and the RFC 8414 AS metadata are
+ * served (GET only). Every other path keeps its ACADEMY_MCP=on status.
+ */
+export const BASE_STATUS_MCP_AUTH_ON = {
+  GET: {
+    ...BASE_STATUS_MCP_ON.GET,
+    "/mcp/me": 405,
+    "/.well-known/oauth-protected-resource/mcp/me": 200,
+    "/.well-known/oauth-authorization-server/api/auth": 200,
+  },
+  POST: { ...BASE_STATUS_MCP_ON.POST, "/mcp/me": 401 },
+};
+
 const CONTROL = "/api/auth/oauth2/__control__";
 
 export async function probe(app, expected) {
