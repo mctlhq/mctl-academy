@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.1.102](https://github.com/mctlhq/mctl-academy/compare/0.1.101...0.1.102) (2026-11-29)
+
+
+### Features
+
+* **agents:** issue-634-epic-academy-mcp-first-learning-platform ([8505754](https://github.com/mctlhq/mctl-academy/commit/850575435d9ea424fba5dbdacc594584c9177417))
+* **agents:** issue-634-epic-academy-mcp-first-learning-platform ([030748c](https://github.com/mctlhq/mctl-academy/commit/030748cf01209a4d3c6a16a30d52ad53c5449038))
+* **agents:** issue-636-mcp-adapter-w1a-p3-follow-ups-from-635-r ([66b42fe](https://github.com/mctlhq/mctl-academy/commit/66b42fe4dceacb327c2c1f35968f3610f10c9d65))
+* **agents:** issue-637-w1b-investigation-personal-oauth-and-rea ([929b216](https://github.com/mctlhq/mctl-academy/commit/929b2160d749c45ccb7a792d07b4e51c2d01d8b6))
+* **agents:** issue-639-w1b-task-2-academy-mcp-auth-flag-boot-as ([df6e55c](https://github.com/mctlhq/mctl-academy/commit/df6e55c88cc55ca9cd139db2254fbbb765fc0072))
+* **agents:** issue-639-w1b-task-2-academy-mcp-auth-flag-boot-as ([23984a5](https://github.com/mctlhq/mctl-academy/commit/23984a5f2f1156debdcede1b7e6ea07b0eda6bff))
+
+
+### Bug Fixes
+
+* **agents:** issue-636-mcp-adapter-w1a-p3-follow-ups-from-635-r ([2ef0b5d](https://github.com/mctlhq/mctl-academy/commit/2ef0b5dfa7d86644723dead3d64c5bb5f0ec25f8)), closes [#636](https://github.com/mctlhq/mctl-academy/issues/636)
+* **ci:** boot the image smoke without sslmode=require ([bb2d8e5](https://github.com/mctlhq/mctl-academy/commit/bb2d8e584efec6a90e74996a4a3297208717623f)), closes [#636](https://github.com/mctlhq/mctl-academy/issues/636)
+* **ci:** wait for the real Postgres server, not the init one ([c34e067](https://github.com/mctlhq/mctl-academy/commit/c34e067b0e398d1bea150a2250ab518082b63f38)), closes [#636](https://github.com/mctlhq/mctl-academy/issues/636)
+* **content-replenish:** guard top-level question paths and empty PATH entries ([f032b05](https://github.com/mctlhq/mctl-academy/commit/f032b05e6b9d44022c860d9b9065f7e4b8cfe935))
+* **drift:** satisfy typecheck and CodeQL in the umbrella intake ([29ff62b](https://github.com/mctlhq/mctl-academy/commit/29ff62be759736e667f3380290f7f06c020129d6))
+* **mcp:** match the whole Host header in the loopback check ([5f8946a](https://github.com/mctlhq/mctl-academy/commit/5f8946af0d427754aba6b2ec5dbabd585c850fad)), closes [#636](https://github.com/mctlhq/mctl-academy/issues/636)
+* **mcp:** stop trusting Host for the MCP Origin check ([c52eaee](https://github.com/mctlhq/mctl-academy/commit/c52eaeef290715c727626ff04175fe9f2e16e1ee))
+* **replenish:** top-level-only question paths and empty PATH entry guard ([c3bcb9d](https://github.com/mctlhq/mctl-academy/commit/c3bcb9d12cf106fdd13602fdcd1e0a90f6bffcbc))
+* **typecheck:** make the shared/progress conformance check real ([e55ef3e](https://github.com/mctlhq/mctl-academy/commit/e55ef3ee3b177e24d414fbe96291e14268e82096)), closes [#636](https://github.com/mctlhq/mctl-academy/issues/636)
+
+
+### Content
+
+* **quarantine:** auto-quarantine drifted sources and rebuild bundle ([c8cb095](https://github.com/mctlhq/mctl-academy/commit/c8cb095c0934bdaab3d2faa7c5f2b7ace35e51c9))
+* **replenish:** author 1 question file(s) from 0 captured source(s) ([255e8d1](https://github.com/mctlhq/mctl-academy/commit/255e8d1e78515b748197662369f65abe5e2e6c56))
+* **replenish:** promote 50 reviewed question(s) ([c6726c9](https://github.com/mctlhq/mctl-academy/commit/c6726c9b7cf2cc2e22ffee040db0a8a11797af6f))
+
 ## [0.1.101](https://github.com/mctlhq/mctl-academy/compare/0.1.100...0.1.101) (2026-11-21)
 
 
