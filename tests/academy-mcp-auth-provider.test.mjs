@@ -39,12 +39,7 @@ test("T15a AS metadata: S256 only, no registration endpoint, no OIDC scopes", as
   assert.deepEqual(meta.code_challenge_methods_supported, ["S256"]);
   assert.equal(meta.registration_endpoint, undefined);
   assert.equal(meta.authorization_response_iss_parameter_supported, true);
-  for (const s of ["openid", "profile", "email", "offline_access"]) {
-    assert.ok(!(meta.scopes_supported ?? []).includes(s), s);
-  }
-  assert.ok(
-    (meta.scopes_supported ?? []).includes("academy:progress.read") || meta.scopes_supported === undefined,
-  );
+  assert.deepEqual(meta.scopes_supported, ["academy:progress.read", "offline_access"]);
 });
 
 test("T16 endpoint inventory equals the fixture; client-writing paths are blocked", () => {
@@ -76,6 +71,7 @@ const BASE = "http://localhost:8080";
 const RESOURCE = `${BASE}/mcp/me`;
 const REDIRECT = "http://127.0.0.1:9/cb";
 const SCOPE = "academy:progress.read";
+const OFFLINE_SCOPE = `${SCOPE} offline_access`;
 const opt = { skip: db.skip ?? false };
 
 async function createClient(clientId) {
@@ -83,7 +79,7 @@ async function createClient(clientId) {
     `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")
      values ($1, $1, $2, 'none', true, true, $3, '["authorization_code","refresh_token"]', '["code"]', now(), now())`,
-    [clientId, JSON.stringify([REDIRECT]), JSON.stringify([SCOPE])],
+    [clientId, JSON.stringify([REDIRECT]), JSON.stringify(OFFLINE_SCOPE.split(" "))],
   );
   await authPool.query(
     `insert into "oauthClientResource" (id, "clientId", "resourceId", "createdAt") values ($1, $2, $3, now())`,
@@ -122,9 +118,13 @@ async function token(body) {
   return { status: res.status, json: await res.json().catch(() => ({})) };
 }
 
-async function fullFlow(cookie, clientId) {
+async function fullFlow(cookie, clientId, scope = SCOPE) {
   const { verifier, challenge } = pkce();
-  const a = await authorize(cookie, clientId, { code_challenge: challenge, code_challenge_method: "S256" });
+  const a = await authorize(cookie, clientId, {
+    scope,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
   const code = a.params.get("code");
   assert.ok(code, `no code: ${a.loc}`);
   assert.equal(a.params.get("iss"), `${BASE}/api/auth`);
@@ -154,7 +154,7 @@ test(
     assert.equal(r1.params.get("error"), "invalid_target", r1.loc);
     const r2 = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} academy:progress.write` });
     assert.equal(r2.params.get("error"), "invalid_scope", r2.loc);
-    for (const s of ["openid", "profile", "email", "offline_access"]) {
+    for (const s of ["openid", "profile", "email"]) {
       const r = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
       assert.ok(!r.params.get("code"), `${s} must not yield a code: ${r.loc}`);
     }
@@ -195,7 +195,7 @@ test("T15c PKCE S256 is required and the redirect URI must match exactly", opt, 
   assert.notEqual(bad.status, 200);
 });
 
-test("T15d/e tokens are stored as the plugin hash, bound to /mcp/me, access TTL 900 s", opt, async () => {
+test("T15d tokens are stored as the plugin hash, bound to /mcp/me, access TTL 900 s", opt, async () => {
   const { cookie, userId } = await authedUser({ githubLogin: "t15d" });
   await createClient("t15d-client");
   const before = Date.now();
@@ -212,6 +212,7 @@ test("T15d/e tokens are stored as the plugin hash, bound to /mcp/me, access TTL 
   assert.deepEqual(rows[0].resources, [RESOURCE]);
   assert.deepEqual(rows[0].scopes, [SCOPE]);
   assert.equal(rows[0].userId, userId);
+  assert.equal(t.refresh_token, undefined, "no refresh token without offline_access");
   const ttl = (new Date(rows[0].expiresAt).getTime() - before) / 1000;
   assert.ok(ttl > 890 && ttl <= 902, `access TTL ${ttl}`);
   // The provider seeds exactly one resource: /mcp/me, never the anonymous /mcp.
@@ -222,12 +223,60 @@ test("T15d/e tokens are stored as the plugin hash, bound to /mcp/me, access TTL 
   );
 });
 
+const refreshRows = async (clientId) =>
+  (
+    await authPool.query(
+      `select token, "expiresAt", "rotatedAt" from "oauthRefreshToken" where "clientId" = $1`,
+      [clientId],
+    )
+  ).rows;
+
+test("T15e offline_access yields a hashed refresh token that expires in 30 days", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t15e" });
+  await createClient("t15e-client");
+  const before = Date.now();
+  const t = await fullFlow(cookie, "t15e-client", OFFLINE_SCOPE);
+  assert.equal(t.scope, OFFLINE_SCOPE);
+  assert.equal(t.expires_in, 900);
+  assert.equal(t.id_token, undefined);
+  assert.ok(t.refresh_token, JSON.stringify(Object.keys(t)));
+  const rows = await refreshRows("t15e-client");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].token, sha256b64url(t.refresh_token));
+  const ttl = (new Date(rows[0].expiresAt).getTime() - before) / 1000;
+  assert.ok(ttl > 2592000 - 10 && ttl <= 2592000 + 2, `refresh TTL ${ttl}`);
+});
+
+test("T15f a refresh rotates the token and the old one cannot be reused", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t15f" });
+  await createClient("t15f-client");
+  const first = await fullFlow(cookie, "t15f-client", OFFLINE_SCOPE);
+  const refresh = (value) =>
+    token({
+      grant_type: "refresh_token",
+      refresh_token: value,
+      client_id: "t15f-client",
+      resource: RESOURCE,
+    });
+  const second = await refresh(first.refresh_token);
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  assert.equal(second.json.scope, OFFLINE_SCOPE);
+  assert.ok(second.json.refresh_token);
+  assert.notEqual(second.json.refresh_token, first.refresh_token);
+  const old = (await refreshRows("t15f-client")).find((r) => r.token === sha256b64url(first.refresh_token));
+  assert.ok(old?.rotatedAt, "the old row must be marked rotated");
+  const reuse = await refresh(first.refresh_token);
+  assert.equal(reuse.status, 400, JSON.stringify(reuse.json));
+  assert.equal(reuse.json.error, "invalid_grant");
+  assert.equal(reuse.json.access_token, undefined);
+});
+
 test("T15g DELETE /api/account removes that user's OAuth rows and keeps another user's", opt, async () => {
   const a = await authedUser({ githubLogin: "t15g-a" });
   const b = await authedUser({ githubLogin: "t15g-b" });
   await createClient("t15g-client");
-  await fullFlow(a.cookie, "t15g-client");
-  await fullFlow(b.cookie, "t15g-client");
+  await fullFlow(a.cookie, "t15g-client", OFFLINE_SCOPE);
+  await fullFlow(b.cookie, "t15g-client", OFFLINE_SCOPE);
   const count = async (uid) =>
     Number(
       (

@@ -24,7 +24,9 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   allowDynamicClientRegistration: false,
   cimd: false,
   codeChallengeMethods: ["S256"],
-  scopes: ["academy:progress.read"],
+  // 1.7.29 issues a refresh token only when offline_access is granted. It adds
+  // no identity claim; openid, profile and email stay absent.
+  scopes: ["academy:progress.read", "offline_access"],
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",

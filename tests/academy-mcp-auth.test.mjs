@@ -88,7 +88,7 @@ describe("T2 invariants and the seam", () => {
       allowDynamicClientRegistration: false,
       cimd: false,
       codeChallengeMethods: ["S256"],
-      scopes: ["academy:progress.read"],
+      scopes: ["academy:progress.read", "offline_access"],
       resourcePath: "/mcp/me",
       resourceCount: 1,
       subjectSource: "user.id",
