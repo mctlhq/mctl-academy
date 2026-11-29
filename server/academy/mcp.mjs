@@ -57,8 +57,10 @@ function typedError(code) {
 /** @param {string | undefined} host */
 function hostIsLoopback(host) {
   if (host === undefined) return true;
-  const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0];
-  return LOOPBACK_HOSTS.has(name.toLowerCase());
+  // The whole header must be a loopback name plus an optional port, so
+  // "[::1].evil.example" or "localhost:80@evil.example" is not loopback.
+  const m = /^(\[[^\]]*\]|[^:[\]]+)(?::\d{1,5})?$/.exec(host);
+  return m !== null && LOOPBACK_HOSTS.has(m[1].toLowerCase());
 }
 
 /**

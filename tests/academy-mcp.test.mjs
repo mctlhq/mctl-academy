@@ -279,6 +279,19 @@ describe("Host hardening without a configured base URL", () => {
       );
       assert.equal(bad.status, 403);
       assert.ok((await bad.text()).includes("origin_not_allowed"));
+      for (const host of [
+        "[::1].evil.example",
+        "localhost:80@evil.example",
+        "localhost.evil.example",
+        "localhost:x",
+      ]) {
+        const res = await app.request("http://localhost/mcp", rpc(body, { host }));
+        assert.equal(res.status, 403, host);
+      }
+      for (const host of ["LOCALHOST", "127.0.0.1:3000", "[::1]:8080"]) {
+        const res = await app.request("http://localhost/mcp", rpc(body, { host }));
+        assert.equal(res.status, 200, host);
+      }
       const good = await app.request(
         "http://localhost:8080/mcp",
         rpc(body, { origin: "http://localhost:8080", host: "localhost:8080" }),
