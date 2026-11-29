@@ -271,6 +271,70 @@ test("T15f a refresh rotates the token and the old one cannot be reused", opt, a
   assert.equal(reuse.json.access_token, undefined);
 });
 
+/** A signed-in write sent as JSON, with the Origin better-auth requires. */
+const write = (cookie, path, body) =>
+  new Request(`${BASE}/api/auth${path}`, {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: BASE, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+const clientSnapshot = async () =>
+  (
+    await authPool.query(
+      `select (select coalesce(json_agg(c order by c.id), '[]') from "oauthClient" c) clients,
+              (select coalesce(json_agg(r order by r.id), '[]') from "oauthResource" r) resources`,
+    )
+  ).rows[0];
+
+test("T20 the provider denies client writes to a signed-in session", opt, async () => {
+  const { cookie, userId } = await authedUser({ githubLogin: "t20" });
+  const redirects = ["https://client.example/cb"];
+  // Owned by the caller and otherwise valid, so only the privilege hook
+  // stands between the session and each write.
+  await createClient("t20-client");
+  await authPool.query(
+    `update "oauthClient" set "userId" = $1, "redirectUris" = $2 where "clientId" = 't20-client'`,
+    [userId, JSON.stringify(redirects)],
+  );
+  const before = await clientSnapshot();
+  const got = [];
+  // auth.handler skips the path block in handleAuthRequest on purpose.
+  for (const [path, body] of [
+    ["/oauth2/create-client", { redirect_uris: redirects, token_endpoint_auth_method: "none" }],
+    ["/oauth2/update-client", { client_id: "t20-client", update: { client_name: "x" } }],
+    ["/oauth2/delete-client", { client_id: "t20-client" }],
+  ]) {
+    got.push([path, (await auth.handler(write(cookie, path, body))).status]);
+  }
+  assert.deepEqual(got, [
+    ["/oauth2/create-client", 401],
+    ["/oauth2/update-client", 401],
+    ["/oauth2/delete-client", 401],
+  ]);
+  assert.deepEqual(await clientSnapshot(), before);
+});
+
+test("T21 other spellings of a client-writing path write nothing", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t21" });
+  const before = await clientSnapshot();
+  for (const path of [
+    "/oauth2/create-client/",
+    "//oauth2/create-client",
+    "/oauth2//create-client",
+    "/oauth2/%63reate-client",
+    "/oauth2%2Fcreate-client",
+    "/OAuth2/Create-Client",
+    "/oauth2/%72egister",
+  ]) {
+    const res = await app.request(
+      write(cookie, path, { redirect_uris: [REDIRECT], token_endpoint_auth_method: "none" }),
+    );
+    assert.ok(res.status >= 400, `${path}: ${res.status}`);
+  }
+  assert.deepEqual(await clientSnapshot(), before);
+});
+
 test("T15g DELETE /api/account removes that user's OAuth rows and keeps another user's", opt, async () => {
   const a = await authedUser({ githubLogin: "t15g-a" });
   const b = await authedUser({ githubLogin: "t15g-b" });

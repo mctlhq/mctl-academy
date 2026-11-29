@@ -101,6 +101,8 @@ describe("T2 invariants and the seam", () => {
       tokenEndpointAuthMethods: ["none"],
       loginPage: "/login",
       consentPage: "/oauth/consent",
+      sessionClientManagement: false,
+      sessionResourceManagement: false,
       blockedAuthPaths: [
         "/oauth2/register",
         "/oauth2/create-client",
@@ -117,7 +119,7 @@ describe("T2 invariants and the seam", () => {
     assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS.scopes));
   });
 
-  test("mcpAuthPlugins is empty without config and wraps the injected factory with it", () => {
+  test("mcpAuthPlugins is empty without config and wraps the injected factory with it", async () => {
     assert.deepStrictEqual(mcpAuthPlugins(undefined), []);
     const config = read({}).config;
     const seen = [];
@@ -127,6 +129,9 @@ describe("T2 invariants and the seam", () => {
     assert.strictEqual(seen[0].refreshTokenExpiresIn, 2592000);
     assert.deepStrictEqual(seen[0].resources, [config.resource]);
     assert.strictEqual(seen[0].allowDynamicClientRegistration, false);
+    // Resource endpoints are server-only in 1.7.29, so the hooks are pinned here.
+    assert.strictEqual(await seen[0].clientPrivileges(), false);
+    assert.strictEqual(await seen[0].resourcePrivileges(), false);
   });
 });
 

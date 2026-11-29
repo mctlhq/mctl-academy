@@ -39,6 +39,10 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   tokenEndpointAuthMethods: ["none"],
   loginPage: "/login",
   consentPage: "/oauth/consent",
+  // No signed-in session may manage OAuth clients or resources: the provider
+  // itself denies it, however the request path is spelled.
+  sessionClientManagement: false,
+  sessionResourceManagement: false,
   // Client-writing endpoints of the OAuth provider plugin (1.7.29), relative
   // to /api/auth. Clients are created only by a server-side operator script.
   blockedAuthPaths: [
@@ -143,6 +147,9 @@ export function mcpAuthProviderOptions(config) {
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
     consentPage: inv.consentPage,
+    // Without these hooks 1.7.29 lets any session manage clients and resources.
+    clientPrivileges: async () => inv.sessionClientManagement,
+    resourcePrivileges: async () => inv.sessionResourceManagement,
   });
 }
 
