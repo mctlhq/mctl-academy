@@ -15,6 +15,18 @@ const maxId = (rows) => rows.map((r) => r.id).reduce((m, id) => (id > m ? id : m
 const plain = (rows) => JSON.parse(JSON.stringify(rows));
 
 /**
+ * Fixed-shape uuids must still be unique per test: `attempts.id` is the primary
+ * key, and T3 seeds twice while T4 reuses the same templates. Every template
+ * carries `0000` as its second group; each test swaps in its own random group,
+ * shared by all of its ids, so the first- and last-digit ordering the test
+ * relies on is unchanged.
+ */
+const uniqueIds = () => {
+  const group = randomUUID().slice(0, 4);
+  return (/** @type {string} */ template) => `${template.slice(0, 9)}${group}${template.slice(13)}`;
+};
+
+/**
  * Parity cases shared by the Postgres and memory test files.
  *
  * @param {object} ctx
@@ -110,8 +122,9 @@ export function attemptLogCases(ctx) {
     test(`[${store}] T3 rows that differ only below a millisecond keep database order`, async () => {
       for (const swapped of [false, true]) {
         const userId = await newUser();
-        const lo = "00000000-0000-4000-8000-000000000001";
-        const hi = "ffffffff-0000-4000-8000-000000000001";
+        const uid = uniqueIds();
+        const lo = uid("00000000-0000-4000-8000-000000000001");
+        const hi = uid("ffffffff-0000-4000-8000-000000000001");
         await seed(userId, [
           {
             id: swapped ? hi : lo,
@@ -139,6 +152,7 @@ export function attemptLogCases(ctx) {
 
   test(`[${store}] T4 the log is ordered attempted_at ASC, id ASC`, async () => {
     const userId = await newUser();
+    const uid = uniqueIds();
     const fixed = [
       "00000000-0000-4000-8000-000000000001",
       "00000000-0000-4000-8000-0000000000f0",
@@ -146,14 +160,17 @@ export function attemptLogCases(ctx) {
       "80000000-0000-4000-8000-000000000001",
       "f0000000-0000-4000-8000-000000000001",
       "ffffffff-0000-4000-8000-0000000000ff",
-    ];
+    ].map(uid);
     const rows = [];
     fixed.forEach((id, i) => {
       rows.push({ id, questionId: `q${i % 3}`, domain: DOMAIN, correct: i % 2 === 0, attemptedAt: T0 });
     });
     fixed.forEach((id, i) => {
       rows.push({
-        id: id.replace(/^./, "a"),
+        // Distinct from every tied id: only the fourth group changes, so this
+        // mapping is injective (the old first-digit swap mapped 00000000-
+        // and 80000000- to the same id).
+        id: `${id.slice(0, 19)}9000${id.slice(23)}`,
         questionId: `q${i % 3}`,
         domain: DOMAIN,
         correct: false,
