@@ -31,6 +31,19 @@ describe("staged OAuth migration stays out of the boot path", () => {
     }
   });
 
+  test("T7b the staged script rejects an unknown direction before connecting", () => {
+    for (const arg of ["dwon", "--help"]) {
+      const r = spawnSync(process.execPath, ["scripts/migrate-oauth-staged.mjs", arg], {
+        cwd: root,
+        env: { ...process.env, NODE_ENV: "", APP_ENV: "", DATABASE_URL: "postgresql://x:y@127.0.0.1:1/z" },
+        encoding: "utf8",
+        timeout: 10000,
+      });
+      assert.equal(r.status, 1, arg);
+      assert.match(r.stderr, /Unknown direction/, arg);
+    }
+  });
+
   test("T8 initDb() creates no OAuth table and no staged bookkeeping table", async (t) => {
     const db = await createThrowawayDb();
     if (db.skip) return t.skip(db.skip);

@@ -9,7 +9,12 @@ import { dbSslConfig } from "../server/db-ssl.mjs";
  * it refuses to run against production: the staged schema is activated only
  * by a separately approved slice that moves the file into migrations/.
  */
-const direction = process.argv[2] === "down" ? "down" : "up";
+const arg = process.argv[2] ?? "up";
+if (arg !== "up" && arg !== "down") {
+  console.error(`[migrate-oauth-staged] Unknown direction "${arg}": use up or down.`);
+  process.exit(1);
+}
+const direction = arg;
 
 if (process.env.NODE_ENV === "production" || process.env.APP_ENV === "production") {
   console.error("[migrate-oauth-staged] Refusing to run: NODE_ENV or APP_ENV is production.");

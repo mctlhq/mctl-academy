@@ -341,6 +341,8 @@ describe("staged OAuth provider migration", async () => {
   });
 
   test("T6 token storage is the plugin's hash, not the bearer value", opts, async () => {
+    // Needs client-b, which T4 seeds; reseed if run alone, as T5 does.
+    if ((await count(c, `select count(*) n from "user" where id = 'u-b'`)) === 0) await seedUser("b");
     const hashed = getOAuthProviderApi(/** @type {any} */ ({}), {
       storeTokens: "hashed",
       loginPage: "/login",
