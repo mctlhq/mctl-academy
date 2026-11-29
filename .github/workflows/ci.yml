@@ -257,15 +257,18 @@ jobs:
             -v "$RUNNER_TEMP/pgcert:/certs:ro" \
             postgres:16-alpine \
             -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
-          for _ in $(seq 1 30); do
-            docker exec pg pg_isready -U postgres -d ci && exit 0
+          # Probe over TCP: the entrypoint's temporary init server listens on
+          # the socket only, so a socket probe can succeed just before that
+          # server shuts down and the role creation below hits the restart.
+          for _ in $(seq 1 60); do
+            docker exec pg pg_isready -h 127.0.0.1 -U postgres -d ci && exit 0
             sleep 1
           done
           docker logs pg
           exit 1
 
       - name: Provision academy_readonly role (mirrors CNPG managed.roles in prod)
-        run: docker exec pg psql -U postgres -d ci -c "CREATE ROLE academy_readonly LOGIN;"
+        run: docker exec pg psql -h 127.0.0.1 -U postgres -d ci -c "CREATE ROLE academy_readonly LOGIN;"
 
       - name: Build image
         env:
