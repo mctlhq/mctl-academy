@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.103](https://github.com/mctlhq/mctl-academy/compare/0.1.102...0.1.103) (2026-11-29)
+
+
+### Features
+
+* **agents:** issue-642-w1b-task-3-oauth-provider-tables-migrati ([bba5b18](https://github.com/mctlhq/mctl-academy/commit/bba5b189143509a2499255db00524c9d72f5f819))
+* **agents:** issue-643-w1b-task-9-canonical-progress-data-layer ([d70733a](https://github.com/mctlhq/mctl-academy/commit/d70733a936ff4ffd2fb725ca30eb6a68e0e74967))
+* **agents:** stage OAuth provider tables migration outside the boot path ([e88e56a](https://github.com/mctlhq/mctl-academy/commit/e88e56a7f9bd81eff7a66e2c07d8cbdeb1a1358c))
+* **progress:** canonical attempt log and deterministic latest-attempt tie-break ([42aed72](https://github.com/mctlhq/mctl-academy/commit/42aed7229f3bd3c0d2c369eb6e6f479d66b8ad9a))
+
+
+### Bug Fixes
+
+* **oauth:** reject unknown staged-migration direction, reseed T6 ([d935f10](https://github.com/mctlhq/mctl-academy/commit/d935f10b966a1c1dfdd360a062e66f106b4ef9d2)), closes [#642](https://github.com/mctlhq/mctl-academy/issues/642)
+
 ## [0.1.102](https://github.com/mctlhq/mctl-academy/compare/0.1.101...0.1.102) (2026-11-29)
 
 
