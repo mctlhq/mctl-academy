@@ -3,6 +3,7 @@ import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { readMcpAuthConfig, mcpAuthPlugins } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
   ZITADEL_PROVIDER_ID,
@@ -77,6 +78,22 @@ const zitadel = readZitadelConfig(process.env);
 
 export function assertZitadelConfigValid() {
   if (zitadel.problem) throw new Error(zitadel.problem);
+}
+
+/**
+ * ACADEMY_MCP_AUTH: validated like ZITADEL (read at load, thrown from
+ * assertMcpAuthConfigValid at boot). Registers nothing yet: mcpAuthPlugins
+ * returns [] in every case.
+ */
+const mcpAuth = readMcpAuthConfig(process.env, { isProduction });
+
+export function assertMcpAuthConfigValid() {
+  if (mcpAuth.problem) throw new Error(mcpAuth.problem);
+  if (mcpAuth.config) {
+    console.warn(
+      "[mcp-auth] ACADEMY_MCP_AUTH=on: configuration validated; no OAuth provider is registered in this build.",
+    );
+  }
 }
 
 /** What the client needs to decide which sign-in buttons to show. */
@@ -268,48 +285,51 @@ export const auth = betterAuth({
         }
       : {}),
   },
-  plugins: zitadel.config
-    ? [
-        genericOAuth({
-          config: [
-            {
-              providerId: ZITADEL_PROVIDER_ID,
-              // better-auth 1.7 takes the expected issuer from this document
-              // (it dropped the `issuer` option) and rejects a callback whose
-              // `iss` names another one; the document is the issuer's own,
-              // and createZitadelUserInfo checks that it names this issuer.
-              discoveryUrl: `${zitadel.config.issuer}/.well-known/openid-configuration`,
-              // Without discovery's issuer and JWKS the plugin would register
-              // the provider with no ID-token verification of its own; skip
-              // it instead (the plugin retries discovery on the next request).
-              requireIdTokenVerification: true,
-              // The URI registered in ZITADEL, not 1.7's default
-              // /api/auth/callback/zitadel; handleAuthRequest forwards it.
-              redirectURI: zitadel.config.redirectURI,
-              clientId: zitadel.config.clientId,
-              clientSecret: zitadel.config.clientSecret,
-              authentication: "basic",
-              scopes: ["openid", "email", "profile"],
-              pkce: true,
-              // The account id stays the verified ID-token `sub`, as in 1.6.
-              // 1.7's default for an OIDC provider reads `profile.sub`, which
-              // createZitadelUserInfo does not return; naming it here keeps
-              // the account key independent of how discovery went.
-              accountSubject: ({ profile }) => {
-                if (typeof profile.id !== "string" || profile.id === "") {
-                  throw new Error("ZITADEL profile has no verified subject");
-                }
-                return profile.id;
+  plugins: [
+    ...(zitadel.config
+      ? [
+          genericOAuth({
+            config: [
+              {
+                providerId: ZITADEL_PROVIDER_ID,
+                // better-auth 1.7 takes the expected issuer from this document
+                // (it dropped the `issuer` option) and rejects a callback whose
+                // `iss` names another one; the document is the issuer's own,
+                // and createZitadelUserInfo checks that it names this issuer.
+                discoveryUrl: `${zitadel.config.issuer}/.well-known/openid-configuration`,
+                // Without discovery's issuer and JWKS the plugin would register
+                // the provider with no ID-token verification of its own; skip
+                // it instead (the plugin retries discovery on the next request).
+                requireIdTokenVerification: true,
+                // The URI registered in ZITADEL, not 1.7's default
+                // /api/auth/callback/zitadel; handleAuthRequest forwards it.
+                redirectURI: zitadel.config.redirectURI,
+                clientId: zitadel.config.clientId,
+                clientSecret: zitadel.config.clientSecret,
+                authentication: "basic",
+                scopes: ["openid", "email", "profile"],
+                pkce: true,
+                // The account id stays the verified ID-token `sub`, as in 1.6.
+                // 1.7's default for an OIDC provider reads `profile.sub`, which
+                // createZitadelUserInfo does not return; naming it here keeps
+                // the account key independent of how discovery went.
+                accountSubject: ({ profile }) => {
+                  if (typeof profile.id !== "string" || profile.id === "") {
+                    throw new Error("ZITADEL profile has no verified subject");
+                  }
+                  return profile.id;
+                },
+                getUserInfo: createZitadelUserInfo(zitadel.config),
+                // Never a githubLogin: the allowlists name a ZITADEL user only
+                // as zitadel:<sub> (server/allowlist.mjs).
+                mapProfileToUser: () => ({}),
               },
-              getUserInfo: createZitadelUserInfo(zitadel.config),
-              // Never a githubLogin: the allowlists name a ZITADEL user only
-              // as zitadel:<sub> (server/allowlist.mjs).
-              mapProfileToUser: () => ({}),
-            },
-          ],
-        }),
-      ]
-    : [],
+            ],
+          }),
+        ]
+      : []),
+    ...mcpAuthPlugins(mcpAuth.config),
+  ],
 });
 
 /**

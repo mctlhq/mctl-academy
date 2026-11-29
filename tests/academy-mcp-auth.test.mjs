@@ -1,0 +1,126 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  MCP_AUTH_INVARIANTS,
+  isMcpAuthEnabled,
+  mcpAuthPlugins,
+  readMcpAuthConfig,
+} from "../server/academy/mcp-auth.mjs";
+
+const valid = {
+  ACADEMY_MCP: "on",
+  ACADEMY_MCP_AUTH: "on",
+  PUBLIC_BASE_URL: "https://academy.example",
+  BETTER_AUTH_URL: "https://academy.example",
+};
+const read = (over, isProduction = false) => readMcpAuthConfig({ ...valid, ...over }, { isProduction });
+
+describe("T1 readMcpAuthConfig", () => {
+  test("anything but the exact string on is off and validates nothing", () => {
+    for (const v of [undefined, "", "On", "ON", "true", "1", " on", "on ", "off"]) {
+      const env = { ACADEMY_MCP_AUTH: v, PUBLIC_BASE_URL: "not a url" };
+      assert.equal(isMcpAuthEnabled(env), false, String(v));
+      assert.deepEqual(readMcpAuthConfig(env, { isProduction: true }), {}, String(v));
+    }
+  });
+
+  test("valid configuration yields a frozen config with the canonical resource", () => {
+    const { config, problem } = read({ PUBLIC_BASE_URL: "https://academy.example/" });
+    assert.equal(problem, undefined);
+    assert.equal(config.resource, "https://academy.example/mcp/me");
+    assert.equal(config.issuerOrigin, "https://academy.example");
+    assert.ok(Object.isFrozen(config));
+  });
+
+  /** @type {[string, Record<string, string | undefined>, RegExp][]} */
+  const bad = [
+    ["ACADEMY_MCP missing", { ACADEMY_MCP: undefined }, /ACADEMY_MCP_AUTH=on requires ACADEMY_MCP=on/],
+    ["ACADEMY_MCP not exactly on", { ACADEMY_MCP: "true" }, /ACADEMY_MCP=on/],
+    ["PUBLIC_BASE_URL missing", { PUBLIC_BASE_URL: undefined }, /requires PUBLIC_BASE_URL/],
+    ["PUBLIC_BASE_URL empty", { PUBLIC_BASE_URL: "" }, /requires PUBLIC_BASE_URL/],
+    ["BETTER_AUTH_URL missing", { BETTER_AUTH_URL: undefined }, /requires BETTER_AUTH_URL/],
+    ["BETTER_AUTH_URL empty", { BETTER_AUTH_URL: "  " }, /requires BETTER_AUTH_URL/],
+    ["unparseable", { PUBLIC_BASE_URL: "not a url" }, /not a valid URL/],
+    ["ftp scheme", { PUBLIC_BASE_URL: "ftp://academy.example" }, /http: or https:/],
+    ["credentials", { PUBLIC_BASE_URL: "https://u:p@academy.example" }, /credentials/],
+    ["query", { PUBLIC_BASE_URL: "https://academy.example?x=1" }, /query or a fragment/],
+    ["fragment", { BETTER_AUTH_URL: "https://academy.example#x" }, /query or a fragment/],
+    ["pathful base", { PUBLIC_BASE_URL: "https://academy.example/app" }, /origin with no path/],
+    ["cross-origin auth url", { BETTER_AUTH_URL: "https://other.example" }, /share the origin/],
+    [
+      "default port",
+      { PUBLIC_BASE_URL: "https://academy.example:443", BETTER_AUTH_URL: "https://academy.example:443" },
+      /origin with no path/,
+    ],
+    [
+      "upper-case host",
+      { PUBLIC_BASE_URL: "https://Academy.Example", BETTER_AUTH_URL: "https://Academy.Example" },
+      /origin with no path/,
+    ],
+  ];
+  for (const [name, over, re] of bad) {
+    test(`refuses: ${name}`, () => {
+      const r = read(over);
+      assert.equal(r.config, undefined);
+      assert.match(r.problem, re);
+    });
+  }
+
+  test("refuses http: in production, accepts it outside", () => {
+    const http = { PUBLIC_BASE_URL: "http://localhost:8080", BETTER_AUTH_URL: "http://localhost:8080" };
+    assert.match(read(http, true).problem, /https: URL in production/);
+    assert.match(
+      read({ BETTER_AUTH_URL: "http://academy.example" }, true).problem,
+      /https: URL in production/,
+    );
+    assert.ok(read(http, false).config);
+  });
+});
+
+describe("T2 invariants and the seam", () => {
+  test("MCP_AUTH_INVARIANTS is exactly the frozen literal", () => {
+    assert.deepStrictEqual(MCP_AUTH_INVARIANTS, {
+      accessTokenFormat: "opaque",
+      disableJwtPlugin: true,
+      allowDynamicClientRegistration: false,
+      cimd: false,
+      codeChallengeMethods: ["S256"],
+      scopes: ["academy:progress.read"],
+      resourcePath: "/mcp/me",
+      resourceCount: 1,
+      subjectSource: "user.id",
+      emailMatching: false,
+      cookieAuthOnResource: false,
+    });
+    assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS));
+    assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS.codeChallengeMethods));
+    assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS.scopes));
+  });
+
+  test("mcpAuthPlugins is always empty", () => {
+    assert.deepStrictEqual(mcpAuthPlugins(undefined), []);
+    assert.deepStrictEqual(mcpAuthPlugins(read({}).config), []);
+  });
+});
+
+describe("T3 no provider import", () => {
+  test("no file under server/ imports the OAuth provider or CIMD packages", () => {
+    const root = fileURLToPath(new URL("../server", import.meta.url));
+    const files = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(mjs|js|ts)$/.test(name)) files.push(p);
+      }
+    };
+    walk(root);
+    assert.ok(files.length > 5);
+    for (const f of files) {
+      assert.doesNotMatch(readFileSync(f, "utf8"), /@better-auth\/(oauth-provider|cimd)/, f);
+    }
+  });
+});

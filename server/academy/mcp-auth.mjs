@@ -1,0 +1,114 @@
+/**
+ * The ACADEMY_MCP_AUTH flag, its boot validation and the frozen invariants of
+ * the personal (OAuth) endpoint. Pure: no I/O and no better-auth import.
+ *
+ * Task 2 of W1b only: the flag may validate a configuration, but nothing is
+ * registered, mounted or issued. `mcpAuthPlugins` is the single seam that
+ * later tasks plug `oauthProvider` into; they must read their values from
+ * MCP_AUTH_INVARIANTS and the validated config, never from new literals.
+ */
+export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
+export const MCP_ME_PATH = "/mcp/me";
+
+function deepFreeze(value) {
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const MCP_AUTH_INVARIANTS = deepFreeze({
+  accessTokenFormat: "opaque",
+  disableJwtPlugin: true,
+  allowDynamicClientRegistration: false,
+  cimd: false,
+  codeChallengeMethods: ["S256"],
+  scopes: ["academy:progress.read"],
+  resourcePath: MCP_ME_PATH,
+  resourceCount: 1,
+  subjectSource: "user.id",
+  emailMatching: false,
+  cookieAuthOnResource: false,
+});
+
+/** Exactly the string "on": no trimming, no case folding. */
+export function isMcpAuthEnabled(env) {
+  return env[MCP_AUTH_FLAG] === "on";
+}
+
+function readUrl(env, name, isProduction) {
+  const raw = env[name];
+  const value = typeof raw === "string" ? raw.trim().replace(/\/+$/, "") : "";
+  if (value === "") return { problem: `${MCP_AUTH_FLAG}=on requires ${name} to be set` };
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return { problem: `${name} is not a valid URL: ${JSON.stringify(value)}` };
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return { problem: `${name} must be an http: or https: URL: ${JSON.stringify(value)}` };
+  }
+  if (url.username || url.password) {
+    return { problem: `${name} must not carry credentials` };
+  }
+  if (url.search || url.hash || value.includes("?") || value.includes("#")) {
+    return { problem: `${name} must not carry a query or a fragment: ${JSON.stringify(value)}` };
+  }
+  if (isProduction && url.protocol !== "https:") {
+    return { problem: `${name} must be an https: URL in production: ${JSON.stringify(value)}` };
+  }
+  return { value, url };
+}
+
+/**
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string }> }}
+ *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
+ */
+export function readMcpAuthConfig(env, { isProduction }) {
+  if (!isMcpAuthEnabled(env)) return {};
+  if (env.ACADEMY_MCP !== "on") {
+    return {
+      problem: `${MCP_AUTH_FLAG}=on requires ACADEMY_MCP=on: the personal endpoint extends the anonymous adapter and is never served without it`,
+    };
+  }
+  const pub = readUrl(env, "PUBLIC_BASE_URL", isProduction);
+  if (pub.problem) return { problem: pub.problem };
+  const auth = readUrl(env, "BETTER_AUTH_URL", isProduction);
+  if (auth.problem) return { problem: auth.problem };
+
+  if (pub.url.origin !== pub.value) {
+    return {
+      problem: `PUBLIC_BASE_URL must be an origin with no path, so the resource is exactly \${PUBLIC_BASE_URL}${MCP_ME_PATH}: ${JSON.stringify(pub.value)}`,
+    };
+  }
+  if (auth.url.origin !== pub.url.origin) {
+    return {
+      problem: `BETTER_AUTH_URL (${JSON.stringify(auth.value)}) must share the origin of PUBLIC_BASE_URL (${JSON.stringify(pub.value)}): the OAuth issuer must be Academy's own origin`,
+    };
+  }
+  const resource = `${pub.value}${MCP_ME_PATH}`;
+  if (new URL(resource).href !== resource) {
+    return {
+      problem: `canonical resource ${JSON.stringify(resource)} does not survive URL normalisation (${JSON.stringify(new URL(resource).href)}); write PUBLIC_BASE_URL in its normalised form`,
+    };
+  }
+  return {
+    config: Object.freeze({
+      publicBaseUrl: pub.value,
+      authBaseUrl: auth.value,
+      issuerOrigin: pub.url.origin,
+      resource,
+    }),
+  };
+}
+
+/**
+ * The single seam for OAuth provider plugins. Task 2: always empty, whatever
+ * the flag and configuration. Later tasks must keep the `undefined` branch.
+ */
+// eslint-disable-next-line no-unused-vars
+export function mcpAuthPlugins(_mcpAuthConfig) {
+  return [];
+}

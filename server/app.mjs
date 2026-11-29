@@ -6,6 +6,7 @@ import {
   handleAuthRequest,
   assertAuthSecretConfigured,
   assertZitadelConfigValid,
+  assertMcpAuthConfigValid,
   zitadelSignIn,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
@@ -90,6 +91,7 @@ try {
   courseCatalog = loadCourseCatalog();
   assertAuthSecretConfigured();
   assertZitadelConfigValid();
+  assertMcpAuthConfigValid();
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
