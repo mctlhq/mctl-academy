@@ -22,7 +22,9 @@ console.warn = origWarn;
 
 test("T6 flag on and valid: probed paths and the route table equal the flag-off ones", async () => {
   assertProbe(assert, await probe(app, BASE_STATUS_MCP_ON));
-  const expected = JSON.parse(readFileSync(new URL("./fixtures/app-routes-mcp-on.json", import.meta.url), "utf8"));
+  const expected = JSON.parse(
+    readFileSync(new URL("./fixtures/app-routes-mcp-on.json", import.meta.url), "utf8"),
+  );
   assert.deepEqual(
     app.routes.map((r) => `${r.method} ${r.path}`),
     expected,
@@ -33,7 +35,11 @@ test("T6 /mcp still refuses Authorization and Cookie", async () => {
   for (const headers of [{ authorization: "Bearer x" }, { cookie: "a=b" }]) {
     const res = await app.request("/mcp", {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...headers,
+      },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     });
     assert.equal(res.status, 400);

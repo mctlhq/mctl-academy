@@ -12,7 +12,11 @@ function walk(value, key) {
   if (typeof value === "function") return `fn:${value.name}`;
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) {
-    return value.map((v) => (v && typeof v === "object" && typeof v.id === "string" && key === "plugins" ? `plugin:${v.id}` : walk(v)));
+    return value.map((v) =>
+      v && typeof v === "object" && typeof v.id === "string" && key === "plugins"
+        ? `plugin:${v.id}`
+        : walk(v),
+    );
   }
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return `obj:${proto.constructor?.name}`;

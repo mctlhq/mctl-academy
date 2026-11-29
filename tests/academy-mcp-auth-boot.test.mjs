@@ -17,7 +17,11 @@ function boot(env) {
   });
 }
 
-const OK = { ACADEMY_MCP: "on", PUBLIC_BASE_URL: "http://localhost:8080", BETTER_AUTH_URL: "http://localhost:8080" };
+const OK = {
+  ACADEMY_MCP: "on",
+  PUBLIC_BASE_URL: "http://localhost:8080",
+  BETTER_AUTH_URL: "http://localhost:8080",
+};
 
 describe("T4 ACADEMY_MCP_AUTH=on refuses to boot on a misconfiguration", () => {
   /** @type {[string, Record<string, string | undefined>, RegExp][]} */
@@ -25,8 +29,16 @@ describe("T4 ACADEMY_MCP_AUTH=on refuses to boot on a misconfiguration", () => {
     ["without ACADEMY_MCP", { ...OK, ACADEMY_MCP: undefined }, /ACADEMY_MCP_AUTH=on requires ACADEMY_MCP=on/],
     ["without PUBLIC_BASE_URL", { ...OK, PUBLIC_BASE_URL: undefined }, /requires PUBLIC_BASE_URL/],
     ["without BETTER_AUTH_URL", { ...OK, BETTER_AUTH_URL: undefined }, /requires BETTER_AUTH_URL/],
-    ["with a cross-origin BETTER_AUTH_URL", { ...OK, BETTER_AUTH_URL: "http://localhost:9090" }, /share the origin/],
-    ["with a pathful PUBLIC_BASE_URL", { ...OK, PUBLIC_BASE_URL: "http://localhost:8080/app" }, /origin with no path/],
+    [
+      "with a cross-origin BETTER_AUTH_URL",
+      { ...OK, BETTER_AUTH_URL: "http://localhost:9090" },
+      /share the origin/,
+    ],
+    [
+      "with a pathful PUBLIC_BASE_URL",
+      { ...OK, PUBLIC_BASE_URL: "http://localhost:8080/app" },
+      /origin with no path/,
+    ],
   ];
   for (const [name, env, re] of cases) {
     test(name, () => {

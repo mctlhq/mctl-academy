@@ -26,7 +26,9 @@ function run(script, extra) {
     let err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
-    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`${script} failed: ${err.slice(-2000)}`))));
+    child.on("close", (code) =>
+      code === 0 ? resolve(out) : reject(new Error(`${script} failed: ${err.slice(-2000)}`)),
+    );
   });
 }
 
@@ -38,7 +40,10 @@ const routes = (out) => {
 
 const fixture = (name) => path.join(root, "tests/fixtures", name);
 
-writeFileSync(fixture("auth-options-fingerprint.json"), await run("tests/helpers/print-auth-fingerprint.mjs", {}));
+writeFileSync(
+  fixture("auth-options-fingerprint.json"),
+  await run("tests/helpers/print-auth-fingerprint.mjs", {}),
+);
 if (!process.argv.includes("--skip-routes")) {
   writeFileSync(fixture("app-routes.json"), routes(await run("tests/helpers/print-app-routes.mjs", {})));
   writeFileSync(

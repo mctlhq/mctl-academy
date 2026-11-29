@@ -50,8 +50,16 @@ describe("T1 readMcpAuthConfig", () => {
     ["fragment", { BETTER_AUTH_URL: "https://academy.example#x" }, /query or a fragment/],
     ["pathful base", { PUBLIC_BASE_URL: "https://academy.example/app" }, /origin with no path/],
     ["cross-origin auth url", { BETTER_AUTH_URL: "https://other.example" }, /share the origin/],
-    ["default port", { PUBLIC_BASE_URL: "https://academy.example:443", BETTER_AUTH_URL: "https://academy.example:443" }, /origin with no path/],
-    ["upper-case host", { PUBLIC_BASE_URL: "https://Academy.Example", BETTER_AUTH_URL: "https://Academy.Example" }, /origin with no path/],
+    [
+      "default port",
+      { PUBLIC_BASE_URL: "https://academy.example:443", BETTER_AUTH_URL: "https://academy.example:443" },
+      /origin with no path/,
+    ],
+    [
+      "upper-case host",
+      { PUBLIC_BASE_URL: "https://Academy.Example", BETTER_AUTH_URL: "https://Academy.Example" },
+      /origin with no path/,
+    ],
   ];
   for (const [name, over, re] of bad) {
     test(`refuses: ${name}`, () => {
@@ -64,7 +72,10 @@ describe("T1 readMcpAuthConfig", () => {
   test("refuses http: in production, accepts it outside", () => {
     const http = { PUBLIC_BASE_URL: "http://localhost:8080", BETTER_AUTH_URL: "http://localhost:8080" };
     assert.match(read(http, true).problem, /https: URL in production/);
-    assert.match(read({ BETTER_AUTH_URL: "http://academy.example" }, true).problem, /https: URL in production/);
+    assert.match(
+      read({ BETTER_AUTH_URL: "http://academy.example" }, true).problem,
+      /https: URL in production/,
+    );
     assert.ok(read(http, false).config);
   });
 });
