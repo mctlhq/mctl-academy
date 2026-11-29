@@ -1,6 +1,8 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { runner } from "node-pg-migrate";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,6 +109,48 @@ describe("OAuth provider migration is part of the boot chain", () => {
       assert.equal(rowCount, 0);
     } finally {
       await c.end().catch(() => {});
+      await db.drop();
+    }
+  });
+
+  // Documents rollback behaviour (design revert-matrix cell 2/3). Measured,
+  // not assumed: node-pg-migrate does NOT refuse a run whose migrations/ lacks
+  // an already-applied file. Rolling the image back to 0.1.103 therefore boots
+  // ("No migrations to run") and leaves the seven OAuth tables in place, empty
+  // and unused. Removing the schema stays a separate, deliberate down.
+  test("T17 a migrations/ copy without the OAuth file still migrates and keeps the tables", async (t) => {
+    const db = await createThrowawayDb();
+    if (db.skip) return t.skip(db.skip);
+    const dir = mkdtempSync(path.join(tmpdir(), "academy-t17-"));
+    try {
+      await migrateMain(db.url);
+      cpSync(path.join(root, "migrations"), dir, { recursive: true });
+      const oauthFile = readdirSync(dir).find((f) => /oauth-provider-schema/.test(f));
+      assert.ok(oauthFile, "the OAuth migration must exist in migrations/");
+      rmSync(path.join(dir, oauthFile));
+      const run = () =>
+        runner({
+          databaseUrl: db.url,
+          dir,
+          migrationsTable: "pgmigrations",
+          direction: "up",
+          singleTransaction: true,
+          log: () => {},
+        });
+      await run();
+      const c = new pg.Client({ connectionString: db.url });
+      await c.connect();
+      try {
+        const { rows } = await c.query(
+          `select count(*)::int n from information_schema.tables where table_schema = 'public' and table_name = any($1)`,
+          [OAUTH_TABLES],
+        );
+        assert.equal(rows[0].n, OAUTH_TABLES.length);
+      } finally {
+        await c.end();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
       await db.drop();
     }
   });

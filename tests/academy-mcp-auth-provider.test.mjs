@@ -1,17 +1,32 @@
 import "./helpers/client-dist-fixture.mjs";
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
+import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 
+// T15 runs on its own throwaway database, migrated through the real boot path
+// (initDb), with the provider registered (flag on, tests only).
+const db = await createThrowawayDb();
+if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
 process.env.ACADEMY_MCP_AUTH = "on";
 process.env.PUBLIC_BASE_URL = "http://localhost:8080";
 process.env.BETTER_AUTH_URL = "http://localhost:8080";
 process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 
-const { auth } = await import("../server/auth.mjs");
+const { initDb } = await import("../server/db.mjs");
+if (!db.skip) await initDb();
+const { auth, authPool } = await import("../server/auth.mjs");
+const { app } = await import("../server/app.mjs");
+const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { MCP_AUTH_INVARIANTS } = await import("../server/academy/mcp-auth.mjs");
+
+after(async () => {
+  await authPool.end().catch(() => {});
+  await db.drop();
+});
 
 const plugin = auth.options.plugins.find((p) => p.id === "oauth-provider");
 
@@ -51,4 +66,185 @@ test("T16 endpoint inventory equals the fixture; client-writing paths are blocke
       MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((x) => p.startsWith(x));
     assert.ok(blocked, `${p} must be blocked`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// T15 b-g: a synthetic public client, created server-side the way the
+// operator script will (HTTP client creation is blocked), drives the flow.
+
+const BASE = "http://localhost:8080";
+const RESOURCE = `${BASE}/mcp/me`;
+const REDIRECT = "http://127.0.0.1:9/cb";
+const SCOPE = "academy:progress.read";
+const opt = { skip: db.skip ?? false };
+
+async function createClient(clientId) {
+  await authPool.query(
+    `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
+       "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")
+     values ($1, $1, $2, 'none', true, true, $3, '["authorization_code","refresh_token"]', '["code"]', now(), now())`,
+    [clientId, JSON.stringify([REDIRECT]), JSON.stringify([SCOPE])],
+  );
+  await authPool.query(
+    `insert into "oauthClientResource" (id, "clientId", "resourceId", "createdAt") values ($1, $2, $3, now())`,
+    [`cr-${clientId}`, clientId, RESOURCE],
+  );
+}
+
+function pkce() {
+  const verifier = randomBytes(32).toString("base64url");
+  return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
+}
+
+/** GET /oauth2/authorize; returns the redirect target's query parameters. */
+async function authorize(cookie, clientId, over = {}) {
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    scope: SCOPE,
+    state: "st",
+    resource: RESOURCE,
+    ...over,
+  });
+  for (const [k, v] of Object.entries(over)) if (v === undefined) q.delete(k);
+  const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: cookie } });
+  const loc = res.headers.get("location");
+  return { status: res.status, loc, params: loc ? new URL(loc, BASE).searchParams : new URLSearchParams() };
+}
+
+async function token(body) {
+  const res = await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(body),
+  });
+  return { status: res.status, json: await res.json().catch(() => ({})) };
+}
+
+async function fullFlow(cookie, clientId) {
+  const { verifier, challenge } = pkce();
+  const a = await authorize(cookie, clientId, { code_challenge: challenge, code_challenge_method: "S256" });
+  const code = a.params.get("code");
+  assert.ok(code, `no code: ${a.loc}`);
+  assert.equal(a.params.get("iss"), `${BASE}/api/auth`);
+  const t = await token({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: REDIRECT,
+    client_id: clientId,
+    code_verifier: verifier,
+    resource: RESOURCE,
+  });
+  assert.equal(t.status, 200, JSON.stringify(t.json));
+  return t.json;
+}
+
+const sha256b64url = (v) => createHash("sha256").update(v).digest("base64url");
+
+test(
+  "T15b an unknown resource gets invalid_target and an unknown scope gets invalid_scope",
+  opt,
+  async () => {
+    const { cookie } = await authedUser({ githubLogin: "t15b" });
+    await createClient("t15b-client");
+    const { challenge } = pkce();
+    const pk = { code_challenge: challenge, code_challenge_method: "S256" };
+    const r1 = await authorize(cookie, "t15b-client", { ...pk, resource: `${BASE}/mcp` });
+    assert.equal(r1.params.get("error"), "invalid_target", r1.loc);
+    const r2 = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} academy:progress.write` });
+    assert.equal(r2.params.get("error"), "invalid_scope", r2.loc);
+    for (const s of ["openid", "profile", "email", "offline_access"]) {
+      const r = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
+      assert.ok(!r.params.get("code"), `${s} must not yield a code: ${r.loc}`);
+    }
+  },
+);
+
+test("T15c PKCE S256 is required and the redirect URI must match exactly", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t15c" });
+  await createClient("t15c-client");
+  const { challenge } = pkce();
+  const noChallenge = await authorize(cookie, "t15c-client");
+  assert.ok(!noChallenge.params.get("code"), `missing code_challenge must fail: ${noChallenge.loc}`);
+  const plain = await authorize(cookie, "t15c-client", {
+    code_challenge: challenge,
+    code_challenge_method: "plain",
+  });
+  assert.ok(!plain.params.get("code"), `plain must fail: ${plain.loc}`);
+  const off = await authorize(cookie, "t15c-client", {
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    redirect_uri: `${REDIRECT}x`,
+  });
+  assert.ok(!off.params.get("code"), `a one-character redirect difference must fail: ${off.loc}`);
+  assert.ok(!(off.loc ?? "").startsWith(`${REDIRECT}x`), "must never redirect to an unregistered URI");
+  // A wrong verifier is refused at the token endpoint.
+  const ok = await authorize(cookie, "t15c-client", {
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  const bad = await token({
+    grant_type: "authorization_code",
+    code: ok.params.get("code"),
+    redirect_uri: REDIRECT,
+    client_id: "t15c-client",
+    code_verifier: randomBytes(32).toString("base64url"),
+    resource: RESOURCE,
+  });
+  assert.notEqual(bad.status, 200);
+});
+
+test("T15d/e tokens are stored as the plugin hash, bound to /mcp/me, access TTL 900 s", opt, async () => {
+  const { cookie, userId } = await authedUser({ githubLogin: "t15d" });
+  await createClient("t15d-client");
+  const before = Date.now();
+  const t = await fullFlow(cookie, "t15d-client");
+  assert.equal(t.token_type, "Bearer");
+  assert.equal(t.scope, SCOPE);
+  assert.equal(t.expires_in, 900);
+  const { rows } = await authPool.query(
+    `select token, "expiresAt", resources, "userId", scopes from "oauthAccessToken" where "clientId" = 't15d-client'`,
+  );
+  assert.equal(rows.length, 1);
+  assert.notEqual(rows[0].token, t.access_token);
+  assert.equal(rows[0].token, sha256b64url(t.access_token));
+  assert.deepEqual(rows[0].resources, [RESOURCE]);
+  assert.deepEqual(rows[0].scopes, [SCOPE]);
+  assert.equal(rows[0].userId, userId);
+  const ttl = (new Date(rows[0].expiresAt).getTime() - before) / 1000;
+  assert.ok(ttl > 890 && ttl <= 902, `access TTL ${ttl}`);
+  // The provider seeds exactly one resource: /mcp/me, never the anonymous /mcp.
+  const res = await authPool.query(`select identifier from "oauthResource" order by 1`);
+  assert.deepEqual(
+    res.rows.map((r) => r.identifier),
+    [RESOURCE],
+  );
+});
+
+test("T15g DELETE /api/account removes that user's OAuth rows and keeps another user's", opt, async () => {
+  const a = await authedUser({ githubLogin: "t15g-a" });
+  const b = await authedUser({ githubLogin: "t15g-b" });
+  await createClient("t15g-client");
+  await fullFlow(a.cookie, "t15g-client");
+  await fullFlow(b.cookie, "t15g-client");
+  const count = async (uid) =>
+    Number(
+      (
+        await authPool.query(
+          `select (select count(*) from "oauthAccessToken" where "userId" = $1)
+                + (select count(*) from "oauthRefreshToken" where "userId" = $1)
+                + (select count(*) from "oauthConsent" where "userId" = $1) n`,
+          [uid],
+        )
+      ).rows[0].n,
+    );
+  assert.ok((await count(a.userId)) >= 1);
+  const del = await app.request("/api/account", {
+    method: "DELETE",
+    headers: { Cookie: a.cookie, Origin: BASE },
+  });
+  assert.equal(del.status, 200);
+  assert.equal(await count(a.userId), 0);
+  assert.ok((await count(b.userId)) >= 1);
 });

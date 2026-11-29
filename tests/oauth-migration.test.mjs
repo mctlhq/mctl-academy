@@ -232,6 +232,7 @@ describe("OAuth provider migration", async () => {
         model: "oauthClient",
         data: {
           clientId: "rt-client",
+          tokenEndpointAuthMethod: "none",
           redirectUris: ["https://a.test/cb", "https://b.test/cb"],
           scopes: ["x", "y"],
           userId: "rt-u",
@@ -324,7 +325,7 @@ describe("OAuth provider migration", async () => {
       [s, `st-${tag}`, u],
     );
     await c.query(
-      `insert into "oauthClient" (id, "clientId", "redirectUris", "userId") values ($1, $1, '["https://a.test/cb"]', $2)`,
+      `insert into "oauthClient" (id, "clientId", "redirectUris", "userId", "tokenEndpointAuthMethod") values ($1, $1, '["https://a.test/cb"]', $2, 'none')`,
       [cl, u],
     );
     await c.query(

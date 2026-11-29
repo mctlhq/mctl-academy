@@ -150,8 +150,10 @@ export function mcpAuthProviderOptions(config) {
  * injected so this file keeps no better-auth import.
  */
 /**
+ * @template P
  * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
- * @param {{ oauthProvider?: (options: object) => unknown }} [deps]
+ * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P }} [deps]
+ * @returns {P[]}
  */
 export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider } = {}) {
   if (mcpAuthConfig === undefined) return [];
