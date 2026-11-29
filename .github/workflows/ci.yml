@@ -272,8 +272,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: docker build --secret id=github_token,env=GITHUB_TOKEN -t mctl-academy:ci .
 
+      # No sslmode in the URL: pg treats sslmode=require as verify-full and
+      # rejects the self-signed cert. SSL comes from server/db-ssl.mjs under
+      # NODE_ENV=production, exactly as in the cluster.
       - name: Boot and probe (flag off, then flag on)
-        run: scripts/ci-image-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci?sslmode=require"
+        run: scripts/ci-image-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci"
 
       - name: Record image size
         run: |

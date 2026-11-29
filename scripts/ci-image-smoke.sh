@@ -13,14 +13,14 @@ cleanup() {
   for c in "${cids[@]:-}"; do
     [ -n "$c" ] || continue
     if [ "$fail" -ne 0 ]; then docker logs "$c" 2>&1 | tail -50 || true; fi
-    docker stop "$c" >/dev/null 2>&1 || true
+    docker rm -f "$c" >/dev/null 2>&1 || true
   done
 }
 trap cleanup EXIT
 
 boot() { # port, extra docker args...
   local port="$1"; shift
-  docker run -d --rm --network host \
+  docker run -d --network host \
     -e PORT="$port" -e DATABASE_URL="$DB_URL" \
     -e BETTER_AUTH_SECRET=ci-synthetic-secret \
     -e BETTER_AUTH_URL="http://localhost:$port" -e PUBLIC_BASE_URL="http://localhost:$port" \
