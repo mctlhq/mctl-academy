@@ -70,7 +70,12 @@ async function oauthTables(c) {
 async function columnSnapshot(c) {
   const { rows } = await c.query(
     `select table_name, column_name, data_type, is_nullable from information_schema.columns
-     where table_schema = 'public' and table_name not like 'oauth%' order by 1, 2`,
+     where table_schema = 'public' and table_name not like 'oauth%'
+       -- node-pg-migrate's own bookkeeping table for the staged directory: the
+       -- runner creates it on the first up and keeps it after down, as it does
+       -- pgmigrations. Its rows are asserted separately below.
+       and table_name <> 'pgmigrations_oauth_staged'
+     order by 1, 2`,
   );
   return rows;
 }
@@ -110,6 +115,7 @@ describe("staged OAuth provider migration", async () => {
     assert.deepEqual(await oauthTables(c), []);
     assert.equal(await mainRows(), mainCount);
     assert.deepEqual(await columnSnapshot(c), before);
+    assert.equal(await count(c, `select count(*) n from pgmigrations_oauth_staged`), 0);
 
     await migrateStaged(db.url, "up");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
