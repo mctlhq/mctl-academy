@@ -306,3 +306,31 @@ describe("rateLimit — window rollover", () => {
     assert.equal(afterRollover.status, 200);
   });
 });
+
+describe("rateLimit — custom bucket key", () => {
+  test("a custom key isolates buckets and its value is never logged", async () => {
+    const logs = [];
+    const app = new Hono();
+    app.post(
+      "/probe",
+      rateLimit({
+        max: 1,
+        store: new Map(),
+        logger: { warn: (m) => logs.push(m) },
+        keyOf: (c) => c.req.header("x-bucket"),
+        bucketLabel: "a per-token bucket",
+      }),
+      (c) => c.json({ ok: true }),
+    );
+    const call = (bucket) =>
+      app.request("/probe", {
+        method: "POST",
+        headers: { "x-bucket": bucket, "cf-connecting-ip": "1.1.1.1" },
+      });
+    assert.equal((await call("secret-row-a")).status, 200);
+    assert.equal((await call("secret-row-b")).status, 200);
+    assert.equal((await call("secret-row-a")).status, 429);
+    assert.ok(logs.some((l) => l.includes("a per-token bucket")));
+    assert.ok(!logs.join("\n").includes("secret-row"), "the bucket key must never be logged");
+  });
+});

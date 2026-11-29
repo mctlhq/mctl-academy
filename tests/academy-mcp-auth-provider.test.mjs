@@ -28,14 +28,12 @@ after(async () => {
   await db.drop();
 });
 
+/** @type {any} */
 const plugin = auth.options.plugins.find((p) => p.id === "oauth-provider");
 
 test("T15a AS metadata: S256 only, no registration endpoint, no OIDC scopes", async () => {
-  const res = await auth.handler(
-    new Request("http://localhost:8080/api/auth/.well-known/oauth-authorization-server"),
-  );
-  assert.equal(res.status, 200);
-  const meta = await res.json();
+  // The HTTP route under /api/auth is blocked; the server-side API is not.
+  const meta = await auth.api.getOAuthServerConfig({ asResponse: false });
   assert.deepEqual(meta.code_challenge_methods_supported, ["S256"]);
   assert.equal(meta.registration_endpoint, undefined);
   assert.equal(meta.authorization_response_iss_parameter_supported, true);
@@ -60,6 +58,16 @@ test("T16 endpoint inventory equals the fixture; client-writing paths are blocke
       MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(p) ||
       MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((x) => p.startsWith(x));
     assert.ok(blocked, `${p} must be blocked`);
+  }
+  // Token-reading endpoints and the in-path AS metadata are blocked as well.
+  for (const p of [
+    "/oauth2/userinfo",
+    "/oauth2/introspect",
+    "/oauth2/end-session",
+    "/oauth2/end-session/confirm",
+    "/.well-known/oauth-authorization-server",
+  ]) {
+    assert.ok(MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(p), `${p} must be blocked`);
   }
 });
 
@@ -106,7 +114,13 @@ async function authorize(cookie, clientId, over = {}) {
   for (const [k, v] of Object.entries(over)) if (v === undefined) q.delete(k);
   const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: cookie } });
   const loc = res.headers.get("location");
-  return { status: res.status, loc, params: loc ? new URL(loc, BASE).searchParams : new URLSearchParams() };
+  const json = loc ? {} : await res.json().catch(() => ({}));
+  return {
+    status: res.status,
+    loc,
+    json,
+    params: loc ? new URL(loc, BASE).searchParams : new URLSearchParams(),
+  };
 }
 
 async function token(body) {
@@ -151,7 +165,10 @@ test(
     const { challenge } = pkce();
     const pk = { code_challenge: challenge, code_challenge_method: "S256" };
     const r1 = await authorize(cookie, "t15b-client", { ...pk, resource: `${BASE}/mcp` });
-    assert.equal(r1.params.get("error"), "invalid_target", r1.loc);
+    // Refused by the resource plugin before the provider runs: 400, no redirect.
+    assert.equal(r1.status, 400);
+    assert.equal(r1.json.error, "invalid_target");
+    assert.equal(r1.loc, null);
     const r2 = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} academy:progress.write` });
     assert.equal(r2.params.get("error"), "invalid_scope", r2.loc);
     for (const s of ["openid", "profile", "email"]) {
@@ -360,4 +377,18 @@ test("T15g DELETE /api/account removes that user's OAuth rows and keeps another 
   assert.equal(del.status, 200);
   assert.equal(await count(a.userId), 0);
   assert.ok((await count(b.userId)) >= 1);
+});
+
+test("T3 an unknown or a disabled client gets no code", opt, async () => {
+  const { cookie } = await authedUser({ githubLogin: "t3c" });
+  await createClient("t3-client");
+  const { challenge } = pkce();
+  const pk = { code_challenge: challenge, code_challenge_method: "S256" };
+  // Control: the same request from the enabled client is granted.
+  assert.ok((await authorize(cookie, "t3-client", pk)).params.get("code"));
+  const unknown = await authorize(cookie, "t3-nobody", pk);
+  assert.ok(!unknown.params.get("code"), `unknown client: ${unknown.loc}`);
+  await authPool.query(`update "oauthClient" set disabled = true where "clientId" = 't3-client'`);
+  const disabled = await authorize(cookie, "t3-client", pk);
+  assert.ok(!disabled.params.get("code"), `disabled client: ${disabled.loc}`);
 });

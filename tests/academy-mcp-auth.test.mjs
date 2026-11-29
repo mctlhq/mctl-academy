@@ -89,6 +89,14 @@ describe("T2 invariants and the seam", () => {
       cimd: false,
       codeChallengeMethods: ["S256"],
       scopes: ["academy:progress.read", "offline_access"],
+      requiredScope: "academy:progress.read",
+      maxBearerLength: 256,
+      prmPath: "/.well-known/oauth-protected-resource/mcp/me",
+      asMetadataPath: "/.well-known/oauth-authorization-server/api/auth",
+      rateWindowMs: 60000,
+      meRateMax: 60,
+      meTokenRateMax: 60,
+      tokenEndpointRateMax: 20,
       resourcePath: "/mcp/me",
       resourceCount: 1,
       subjectSource: "user.id",
@@ -110,6 +118,11 @@ describe("T2 invariants and the seam", () => {
         "/oauth2/delete-client",
         "/oauth2/client/rotate-secret",
         "/oauth2/client/rotate-keys",
+        "/oauth2/userinfo",
+        "/oauth2/introspect",
+        "/oauth2/end-session",
+        "/oauth2/end-session/confirm",
+        "/.well-known/oauth-authorization-server",
       ],
       // Every plugin admin endpoint (client and resource writes) is blocked.
       blockedAuthPrefixes: ["/admin/oauth2/"],
@@ -123,8 +136,12 @@ describe("T2 invariants and the seam", () => {
     assert.deepStrictEqual(mcpAuthPlugins(undefined), []);
     const config = read({}).config;
     const seen = [];
-    const plugins = mcpAuthPlugins(config, { oauthProvider: (o) => (seen.push(o), { id: "p" }) });
-    assert.deepStrictEqual(plugins, [{ id: "p" }]);
+    const plugins = mcpAuthPlugins(config, {
+      oauthProvider: (o) => (seen.push(o), { id: "p" }),
+      resourcePlugin: (c) => ({ id: "r", resource: c.resource }),
+    });
+    assert.deepStrictEqual(plugins, [{ id: "p" }, { id: "r", resource: config.resource }]);
+    assert.throws(() => mcpAuthPlugins(config, { oauthProvider: () => ({}) }), /resourcePlugin/);
     assert.strictEqual(seen[0].accessTokenExpiresIn, 900);
     assert.strictEqual(seen[0].refreshTokenExpiresIn, 2592000);
     assert.deepStrictEqual(seen[0].resources, [config.resource]);

@@ -1,0 +1,210 @@
+/**
+ * Personal (OAuth-protected) MCP transport, /mcp/me (W1b task 8).
+ *
+ * Mounted only when ACADEMY_MCP_AUTH is on and its config validated; otherwise
+ * nothing here is registered and every route behaves as before. It shares the
+ * method, Origin and body-size guards of the anonymous /mcp adapter and adds a
+ * bearer check (server/academy/bearer.mjs). Identity is taken only from the
+ * token row and reaches the transport only as `authInfo.extra.userId`; the
+ * Authorization header is stripped from the request handed to the SDK and
+ * `authInfo.token` is a placeholder, so no tool can read the bearer.
+ *
+ * No tool is registered by production code in this slice: `registerTools` is a
+ * test seam, and `tools/list` answers [] without it.
+ *
+ * Logging is apiErrorLog (method, path, status, error code) only.
+ */
+import { Hono } from "hono";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { originAllowed } from "../middleware/origin.mjs";
+import { rateLimit } from "../middleware/rate-limit.mjs";
+import { apiErrorLog } from "../middleware/request-log.mjs";
+import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
+import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
+import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
+
+/**
+ * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
+ * request carried no credentials. `scope` names offline_access too, because
+ * clients treat the challenge scope as authoritative and 1.7.29 issues a
+ * refresh token only for offline_access (owner decision, #650).
+ *
+ * @param {{ publicBaseUrl: string }} config
+ * @param {"invalid_token" | "insufficient_scope"} [error]
+ */
+export function challenge(config, error) {
+  const scope = MCP_AUTH_INVARIANTS.scopes.join(" ");
+  const resourceMetadata = `${config.publicBaseUrl}${MCP_AUTH_INVARIANTS.prmPath}`;
+  if (error === "insufficient_scope") {
+    return `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${resourceMetadata}"`;
+  }
+  return `Bearer resource_metadata="${resourceMetadata}", scope="${scope}"${error ? `, error="${error}"` : ""}`;
+}
+
+/**
+ * RFC 9728 document for /mcp/me. Built locally: the plugin's own helper adds
+ * dpop_signing_alg_values_supported, which /mcp/me does not honour.
+ *
+ * @param {{ config: { resource: string }, issuer: string }} input
+ */
+export function protectedResourceMetadata({ config, issuer }) {
+  return {
+    resource: config.resource,
+    authorization_servers: [issuer],
+    scopes_supported: [...MCP_AUTH_INVARIANTS.scopes],
+    bearer_methods_supported: ["header"],
+  };
+}
+
+function reject(c, status, code, headers = {}) {
+  for (const [k, v] of Object.entries(headers)) c.header(k, v);
+  return c.json({ error: code }, status);
+}
+
+/** The request handed to the SDK: same method, URL and headers minus Authorization, no body. */
+function stripped(request) {
+  const headers = new Headers(request.headers);
+  headers.delete("authorization");
+  return new Request(request.url, { method: request.method, headers });
+}
+
+/**
+ * @param {object} deps
+ * @param {{ verify: (token: string) => Promise<any> }} deps.verifier
+ * @param {{ publicBaseUrl: string, resource: string }} deps.config
+ * @param {(server: McpServer) => void} [deps.registerTools] test seam; unset in production
+ * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
+ * @param {() => string | undefined} [deps.expectedOrigin]
+ */
+export function createPersonalMcpRouter({ verifier, config, registerTools, limits = {}, expectedOrigin }) {
+  const inv = MCP_AUTH_INVARIANTS;
+  /** @type {Hono<{ Variables: { mcpTokenRowId: string } }>} */
+  const router = new Hono();
+  const windowMs = limits.windowMs ?? inv.rateWindowMs;
+  const ipLimiter = rateLimit({ windowMs, max: limits.ipMax ?? inv.meRateMax, store: new Map() });
+  const tokenLimiter = rateLimit({
+    windowMs,
+    max: limits.tokenMax ?? inv.meTokenRateMax,
+    store: new Map(),
+    keyOf: (c) => c.get("mcpTokenRowId"),
+    bucketLabel: "a per-token bucket",
+  });
+
+  router.use("*", apiErrorLog());
+
+  router.all("*", async (c) => {
+    if (c.req.method !== "POST") return reject(c, 405, "method_not_allowed", { Allow: "POST" });
+
+    // The resource authenticates with a bearer only; a cookie is refused.
+    if (c.req.header("cookie") !== undefined) return reject(c, 400, "credentials_not_accepted");
+
+    const origin = c.req.header("origin");
+    const configured = expectedOrigin?.() || config.publicBaseUrl;
+    if (
+      (origin !== undefined && !originAllowed(origin, configured)) ||
+      (!configured && !hostIsLoopback(c.req.header("host")))
+    ) {
+      return reject(c, 403, "origin_not_allowed");
+    }
+
+    // Before any database read.
+    let passed = false;
+    const verdict = await ipLimiter(c, async () => {
+      passed = true;
+    });
+    if (!passed) return verdict;
+
+    const bearer = extractBearer(c.req.raw);
+    if ("missing" in bearer) return reject(c, 401, "unauthorized", { "WWW-Authenticate": challenge(config) });
+    if ("invalid" in bearer) {
+      return reject(c, 401, "invalid_token", { "WWW-Authenticate": challenge(config, "invalid_token") });
+    }
+
+    const text = await readBounded(c.req.raw, MAX_BODY_BYTES);
+    if (text === null) return reject(c, 413, "request_too_large");
+    // A form-encoded body is a second place for a token (RFC 6750 section 2.2):
+    // refused as such before it is parsed, and a JSON `access_token` member
+    // after.
+    const contentType = c.req.header("content-type") ?? null;
+    const tokenInBody = () =>
+      reject(c, 401, "invalid_token", { "WWW-Authenticate": challenge(config, "invalid_token") });
+    if (bodyCarriesToken(contentType, null)) return tokenInBody();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return reject(c, 400, "invalid_json");
+    }
+    if (bodyCarriesToken(contentType, body)) return tokenInBody();
+
+    const result = await verifier.verify(bearer.token);
+    if (!result.ok) {
+      return reject(c, result.status, result.error, {
+        "WWW-Authenticate": challenge(config, result.error),
+      });
+    }
+
+    // Keyed by the access-token row id, never by the token value.
+    c.set("mcpTokenRowId", result.rowId);
+    passed = false;
+    const tokenVerdict = await tokenLimiter(c, async () => {
+      passed = true;
+    });
+    if (!passed) return tokenVerdict;
+
+    const server = new McpServer(
+      { name: "mctl-academy-personal", version: "0.1.0" },
+      { capabilities: { tools: {} } },
+    );
+    registerTools?.(server);
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      enableJsonResponse: true,
+      maxRequestBodySize: MAX_BODY_BYTES,
+    });
+    await server.connect(transport);
+    try {
+      return await transport.handleRequest(stripped(c.req.raw), {
+        parsedBody: body,
+        authInfo: result.authInfo,
+      });
+    } finally {
+      await transport.close();
+    }
+  });
+
+  return router;
+}
+
+/**
+ * Mounts the PRM, the RFC 8414 AS metadata and the /mcp/me router, in that
+ * order of concern, when `deps.config` is set; does nothing otherwise. Call
+ * before mountAcademyMcp so /mcp/me is matched before the anonymous router.
+ *
+ * @param {Hono} app
+ * @param {object} deps
+ * @param {ReturnType<import("./mcp-auth.mjs").readMcpAuthConfig>["config"]} deps.config
+ * @param {{ verify: (token: string) => Promise<any> }} deps.verifier
+ * @param {() => Promise<Record<string, any>>} deps.asServerMetadata
+ * @param {(server: McpServer) => void} [deps.registerTools]
+ * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
+ * @returns {boolean} whether anything was mounted
+ */
+export function mountPersonalMcp(app, deps) {
+  if (!deps.config) return false;
+  const { config, verifier, asServerMetadata } = deps;
+  const json = (c, doc) => {
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(doc);
+  };
+  app.get(MCP_AUTH_INVARIANTS.prmPath, async (c) => {
+    const { issuer } = await asServerMetadata();
+    return json(c, protectedResourceMetadata({ config, issuer }));
+  });
+  app.get(MCP_AUTH_INVARIANTS.asMetadataPath, async (c) => json(c, await asServerMetadata()));
+  app.route(
+    MCP_ME_PATH,
+    createPersonalMcpRouter({ verifier, config, registerTools: deps.registerTools, limits: deps.limits }),
+  );
+  return true;
+}

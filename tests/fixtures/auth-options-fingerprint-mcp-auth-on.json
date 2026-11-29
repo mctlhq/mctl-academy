@@ -22,7 +22,8 @@
     }
   },
   "plugins": [
-    "plugin:oauth-provider"
+    "plugin:oauth-provider",
+    "plugin:academy-mcp-resource"
   ],
   "secret": "[redacted]",
   "socialProviders": {},

@@ -31,6 +31,15 @@ test("flag off: no protected-resource-metadata path is served", async () => {
   }
 });
 
+test("flag off: userinfo and introspect answer like an unknown /api/auth path", async () => {
+  for (const method of ["GET", "POST"]) {
+    const control = await app.request("/api/auth/oauth2/__control__", { method });
+    for (const path of ["/api/auth/oauth2/userinfo", "/api/auth/oauth2/introspect"]) {
+      assert.equal((await app.request(path, { method })).status, control.status, `${method} ${path}`);
+    }
+  }
+});
+
 test("flag off: OAuth and well-known paths answer as on base 929b216, and the route table is unchanged", async () => {
   assertProbe(assert, await probe(app, BASE_STATUS_MCP_OFF));
   const expected = JSON.parse(readFileSync(new URL("./fixtures/app-routes.json", import.meta.url), "utf8"));
