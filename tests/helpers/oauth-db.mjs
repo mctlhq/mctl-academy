@@ -22,7 +22,7 @@ function withDatabase(baseUrl, name) {
 export async function createThrowawayDb() {
   const baseUrl = process.env.DATABASE_URL;
   const unavailable = (reason) => {
-    if (process.env.CI) throw new Error(`staged OAuth tests need a database in CI: ${reason}`);
+    if (process.env.CI) throw new Error(`OAuth tests need a database in CI: ${reason}`);
     return { skip: reason, url: null, drop: async () => {} };
   };
   if (!baseUrl) return unavailable("DATABASE_URL is not set");
@@ -59,7 +59,7 @@ function run(url, dir, migrationsTable, direction) {
     dir,
     migrationsTable,
     direction,
-    ...(direction === "down" ? { count: Infinity } : {}),
+    ...(direction === "down" ? { count: 1 } : {}),
     singleTransaction: true,
     advisoryLockMode: "wait",
     log: () => {},
@@ -68,9 +68,6 @@ function run(url, dir, migrationsTable, direction) {
 
 export const migrateMain = (url, direction = "up") =>
   run(url, `${root}/migrations`, "pgmigrations", direction);
-
-export const migrateStaged = (url, direction = "up") =>
-  run(url, `${root}/migrations-staged/oauth`, "pgmigrations_oauth_staged", direction);
 
 export const OAUTH_TABLES = [
   "oauthClient",

@@ -58,7 +58,6 @@
     "shared/**/*.mjs",
     "server/**/*.mjs",
     "migrations/**/*.mjs",
-    "migrations-staged/**/*.mjs",
     "scripts/**/*.mjs",
     "tests/**/*.mjs"
   ]

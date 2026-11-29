@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import { betterAuth } from "better-auth";
 import { oauthProvider, getOAuthProviderApi } from "@better-auth/oauth-provider";
-import { createThrowawayDb, migrateMain, migrateStaged, OAUTH_TABLES } from "./helpers/staged-oauth-db.mjs";
+import { createThrowawayDb, migrateMain, OAUTH_TABLES } from "./helpers/oauth-db.mjs";
 
 /**
- * The staged OAuth provider migration (migrations-staged/oauth/), applied only
- * here and by scripts/migrate-oauth-staged.mjs, on throwaway databases.
+ * The OAuth provider migration (migrations/1755200000000_...), applied through
+ * the normal chain on throwaway databases.
  */
 
 const provider = oauthProvider({ disableJwtPlugin: true, loginPage: "/login", consentPage: "/consent" });
@@ -71,10 +71,6 @@ async function columnSnapshot(c) {
   const { rows } = await c.query(
     `select table_name, column_name, data_type, is_nullable from information_schema.columns
      where table_schema = 'public' and table_name not like 'oauth%'
-       -- node-pg-migrate's own bookkeeping table for the staged directory: the
-       -- runner creates it on the first up and keeps it after down, as it does
-       -- pgmigrations. Its rows are asserted separately below.
-       and table_name <> 'pgmigrations_oauth_staged'
      order by 1, 2`,
   );
   return rows;
@@ -83,7 +79,7 @@ async function columnSnapshot(c) {
 const count = async (c, sql, params) => Number((await c.query(sql, params)).rows[0].n);
 const now = () => new Date();
 
-describe("staged OAuth provider migration", async () => {
+describe("OAuth provider migration", async () => {
   const db = await createThrowawayDb();
   const opts = { skip: db.skip ?? false };
   /** @type {pg.Client} */
@@ -101,26 +97,64 @@ describe("staged OAuth provider migration", async () => {
   });
 
   test("T1 up/down/up creates seven tables, then none, then seven", opts, async () => {
-    const mainRows = () => count(c, `select count(*) n from pgmigrations`);
-    const before = await columnSnapshot(c);
-    const mainCount = await mainRows();
-    assert.deepEqual(await oauthTables(c), []);
-
-    await migrateStaged(db.url, "up");
+    const MIGRATION = "1755200000000_oauth-provider-schema";
+    const names = async () =>
+      (await c.query(`select name from pgmigrations order by name`)).rows.map((r) => r.name);
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
-    assert.equal(await mainRows(), mainCount);
-    assert.deepEqual(await columnSnapshot(c), before);
+    assert.ok((await names()).includes(MIGRATION));
+    const withMigration = await names();
 
-    await migrateStaged(db.url, "down");
+    await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), []);
-    assert.equal(await mainRows(), mainCount);
-    assert.deepEqual(await columnSnapshot(c), before);
-    assert.equal(await count(c, `select count(*) n from pgmigrations_oauth_staged`), 0);
+    assert.deepEqual(
+      await names(),
+      withMigration.filter((n) => n !== MIGRATION),
+    );
+    const afterDown = await columnSnapshot(c);
 
-    await migrateStaged(db.url, "up");
+    await migrateMain(db.url, "up");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
-    assert.equal(await mainRows(), mainCount);
-    assert.equal(await count(c, `select count(*) n from pgmigrations_oauth_staged`), 1);
+    assert.deepEqual(await names(), withMigration);
+    assert.deepEqual(await columnSnapshot(c), afterDown);
+    assert.equal(
+      await count(
+        c,
+        `select count(*) n from information_schema.tables where table_name = 'pgmigrations_oauth_staged'`,
+      ),
+      0,
+    );
+  });
+
+  test("T2b CHECK constraints exist and refuse non-public clients (T11)", opts, async () => {
+    const { rows } = await c.query(
+      `select conname from pg_constraint where conrelid = '"oauthClient"'::regclass and contype = 'c' order by 1`,
+    );
+    for (const n of ["oauthClient_contacts_absent", "oauthClient_no_secret", "oauthClient_public_only"]) {
+      assert.ok(
+        rows.some((r) => r.conname === n),
+        n,
+      );
+    }
+    const insert = (over) => {
+      const row = { id: "x", clientId: "x", redirectUris: "[]", tokenEndpointAuthMethod: "none", ...over };
+      const cols = Object.keys(row);
+      return c.query(
+        `insert into "oauthClient" (${cols.map((k) => `"${k}"`).join(",")}) values (${cols.map((_, i) => `$${i + 1}`).join(",")})`,
+        Object.values(row),
+      );
+    };
+    for (const over of [
+      { contacts: '["a@example.com"]' },
+      { clientSecret: "s" },
+      { tokenEndpointAuthMethod: "client_secret_basic" },
+      { tokenEndpointAuthMethod: null },
+    ]) {
+      await assert.rejects(
+        insert(over),
+        (e) => /** @type {{ code?: string }} */ (e).code === "23514",
+        JSON.stringify(over),
+      );
+    }
   });
 
   test(
@@ -198,6 +232,7 @@ describe("staged OAuth provider migration", async () => {
         model: "oauthClient",
         data: {
           clientId: "rt-client",
+          tokenEndpointAuthMethod: "none",
           redirectUris: ["https://a.test/cb", "https://b.test/cb"],
           scopes: ["x", "y"],
           userId: "rt-u",
@@ -290,7 +325,7 @@ describe("staged OAuth provider migration", async () => {
       [s, `st-${tag}`, u],
     );
     await c.query(
-      `insert into "oauthClient" (id, "clientId", "redirectUris", "userId") values ($1, $1, '["https://a.test/cb"]', $2)`,
+      `insert into "oauthClient" (id, "clientId", "redirectUris", "userId", "tokenEndpointAuthMethod") values ($1, $1, '["https://a.test/cb"]', $2, 'none')`,
       [cl, u],
     );
     await c.query(

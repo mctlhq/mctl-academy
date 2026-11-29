@@ -44,6 +44,14 @@ writeFileSync(
   fixture("auth-options-fingerprint.json"),
   await run("tests/helpers/print-auth-fingerprint.mjs", {}),
 );
+writeFileSync(
+  fixture("auth-options-fingerprint-mcp-auth-on.json"),
+  await run("tests/helpers/print-auth-fingerprint.mjs", { ACADEMY_MCP_AUTH: "on", ACADEMY_MCP: "on" }),
+);
+writeFileSync(
+  fixture("oauth-provider-endpoints.json"),
+  await run("tests/helpers/print-oauth-endpoints.mjs", { ACADEMY_MCP_AUTH: "on", ACADEMY_MCP: "on" }),
+);
 if (!process.argv.includes("--skip-routes")) {
   writeFileSync(fixture("app-routes.json"), routes(await run("tests/helpers/print-app-routes.mjs", {})));
   writeFileSync(

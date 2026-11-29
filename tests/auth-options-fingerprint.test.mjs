@@ -37,10 +37,26 @@ const cases = [
   ["unset", {}],
   ["On", { ACADEMY_MCP_AUTH: "On" }],
   ["true", { ACADEMY_MCP_AUTH: "true" }],
-  ["valid on", { ACADEMY_MCP_AUTH: "on", ACADEMY_MCP: "on" }],
 ];
 for (const [name, env] of cases) {
   test(`T7 betterAuth options fingerprint equals base with flag ${name}`, () => {
     assert.equal(fingerprint(env), fixture);
   });
 }
+
+const onFixture = readFileSync(
+  path.join(repoRoot, "tests/fixtures/auth-options-fingerprint-mcp-auth-on.json"),
+  "utf8",
+);
+
+test("T12 valid on equals the flag-on fixture", () => {
+  assert.equal(fingerprint({ ACADEMY_MCP_AUTH: "on", ACADEMY_MCP: "on" }), onFixture);
+  assert.doesNotMatch(onFixture, /synthetic-fixture-value/);
+});
+
+test("T12 flag-on fixture differs from base only by the appended oauth-provider plugin", () => {
+  const base = JSON.parse(fixture);
+  const on = JSON.parse(onFixture);
+  assert.deepEqual(on.plugins, [...base.plugins, "plugin:oauth-provider"]);
+  assert.deepEqual({ ...on, plugins: null }, { ...base, plugins: null });
+});
