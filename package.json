@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.check.json",
+    "typecheck": "tsc -p tsconfig.check.json && node scripts/check-shared-types.mjs",
     "check:pins": "node scripts/check-mctlhq-pins.mjs",
     "check:action-bun": "node scripts/check-action-bun-pin.mjs",
     "lint:content": "node scripts/validate-content.mjs",

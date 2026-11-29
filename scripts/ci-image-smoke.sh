@@ -62,9 +62,11 @@ done
 # Boot B: flag on.
 b=$(boot 8081 -e ACADEMY_MCP=on); cids+=("$b")
 wait_up 8081
-names=$(curl -fsS -X POST "http://localhost:8081/mcp" \
+if ! names=$(curl -fsS -X POST "http://localhost:8081/mcp" \
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -c '[.result.tools[].name] | sort')
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -c '[.result.tools[].name] | sort'); then
+  names="request failed"
+fi
 if [ "$names" != '["academy_catalog","academy_course"]' ]; then
   echo "FAIL tools/list: $names" >&2
   fail=1
