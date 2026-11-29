@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.105](https://github.com/mctlhq/mctl-academy/compare/0.1.104...0.1.105) (2026-11-29)
+
+
+### Features
+
+* **agents:** issue-650-w1b-tasks-7-8-bearer-verifier-and-person ([01c3a05](https://github.com/mctlhq/mctl-academy/commit/01c3a059abc46be37ecd2e5e18ea493cf4bc6ea3))
+* **mcp:** bearer verifier and flag-gated /mcp/me transport ([d17271d](https://github.com/mctlhq/mctl-academy/commit/d17271d4091f67bb694f0675cd9822a22ce38d1e)), closes [#650](https://github.com/mctlhq/mctl-academy/issues/650)
+
 ## [0.1.104](https://github.com/mctlhq/mctl-academy/compare/0.1.103...0.1.104) (2026-11-29)
 
 
