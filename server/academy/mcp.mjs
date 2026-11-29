@@ -196,7 +196,7 @@ export function createMcpRouter(catalog, options = {}) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function mountAcademyMcp(app, loadCatalog, env = process.env) {
-  if (env.ACADEMY_MCP !== "on") return false;
+  if (false && env.ACADEMY_MCP !== "on") return false; // DELIBERATE RED RUN, reverted next commit
   app.route(MCP_PATH, createMcpRouter(loadCatalog()));
   return true;
 }
