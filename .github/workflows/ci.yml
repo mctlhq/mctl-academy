@@ -232,3 +232,56 @@ jobs:
 
       - name: Migrate down reverses cleanly
         run: bun run migrate:down
+
+  image:
+    name: Production image build and boot
+    runs-on: ubuntu-latest
+    # Builds the repo Dockerfile (no push) and boots the artefact that ships,
+    # flag off and flag on, against a throwaway Postgres 16 with SSL (the image
+    # runs with NODE_ENV=production, which requests SSL). Synthetic secrets
+    # only; the ambient GITHUB_TOKEN is used solely for the @mctlhq/ui install.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A service container cannot run a pre-start script, so Postgres is
+      # started by hand with a self-signed certificate.
+      - name: Start Postgres 16 with SSL
+        run: |
+          mkdir -p "$RUNNER_TEMP/pgcert"
+          openssl req -new -x509 -days 1 -nodes -subj "/CN=localhost" \
+            -keyout "$RUNNER_TEMP/pgcert/server.key" -out "$RUNNER_TEMP/pgcert/server.crt"
+          sudo chown 70:70 "$RUNNER_TEMP/pgcert/server.key" "$RUNNER_TEMP/pgcert/server.crt"
+          sudo chmod 600 "$RUNNER_TEMP/pgcert/server.key"
+          docker run -d --name pg --network host \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ci \
+            -v "$RUNNER_TEMP/pgcert:/certs:ro" \
+            postgres:16-alpine \
+            -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+          # Probe over TCP: the entrypoint's temporary init server listens on
+          # the socket only, so a socket probe can succeed just before that
+          # server shuts down and the role creation below hits the restart.
+          for _ in $(seq 1 60); do
+            docker exec pg pg_isready -h 127.0.0.1 -U postgres -d ci && exit 0
+            sleep 1
+          done
+          docker logs pg
+          exit 1
+
+      - name: Provision academy_readonly role (mirrors CNPG managed.roles in prod)
+        run: docker exec pg psql -h 127.0.0.1 -U postgres -d ci -c "CREATE ROLE academy_readonly LOGIN;"
+
+      - name: Build image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: docker build --secret id=github_token,env=GITHUB_TOKEN -t mctl-academy:ci .
+
+      # No sslmode in the URL: pg treats sslmode=require as verify-full and
+      # rejects the self-signed cert. SSL comes from server/db-ssl.mjs under
+      # NODE_ENV=production, exactly as in the cluster.
+      - name: Boot and probe (flag off, then flag on)
+        run: scripts/ci-image-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci"
+
+      - name: Record image size
+        run: |
+          size=$(docker image inspect -f '{{.Size}}' mctl-academy:ci)
+          echo "Image size: $(numfmt --to=iec "$size") ($size bytes)" >> "$GITHUB_STEP_SUMMARY"

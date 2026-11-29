@@ -9,7 +9,7 @@
   // long tail of noise, and a check nobody reads is worse than no check. A
   // directory joins the list in the PR that makes it pass; see PLAN.md.
   //
-  // Coverage is now the whole .mjs side: server/, migrations/, scripts/ and
+  // Coverage is now the whole .mjs side: shared/, server/, migrations/, scripts/ and
   // tests/. Nothing is left to add; what remains is tightening the options,
   // starting from `strict: false` below.
   "compilerOptions": {
@@ -54,5 +54,11 @@
     "alwaysStrict": true,
     "strict": false
   },
-  "include": ["server/**/*.mjs", "migrations/**/*.mjs", "scripts/**/*.mjs", "tests/**/*.mjs"]
+  "include": [
+    "shared/**/*.mjs",
+    "server/**/*.mjs",
+    "migrations/**/*.mjs",
+    "scripts/**/*.mjs",
+    "tests/**/*.mjs"
+  ]
 }

@@ -113,3 +113,12 @@ test("loads what the real builder writes for the real content", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("rejects a course that lists the same mock domain id twice", () => {
+  const dup = structuredClone(FIXTURE_CATALOG);
+  dup[0].mock.domains[1].id = dup[0].mock.domains[0].id;
+  assert.throws(
+    () => loadAcademyCatalog(writeGeneratedFixture({ catalog: dup })),
+    /course-one: duplicate domain domain-1/,
+  );
+});

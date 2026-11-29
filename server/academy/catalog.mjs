@@ -111,10 +111,13 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
     if (!mock || !Array.isArray(mock.domains)) fail(`${c.id}: missing mock configuration`);
     if (!isCount(mock.questionCount) || !isCount(mock.timeLimitMinutes))
       fail(`${c.id}: bad mock configuration`);
+    const seenDomains = new Set();
     const domains = mock.domains.map((d) => {
       if (!isNonEmptyString(d?.id) || !isNonEmptyString(d.title) || !isCount(d.weight)) {
         fail(`${c.id}: bad domain`);
       }
+      if (seenDomains.has(d.id)) fail(`${c.id}: duplicate domain ${d.id}`);
+      seenDomains.add(d.id);
       return Object.freeze({
         id: d.id,
         title: d.title,

@@ -22,8 +22,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
+import { originAllowed, LOOPBACK_HOSTS } from "../middleware/origin.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
+
+export { originAllowed };
 
 export const MCP_PATH = "/mcp";
 export const MAX_BODY_BYTES = 8 * 1024;
@@ -51,35 +54,13 @@ function typedError(code) {
   };
 }
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-/**
- * Whether a browser Origin may call the adapter. With a configured base URL
- * only its origin is accepted (normalised, so a trailing slash or path in
- * PUBLIC_BASE_URL does not reject same-origin POSTs). Without one the request
- * URL is NOT a usable reference: it is built from the Host header, which a
- * DNS-rebinding page controls together with Origin. Local use therefore
- * accepts loopback origins only.
- *
- * @param {string} origin
- * @param {string | undefined} configured
- */
-export function originAllowed(origin, configured) {
-  let parsed;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    return false;
-  }
-  if (parsed.origin !== origin) return false;
-  if (configured) {
-    try {
-      return origin === new URL(configured).origin;
-    } catch {
-      return false;
-    }
-  }
-  return (parsed.protocol === "http:" || parsed.protocol === "https:") && LOOPBACK_HOSTS.has(parsed.hostname);
+/** @param {string | undefined} host */
+function hostIsLoopback(host) {
+  if (host === undefined) return true;
+  // The whole header must be a loopback name plus an optional port, so
+  // "[::1].evil.example" or "localhost:80@evil.example" is not loopback.
+  const m = /^(\[[^\]]*\]|[^:[\]]+)(?::\d{1,5})?$/.exec(host);
+  return m !== null && LOOPBACK_HOSTS.has(m[1].toLowerCase());
 }
 
 /**
@@ -163,12 +144,16 @@ export function createMcpRouter(catalog, options = {}) {
       return reject(c, 400, "credentials_not_accepted");
     }
 
-    // DNS-rebinding defence: a browser always sends Origin on a cross-origin
-    // POST. Absent means a non-browser client, which the transport allows.
+    // DNS-rebinding defence: browsers send Origin on every non-GET/HEAD
+    // request, same-origin ones included, so a rebound page cannot omit it.
+    // An absent Origin therefore means a non-browser client, which the
+    // transport allows. Without a configured base URL the Host header is
+    // attacker-controlled too, so it must also be loopback.
     const origin = c.req.header("origin");
+    const configured = options.expectedOrigin?.() || process.env.PUBLIC_BASE_URL;
     if (
-      origin !== undefined &&
-      !originAllowed(origin, options.expectedOrigin?.() || process.env.PUBLIC_BASE_URL)
+      (origin !== undefined && !originAllowed(origin, configured)) ||
+      (!configured && !hostIsLoopback(c.req.header("host")))
     ) {
       return reject(c, 403, "origin_not_allowed");
     }
