@@ -151,6 +151,21 @@ export async function recordUserAttempt({ userId, questionId, domain, correct })
 }
 
 /**
+ * Canonical attempt order: instant of `attemptedAt` ascending, then `id` by
+ * string order. For lowercase canonical uuids (gen_random_uuid(),
+ * crypto.randomUUID()) string order equals Postgres uuid byte order, so the
+ * memory store follows the same rule as the SQL `ORDER BY attempted_at, id`.
+ */
+function compareAttemptLogOrder(a, b) {
+  const ta = new Date(a.attemptedAt).getTime();
+  const tb = new Date(b.attemptedAt).getTime();
+  if (ta !== tb) return ta - tb;
+  if (a.id < b.id) return -1;
+  if (a.id > b.id) return 1;
+  return 0;
+}
+
+/**
  * Every attempt this learner has, latest per question.
  *
  * Not scoped by course, because an attempt has no course: which course a
@@ -165,7 +180,7 @@ export async function getUserAttempts(userId) {
       `SELECT DISTINCT ON (question_id) question_id, domain, correct, attempted_at
        FROM attempts
        WHERE user_id = $1
-       ORDER BY question_id, attempted_at DESC;`,
+       ORDER BY question_id, attempted_at DESC, id DESC;`,
       [userId],
     );
     return res.rows.map((r) => ({
@@ -176,12 +191,61 @@ export async function getUserAttempts(userId) {
     }));
   }
 
-  const userAttempts = memAttempts.filter((a) => a.userId === userId);
-  const map = new Map();
-  for (const a of userAttempts) {
-    map.set(a.questionId, a);
+  const latest = new Map();
+  for (const a of memAttempts) {
+    if (a.userId !== userId) continue;
+    const existing = latest.get(a.questionId);
+    if (!existing || compareAttemptLogOrder(a, existing) > 0) {
+      latest.set(a.questionId, a);
+    }
   }
-  return [...map.values()];
+  return [...latest.values()]
+    .sort((a, b) => (a.questionId < b.questionId ? -1 : a.questionId > b.questionId ? 1 : 0))
+    .map((a) => ({
+      questionId: a.questionId,
+      domain: a.domain,
+      correct: a.correct,
+      attemptedAt: a.attemptedAt,
+    }));
+}
+
+/**
+ * Every attempt row this learner has, in canonical order
+ * `attempted_at ASC, id ASC`. Read-only, and the canonical input for
+ * `shared/progress.mjs` (`calculateProgressStats` / `latestPerQuestion`): with
+ * this order the last row per question is the one `getUserAttempts` picks.
+ *
+ * @param {string} userId
+ * @returns {Promise<Array<{ id: string, questionId: string, domain: string, correct: boolean, attemptedAt: Date | string }>>}
+ */
+export async function getUserAttemptLog(userId) {
+  if (pool) {
+    const res = await pool.query(
+      `SELECT id, question_id, domain, correct, attempted_at
+       FROM attempts
+       WHERE user_id = $1
+       ORDER BY attempted_at ASC, id ASC;`,
+      [userId],
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      questionId: r.question_id,
+      domain: r.domain,
+      correct: r.correct,
+      attemptedAt: r.attempted_at,
+    }));
+  }
+
+  return memAttempts
+    .filter((a) => a.userId === userId)
+    .map((a) => ({
+      id: a.id,
+      questionId: a.questionId,
+      domain: a.domain,
+      correct: a.correct,
+      attemptedAt: a.attemptedAt,
+    }))
+    .sort(compareAttemptLogOrder);
 }
 
 /** Deletes every attempt row this learner has — used by "Clear history". */

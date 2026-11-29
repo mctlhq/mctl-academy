@@ -7,7 +7,7 @@
 // to be mutually assignable with the hand-written progress.d.mts, and both
 // files to export the same names. Run by `bun run typecheck`.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -36,6 +36,22 @@ try {
     "--outDir",
     implDir,
   ]);
+  // An implicit `any` in the emitted declarations (for example a lost
+  // `@returns`) is mutually assignable with everything, so the Eq check below
+  // would stay green. Fail on it explicitly.
+  const emitted = readFileSync(join(implDir, "progress.d.mts"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/\/\/.*$/gm, "");
+  const anyLines = emitted
+    .split("\n")
+    .map((line, i) => ({ line, n: i + 1 }))
+    .filter(({ line }) => /\bany\b/.test(line));
+  if (anyLines.length > 0) {
+    for (const { line, n } of anyLines) {
+      console.error(`emitted progress.d.mts line ${n} contains the type any: ${line.trim()}`);
+    }
+    throw new Error("emitted declarations contain any");
+  }
   const check = join(work, "check.mts");
   writeFileSync(
     check,

@@ -22,6 +22,18 @@ import { authPool } from "../../server/auth.mjs";
  *   a test is specifically about the address.
  */
 export async function authedCookie({ githubLogin, email }) {
+  return (await authedUser({ githubLogin, email })).cookie;
+}
+
+/**
+ * Same as authedCookie, but also returns the new user's id.
+ *
+ * @param {object} identity
+ * @param {string} identity.githubLogin
+ * @param {string} [identity.email]
+ * @returns {Promise<{ cookie: string, userId: string }>}
+ */
+export async function authedUser({ githubLogin, email }) {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) {
     throw new Error("BETTER_AUTH_SECRET must be set for tests that authenticate.");
@@ -46,5 +58,5 @@ export async function authedCookie({ githubLogin, email }) {
   );
 
   const signature = await makeSignature(token, secret);
-  return `better-auth.session_token=${token}.${signature}`;
+  return { cookie: `better-auth.session_token=${token}.${signature}`, userId };
 }

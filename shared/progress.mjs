@@ -9,7 +9,9 @@
  * order) down to one row per question: the most recent by `attemptedAt`.
  * On equal timestamps the later item in the input wins (`>=`).
  * The log itself stays append-only; this is a read-time view, mirroring the
- * server's `DISTINCT ON (question_id) ... ORDER BY attempted_at DESC`.
+ * server's `DISTINCT ON (question_id) ... ORDER BY attempted_at DESC, id DESC`.
+ * It picks the same row because the server's attempt log is ordered
+ * `attempted_at ASC, id ASC`, so with `>=` the last input row wins.
  *
  * @template {{ questionId: string, attemptedAt: string }} A
  * @param {A[]} attempts
@@ -27,6 +29,30 @@ export function latestPerQuestion(attempts) {
 }
 
 /**
+ * @typedef {object} DomainProgress
+ * @property {string} domainId
+ * @property {string} domainTitle
+ * @property {number} totalQuestions
+ * @property {number} attemptedQuestions
+ * @property {number} correctQuestions
+ * @property {number} accuracy
+ * @property {number} solvedPercent
+ * @property {number} unseenQuestions
+ */
+
+/**
+ * @typedef {object} OverallProgress
+ * @property {number} totalBankQuestions
+ * @property {number} totalAttempted
+ * @property {number} totalCorrect
+ * @property {number} overallAccuracy
+ * @property {number} totalMistakes
+ * @property {number} totalUnseen
+ * @property {number} solvedPercent
+ * @property {DomainProgress[]} domainProgress
+ */
+
+/**
  * Statistics for one course.
  *
  * `bundle` is the scope, and the only scope: every number is derived by
@@ -37,6 +63,7 @@ export function latestPerQuestion(attempts) {
  * @param {Array<{ id: string, domain: string }>} bundle
  * @param {Array<{ questionId: string, correct: boolean, attemptedAt: string }>} attempts
  * @param {Record<string, string>} [domainTitles]
+ * @returns {OverallProgress}
  */
 export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
   const attemptsMap = new Map();
@@ -66,6 +93,7 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
   let totalCorrect = 0;
   let totalMistakes = 0;
 
+  /** @type {DomainProgress[]} */
   const domainProgress = [];
 
   for (const [domainId, stats] of domainGroups.entries()) {
