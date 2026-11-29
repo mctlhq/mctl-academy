@@ -230,22 +230,15 @@ jobs:
       - name: Migrate up is idempotent (no pending migrations left)
         run: bun run migrate
 
-      # The staged OAuth provider schema is not in migrations/, so the steps
-      # above never apply it. Prove up, down, up, down on top of the full chain.
-      - name: Staged OAuth schema up
-        run: node scripts/migrate-oauth-staged.mjs up
-
-      - name: Staged OAuth schema down
-        run: node scripts/migrate-oauth-staged.mjs down
-
-      - name: Staged OAuth schema up again
-        run: node scripts/migrate-oauth-staged.mjs up
-
-      - name: Staged OAuth schema down again
-        run: node scripts/migrate-oauth-staged.mjs down
-
       - name: Migrate down reverses cleanly
         run: bun run migrate:down
+
+      - name: Migrate up again after down
+        run: bun run migrate
+
+      - name: Retired staging table does not exist
+        run: |
+          test "$(PGPASSWORD=postgres psql -h localhost -U postgres -d mctl_academy_ci -tAc "select to_regclass('pgmigrations_oauth_staged') is null")" = "t"
 
   image:
     name: Production image build and boot

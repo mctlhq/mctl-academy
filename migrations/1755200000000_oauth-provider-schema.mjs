@@ -1,15 +1,8 @@
 /**
- * STAGED, NOT ACTIVE. Tables for @better-auth/oauth-provider 1.7.29
- * (issue #642, child of #637 / epic #634).
- *
- * This file lives outside migrations/ on purpose. server/db.mjs initDb() runs
- * every file in migrations/ at pod boot, and the Dockerfile ships only that
- * directory, so a file here never reaches the production database by merging.
- * It is applied only by tests and by scripts/migrate-oauth-staged.mjs, which
- * refuses to run in production and records progress in its own table
- * (pgmigrations_oauth_staged). Only the separately approved activation slice
- * may move it into migrations/ (renaming the timestamp if later migrations
- * have landed first).
+ * Tables for @better-auth/oauth-provider 1.7.29 (issue #647, child of #637 /
+ * epic #634). Active: applied by initDb() at pod boot like every other file in
+ * this directory. It was staged dormant by #644 and moved here by the
+ * activation slice.
  *
  * Written by hand from the installed model (oauthProvider(...).schema), using
  * the 1.7.29 generator's type, nullability and index-naming rules. FK actions
@@ -19,6 +12,12 @@
  *
  * The `token` columns hold the plugin's SHA-256 base64url hash
  * (storeTokens: "hashed"), never a bearer value.
+ *
+ * Client metadata: `name`, `uri` and `icon` describe the client application
+ * (product name, product URL, logo URL). They are operator-set, non-personal
+ * client metadata: dynamic registration is off and HTTP client creation is
+ * blocked. `contacts` is the one personal-data column and is refused by a
+ * CHECK constraint, as are secrets and non-public auth methods.
  */
 
 export const shorthands = undefined;
@@ -175,6 +174,16 @@ export function up(pgm) {
     create index "oauthAccessToken_refreshId_idx" on "oauthAccessToken" ("refreshId");
     create index "oauthConsent_clientId_idx" on "oauthConsent" ("clientId");
     create index "oauthConsent_userId_idx" on "oauthConsent" ("userId");
+  `);
+
+  pgm.sql(`
+    alter table "oauthClient"
+      add constraint "oauthClient_contacts_absent" check ("contacts" is null),
+      add constraint "oauthClient_public_only" check (coalesce("tokenEndpointAuthMethod", '') = 'none'),
+      add constraint "oauthClient_no_secret" check ("clientSecret" is null);
+    revoke all on "oauthClient", "oauthResource", "oauthClientResource",
+      "oauthRefreshToken", "oauthAccessToken", "oauthConsent", "oauthClientAssertion"
+      from public, academy_readonly;
   `);
 }
 

@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
+import { oauthProvider } from "@better-auth/oauth-provider";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
-import { readMcpAuthConfig, mcpAuthPlugins } from "./academy/mcp-auth.mjs";
+import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
   ZITADEL_PROVIDER_ID,
@@ -82,8 +83,8 @@ export function assertZitadelConfigValid() {
 
 /**
  * ACADEMY_MCP_AUTH: validated like ZITADEL (read at load, thrown from
- * assertMcpAuthConfigValid at boot). Registers nothing yet: mcpAuthPlugins
- * returns [] in every case.
+ * assertMcpAuthConfigValid at boot). When on, mcpAuthPlugins registers the
+ * oauthProvider plugin; when off it returns [].
  */
 const mcpAuth = readMcpAuthConfig(process.env, { isProduction });
 
@@ -91,7 +92,7 @@ export function assertMcpAuthConfigValid() {
   if (mcpAuth.problem) throw new Error(mcpAuth.problem);
   if (mcpAuth.config) {
     console.warn(
-      "[mcp-auth] ACADEMY_MCP_AUTH=on: configuration validated; no OAuth provider is registered in this build.",
+      "[mcp-auth] ACADEMY_MCP_AUTH=on: OAuth provider registered (no client, no public route mounted).",
     );
   }
 }
@@ -328,7 +329,7 @@ export const auth = betterAuth({
           }),
         ]
       : []),
-    ...mcpAuthPlugins(mcpAuth.config),
+    ...mcpAuthPlugins(mcpAuth.config, { oauthProvider }),
   ],
 });
 
@@ -349,6 +350,18 @@ export function handleAuthRequest(request) {
   if (zitadel.config && url.pathname === ZITADEL_CALLBACK_PATH) {
     url.pathname = `/api/auth/callback/${ZITADEL_PROVIDER_ID}`;
     request = new Request(url, request);
+  }
+  // With the provider registered, its client-writing endpoints answer as an
+  // unknown /api/auth path: clients are created only server-side.
+  if (mcpAuth.config) {
+    const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+    if (
+      MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(rel) ||
+      MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((p) => rel.startsWith(p))
+    ) {
+      url.pathname = "/api/auth/__blocked__";
+      request = new Request(url, request);
+    }
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.

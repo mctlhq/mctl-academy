@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MCP_AUTH_INVARIANTS,
@@ -94,20 +94,44 @@ describe("T2 invariants and the seam", () => {
       subjectSource: "user.id",
       emailMatching: false,
       cookieAuthOnResource: false,
+      accessTokenTtlSeconds: 900,
+      refreshTokenTtlSeconds: 2592000,
+      refreshRotation: "every-use",
+      storeTokens: "hashed",
+      tokenEndpointAuthMethods: ["none"],
+      loginPage: "/login",
+      consentPage: "/oauth/consent",
+      blockedAuthPaths: [
+        "/oauth2/register",
+        "/oauth2/create-client",
+        "/oauth2/update-client",
+        "/oauth2/delete-client",
+        "/oauth2/client/rotate-secret",
+        "/oauth2/client/rotate-keys",
+      ],
+      // Every plugin admin endpoint (client and resource writes) is blocked.
+      blockedAuthPrefixes: ["/admin/oauth2/"],
     });
     assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS));
     assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS.codeChallengeMethods));
     assert.ok(Object.isFrozen(MCP_AUTH_INVARIANTS.scopes));
   });
 
-  test("mcpAuthPlugins is always empty", () => {
+  test("mcpAuthPlugins is empty without config and wraps the injected factory with it", () => {
     assert.deepStrictEqual(mcpAuthPlugins(undefined), []);
-    assert.deepStrictEqual(mcpAuthPlugins(read({}).config), []);
+    const config = read({}).config;
+    const seen = [];
+    const plugins = mcpAuthPlugins(config, { oauthProvider: (o) => (seen.push(o), { id: "p" }) });
+    assert.deepStrictEqual(plugins, [{ id: "p" }]);
+    assert.strictEqual(seen[0].accessTokenExpiresIn, 900);
+    assert.strictEqual(seen[0].refreshTokenExpiresIn, 2592000);
+    assert.deepStrictEqual(seen[0].resources, [config.resource]);
+    assert.strictEqual(seen[0].allowDynamicClientRegistration, false);
   });
 });
 
-describe("T3 no provider import", () => {
-  test("no file under server/ imports the OAuth provider or CIMD packages", () => {
+describe("T19 narrowed provider import", () => {
+  test("only server/auth.mjs imports the OAuth provider; no server file imports CIMD", () => {
     const root = fileURLToPath(new URL("../server", import.meta.url));
     const files = [];
     const walk = (dir) => {
@@ -120,7 +144,11 @@ describe("T3 no provider import", () => {
     walk(root);
     assert.ok(files.length > 5);
     for (const f of files) {
-      assert.doesNotMatch(readFileSync(f, "utf8"), /@better-auth\/(oauth-provider|cimd)/, f);
+      const text = readFileSync(f, "utf8");
+      assert.doesNotMatch(text, /@better-auth\/cimd/, f);
+      if (!f.endsWith(`${sep}auth.mjs`) || dirname(f) !== root) {
+        assert.doesNotMatch(text, /@better-auth\/oauth-provider/, f);
+      }
     }
   });
 });

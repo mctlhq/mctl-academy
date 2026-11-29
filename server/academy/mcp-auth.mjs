@@ -30,6 +30,25 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   subjectSource: "user.id",
   emailMatching: false,
   cookieAuthOnResource: false,
+  accessTokenTtlSeconds: 900,
+  refreshTokenTtlSeconds: 2592000,
+  refreshRotation: "every-use",
+  storeTokens: "hashed",
+  tokenEndpointAuthMethods: ["none"],
+  loginPage: "/login",
+  consentPage: "/oauth/consent",
+  // Client-writing endpoints of the OAuth provider plugin (1.7.29), relative
+  // to /api/auth. Clients are created only by a server-side operator script.
+  blockedAuthPaths: [
+    "/oauth2/register",
+    "/oauth2/create-client",
+    "/oauth2/update-client",
+    "/oauth2/delete-client",
+    "/oauth2/client/rotate-secret",
+    "/oauth2/client/rotate-keys",
+  ],
+  // Every plugin admin endpoint (client and resource writes) is blocked.
+  blockedAuthPrefixes: ["/admin/oauth2/"],
 });
 
 /** Exactly the string "on": no trimming, no case folding. */
@@ -105,10 +124,37 @@ export function readMcpAuthConfig(env, { isProduction }) {
 }
 
 /**
- * The single seam for OAuth provider plugins. Task 2: always empty, whatever
- * the flag and configuration. Later tasks must keep the `undefined` branch.
+ * The option object for oauthProvider, derived only from the invariants and the
+ * validated config. Refresh rotation on every use is the plugin's behaviour
+ * (it has no option for it); storeTokens is stated explicitly.
  */
-// eslint-disable-next-line no-unused-vars
-export function mcpAuthPlugins(_mcpAuthConfig) {
-  return [];
+/** @param {{ resource: string }} config */
+export function mcpAuthProviderOptions(config) {
+  const inv = MCP_AUTH_INVARIANTS;
+  return Object.freeze({
+    disableJwtPlugin: inv.disableJwtPlugin,
+    allowDynamicClientRegistration: inv.allowDynamicClientRegistration,
+    storeTokens: inv.storeTokens,
+    scopes: [...inv.scopes],
+    resources: [config.resource],
+    accessTokenExpiresIn: inv.accessTokenTtlSeconds,
+    refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
+    loginPage: inv.loginPage,
+    consentPage: inv.consentPage,
+  });
+}
+
+/**
+ * The single seam for OAuth provider plugins: [] when the flag is off (config
+ * undefined), the one injected oauthProvider otherwise. The factory is
+ * injected so this file keeps no better-auth import.
+ */
+/**
+ * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
+ * @param {{ oauthProvider?: (options: object) => unknown }} [deps]
+ */
+export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider } = {}) {
+  if (mcpAuthConfig === undefined) return [];
+  if (!oauthProvider) throw new Error("mcpAuthPlugins: oauthProvider factory is required when configured");
+  return [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig))];
 }

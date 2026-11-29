@@ -1,0 +1,41 @@
+{
+  "account": {
+    "encryptOAuthTokens": "[redacted]"
+  },
+  "baseURL": "http://localhost:8080",
+  "database": "obj:BoundPool",
+  "databaseHooks": {
+    "account": {
+      "create": {
+        "before": "fn:before"
+      }
+    },
+    "session": {
+      "create": {
+        "before": "fn:before"
+      }
+    },
+    "user": {
+      "create": {
+        "before": "fn:before"
+      }
+    }
+  },
+  "plugins": [
+    "plugin:oauth-provider"
+  ],
+  "secret": "[redacted]",
+  "socialProviders": {},
+  "trustedOrigins": [
+    "http://localhost:8080"
+  ],
+  "user": {
+    "additionalFields": {
+      "githubLogin": {
+        "input": false,
+        "required": false,
+        "type": "string"
+      }
+    }
+  }
+}
