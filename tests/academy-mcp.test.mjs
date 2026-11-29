@@ -265,3 +265,27 @@ describe("feature flag", () => {
     );
   });
 });
+
+describe("Host hardening without a configured base URL", () => {
+  test("a non-loopback Host is refused even with a loopback Origin; loopback Host passes", async () => {
+    const saved = process.env.PUBLIC_BASE_URL;
+    delete process.env.PUBLIC_BASE_URL;
+    try {
+      const app = appWith();
+      const body = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+      const bad = await app.request(
+        "http://evil.example/mcp",
+        rpc(body, { origin: "http://localhost:8080", host: "evil.example" }),
+      );
+      assert.equal(bad.status, 403);
+      assert.ok((await bad.text()).includes("origin_not_allowed"));
+      const good = await app.request(
+        "http://localhost:8080/mcp",
+        rpc(body, { origin: "http://localhost:8080", host: "localhost:8080" }),
+      );
+      assert.equal(good.status, 200);
+    } finally {
+      if (saved !== undefined) process.env.PUBLIC_BASE_URL = saved;
+    }
+  });
+});

@@ -1,6 +1,6 @@
 /**
- * Pure progress projection, shared by the Vue client (progressStore.ts) and
- * the server. No storage, sync or I/O lives here: given an attempt log and a
+ * Pure progress projection, consumed by the Vue client (progressStore.ts).
+ * The server is a planned consumer (not imported by server/ today). No storage, sync or I/O lives here: given an attempt log and a
  * question scope, it returns numbers, the same ones on every runtime.
  */
 

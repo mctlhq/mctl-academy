@@ -640,7 +640,7 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
 
 /**
  * Statistics for one course. The pure projection lives in shared/progress.mjs
- * so the server computes identical numbers; this wrapper only supplies the
+ * so a planned server consumer can compute identical numbers; this wrapper only supplies the
  * default of the locally stored attempt log.
  */
 export function calculateProgressStats(

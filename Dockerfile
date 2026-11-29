@@ -29,7 +29,7 @@ COPY package*.json ./
 RUN bun install --production --frozen-lockfile
 
 COPY server ./server
-# Pure progress projection shared by the client and the server.
+# Pure progress projection (planned server use; the client consumes it today).
 COPY shared ./shared
 COPY content ./content
 COPY migrations ./migrations
