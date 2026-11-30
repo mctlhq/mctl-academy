@@ -85,9 +85,16 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
   // cannot be in any denominator here.
   const perCourse = new Map();
   const perDomain = new Map();
+  const questionsByCourse = new Map();
+  const seenIds = new Set();
   for (const q of bundle) {
     if (!isNonEmptyString(q?.course_id) || !isNonEmptyString(q?.domain))
       fail("bundle item without course/domain");
+    if (!isNonEmptyString(q.id)) fail("bundle item without an id");
+    if (seenIds.has(q.id)) fail(`duplicate question id in the eligible bundle`);
+    seenIds.add(q.id);
+    if (!questionsByCourse.has(q.course_id)) questionsByCourse.set(q.course_id, []);
+    questionsByCourse.get(q.course_id).push(Object.freeze({ id: q.id, domain: q.domain }));
     perCourse.set(q.course_id, (perCourse.get(q.course_id) ?? 0) + 1);
     const key = `${q.course_id}/${q.domain}`;
     perDomain.set(key, (perDomain.get(key) ?? 0) + 1);
@@ -97,6 +104,7 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
   }
 
   const courses = new Map();
+  const scopes = new Map();
   for (const c of catalog) {
     if (!isNonEmptyString(c?.id) || !COURSE_ID_PATTERN.test(c.id) || !isNonEmptyString(c.title)) {
       fail("catalogue course without a valid id/title");
@@ -129,6 +137,13 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
     if (domainTotal !== c.publishedQuestionCount)
       fail(`${c.id}: domain counts disagree with the course count`);
 
+    scopes.set(
+      c.id,
+      Object.freeze({
+        questions: Object.freeze(questionsByCourse.get(c.id) ?? []),
+        domainTitles: Object.freeze(Object.fromEntries(domains.map((d) => [d.id, d.title]))),
+      }),
+    );
     courses.set(
       c.id,
       Object.freeze({
@@ -160,5 +175,14 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
     }),
     /** @param {string} id */
     getCourse: (id) => courses.get(id),
+    /**
+     * Internal, never serialized: the eligible question ids with their
+     * domains and the domain titles of one course, the scope
+     * calculateProgressStats needs. Used only by the personal progress tool.
+     *
+     * @param {string} id
+     * @returns {{ questions: ReadonlyArray<{ id: string, domain: string }>, domainTitles: Readonly<Record<string, string>> } | undefined}
+     */
+    progressScope: (id) => scopes.get(id),
   });
 }

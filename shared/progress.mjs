@@ -1,6 +1,7 @@
 /**
- * Pure progress projection, consumed by the Vue client (progressStore.ts).
- * The server is a planned consumer (not imported by server/ today). No storage, sync or I/O lives here: given an attempt log and a
+ * Pure progress projection, consumed by the Vue client (progressStore.ts) and
+ * by the server (the personal MCP progress tool). No storage, sync or I/O
+ * lives here: given an attempt log and a
  * question scope, it returns numbers, the same ones on every runtime.
  */
 
@@ -13,7 +14,7 @@
  * It picks the same row because the server's attempt log is ordered
  * `attempted_at ASC, id ASC`, so with `>=` the last input row wins.
  *
- * @template {{ questionId: string, attemptedAt: string }} A
+ * @template {{ questionId: string, attemptedAt: string | Date }} A
  * @param {A[]} attempts
  * @returns {A[]}
  */
@@ -60,8 +61,8 @@ export function latestPerQuestion(attempts) {
  * course simply do not match. `domainTitles` comes from the generated course
  * catalog.
  *
- * @param {Array<{ id: string, domain: string }>} bundle
- * @param {Array<{ questionId: string, correct: boolean, attemptedAt: string }>} attempts
+ * @param {ReadonlyArray<{ id: string, domain: string }>} bundle
+ * @param {Array<{ questionId: string, correct: boolean, attemptedAt: string | Date }>} attempts
  * @param {Record<string, string>} [domainTitles]
  * @returns {OverallProgress}
  */

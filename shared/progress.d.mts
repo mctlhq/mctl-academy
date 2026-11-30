@@ -20,10 +20,12 @@ export interface OverallProgress {
   domainProgress: DomainProgress[];
 }
 
-export function latestPerQuestion<A extends { questionId: string; attemptedAt: string }>(attempts: A[]): A[];
+export function latestPerQuestion<A extends { questionId: string; attemptedAt: string | Date }>(
+  attempts: A[],
+): A[];
 
 export function calculateProgressStats(
-  bundle: Array<{ id: string; domain: string }>,
-  attempts: Array<{ questionId: string; correct: boolean; attemptedAt: string }>,
+  bundle: ReadonlyArray<{ id: string; domain: string }>,
+  attempts: Array<{ questionId: string; correct: boolean; attemptedAt: string | Date }>,
   domainTitles?: Record<string, string>,
 ): OverallProgress;
