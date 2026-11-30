@@ -1,6 +1,7 @@
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb, insertGrant, withGuardDisabled } from "./helpers/oauth-db.mjs";
 
@@ -22,7 +23,7 @@ const { app } = await import("../server/app.mjs");
 const { createConnectionsRouter } = await import("../server/routes/account-connections.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { createBearerVerifier } = await import("../server/academy/bearer.mjs");
-const { BASE, RESOURCE, SCOPE, OFFLINE_SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
+const { BASE, RESOURCE, SCOPE, OFFLINE_SCOPE, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
 
 after(async () => {
   await authPool.end().catch(() => {});
@@ -73,6 +74,32 @@ const pairRows = async (u) => ({
   refresh: await rowCount("oauthRefreshToken", u.userId, u.clientId),
 });
 
+const sha256 = (v) => createHash("sha256").update(v).digest("base64url");
+/** A real, unexchanged authorization code of a learner who already consented. */
+async function pendingCode(u, scope = SCOPE) {
+  const a = await flow.authorizeWithConsent(u.cookie, u.clientId, {
+    scope,
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  const code = a.params.get("code");
+  assert.ok(code, a.loc);
+  return sha256(code);
+}
+const codeCount = async (identifier) =>
+  (await authPool.query(`select 1 from verification where identifier = $1`, [identifier])).rowCount;
+/** Every OAuth row of one learner, to show that another operation left it alone. */
+const rowsOf = async (userId) => {
+  const out = {};
+  for (const t of ["oauthConsent", "oauthAccessToken", "oauthRefreshToken", "academy_oauth_grant"]) {
+    const order = t === "academy_oauth_grant" ? "code_id" : "id";
+    out[t] = (
+      await authPool.query(`select * from "${t}" where "userId" = $1 order by ${order}`, [userId])
+    ).rows;
+  }
+  return out;
+};
+
 test(
   "T7 revoke through Connected apps: AT and RT refused, and a later consent does not revive them",
   opt,
@@ -98,6 +125,7 @@ test(
   async () => {
     const a = await learner("r-7b-a");
     await authPool.query(`delete from "oauthConsent" where "userId" = $1`, [a.userId]);
+    assert.equal((await verifyToken(a.t.access_token)).status, 401);
     assert.equal((await refresh(a)).json.error, "invalid_grant");
     assert.deepEqual(await pairRows(a), { consent: 0, access: 0, refresh: 0 });
 
@@ -107,6 +135,7 @@ test(
     ]);
     assert.equal((await verifyToken(n.t.access_token)).status, 401);
     assert.equal((await refresh(n)).json.error, "invalid_grant");
+    assert.deepEqual(await pairRows(n), { consent: 1, access: 0, refresh: 0 });
 
     const w = await learner("r-7b-w");
     await authPool.query(
@@ -117,7 +146,15 @@ test(
     assert.equal((await refresh(w)).status, 200);
 
     const c = await learner("r-7b-c");
+    const cascaded = await pendingCode(c);
+    assert.equal(await codeCount(cascaded), 1);
     await authPool.query(`delete from "oauthClient" where "clientId" = $1`, [c.clientId]);
+    assert.equal((await verifyToken(c.t.access_token)).status, 401);
+    const refused = await refresh(c);
+    assert.equal(refused.status, 400);
+    assert.equal(refused.json.error, "invalid_client");
+    assert.deepEqual(await pairRows(c), { consent: 0, access: 0, refresh: 0 });
+    assert.equal(await codeCount(cascaded), 0, "R21: the pending code goes with the client");
     assert.equal(
       (await authPool.query(`select count(*) n from academy_oauth_grant where "clientId" = $1`, [c.clientId]))
         .rows[0].n,
@@ -191,14 +228,10 @@ test(
      values ($1, $2, 'not json {', now() + interval '1 hour', now(), now())`,
       [odd, odd],
     );
-    const code = (
-      await flow.authorizeWithConsent(u.cookie, u.clientId, {
-        scope: SCOPE,
-        code_challenge: "x".repeat(43),
-        code_challenge_method: "S256",
-      })
-    ).params.get("code");
-    assert.ok(code);
+    const pending = await pendingCode(u);
+    assert.equal(await codeCount(pending), 1);
+    const otherCode = await pendingCode(other);
+    const otherRows = await rowsOf(other.userId);
     const res = await app.request("/api/account", {
       method: "DELETE",
       headers: { Cookie: u.cookie, Origin: BASE },
@@ -211,7 +244,12 @@ test(
       "0",
     );
     assert.equal((await verifyToken(u.t.access_token)).status, 401);
-    assert.notEqual((await refresh(u)).status, 200);
+    const refused = await refresh(u);
+    assert.notEqual(refused.status, 200);
+    assert.equal(refused.json.error, "invalid_grant");
+    assert.equal(await codeCount(pending), 0, "the pending code is gone");
+    assert.equal(await codeCount(otherCode), 1, "another user's pending code stays");
+    assert.deepEqual(await rowsOf(other.userId), otherRows, "no row of another user is touched");
     assert.equal(
       (await authPool.query(`select 1 from verification where identifier = $1`, [odd])).rowCount,
       1,
@@ -222,6 +260,8 @@ test(
 
 test("R10 transactionality: a failure after the consent DELETE rolls everything back", opt, async () => {
   const u = await learner("r-10");
+  const pending = await pendingCode(u);
+  const released = [];
   const failing = {
     query: (/** @type {any} */ sql, /** @type {any} */ p) => authPool.query(sql, p),
     connect: async () => {
@@ -231,6 +271,13 @@ test("R10 transactionality: a failure after the consent DELETE rolls everything 
         typeof sql === "string" && sql.includes("academy_oauth_revoke_pair")
           ? Promise.reject(Object.assign(new Error("boom"), { code: "XX000" }))
           : real(sql, ...rest);
+      const release = client.release.bind(client);
+      client.release = (err) => {
+        released.push(err);
+        client.query = real;
+        client.release = release;
+        return release(err);
+      };
       return client;
     },
   };
@@ -250,6 +297,9 @@ test("R10 transactionality: a failure after the consent DELETE rolls everything 
   assert.deepEqual(await res.json(), { error: "revocation_failed" });
   assert.deepEqual(await pairRows(u), { consent: 1, access: 1, refresh: 1 });
   assert.equal((await verifyToken(u.t.access_token)).ok, true);
+  assert.equal(await codeCount(pending), 1, "the pending code is still present");
+  assert.equal(released.length, 1);
+  assert.equal(released[0]?.message, "boom", "the client is released as broken");
 });
 
 test(
@@ -320,6 +370,13 @@ test("R13 CSRF, session and method handling", opt, async () => {
   // A missing Origin with a session is accepted, as for DELETE /api/account.
   const noOrigin = await app.request(CONN, { headers: { Cookie: u.cookie } });
   assert.equal(noOrigin.status, 200);
+  assert.equal((await app.request(CONN)).status, 401, "GET with neither Origin nor session");
+  const scripted = await app.request(`${CONN}/${u.clientId}`, {
+    method: "DELETE",
+    headers: { Cookie: u.cookie, "cf-connecting-ip": flow.nextIp() },
+  });
+  assert.equal(scripted.status, 204, "DELETE without Origin, with a session");
+  assert.equal((await pairRows(u)).consent, 0);
 });
 
 test("R14 R15 R6 list shape, IDOR and user isolation", opt, async () => {
@@ -416,14 +473,14 @@ test("R17 and R20 list failure is a 500, and a deadlock is retried once", opt, a
   assert.equal(r17.status, 500);
   assert.deepEqual(await r17.json(), { error: "connections_unavailable" });
 
-  const flaky = (failures) => {
+  const flaky = (failures, code = "40P01") => {
     let calls = 0;
     return {
       connect: async () => ({
         query: async (sql) => {
           if (typeof sql === "string" && sql.startsWith("DELETE")) {
             calls += 1;
-            if (calls <= failures) throw Object.assign(new Error("deadlock"), { code: "40P01" });
+            if (calls <= failures) throw Object.assign(new Error("deadlock"), { code });
           }
           return { rows: [] };
         },
@@ -436,6 +493,10 @@ test("R17 and R20 list failure is a 500, and a deadlock is retried once", opt, a
   const twice = await mk(flaky(2)).request("/c1", { method: "DELETE", headers: { Origin: BASE } });
   assert.equal(twice.status, 500);
   assert.deepEqual(await twice.json(), { error: "revocation_failed" });
+  const remove = { method: "DELETE", headers: { Origin: BASE } };
+  assert.equal((await mk(flaky(1, "40001")).request("/c1", remove)).status, 204);
+  assert.equal((await mk(flaky(2, "40001")).request("/c1", remove)).status, 500);
+  assert.equal((await mk(flaky(1, "XX000")).request("/c1", remove)).status, 500, "no retry for other errors");
 });
 
 test("R21 ordering, one item per client for duplicate consents, and the DELETE rate limit", opt, async () => {
@@ -522,13 +583,141 @@ test(
       (await authPool.query(`select count(*) n from verification where id like 'r24-%'`)).rows[0].n,
       "3",
     );
-    // The guard is the only thing refusing the token: with it disabled the row is stored.
-    await withGuardDisabled(authPool, async (client) => {
-      const codeId = await insertGrant(client, u.userId, "r23-client");
-      await client.query(
-        `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt") values ('r23-at2', 'r23-h2', 'r23-client', $1, $2, '["academy:progress.read"]', now(), now())`,
-        [u.userId, codeId],
-      );
-    });
+    // Control: the same row naming a real grant is accepted by the guard.
+    const codeId = await insertGrant(authPool, u.userId, "r23-client");
+    await authPool.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt") values ('r23-at2', 'r23-h2', 'r23-client', $1, $2, '["academy:progress.read"]', now(), now())`,
+      [u.userId, codeId],
+    );
   },
 );
+
+test("R7d the route's revoke sweeps orphaned tokens of a pair that has no consent", opt, async () => {
+  const u = await authedUser({ githubLogin: "r-7d" });
+  await flow.createClient("r7d-client");
+  const pairOf = { userId: u.userId, clientId: "r7d-client" };
+  // No issuance can store a token without a consent, hence the disabled guard.
+  await withGuardDisabled(authPool, async (client) => {
+    const codeId = await insertGrant(client, u.userId, "r7d-client");
+    for (const [table, id] of [
+      ["oauthRefreshToken", "r7d-rt"],
+      ["oauthAccessToken", "r7d-at"],
+    ]) {
+      await client.query(
+        `insert into "${table}" (id, token, "clientId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt")
+         values ($1, $1, 'r7d-client', $2, $3, '["academy:progress.read"]', now() + interval '1 hour', now())`,
+        [id, u.userId, codeId],
+      );
+    }
+  });
+  assert.deepEqual(await pairRows(pairOf), { consent: 0, access: 1, refresh: 1 });
+  assert.equal((await del(u.cookie, "r7d-client")).status, 204);
+  assert.deepEqual(await pairRows(pairOf), { consent: 0, access: 0, refresh: 0 });
+  assert.deepEqual((await rowsOf(u.userId)).academy_oauth_grant, []);
+});
+
+test(
+  "R6 after a revoke and a new grant no bearer is stored and no bearer or hash is listed",
+  opt,
+  async () => {
+    const u = await learner("r-6");
+    const storedTokens = async () =>
+      (
+        await authPool.query(
+          `select token from "oauthAccessToken" where "userId" = $1
+         union all select token from "oauthRefreshToken" where "userId" = $1`,
+          [u.userId],
+        )
+      ).rows.map((r) => r.token);
+    const oldHashes = await storedTokens();
+    assert.equal((await del(u.cookie, u.clientId)).status, 204);
+    const t = await flow.fullFlow(u.cookie, u.clientId, OFFLINE_SCOPE);
+    const bearers = [u.t.access_token, u.t.refresh_token, t.access_token, t.refresh_token];
+    const hashes = await storedTokens();
+    assert.equal(oldHashes.length, 2);
+    assert.equal(hashes.length, 2);
+    for (const stored of [...oldHashes, ...hashes])
+      assert.ok(!bearers.includes(stored), "a bearer is stored");
+    const res = await list(u.cookie);
+    assert.equal(res.status, 200);
+    const raw = await res.text();
+    assert.equal(JSON.parse(raw).connections.length, 1);
+    for (const value of [...bearers, ...oldHashes, ...hashes]) assert.ok(!raw.includes(value));
+  },
+);
+
+test(
+  "R23 one grant row per code, kept through every rotation; a foreign grant is rejected",
+  opt,
+  async () => {
+    const u = await authedUser({ githubLogin: "r-23-chain" });
+    const other = await authedUser({ githubLogin: "r-23-other" });
+    for (const id of ["r23c-client", "r23c-other"]) await flow.createClient(id);
+    const me = { ...u, clientId: "r23c-client" };
+    const first = await flow.fullFlow(u.cookie, me.clientId, OFFLINE_SCOPE);
+    const grantIds = async () => (await rowsOf(u.userId)).academy_oauth_grant.map((g) => g.code_id);
+    const [codeId, ...rest] = await grantIds();
+    assert.deepEqual(rest, [], "one code, one grant row");
+    const pending = await pendingCode(me);
+    assert.deepEqual((await grantIds()).sort(), [codeId, pending].sort(), "the grant is keyed by the code");
+    let current = { ...me, t: first };
+    for (let i = 0; i < 2; i++) {
+      const r = await refresh(current);
+      assert.equal(r.status, 200, JSON.stringify(r.json));
+      current = { ...me, t: r.json };
+    }
+    for (const table of ["oauthAccessToken", "oauthRefreshToken"]) {
+      const { rows } = await authPool.query(
+        `select "authorizationCodeId" c from "${table}" where "userId" = $1`,
+        [u.userId],
+      );
+      assert.ok(rows.length >= 2, table);
+      assert.deepEqual([...new Set(rows.map((r) => r.c))], [codeId], table);
+    }
+    // Both users and both clients hold a covering consent, so only the grant differs.
+    await flow.fullFlow(u.cookie, "r23c-other", OFFLINE_SCOPE);
+    await flow.fullFlow(other.cookie, "r23c-client", OFFLINE_SCOPE);
+    const grantOf = async (userId, clientId) =>
+      (
+        await authPool.query(
+          `select code_id from academy_oauth_grant where "userId" = $1 and "clientId" = $2`,
+          [userId, clientId],
+        )
+      ).rows[0].code_id;
+    const insert = (table, grant) =>
+      authPool.query(
+        `insert into "${table}" (id, token, "clientId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt")
+       values ($1, $1, 'r23c-client', $2, $3, '["academy:progress.read"]', now() + interval '1 hour', now())`,
+        [`r23c-${table}-${grant}`, u.userId, grant],
+      );
+    for (const table of ["oauthAccessToken", "oauthRefreshToken"]) {
+      for (const [name, grant] of [
+        ["missing grant", "r23c-missing"],
+        ["no grant id", null],
+        ["foreign user's grant", await grantOf(other.userId, "r23c-client")],
+        ["foreign client's grant", await grantOf(u.userId, "r23c-other")],
+      ]) {
+        await assert.rejects(insert(table, grant), /oauth grant revoked/, `${table}: ${name}`);
+      }
+      await insert(table, codeId);
+    }
+  },
+);
+
+test("R21 moving a consent to another user or client revokes the old pair", opt, async () => {
+  for (const column of ["userId", "clientId"]) {
+    const u = await learner(`r-21-move-${column}`);
+    const target =
+      column === "userId" ? (await authedUser({ githubLogin: "r-21-target" })).userId : "r21-move-target";
+    if (column === "clientId") await flow.createClient(target);
+    const pending = await pendingCode(u);
+    await authPool.query(`update "oauthConsent" set "${column}" = $1 where "userId" = $2`, [
+      target,
+      u.userId,
+    ]);
+    assert.deepEqual(await pairRows(u), { consent: 0, access: 0, refresh: 0 }, column);
+    assert.equal(await codeCount(pending), 0, column);
+    assert.deepEqual((await rowsOf(u.userId)).academy_oauth_grant, [], column);
+    assert.equal((await verifyToken(u.t.access_token)).status, 401, column);
+  }
+});
