@@ -17,7 +17,7 @@ import {
   FIXTURE_BUNDLE,
   FIXTURE_CATALOG,
 } from "./helpers/academy-generated-fixture.mjs";
-import { createThrowawayDb, insertGrant, withGuardDisabled } from "./helpers/oauth-db.mjs";
+import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 
 const catalog = loadAcademyCatalog(writeGeneratedFixture());
 
@@ -245,36 +245,34 @@ async function stats(token, courseId = "course-one", target = app) {
   return result.structuredContent;
 }
 
-/** A synthetic token row with consent, for states the flow cannot produce. */
+/** A synthetic token row with consent and grant, for states the flow cannot produce. */
 async function tokenFor(label, over = {}) {
   const u = await authedUser({ githubLogin: label });
   const clientId = `${label}-client`;
   await flow.createClient(clientId);
   const bearer = `syn${randomUUID().replace(/-/g, "")}`;
-  await withGuardDisabled(authPool, async (client) => {
-    await client.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-       values ($1, $2, $3, $4, now(), now())`,
-      [randomUUID(), clientId, u.userId, JSON.stringify([SCOPE])],
-    );
-    const codeId = await insertGrant(client, u.userId, clientId);
-    await client.query(
-      `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources, "expiresAt",
-         "createdAt", revoked, scopes)
-       values ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7), now(), $8, $9)`,
-      [
-        randomUUID(),
-        hashBearer(bearer),
-        clientId,
-        u.userId,
-        codeId,
-        JSON.stringify([over.resource ?? RESOURCE]),
-        over.expiresIn ?? 900,
-        over.revoked ?? null,
-        JSON.stringify([SCOPE]),
-      ],
-    );
-  });
+  await authPool.query(
+    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
+     values ($1, $2, $3, $4, now(), now())`,
+    [randomUUID(), clientId, u.userId, JSON.stringify([SCOPE])],
+  );
+  const codeId = await insertGrant(authPool, u.userId, clientId);
+  await authPool.query(
+    `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources, "expiresAt",
+       "createdAt", revoked, scopes)
+     values ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7), now(), $8, $9)`,
+    [
+      randomUUID(),
+      hashBearer(bearer),
+      clientId,
+      u.userId,
+      codeId,
+      JSON.stringify([over.resource ?? RESOURCE]),
+      over.expiresIn ?? 900,
+      over.revoked ?? null,
+      JSON.stringify([SCOPE]),
+    ],
+  );
   for (const v of [bearer, hashBearer(bearer), u.userId, `${label}@users.noreply.github.com`])
     private_.add(v);
   return { ...u, label, clientId, token: bearer };

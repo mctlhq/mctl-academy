@@ -253,8 +253,8 @@ test("T4/T5 refused tokens answer 401 and 403 with the exact challenges", opt, a
   assert.equal(unknown.status, 401);
   assert.equal(unknown.headers.get("www-authenticate"), `${CHALLENGE_401}, error="invalid_token"`);
   // A row without the required scope (consent still has it).
-  // The consent here covers offline_access too; the grant fence (migration
-  // 1755300000000) still wants a grant row and authorizationCodeId.
+  // The consent does not cover offline_access, so no issuance can produce this
+  // row: the guard of migration 1755300000000 is disabled for it.
   await withGuardDisabled(authPool, async (client) => {
     const codeId = await insertGrant(client, u.userId, u.clientId);
     await client.query(

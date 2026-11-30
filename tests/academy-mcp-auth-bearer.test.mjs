@@ -114,16 +114,14 @@ async function insertRow({
 }) {
   const bearer = `syn${randomUUID().replace(/-/g, "")}`;
   const id = randomUUID();
-  // The grant fence of migration 1755300000000 refuses some of these states,
-  // so the guard is disabled for this insert only.
-  await withGuardDisabled(authPool, async (client) => {
-    if (consent) {
-      await client.query(
-        `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-         values ($1, $2, $3, $4, now(), now()) on conflict do nothing`,
-        [randomUUID(), clientId, userId, JSON.stringify(consent)],
-      );
-    }
+  if (consent) {
+    await authPool.query(
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
+       values ($1, $2, $3, $4, now(), now()) on conflict do nothing`,
+      [randomUUID(), clientId, userId, JSON.stringify(consent)],
+    );
+  }
+  const insert = async (client) => {
     const codeId = await insertGrant(client, userId, clientId);
     await client.query(
       `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", "authorizationCodeId", resources,
@@ -143,7 +141,15 @@ async function insertRow({
         JSON.stringify(scopes),
       ],
     );
-  });
+  };
+  // The grant fence of migration 1755300000000 refuses a token that no consent
+  // covers. Only such a state, which no issuance can produce, bypasses it.
+  const covered = await authPool.query(
+    `select 1 from "oauthConsent" where "userId" = $1 and "clientId" = $2 and scopes @> $3`,
+    [userId, clientId, JSON.stringify(scopes)],
+  );
+  if (covered.rowCount > 0) await insert(authPool);
+  else await withGuardDisabled(authPool, insert);
   return { bearer, id };
 }
 
