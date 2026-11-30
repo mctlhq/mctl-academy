@@ -8,6 +8,8 @@ import {
   getStoredAttempts,
   recordAttempt,
   resetMemoryFallback,
+  saveRawAttempts,
+  setProgressOwner,
   setSyncEnabled,
   syncFromServer,
 } from "../progressStore";
@@ -42,12 +44,45 @@ describe("web and MCP progress parity", () => {
     expect(stats()).toEqual(fixture.expected);
   });
 
-  it("differs only because of a local-only row, which never reaches the server data", async () => {
-    // A pre-#208 style row (no optionId) is never sent.
-    recordAttempt("q-fixture0000003", "domain-2", true);
+  it("differs only because of local-only rows, which never become server data", async () => {
+    const posted: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        // The server accepts nothing from this device in this scenario.
+        if (init?.method === "POST") {
+          posted.push(JSON.parse(String(init.body)).questionId);
+          return new Response("{}", { status: 503 });
+        }
+        return new Response(JSON.stringify({ attempts: fixture.apiAttempts }), { status: 200 });
+      }),
+    );
+    // A guest answer, adopted into the account at sign-in.
+    recordAttempt("q-local-guest", "domain-2", true, "a");
+    setProgressOwner("parity-user");
+    const now = new Date().toISOString();
+    const local = (questionId: string) => ({
+      questionId,
+      domain: "domain-1",
+      correct: true,
+      attemptedAt: now,
+    });
+    saveRawAttempts([
+      ...getStoredAttempts(),
+      // Recorded before #208: no optionId.
+      local("q-fixture0000003"),
+      // Refused by the server for good.
+      { ...local("q-fixture0000002"), optionId: "a", serverRejected: true },
+      // Answered offline, not yet sent.
+      { ...local("q-fixture0000001"), correct: false, optionId: "b" },
+    ]);
+
     setSyncEnabled(true);
-    expect(await syncFromServer()).toBe("synced");
-    expect(requests).toEqual(["GET"]);
-    expect(stats().totalAttempted).toBe(fixture.expected.totalAttempted + 1);
+    expect(await syncFromServer()).toBe("failed");
+    expect(posted.sort()).toEqual(["q-fixture0000001", "q-local-guest"]);
+    // The device now shows its own answers, not the server's: three attempted
+    // and two correct, against two and one in the shared expectation.
+    expect([stats().totalAttempted, stats().totalCorrect]).toEqual([3, 2]);
+    expect([fixture.expected.totalAttempted, fixture.expected.totalCorrect]).toEqual([2, 1]);
   });
 });
