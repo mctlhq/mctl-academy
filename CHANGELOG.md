@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.106](https://github.com/mctlhq/mctl-academy/compare/0.1.105...0.1.106) (2026-11-30)
+
+
+### Features
+
+* **agents:** issue-653-w1b-task-10-academy-get-progress-on-mcp ([20553db](https://github.com/mctlhq/mctl-academy/commit/20553dbc360372158cf83c692267cf2beab2ba22))
+* **agents:** issue-653-w1b-task-10-academy-get-progress-on-mcp ([f599d58](https://github.com/mctlhq/mctl-academy/commit/f599d5804c725608d2cfd5466ea9a220ef636fe0))
+
 ## [0.1.105](https://github.com/mctlhq/mctl-academy/compare/0.1.104...0.1.105) (2026-11-29)
 
 
