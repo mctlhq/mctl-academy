@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-a94f1d2b7c3e
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/retrieval-pipelines
 stem: Which `/v1/embeddings` request parameter lets you request a specific
@@ -37,3 +37,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 5b81d9bd835163ecf72c8ada624d8612cafc6a03b868ba3ba9acb8bbc44195cc

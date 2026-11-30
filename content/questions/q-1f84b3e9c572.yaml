@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-1f84b3e9c572
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/sa-secrets-audit-compliance
 stem: "A compliance team is designing the workflow that exports audit events to
@@ -46,3 +46,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 4ca0da96e00bdff16299a7bf85d08883534afe5a833adfa96eb026b69a2775a8

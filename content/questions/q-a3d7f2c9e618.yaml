@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-a3d7f2c9e618
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/workflow-security
 stem: "A service account in one Nebius AI Cloud region needs to read a
@@ -39,3 +39,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 7c84eb89f4511f4d0aa4b886b41f68942a0b6bba31e6b4dc65afdc133417cab6

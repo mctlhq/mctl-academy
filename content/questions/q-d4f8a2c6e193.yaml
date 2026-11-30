@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-d4f8a2c6e193
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/gpu-orchestration
 stem: "A team needs to train or fine-tune a model and run batch inference as a
@@ -43,3 +43,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: b0bd5d5cbb9ca7e1475eb799d5ea7f4683a7f89125a81f99b2cedde13a78f09b

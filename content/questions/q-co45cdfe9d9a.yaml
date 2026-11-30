@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co45cdfe9d9a
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/node-monitoring
 stem: A brief utilization spike keeps paging the team. Which alert setting is
@@ -34,3 +34,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: cf4a312ecf4e3e45f52b8327b400da8c1f868cc965274e2914565dd1abe6f1d7

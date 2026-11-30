@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f8b25d7a3c64
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ie-fabric-incidents
 stem: "While working through the documented CUDA initialization error remedies,
@@ -46,3 +46,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 64271039a9574c3d3bd6ad330f2464f72ea7e1d3f3bd19c0225cd5edbb6899d3

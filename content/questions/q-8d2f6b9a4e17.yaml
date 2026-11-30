@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8d2f6b9a4e17
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ie-checkpoint-restart
 stem: "A training workload runs as a Serverless AI job with the restart policy
@@ -54,3 +54,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 4199d811198c019deb4d734d80260993bbef51ff3b87c3a2c88859f55060bb4a

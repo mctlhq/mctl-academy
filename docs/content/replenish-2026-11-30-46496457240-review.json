@@ -1,0 +1,818 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2026-11-30T20:06:42Z",
+  "questions": [
+    {
+      "id": "q-0f3d9a7c2b56",
+      "content_sha256": "4a967273c8a792037d2cb0843cf05affd3c51ed50edf4e5d2d698b45c070df74",
+      "approved": true,
+      "reason": "The captured GET /v1/models schema for the verbose query parameter reads \"type: boolean / default: false / title: Verbose\", which establishes `false` as the default; no other option matches a documented default for this parameter.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-1a5d8c4b3f97",
+      "content_sha256": "9189ab0e56cfd93477e093e57d07c29e24885a0f4d9370d03a4e73166d238cd0",
+      "approved": true,
+      "reason": "\"If you need to keep your VMs running, [contact the support team](...) to request rescheduling maintenance of the affected VMs\" supports option a, while \"You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time\" and \"Delayed maintenance may cause VM instability\" rule out the indefinite-postponement and automatic-stop distractors.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-1b6f4a9c8e53",
+      "content_sha256": "c3a6285e7baf8952882da755f14124bea5e893f60023d12e7ac9a3c2aa2994d0",
+      "approved": true,
+      "reason": "\"All platforms with GPUs also support [preemptible VMs]\" appears verbatim under \"Compatibility with VM types\" and directly supports the correct option; nothing on the page ties preemptible support to GPU clusters, InfiniBand or separate projects.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-1f84b3e9c572",
+      "content_sha256": "4ca0da96e00bdff16299a7bf85d08883534afe5a833adfa96eb026b69a2775a8",
+      "approved": true,
+      "reason": "The export steps say \"the destination bucket must be in the same region as the events\"; the page also assigns `storage.uploader` to the destination bucket and makes the object prefix optional (\"If you omit it, the `auditlogs` prefix is used by default\"), so the other options are excluded.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-2a8f4c91e637",
+      "content_sha256": "9c8e2fe7f0cb01ec74e5288b6fe05ccbb77a2ae480aa3a55916eca076551f823",
+      "approved": true,
+      "reason": "\"When jobs aren't restarted\" lists \"Preemption: ... Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)\", while the table states \"If the container exits with a non-zero exit code, Serverless AI automatically restarts it\" — so only the preemption case needs separate checkpoint-and-resubmit logic.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-2b7f84ac5d19",
+      "content_sha256": "112638670f34e5ae6835f7790232cb26cf258712943a0925c0b422b6770133f5",
+      "approved": true,
+      "reason": "\"Deleted objects cannot be restored unless [bucket versioning] is enabled\" is verbatim in the data-deletion page and supports configuring versioning beforehand; disk snapshots, audit export and a DSR are not described as object recovery mechanisms.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-2c8e4f9a6b53",
+      "content_sha256": "2fb22e2e1c49acafe63c8e83fd5b32d10e85cb725bbaf05e87f2c1f6af8ff638",
+      "approved": true,
+      "reason": "\"If the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke the VM at any time. The endpoint stops ... but you can start it again\" supports option a, and \"The VM type doesn't affect how long capacity for an endpoint is being provisioned\" plus \"VMs without GPUs only support the regular type\" exclude the distractors.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-2f9b53d8c164",
+      "content_sha256": "6f371b3f47af67d9ce1a1aa55a316d9c9236b471a0eec393b9791151b958f240",
+      "approved": true,
+      "reason": "\"SecretStash allows you to avoid hardcoding sensitive data, for example, in [Terraform manifests] or cloud-init scripts. As a result, you eliminate vulnerabilities and maintain compliance with security\" supports option a; the page also says a version \"cannot be modified once it is created\", excluding option b.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-3a9e7c2f5b84",
+      "content_sha256": "bb68959847cab4fed27d3eefce474c7cabfdfec213f3e5014de07d3e69ee76c7",
+      "approved": true,
+      "reason": "The autoscaling tip says \"If you have a GPU node group with autoscaling, add a CPU node group with at least two nodes (or with autoscaling) ... so that the GPU node group can scale down and reduce your costs\", which is exactly option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-3f7a5c9e14d2",
+      "content_sha256": "be40be9cdd7a497dfd7d60af47cea1a03b9d272e84bc359182c341b652306c87",
+      "approved": true,
+      "reason": "The Soperator page states it \"runs Slurm nodes as Kubernetes Pods\", that \"a Soperator cluster scales automatically to your current workload\", that the Kubernetes layer \"already has self-healing capabilities\", and that \"you can run jobs with `sbatch` without any need to run each job in a container\" — supporting the unchanged-sbatch answer over dstack, Run:ai or Kubeflow.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-4210b8e6c3a7",
+      "content_sha256": "874347792345c3c3d6760a24f6800194001cc712a44f9f5ba09f75d8c79e364e",
+      "approved": true,
+      "reason": "\"The VM or private network doesn't need to accept inbound connections from the internet for this traffic\" is verbatim in \"How tunnels work\" and supports the \"nothing inbound\" answer; the agent's connection is explicitly outbound.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-4b8f61ad2c93",
+      "content_sha256": "16cb5a1d417f89d82327a73f22b7e1135db4557345f485af46b2ca1b24534749",
+      "approved": true,
+      "reason": "The TAS table says a required topology constraint means \"Kueue admits the workload only if enough resources are available within the same topology domain. Otherwise, the workload remains pending\", whereas the preferred constraint lets Kueue \"place Pods across multiple topology domains\" — the splitting the team wants to avoid.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-4b9f2e6a8c17",
+      "content_sha256": "ebf8cccdac37a342d717c3a1c685a683ad11a8ebbdd55d356f84f7477a8aae36",
+      "approved": true,
+      "reason": "The Run:ai page states \"It dynamically allocates GPU resources, prevents idle GPUs, and enables GPU sharing across multiple workloads and users\", which is the capability asked about; no other listed integration is credited with it.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-4c9a7e2f8b61",
+      "content_sha256": "38a8b76c6d64f815ff368f1efa89a9f918a29f2b790f29670de74b0effbe5fb2",
+      "approved": true,
+      "reason": "\"To make an import, upload an image file to a bucket in Object Storage and create an image in Compute\" plus \"The bucket, image, and VM should be in the same region\" support option c; Packer builds a new image from a Nebius base image rather than importing the team's existing file.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-4f8a2c6e9d31",
+      "content_sha256": "66f2d594bda1f2b6e972a029e0036c71125201bc92adf5b37cdd8f9aa06fedc5",
+      "approved": true,
+      "reason": "\"Run the Nebius AI Cloud Docker credential helper. It lets you use registries in Container Registry without running the `docker login`\" is verbatim in the quickstart and supports option d; registry creation and Docker installation are separate documented steps.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5c3a7e9b1f48",
+      "content_sha256": "1022e4941d57b09c80b9e387c1eb90a89ac1dce316130e50f7d6fd2fc3eb1a4d",
+      "approved": true,
+      "reason": "\"store the `.tf` files under version control ... and to store the `.tfstate` files in S3-compatible storage. As a result, several users or automation systems can access and update the same infrastructure state safely\", together with the backend example's \"# Lock the state from concurrent modifications / use_lockfile = true\", supports the locked bucket backend and excludes git-tracked or local state.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5c8f2b0491ea",
+      "content_sha256": "4379d97c17cb469e40a19e8133003e7869a21226dbed90ca49a2b928fdbfebe4",
+      "approved": true,
+      "reason": "\"If the object is less than 100 MB, it makes a single `GetObject` request to the source bucket and a single `PutObject` request to the destination bucket\" is verbatim; multipart applies to \"larger objects\", CopyObject to identical-data/different-metadata cases, and skipping to objects unmodified since the last iteration.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5e2a9c7f4b16",
+      "content_sha256": "a22416da49eef96b0f779eea4bfe1ffcea996348d22eed30873185f786062935",
+      "approved": true,
+      "reason": "The \"Presets compatible with GPU clusters\" table is closed by \"Other presets and platforms are not compatible with GPU clusters\", which supports confirming the new platform's preset is on that list; preset names, boot disks and other node groups are not tied to this constraint.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5e8a2c91f06d",
+      "content_sha256": "9b8a13800698335131c191551060dd1a2b5abecc5a35de4e61ed80fefcfa4835",
+      "approved": true,
+      "reason": "The RerankResult schema documents `relevance_score` with \"description: Relevance score of the document\"; `total_tokens`, `embedding` and `owned_by` belong to other schemas in the captured references.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5e9b7a2c1046",
+      "content_sha256": "8a8a52285e1fd2afd5dcf14d34991673fcc9b5ca76c695f86f06f3e62d04a3f6",
+      "approved": true,
+      "reason": "\"You need to explicitly enable data encryption when you create a WEKA filesystem. It is not possible to convert a WEKA filesystem to an encrypted filesystem later\" supports option a; the page also says Local SSD disks \"are not encrypted\" and shared-filesystem encryption \"can't be disabled\".",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-6b9e2f4a17c3",
+      "content_sha256": "0e772397615b380e562db6582d266b69374606e963c4f7b455636be0cd7dcfb4",
+      "approved": true,
+      "reason": "\"Reranks documents based on their relevance to a query\" identifies the ranking step, while the cited descriptions of embeddings (\"Input text to embed\"), chat (\"Creates a model response for the given chat conversation\") and list models exclude the other three operations.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-6e2f4c9a1d78",
+      "content_sha256": "f496f33bc8092dc2141482730288749e5357c299e078a36a2f53168291cdb2bb",
+      "approved": true,
+      "reason": "\"If you share a capacity block group between a Soperator cluster and an inference node group, you can move GPU capacity between them without stopping the entire Soperator cluster\" supports option c; the same paragraph says the steps are identical for separate or shared Kubernetes clusters, and a later section moves capacity back to training.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-7a3e9f2c6b85",
+      "content_sha256": "10d845fc189c6b61345844700eb54b97367bedf097a5e412b557c0b95f53c8e0",
+      "approved": true,
+      "reason": "The warning \"You cannot change the VM platform and preset or the GPU cluster of an existing node group. Create a new node group instead\" is verbatim and settles the item; the restriction covers platform and preset together.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-7b2d9f4a1c63",
+      "content_sha256": "c06de5d98341ea87036f27a5b505ea230382a722a3747389f0924c0f9d7ef943",
+      "approved": true,
+      "reason": "The EmbeddingRequest schema ends with \"required: - model - input\"; `encoding_format` and `dimensions` appear as optional properties, so only option a lists the required fields.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-7e4a9c3f1d86",
+      "content_sha256": "63d5b45434085ed0c9f1c730d77fb85f3c57c169a7e96d24b7fd79137a118111",
+      "approved": true,
+      "reason": "The Costs section reads \"Nebius AI Cloud only charges you for running Managed Kubernetes nodes. ... Managed Service for SkyPilot is free of charge\", which is precisely option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-7f1a93cd5e82",
+      "content_sha256": "73a0a86f9bf2e3a6a571488c7999971725cd0a8255719cb43f3ceeca810168d3",
+      "approved": true,
+      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" supports option a, and the same Limitations list rules out the other three (no anonymous access via bucket policies, no delayed deletion/restoration, no object integrity checksums).",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-82e5d1c4930b",
+      "content_sha256": "4bfb89860132b1387bea40635115496e4c0105f07ba41bde927a62f60d4b7783",
+      "approved": true,
+      "reason": "\"The container exposes an OpenAI-compatible `/v1/chat/completions` API\" is verbatim in the vLLM endpoint tutorial; MLflow, Container Registry and Slurm interfaces belong to other services.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-8b2e6f4a91d7",
+      "content_sha256": "2f4c1e9c162610da6e3e9236a5a94a3c919e2c8b04308ae23a0c63321054c823",
+      "approved": true,
+      "reason": "\"The agent opens an outbound TLS connection to a regional Nebius edge endpoint\" and \"the edge forwards the request back through the existing agent connection\" support the tunnel answer; the public-IP/inbound-rule option is excluded by the stated policy constraint.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-8c4f1a6e9d37",
+      "content_sha256": "fe3b28e04c557589492285b573bedaa37fa20deeadc9e43b2ec0825576d17ac9",
+      "approved": true,
+      "reason": "\"The workload is moved automatically after you evict it from the existing node group\" and \"Kubernetes will automatically move evicted Pods to suitable nodes\" (stated right after the drain step, before deleting the old node group) support option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-8d2f6b9a4e17",
+      "content_sha256": "4199d811198c019deb4d734d80260993bbef51ff3b87c3a2c88859f55060bb4a",
+      "approved": true,
+      "reason": "The tip \"For resilience against preemption or lost capacity, design your workload to be resumable, for example, write and resume from checkpoints, and resubmit the job rather than relying on automatic restarts\" supports option a; \"The restart policy responds only to the container's own exit code\" excludes the attempt-count options.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-8f1a3d6e9c52",
+      "content_sha256": "0992b57c7a8ea86fcd18cac7fd57f41f6cc8b787f2fe7a8a6f3bad79e3ad4bbe",
+      "approved": true,
+      "reason": "\"This bucket is not deleted automatically after you delete the cluster. You are still charged for the bucket until you delete it\" supports option d and contradicts the free read-only and auto-migration options.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-8f3c1a9e6d52",
+      "content_sha256": "295131443e2596fcb2685583a8cdec74c1588011e22431aaa30815c3f5b7b835",
+      "approved": true,
+      "reason": "The dstack page describes it as \"an open-source container orchestrator for AI workload management ... a streamlined alternative to [Slurm] and [Kubernetes], and designed especially for AI\" used to \"develop, train, and deploy AI models\"; the Soperator, Run:ai and SkyPilot options all still require operating a Slurm or Kubernetes cluster.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-97c4f1a3e8b5",
+      "content_sha256": "afc5b5678accb973c711ad87a9a5c36ddb13a6551883d0d2cf0f2e87b955e280",
+      "approved": true,
+      "reason": "\"When you create a symmetric key, you can configure a rotation period to rotate key material periodically ... Rotation helps you refresh the cryptographic material behind the key and create a new key version while you continue using the same key resource\" supports option a and rules out resource replacement or manual-only rotation.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-9c3e7b1f4a86",
+      "content_sha256": "fd7a4573b343ea2f1a81c98412332ef9593896fbc5c8c952cd95bc6e770ce598",
+      "approved": true,
+      "reason": "\"View them on the **Metrics** tab of your job or endpoint; the underlying VMs aren't shown in Compute\" is verbatim and is the documented reason the VM is absent; the 5-10 minute delay and 15-second refresh are separate facts on the same page.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-9d3c6e1a84f2",
+      "content_sha256": "5e7b62457fe800392d9047e32e048202d1ed303db0b2e67e6766185b0afc6a9a",
+      "approved": true,
+      "reason": "Step 3 of the port-state test says \"For each device in the result, check the physical state (`phys state`): it should be `LinkUp`\"; the example output shows `link_layer: InfiniBand`, and the bandwidth test expects \"non-zero values for the bytes sent\", excluding the other options.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-9e3c5a187db2",
+      "content_sha256": "aaa8abcce081ad9ac5f45406e7ce6c860ab07aa1f420f82e752cd262b3e30a5b",
+      "approved": true,
+      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" means a new filesystem bucket is required; the Attached buckets tab is described only as a place to find filesystem buckets already created for the filesystem.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-9f14b6ac3d82",
+      "content_sha256": "d19493d3fca67f39399d87ffb87e4ab9c47bb36fb4a1c52d5a5bc309be91f0cf",
+      "approved": true,
+      "reason": "\"Tavily Hybrid RAG is an extension of the Tavily Search API built to retrieve relevant data from both the web and an existing database collection\", and the same paragraph adds that web data \"not yet in the database can optionally be inserted into it\" so future searches skip the web — exactly option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-a3d7f2c9e618",
+      "content_sha256": "7c84eb89f4511f4d0aa4b886b41f68942a0b6bba31e6b4dc65afdc133417cab6",
+      "approved": true,
+      "reason": "\"User and service accounts of different regions cannot access the secret\" is verbatim and is stated separately from the permissions condition, so the region rule holds regardless of IAM permissions.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-a94f1d2b7c3e",
+      "content_sha256": "5b81d9bd835163ecf72c8ada624d8612cafc6a03b868ba3ba9acb8bbc44195cc",
+      "approved": true,
+      "reason": "The EmbeddingRequest `dimensions` property is documented as \"The dimensions to use for the request\"; `encoding_format`, `service_tier` and `model` are separate properties that do not set vector size.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b291d47ea6c3",
+      "content_sha256": "baced552e4afb0abfe60e59c8de523b93bb9b8c19ecee15f0dc44c04e28fc5d0",
+      "approved": true,
+      "reason": "\"Download LoRA adapter weights of the fine-tuning job. They are stored as files in the `output` directory, in the `fine-tuning-axolotl` bucket\" is verbatim and supports option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b2e6a4f9c175",
+      "content_sha256": "8d3e41006c39046496fb4aca396d4723deade8fbf7d3aea3da1ba9db8a38ab14",
+      "approved": true,
+      "reason": "\"Nebius Tunnels secures the transport between the tunnel agent and Nebius edge, but it doesn't add user authentication or authorization to your application\" supports option a; the intro lists avoiding inbound ports, public IPs and DNS/TLS as benefits, excluding the rest.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b58e3f9a2c71",
+      "content_sha256": "b872fce7f4a925802ca9bace98471b8d6151442b0540e90acf9aec5669a829d2",
+      "approved": true,
+      "reason": "The system_fingerprint description reads \"This fingerprint represents the backend configuration that the model runs with.; Can be used in conjunction with the `seed` request parameter to understand when backend changes have been made that might impact determinism\", and `user` and `usage` are documented separately.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b6e1f9a3c758",
+      "content_sha256": "e9df55da2c4c39036447c4bd553278d18f631a79a6ed7c2231d7e7efee9df2d6",
+      "approved": true,
+      "reason": "\"If there are unschedulable Pods in the cluster due to resource constraints, the cluster autoscaler adds new nodes\" and \"If nodes in the cluster are underutilized, the cluster autoscaler removes these nodes in order to optimize resource usage and reduce costs\" cover both signals in the stem; reservations, preemptible pricing and fixed counts cover at most one.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b85c1e49730d",
+      "content_sha256": "597d4cc13357cc3f8624d6ece358a23923b617bc6ecebb455a485858e97451c2",
+      "approved": true,
+      "reason": "\"If a job, endpoint or Devlab created from a custom image fails, gets canceled or returns an error, Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs\" is the documented default, excluding stopped-but-retained or left-running outcomes.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b96e3a1f7c42",
+      "content_sha256": "22c9a1d73858a2d8db1e8ce522d7965c8b5953786ffc91863bfaef3b60217c59",
+      "approved": true,
+      "reason": "\"In Soperator clusters, a container image is first pulled from the registry, then saved to the cluster's shared filesystem. Next, all worker nodes can use this image ... without repeated downloads\", and the next sentence lets you \"disable this default behavior\" — so disabling removes the shared copy and returns workers to registry downloads; the path form of the same parameter is the relocation case, not the off case.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c1a7f3d9e526",
+      "content_sha256": "63ac1558f2e958f07c4cbe02e74f0c167c9c92e82ea32d437bfb68086c8dd980",
+      "approved": true,
+      "reason": "The note \"You can deploy each application in a project once. To deploy an application again, delete its previous deployment first\" is verbatim and directly supports option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c56f1a9d4e82",
+      "content_sha256": "7a28eae78c581963e6150ed56c960f9ad94fcf74bffeaa0f1672dc7b6deaa30f",
+      "approved": true,
+      "reason": "The RerankRequest schema ends with \"required: - model - query - documents\"; `user` and `service_tier` appear as optional properties, so only option a is right.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c62e9f3a518d",
+      "content_sha256": "7ea8c73125f173062420acc5a96183e88b63b8a4ce402a57641e8212d715ff51",
+      "approved": true,
+      "reason": "\"Your source provider imposes rate or bandwidth restrictions\" is listed as a case these configurable limits are for; the page also states defaults apply if limits are unset or zero, that request rate and bandwidth are separate limits, and that they \"cannot be unlimited\".",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c6e2a4918fd3",
+      "content_sha256": "3cf143779dd85f865a0b2b223b4493d5337e3fb7bc2a4b48a9ee3683068932c4",
+      "approved": true,
+      "reason": "\"A budget does not stop or cap your usage. ... To limit usage, you can [request a quota decrease]\" supports option a; thresholds, time period and scope are documented only as alerting and tracking settings.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c8f1a5e3d964",
+      "content_sha256": "73483fb135a02e2aaa732b34c4c17bccdea100bfeb47f1fcf33baca5cdb1a8bc",
+      "approved": true,
+      "reason": "\"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs\" plus \"To keep the VM alive for debugging, run the deployment with a \\\"sleep-on-fail\\\" wrapper\" together support option a and exclude the pause/retry alternatives.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-cc01a1b2c3d4",
+      "content_sha256": "de2457fbf3858412f990fd3b5290efad103a0bbab4aad0d53006cbefc0b139e6",
+      "approved": true,
+      "reason": "The `stream` description says tokens \"will be sent as data-only [server-sent events] ... with the stream terminated by a `data: [DONE]` message\", and the captured response examples show `data: [DONE]`; no WebSocket or multipart transport is documented.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-cc02b2c3d4e5",
+      "content_sha256": "db9fc209af689c56aaf5aeb502bfd86b5154a627d7993093e1e12ce0bc8e6beb",
+      "approved": true,
+      "reason": "The temperature description reads \"Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\", which supports option b and rules out the guaranteed-identical-output claim.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co219916c0e5",
+      "content_sha256": "c22f0b95d9a071ec29c35d653bc1d122980ed911169e52267b2bc52335a71cf2",
+      "approved": true,
+      "reason": "\"Each GPU cluster is assigned a unique P-Key ... This way, nodes in different GPU clusters cannot communicate over InfiniBand™ even if they use the same fabric infrastructure\" supports option b; security groups filter VPC traffic, not the InfiniBand fabric.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co220dde0756",
+      "content_sha256": "86291ee94df83eb9f35b8f232e8ac88f021f11258a6d772de811069912335d0a",
+      "approved": true,
+      "reason": "\"Nebius AI Cloud uses GPUDirect RDMA ... that allows data to flow directly between each GPU and its NIC, avoiding CPU, thus boosting the data exchange speed\" supports option c and contradicts the host-memory-copy and shared-NIC options.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co2331c8572e",
+      "content_sha256": "fd8ac3e4da5e13339a1875de43b325cb0021a4b91c612dd538a03015e81125b3",
+      "approved": true,
+      "reason": "\"When creating a GPU cluster, select an InfiniBand™ fabric for it. Take into account the type of GPUs ... if you select `fabric-7`, you can only add NVIDIA® H200 NVLink GPUs to this cluster\" makes the GPU-platform limit the documented consequence of the fabric choice.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co24917d1a57",
+      "content_sha256": "37f038798804efe54ea5f5866dadfb37403b3a43de6f5be859df8eb5616ae95a",
+      "approved": true,
+      "reason": "\"Keep the public endpoint enabled. As a result, the cluster is available from the internet, and you can connect to it from any machine\" is verbatim in the quickstart and matches option a; the endpoint concerns control-plane reachability, not node addressing or workload exposure.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co253cd43986",
+      "content_sha256": "c165a79b55fe45673109ddd48e0836421fac7e5062c6f15a6f2c152f4966be9c",
+      "approved": true,
+      "reason": "The warning \"Set the required network or subnet when you create Nebius AI Cloud resources. You cannot move a resource to another network or subnet after creation\" admits no stop/restart, extra-interface or security-group workaround.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co26744a9769",
+      "content_sha256": "fde003d4bb76dd285b561ff1efe94bf02a88eea44d91200bd6992856431e06d6",
+      "approved": true,
+      "reason": "\"If you want to disable connectivity between resources or allocate the same private IP address to multiple different resources ... create separate networks for them\" covers both requirements at once, and the stem fixes both environments in the same region.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co2738f2a8fd",
+      "content_sha256": "419a0e78c87afffb673bc4782c46bfe3b2b68962510c61438bde77bc27cffd44",
+      "approved": true,
+      "reason": "\"For a security group to apply to a VM, you need to add a VM's network interface to the security group\" is verbatim and explains traffic remaining unfiltered; priority only orders matching rules.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co285d098105",
+      "content_sha256": "4a70b925a29fc215afe7afdceda79b452a247a30d948e54e045a3306d2b38b91",
+      "approved": true,
+      "reason": "\"`.spec.priority`: Priority of the rule. 1 is the highest priority, 1000 is the lowest\", and the priorities section confirms lookup runs \"from 1 to 1000\" with the first match applied, so the priority-1 rule wins.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co29b9f076dc",
+      "content_sha256": "acd78ec0e9ee069f7aa8b3e4827628597f4cae29852b8b128bc89f57545c5fae",
+      "approved": true,
+      "reason": "\"Local SSD disks are ephemeral, meaning temporary: their data is erased when the VM is stopped or deleted\" is verbatim and supports the erasure answer; the page also notes local SSDs are not created from images or snapshots.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3086b69871",
+      "content_sha256": "d04c2868369c8cfc350c11331cef41f9ea68a23c47ba7bb9949e7386d7e06852",
+      "approved": true,
+      "reason": "\"One shared filesystem can be attached to multiple VMs at once\" supports option d, while \"One Compute network SSD disk can only be added to one running VM at a time\" rules out the shared-disk option.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3128de5d55",
+      "content_sha256": "eafcb735603b7c700bfa4dd9831251547d4ad28a76e30acd846f7979ac1f5779",
+      "approved": true,
+      "reason": "\"The size of each namespace is 93 GiB, so the disk size must be a multiple of 93 GiB\" explains the rejected 100 GiB request; the size is user-chosen, so the fixed-size option is wrong.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co32676fb56d",
+      "content_sha256": "86ed66d83ded4d85e32c3c8bf77e7de84cfaeb4b97b93e55dcdc6c7009e4eb1c",
+      "approved": true,
+      "reason": "\"All VMs that the filesystem is attached to must belong to the same project. Sharing a filesystem across projects is not supported, even if the projects are in the same region\" supports option c; tenancy and virtiofs mounting do not lift the project boundary, and filesystem encryption \"cannot be disabled\".",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co33486f6ab7",
+      "content_sha256": "ef10427e410e90e322d7074697e49d98f82c6a5448a14085e8333875fd2c0848",
+      "approved": true,
+      "reason": "\"Being on the tenant user list does not grant access to resources. Each account should be assigned to a group that specifies the level of access\" is verbatim and supports option d.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3467c7f2ed",
+      "content_sha256": "12a7aebf12552e18fa95063f8af0d3e8a049cd7c38ae02c2041d8c128cec1ab2",
+      "approved": true,
+      "reason": "\"A service account belongs to the project where it was created, but its access to resources is defined by the groups that it's added to. This means that a service account can be granted access to any resource in the tenant regardless of the project\" supports option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "ba93e8cb95bcb5d33313d35ce473d9a2ff4dff6c36be4dfa87d2e613690fe8c7",
+      "approved": true,
+      "reason": "\"`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions\" matches the requirement exactly; serial-console-user covers troubleshooting and editor/viewer are broader or read-only.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "bef14284ac92446f13fc63c2af207d1db369e47bd0d32bff06f3de9791f6bc54",
+      "approved": true,
+      "reason": "\"`storage.uploader`: view buckets, upload objects but not list or download them\" is the write-only role requested; object-viewer, object-lister and editor all grant the read or list access being withheld.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co37d7aa468e",
+      "content_sha256": "b82e99df62dce85f633be30dee75a406690f465d17b499a2128384d96a888f2f",
+      "approved": true,
+      "reason": "\"For an existing project, you can only edit the name. You cannot move a project to another region or tenant\" is verbatim and supports option d.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co38a7131e83",
+      "content_sha256": "f530afdd6a9dd571637ce5a4e4165b1aed6e5ab3cc6125ffb4c38e1ce3b50021",
+      "approved": true,
+      "reason": "\"You cannot delete a tenant\" is verbatim in the tenants section, so the cleanup can only cover the tenant's contents.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "0eefa6ad7c61d74562a13d3f9c514691316062215612ab4e966363a450190715",
+      "approved": true,
+      "reason": "\"you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates\" supports replacing the certificate in place; the page warns a federation \"cannot function correctly without at least one valid certificate\" and describes no automatic certificate sync.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "77c6f2485ebb64774bae790f20a3f6666cf0fe1abec08811b00adb7745cb77c5",
+      "approved": true,
+      "reason": "The prerequisites say \"Make sure that you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate) required to create a federation\", which is option c; a private key is never obtained.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co43c175d040",
+      "content_sha256": "df60142223c47adad0191daeda3d16734f6432fa87024564c86e42024482ec21",
+      "approved": true,
+      "reason": "\"The VM usage data becomes available 5-10 minutes after the VM is created\" (page uses an en dash) explains an empty Metrics tab two minutes in, and \"Data for the dashboard is collected automatically\" excludes the reinstall option.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co449f443013",
+      "content_sha256": "55332abf478c861457342b1d91ed90a6581e19df1540e53d561043eea148bb79",
+      "approved": true,
+      "reason": "\"By default, the data is refreshed every 15 seconds. You can configure this interval next to the time filters\" is verbatim and supports option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co45cdfe9d9a",
+      "content_sha256": "cf4a312ecf4e3e45f52b8327b400da8c1f868cc965274e2914565dd1abe6f1d7",
+      "approved": true,
+      "reason": "\"**Duration**: Time during which the condition is met\" is the setting that requires persistence, reinforced by the `Pending` status (\"the condition is met, but it must last for the **Duration** time before the alert becomes `Firing`\"); raising the threshold would not filter a brief excursion.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co46427e70ca",
+      "content_sha256": "7ca20e21e9765b7c8e0cfc88676a978f61757828e6559558454ad2d8854500eb",
+      "approved": true,
+      "reason": "\"Tenant administrators can also choose from [tenant contacts] in the current tenant. You can only see your own personal contacts, even when other users are subscribed to the same alert\" supports option c and contradicts the subscriber-filtering option.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co47ac4ebcf8",
+      "content_sha256": "23e278756f064d200052894252760435ea449f43c4c3debe6ea0b49f82c02971",
+      "approved": true,
+      "reason": "\"If the condition remains in the `False` status for more than five minutes, or if the condition remains in the `Unknown` status for more than 15 minutes, the service runs an automatic recovery\" makes eight minutes in `False` a recovery case; 15 minutes applies to `Unknown`.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co48348207ce",
+      "content_sha256": "e22f902687ca057e67fb37ea951623192a2e3a4526e9dcf32e813f3bfca0a3da",
+      "approved": true,
+      "reason": "\"To fix the I/O issues, the service runs an automatic recovery: it deletes the node and then creates a new one with a different name and healthy boot disk\" supports option b and excludes renaming or manual drain.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co49d3cee498",
+      "content_sha256": "226f3a2cb246d44b18f2d0c9dedddf34b368bf86434d229fa633965f6325132f",
+      "approved": true,
+      "reason": "\"When you or the [autoscaler] scales a node group up or down, Managed Kubernetes does not recreate any nodes\"; the cordon-drain-recreate rolling update is tied to modifying the node group template instead.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co502cd7b152",
+      "content_sha256": "74f9ba3888aea9f28252cd5e4c80b41247c010c33b2fdfba64a4c30e1a7dd5bc",
+      "approved": true,
+      "reason": "\"A VM and its resources count toward the quotas throughout the VM's lifecycle, from its creation to deletion, regardless of whether it is running or stopped\" settles that stopping frees no quota.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co51437baad6",
+      "content_sha256": "229e9fc9f29cde6bdb5d7c0dd75d12c8f14ce3cf8e96c37c5f50ddfc9dede666",
+      "approved": true,
+      "reason": "\"These quotas apply to Compute VMs and also to Managed Service for Soperator and Managed Service for Kubernetes® nodes, which are based on Compute VMs\" supports option b; no mirrored Kubernetes quota is described.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co5387b84806",
+      "content_sha256": "37127cffdd5004e81e8798c64892867a49a0556d3b72b9e7a09bd0aa3ffd6c31",
+      "approved": true,
+      "reason": "\"In rare cases, its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues. This can cause initialization issues for CUDA and GPUs on the VM\" supports option d; the error is not attributed to quotas, missing drivers or VPC filtering.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co546c4c3ecd",
+      "content_sha256": "5e6d05867be73704c0472357727fa5c756eea6486fd7e7c5529c0fb7032ec186",
+      "approved": true,
+      "reason": "\"You can resolve this issue by restarting the NVIDIA Fabric Manager service, the GPUs on the VM, or the entire VM\" lists exactly the three remedies in option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co564ab8cfb2",
+      "content_sha256": "351bc07b6846b95492b120ca19a47e7c2b168330d097d07095bc12840409bad4",
+      "approved": true,
+      "reason": "\"We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after the issue has been resolved\" is verbatim and supports option c.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co575c01880f",
+      "content_sha256": "103e47f31bb830f3eac2b8bc7e366fc3e6ae8865150d616c7f00e27af6cd0932",
+      "approved": true,
+      "reason": "\"Every LogQL query starts with a stream selector inside curly braces\" is verbatim and supports option d; selection is by labels, and the time range is supplied alongside the query.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co5875c6855b",
+      "content_sha256": "13d34a7967973bd5f066e0d6171b788ca9f36a19781abe499e96cd788461a7dd",
+      "approved": true,
+      "reason": "The limitations state \"You must always include `__bucket__` in the stream selector, or use the `--bucket` parameter ... Queries without it return no entries\", with no implicit default bucket; the `__error__` and step/range items are separate limitations.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co59980cc53a",
+      "content_sha256": "406086cb3916d6c478f14611031c50581e00940faa9cac92e60ecd718da4ac9e",
+      "approved": true,
+      "reason": "The bucket list gives \"`sp_serial`: Compute virtual machines (serial logs)\", while `sp_mk8s_control_plane` is control-plane logs and `default` is user-ingested logs.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co60d070417e",
+      "content_sha256": "7f9d533c65686dda441651a4a24b46680b90f8f7782f1b8f96b3545a9b022f06",
+      "approved": true,
+      "reason": "\"The `step` value (interval between points) must be smaller than the `range` value (the interval over which aggregation is performed)\" is verbatim and supports option d.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-d49a1e7f3c82",
+      "content_sha256": "02dbbff8a84b3b1edee365c41e888cb1d3b9667cf32db5a45db8b578aa6109e2",
+      "approved": true,
+      "reason": "Under `max_tokens` the reference says \"If omitted or set to null, defaults to 8192 tokens\", and 100 appears only in that property's `examples`, so the numeric default is unambiguous.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-d4f8a21c93b6",
+      "content_sha256": "8cbf7331ba9bcb8f4f452d9c0b3d5748c39c37ee78aff6c85c2d5b03f04804a9",
+      "approved": true,
+      "reason": "\"**Network SSD**: Encryption is enabled by default at the infrastructure level and can't be disabled\" supports option a; NRD encryption is \"optional\", Local SSD disks \"are not encrypted\", and WEKA encryption must be enabled at creation.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-d4f8a2c6e193",
+      "content_sha256": "b0bd5d5cbb9ca7e1475eb799d5ea7f4683a7f89125a81f99b2cedde13a78f09b",
+      "approved": true,
+      "reason": "\"Train or fine-tune a model, preprocess data, run batch inference or evaluation → **Job**\" and the Job column's \"Non-interactive, terminates upon task completion or timeout\" support option b; Devlabs and endpoints are described as interactive.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-e3a7c5912b48",
+      "content_sha256": "cbd1e6e97d57bf73fedc89dc772c376802408804cc204af34e8f3e46a863d9db",
+      "approved": true,
+      "reason": "The note \"Connecting third-party platforms restarts the server\" (mirrored by \"Disconnecting third-party platforms restarts the server\") is the behavior to plan a window around; the AWS, Google Cloud and Kubernetes statements in the other options are reversed on the page.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-e71c4a9f2d85",
+      "content_sha256": "d76c077158e0b1af22aa672ad80b6eac23c40da6eb8776fb9f891641374bddf3",
+      "approved": true,
+      "reason": "\"A budget does not stop or cap your usage. ... To limit usage, you can [request a quota decrease]\" supports option a; thresholds, periods and recipients are documented only for alerting.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-e9a2c651f03d",
+      "content_sha256": "7d9f3864ffcb6b58cff4228e625995a6faba7f863f19d8d42182d9d49f86d95d",
+      "approved": true,
+      "reason": "\"You can access the public endpoint from the internet and the private endpoint from the network where the cluster is located (for example, via a virtual machine in this network)\" supports option a and distinguishes it from the public endpoint.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-er01c3d4e5f6",
+      "content_sha256": "bedf00aa6799a7e705ec7a39e1d39d4250ca25a562187595ccfd006b86de0a81",
+      "approved": true,
+      "reason": "\"Reranks documents based on their relevance to a query\" plus the RerankResult schema (\"index ... description: Index of the document\", \"relevance_score ... description: Relevance score of the document\") support option c; no vector, rewrite or completion is returned.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f1a9c3e76b24",
+      "content_sha256": "64b3652e61377b30246bc5d4d6afca38e10a813e911d2151b08219557d79bb3a",
+      "approved": true,
+      "reason": "\"The workload exchanges its Nebius access token for a signed ID token through Nebius Security Token Service (STS) ... and sends the token to the target system\", with trust based on OIDC Discovery, supports option a; authorized keys and VPN or SAML setups serve different purposes.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f29b6e4a1c83",
+      "content_sha256": "506dc27f74ab4d8ddc5b540a4c9f9bc8dc1fd3aec065ecc8f4b437ca25b8cfbc",
+      "approved": true,
+      "reason": "\"Traffic from one resource in a network to another is always routed within that network, ignoring routes from default and custom routing tables. You cannot modify this behavior, bypass it by using custom routes or disable it\" supports option a and excludes the routing-table-based options.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f3b6e2a84c17",
+      "content_sha256": "da9ebe90f5dbac952f9f641459e1697df335dc71d6bfbf14d421165c7d702899",
+      "approved": true,
+      "reason": "\"When you or the autoscaler scales a node group up or down, Managed Kubernetes does not recreate any nodes\" covers both manual and autoscaler scaling; the cordon-drain-delete-create sequence belongs to template changes.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f4c71d9a3b58",
+      "content_sha256": "9627f6886c656f8eba61afa948398dd0e302c64ffa9b0b5ec2701e0d8a021402",
+      "approved": true,
+      "reason": "\"If a connection or data exchange takes place within one entity (POD or SU), the cost of network communication does not change\", while \"The cost of network communication increases as you go to a higher layer ... the data goes through a root switch\" rules out spreading across PODs or routing through the root switch.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f5e82a6c91d4",
+      "content_sha256": "7ec0c855fb581d1ac8fb60113a01d518c6cb9a5003c95cedf7f6f64f511668fc",
+      "approved": true,
+      "reason": "\"If the extensive checks fail, Soperator drains the node. The drain reason now has the `[hardware_problem]` prefix — Soperator marks all worker nodes with this prefix as unhealthy Kubernetes nodes, which triggers automatic re-creation\" supports option a; `[node_problem]` is the first drain and removal from the suspicious reservation follows a pass.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f6d93c2b8e75",
+      "content_sha256": "5e55a536a69fc9e9b45ee049a0c3afd70beda8d7750360a32cac1d09c24042b0",
+      "approved": true,
+      "reason": "The comparison table's endpoint storage row reads \"Data on the container disk is removed when you stop or delete the endpoint\", so the expectation fails on a stop, not only on deletion.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f7a84e1c6b93",
+      "content_sha256": "5c8de3932800318e886f13f1297afbd14a3ee373fd64208fc184e375f456e2c1",
+      "approved": true,
+      "reason": "\"To view more metrics and create advanced visualizations, integrate Observability Metrics with [Prometheus] or [Grafana®]\" is verbatim and supports option a; the refresh interval and console paths add no metrics.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f7c3a9e5d268",
+      "content_sha256": "4e313ed4f09d955b3616806826b7b5031bb1e7320cf4bf501da6f933ff7f0160",
+      "approved": true,
+      "reason": "\"Usage data for endpoints and jobs becomes available 5-10 minutes after a resource is created\" (en dash in source) supports option a, and the 15-second refresh is separately documented as the update cadence.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f8b25d7a3c64",
+      "content_sha256": "64271039a9574c3d3bd6ad330f2464f72ea7e1d3f3bd19c0225cd5edbb6899d3",
+      "approved": true,
+      "reason": "The step-2 warning \"If your VM is a Managed Service for Kubernetes® node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step\" supports option a, and contacting support is documented only after the VM restart fails.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-fb709a3c61e4",
+      "content_sha256": "3e4a00177e7b5b3d7662167ab02b2668c0dc59578a1142d0c9398f6ed95b1791",
+      "approved": true,
+      "reason": "The quickstart's push sequence is \"Pull an image from the Docker Hub\" then \"Assign the image a tag:\" with `docker tag`, so tagging is the step between pull and push; registry creation and helper configuration are one-time earlier steps.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-ob02a9b0c1d2",
+      "content_sha256": "1bcaf4a95454342d1a4e847c8a064061a5072a69ddfba7d06c7c7489aa40721c",
+      "approved": true,
+      "reason": "The Usage schema defines \"completion_tokens ... Number of tokens in the generated completion\", \"prompt_tokens ... Number of tokens in the prompt\" and \"total_tokens ... Total number of tokens used in the request (prompt + completion)\"; the other options name metrics absent from the response.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-pf06a4b5c6d7",
+      "content_sha256": "fa68e5fbdee03421a3e925b0722047ce18220bc0fbf09acdd82bc5e2e9f3f64f",
+      "approved": true,
+      "reason": "\"To view an extended list of model parameters via the API, send a request to the **List models** endpoint with the query parameter `verbose=true`\", and the models reference includes \"context_length: type: integer title: Context Length\", supporting option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-pf11f0a1b2c3",
+      "content_sha256": "1dc08eb100b1dee935694ebe7706438502bf0d40a9404efd612e3ed6f9db1241",
+      "approved": true,
+      "reason": "\"What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\" identifies `temperature`; the other options are not model parameters.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa1disttr8q4",
+      "content_sha256": "9582fb63d8481dc010fb35f5e9af9cea2a0f5371b93955d83b6512cef312c325",
+      "approved": true,
+      "reason": "\"When you provide a topology file to a workload manager, it schedules distributed jobs on the worker nodes that are topologically closest to each other. This reduces network latency\" supports option a, and \"The cost of network communication increases as you go to a higher layer\" contradicts the spread-across-PODs option.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa1gpusel9x2",
+      "content_sha256": "70df1f41237cc11c0c6223d25c94bd4f8c06edb624508c4a0996f45186cb16e7",
+      "approved": true,
+      "reason": "\"Data about computing resource availability of VMs without GPUs isn't provided\" supports option a; the page separately states \"Nebius AI Cloud provider for Terraform doesn't support the capacity advisor\", excluding option d.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa2chkpt7m3v",
+      "content_sha256": "a115212924917f762ecdf53595be7673cca96994d9adfce1a735ff22a6475428",
+      "approved": true,
+      "reason": "\"Every snapshot is only available in the project where it was created. Therefore, you can only work with snapshots and disks within the project\" rejects the cross-project restore; disk type is listed only as supported scope, not portability.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa2obscope5r",
+      "content_sha256": "c05470d4577290991cd5875e144f8c09e27f82a32a56c7d3f84c7b23fcfd30fb",
+      "approved": true,
+      "reason": "The note \"Prometheus can only show a limited amount of monitoring data. If you have a large infrastructure, consider connecting a data source in [Grafana®] instead\" is verbatim and supports option a; the options are therefore not equivalent at scale.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa3capres6k9",
+      "content_sha256": "260a4c2395180989f7fbe84ada1c0c02b13160d3f6f5fd6669b444ab420abb3e",
+      "approved": true,
+      "reason": "\"GPUs from a reservation remain available, even if a VM is stopped. Without reservations, GPU capacity is taken from a shared pool and returned when a VM is stopped\" supports option a, while \"GPUs allocated from reservations do not count towards quotas on the number of GPUs\" makes option c's understanding wrong.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa3costtr4j8",
+      "content_sha256": "77557010b6c5258b7104f7e5d62c4acd7108fa35d8b76f6b58a068ed8054994d",
+      "approved": true,
+      "reason": "\"Preemptible VMs can help reduce computing costs for workloads that tolerate interruptions, but they don't provide guaranteed availability\" and \"Local SSD disks are ephemeral, meaning any data stored on them will be lost when the preemptible VM stops\" support option a; the page also says \"You can't convert an existing VM from regular to preemptible or the other way around\".",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa4identsvc2",
+      "content_sha256": "50d2daa3e03291678ea8562c97f5e1becb11d8f7bdf26cb36f2ec548657a3bbb",
+      "approved": true,
+      "reason": "\"A service account belongs to the project where it was created, but its access to resources is defined by the groups that it's added to. This means that a service account can be granted access to any resource in the tenant regardless of the project\" supports option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-sa4tenantsg7",
+      "content_sha256": "61f72e60c3fd34e3137004a3c7d8bf83178952d72162a77852d95227ce2e3eaa",
+      "approved": true,
+      "reason": "\"Each security group is associated with a [network] and can only apply to VMs in this network\" makes one reusable group across two networks unworkable; stateful/stateless only controls connection tracking.",
+      "reviewed_at": "2026-11-30T20:06:42Z"
+    }
+  ]
+}

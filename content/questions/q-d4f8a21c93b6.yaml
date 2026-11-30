@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-d4f8a21c93b6
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/ie-encryption-secrets
 stem: "A platform team needs a Compute disk for scratch training data where
@@ -45,3 +45,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 8cbf7331ba9bcb8f4f452d9c0b3d5748c39c37ee78aff6c85c2d5b03f04804a9

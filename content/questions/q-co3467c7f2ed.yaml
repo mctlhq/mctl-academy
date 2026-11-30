@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co3467c7f2ed
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/iam-roles
 stem: A service account was created in the tooling project. It now needs to
@@ -36,3 +36,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 12a7aebf12552e18fa95063f8af0d3e8a049cd7c38ae02c2041d8c128cec1ab2

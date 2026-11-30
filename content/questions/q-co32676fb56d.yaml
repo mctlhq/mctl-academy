@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co32676fb56d
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/storage-volumes
 stem: Two teams keep their VMs in separate projects in the same region and want
@@ -35,3 +35,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 86ed66d83ded4d85e32c3c8bf77e7de84cfaeb4b97b93e55dcdc6c7009e4eb1c

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co3086b69871
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/storage-volumes
 stem: Four running VMs must read and write one common dataset at the same time.
@@ -34,3 +34,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: d04c2868369c8cfc350c11331cef41f9ea68a23c47ba7bb9949e7386d7e06852

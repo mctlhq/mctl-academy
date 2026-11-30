@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co546c4c3ecd
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/operational-troubleshooting
 stem: You have confirmed a CUDA initialization failure on a GPU VM. What is the
@@ -34,3 +34,7 @@ authored:
   by: agent:claude-author
   at: 2026-11-14T18:47:43Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 5e6d05867be73704c0472357727fa5c756eea6486fd7e7c5529c0fb7032ec186

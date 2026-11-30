@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-e9a2c651f03d
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/experiment-tracking
 stem: "A team creates a Managed Service for MLflow cluster in Nebius AI Cloud
@@ -42,3 +42,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 7d9f3864ffcb6b58cff4228e625995a6faba7f863f19d8d42182d9d49f86d95d

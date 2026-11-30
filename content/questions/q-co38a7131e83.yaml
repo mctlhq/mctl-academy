@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co38a7131e83
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/organization-hierarchy
 stem: During a cleanup, a team asks you to delete an unused tenant along with
@@ -32,3 +32,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: f530afdd6a9dd571637ce5a4e4165b1aed6e5ab3cc6125ffb4c38e1ce3b50021

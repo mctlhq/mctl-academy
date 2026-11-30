@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4210b8e6c3a7
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/application-integration
 stem: "A robot application behind a firewall needs to expose its HTTP API to an
@@ -37,3 +37,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 874347792345c3c3d6760a24f6800194001cc712a44f9f5ba09f75d8c79e364e

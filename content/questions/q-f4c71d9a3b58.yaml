@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f4c71d9a3b58
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ie-gpu-fabric
 stem: "When planning how to place a multi-node training job's worker processes
@@ -45,3 +45,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 9627f6886c656f8eba61afa948398dd0e302c64ffa9b0b5ec2701e0d8a021402

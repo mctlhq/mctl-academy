@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-er01c3d4e5f6
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/embeddings-and-rerank
 stem: What does the `/v1/rerank` endpoint return for each document you supply
@@ -39,3 +39,7 @@ authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:39:14Z
 course_id: agentic-ai-builder
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: bedf00aa6799a7e705ec7a39e1d39d4250ca25a562187595ccfd006b86de0a81

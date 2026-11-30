@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co449f443013
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/node-monitoring
 stem: An engineer watching a VM dashboard during an incident asks how current
@@ -34,3 +34,7 @@ authored:
   by: agent:glm-author
   at: 2026-09-13T05:17:47Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 55332abf478c861457342b1d91ed90a6581e19df1540e53d561043eea148bb79

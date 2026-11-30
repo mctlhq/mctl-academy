@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-1a5d8c4b3f97
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ie-long-run-reliability
 stem: "A platform team running a multi-day training job on a Soperator cluster
@@ -68,3 +68,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T00:39:50Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 9189ab0e56cfd93477e093e57d07c29e24885a0f4d9370d03a4e73166d238cd0

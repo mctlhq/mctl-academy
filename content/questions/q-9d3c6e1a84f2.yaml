@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9d3c6e1a84f2
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/sa-validation-acceptance
 stem: "A platform team is accepting delivery of a new GPU cluster and needs to
@@ -48,3 +48,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 5e7b62457fe800392d9047e32e048202d1ed303db0b2e67e6766185b0afc6a9a

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co48348207ce
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/node-recovery
 stem: After a Network SSD NRD boot disk reported persistent I/O errors, the node
@@ -34,3 +34,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:claude-reviewer
+  at: 2026-11-30T20:06:42Z
+  content_sha256: e22f902687ca057e67fb37ea951623192a2e3a4526e9dcf32e813f3bfca0a3da
