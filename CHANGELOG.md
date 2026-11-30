@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.107](https://github.com/mctlhq/mctl-academy/compare/0.1.106...0.1.107) (2026-11-30)
+
+
+### Features
+
+* **agents:** issue-656-w1b-task-11-revocation-and-connected-app ([fd8fd97](https://github.com/mctlhq/mctl-academy/commit/fd8fd972de92a2c6b044fcca81b388d2e9208f89))
+* **agents:** issue-656-w1b-task-11-revocation-and-connected-app ([a8fcd3d](https://github.com/mctlhq/mctl-academy/commit/a8fcd3d12d284b50480272c6742b1e7203b91a9d)), closes [#656](https://github.com/mctlhq/mctl-academy/issues/656) [#637](https://github.com/mctlhq/mctl-academy/issues/637) [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+
+
+### Bug Fixes
+
+* **connected-apps:** name the Disconnect button and repair its tests ([fb5defb](https://github.com/mctlhq/mctl-academy/commit/fb5defbe277dd8ce76e237cd324c4daafd4d007b))
+
 ## [0.1.106](https://github.com/mctlhq/mctl-academy/compare/0.1.105...0.1.106) (2026-11-30)
 
 
