@@ -1,0 +1,116 @@
+{
+  "description": "Synthetic rows shared by the node test (GET /api/attempts and academy_get_progress) and the client vitest (real syncFromServer).",
+  "courseId": "course-one",
+  "rows": [
+    {
+      "id": "ffffffff-0000-4000-8000-000000000001",
+      "questionId": "q-fixture0000001",
+      "domain": "domain-1",
+      "correct": false,
+      "attemptedAt": "2026-01-01T10:00:00.000Z"
+    },
+    {
+      "id": "ffffffff-0000-4000-8000-000000000002",
+      "questionId": "q-fixture0000001",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-02T10:00:00.000Z"
+    },
+    {
+      "id": "ffffffff-0000-4000-8000-000000000003",
+      "questionId": "q-fixture0000002",
+      "domain": "domain-1",
+      "correct": false,
+      "attemptedAt": "2026-01-03T10:00:00.000Z"
+    },
+    {
+      "id": "ffffffff-0000-4000-8000-000000000004",
+      "questionId": "q-fixture0000004",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-04T10:00:00.000Z"
+    },
+    {
+      "id": "ffffffff-0000-4000-8000-000000000005",
+      "questionId": "q-retired",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-05T10:00:00.000Z"
+    }
+  ],
+  "apiAttempts": [
+    {
+      "questionId": "q-fixture0000001",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-02T10:00:00.000Z"
+    },
+    {
+      "questionId": "q-fixture0000002",
+      "domain": "domain-1",
+      "correct": false,
+      "attemptedAt": "2026-01-03T10:00:00.000Z"
+    },
+    {
+      "questionId": "q-fixture0000004",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-04T10:00:00.000Z"
+    },
+    {
+      "questionId": "q-retired",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-05T10:00:00.000Z"
+    }
+  ],
+  "scope": [
+    {
+      "id": "q-fixture0000001",
+      "domain": "domain-1"
+    },
+    {
+      "id": "q-fixture0000002",
+      "domain": "domain-1"
+    },
+    {
+      "id": "q-fixture0000003",
+      "domain": "domain-2"
+    }
+  ],
+  "domainTitles": {
+    "domain-1": "First",
+    "domain-2": "Second"
+  },
+  "expected": {
+    "totalBankQuestions": 3,
+    "totalAttempted": 2,
+    "totalCorrect": 1,
+    "overallAccuracy": 50,
+    "totalMistakes": 1,
+    "totalUnseen": 1,
+    "solvedPercent": 33,
+    "domainProgress": [
+      {
+        "domainId": "domain-1",
+        "domainTitle": "First",
+        "totalQuestions": 2,
+        "attemptedQuestions": 2,
+        "correctQuestions": 1,
+        "accuracy": 50,
+        "solvedPercent": 50,
+        "unseenQuestions": 0
+      },
+      {
+        "domainId": "domain-2",
+        "domainTitle": "Second",
+        "totalQuestions": 1,
+        "attemptedQuestions": 0,
+        "correctQuestions": 0,
+        "accuracy": 0,
+        "solvedPercent": 0,
+        "unseenQuestions": 1
+      }
+    ]
+  }
+}
