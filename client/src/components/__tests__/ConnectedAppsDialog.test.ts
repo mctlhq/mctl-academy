@@ -92,6 +92,7 @@ describe("ConnectedAppsDialog", () => {
       b.textContent?.replace(/\s+/g, " ").trim(),
     );
     expect(names).toContain("Disconnect Example Host");
+    expect(names).toContain("Disconnect Unnamed app anon");
     wrapper.unmount();
   });
 

@@ -69,7 +69,7 @@ test("Disconnect asks for confirmation; cancel keeps the item, confirm removes i
 });
 
 test("a failed DELETE shows an alert and keeps the item", async ({ page }) => {
-  await setup(page);
+  const { state } = await setup(page);
   state.deleteStatus = 500;
   await openDialog(page);
   await page.getByRole("button", { name: "Disconnect Example Host" }).click();
@@ -80,13 +80,14 @@ test("a failed DELETE shows an alert and keeps the item", async ({ page }) => {
 });
 
 test("a failed GET shows Retry, not the empty state", async ({ page }) => {
-  await setup(page);
+  const { state } = await setup(page);
   state.getStatus = 500;
   await openDialog(page);
   await expect(page.getByText("Could not load your connected apps.")).toBeVisible();
   await expect(page.getByText("No apps are connected.")).toHaveCount(0);
   state.getStatus = 200;
-  await page.getByRole("button", { name: "Retry" }).click();
+  const dialog = page.getByRole("dialog", { name: "Connected apps" });
+  await dialog.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("list", { name: "Connected apps" })).toContainText("Example Host");
 });
 

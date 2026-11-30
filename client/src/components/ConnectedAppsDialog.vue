@@ -105,7 +105,7 @@ function cancelDisconnect() {
           Allowed <time :datetime="app.consentedAt">{{ formatTime(app.consentedAt) }}</time>
         </p>
         <MButton type="button" variant="ghost" size="sm" @click="askDisconnect(app)">
-          Disconnect<span class="apps-sr"> {{ app.clientName ?? app.clientId }}</span>
+          Disconnect<span class="apps-sr">{{ ` ${displayName(app)}` }}</span>
         </MButton>
       </li>
     </ul>
