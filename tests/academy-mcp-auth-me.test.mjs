@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Hono } from "hono";
 import * as z from "zod";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
-import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { createThrowawayDb, insertGrant, withGuardDisabled } from "./helpers/oauth-db.mjs";
 
 // W1b task 8: the personal /mcp/me transport, its metadata, the token-reading
 // provider endpoints and the required `resource`, through the real app on a
@@ -253,11 +253,22 @@ test("T4/T5 refused tokens answer 401 and 403 with the exact challenges", opt, a
   assert.equal(unknown.status, 401);
   assert.equal(unknown.headers.get("www-authenticate"), `${CHALLENGE_401}, error="invalid_token"`);
   // A row without the required scope (consent still has it).
-  await authPool.query(
-    `insert into "oauthAccessToken" (id, token, "clientId", "userId", resources, "expiresAt", "createdAt", scopes)
-     values ('t5row', $1, $2, $3, $4, now() + interval '5 minutes', now(), '["offline_access"]')`,
-    [hashBearer("scope-less-token-0000000000000000"), u.clientId, u.userId, JSON.stringify([RESOURCE])],
-  );
+  // The consent here covers offline_access too; the grant fence (migration
+  // 1755300000000) still wants a grant row and authorizationCodeId.
+  await withGuardDisabled(authPool, async (client) => {
+    const codeId = await insertGrant(client, u.userId, u.clientId);
+    await client.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources, "expiresAt", "createdAt", scopes)
+       values ('t5row', $1, $2, $3, $4, $5, now() + interval '5 minutes', now(), '["offline_access"]')`,
+      [
+        hashBearer("scope-less-token-0000000000000000"),
+        u.clientId,
+        u.userId,
+        codeId,
+        JSON.stringify([RESOURCE]),
+      ],
+    );
+  });
   const res = await call(app, { token: "scope-less-token-0000000000000000" });
   assert.equal(res.status, 403);
   assert.equal(

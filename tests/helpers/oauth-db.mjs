@@ -78,3 +78,46 @@ export const OAUTH_TABLES = [
   "oauthConsent",
   "oauthClientAssertion",
 ];
+
+/**
+ * Runs `fn(client)` in one transaction with the token-issue guard of migration
+ * 1755300000000 disabled, for tests that must store a verifier state no real
+ * issuance can produce (a token with no consent, a scope the consent lacks).
+ * The guard is re-enabled before the commit, so it is off for this test's
+ * statements only.
+ */
+export async function withGuardDisabled(pool, fn) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (const t of ["oauthAccessToken", "oauthRefreshToken"]) {
+      await client.query(`ALTER TABLE "${t}" DISABLE TRIGGER academy_oauth_requires_grant`);
+    }
+    const out = await fn(client);
+    for (const t of ["oauthAccessToken", "oauthRefreshToken"]) {
+      await client.query(`ALTER TABLE "${t}" ENABLE TRIGGER academy_oauth_requires_grant`);
+    }
+    await client.query("COMMIT");
+    client.release();
+    return out;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    client.release(err);
+    throw err;
+  }
+}
+
+/** Inserts a grant row for (userId, clientId) and returns its code id. */
+export async function insertGrant(
+  client,
+  userId,
+  clientId,
+  codeId = `syn-code-${randomBytes(8).toString("hex")}`,
+) {
+  await client.query(`insert into academy_oauth_grant (code_id, "userId", "clientId") values ($1, $2, $3)`, [
+    codeId,
+    userId,
+    clientId,
+  ]);
+  return codeId;
+}

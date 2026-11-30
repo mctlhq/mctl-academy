@@ -3,7 +3,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
-import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { createThrowawayDb, insertGrant, withGuardDisabled } from "./helpers/oauth-db.mjs";
 
 // W1b task 7: the bearer verifier, on a throwaway database migrated through
 // initDb(), with valid tokens minted by the real provider plugin.
@@ -114,30 +114,36 @@ async function insertRow({
 }) {
   const bearer = `syn${randomUUID().replace(/-/g, "")}`;
   const id = randomUUID();
-  await authPool.query(
-    `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", resources, "expiresAt",
-       "createdAt", revoked, confirmation, scopes)
-     values ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7), now(), $8, $9, $10)`,
-    [
-      id,
-      hashBearer(bearer),
-      clientId,
-      sessionId,
-      userId,
-      resources && JSON.stringify(resources),
-      expiresInSeconds,
-      revoked,
-      confirmation && JSON.stringify(confirmation),
-      JSON.stringify(scopes),
-    ],
-  );
-  if (consent) {
-    await authPool.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-       values ($1, $2, $3, $4, now(), now()) on conflict do nothing`,
-      [randomUUID(), clientId, userId, JSON.stringify(consent)],
+  // The grant fence of migration 1755300000000 refuses some of these states,
+  // so the guard is disabled for this insert only.
+  await withGuardDisabled(authPool, async (client) => {
+    if (consent) {
+      await client.query(
+        `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
+         values ($1, $2, $3, $4, now(), now()) on conflict do nothing`,
+        [randomUUID(), clientId, userId, JSON.stringify(consent)],
+      );
+    }
+    const codeId = await insertGrant(client, userId, clientId);
+    await client.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", "authorizationCodeId", resources,
+         "expiresAt", "createdAt", revoked, confirmation, scopes)
+       values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8), now(), $9, $10, $11)`,
+      [
+        id,
+        hashBearer(bearer),
+        clientId,
+        sessionId,
+        userId,
+        codeId,
+        resources && JSON.stringify(resources),
+        expiresInSeconds,
+        revoked,
+        confirmation && JSON.stringify(confirmation),
+        JSON.stringify(scopes),
+      ],
     );
-  }
+  });
   return { bearer, id };
 }
 
@@ -257,8 +263,9 @@ test("T7 next-use refusal, with no cache, for each way a grant can end", opt, as
   await authPool.query(`update "oauthClient" set disabled = true where "clientId" = $1`, [dis.clientId]);
   assert.equal((await verify(tc.access_token)).status, 401, "(c) client disabled");
 
-  // (d) an expired session. A deleted session clears sessionId and is not
-  // detected here; sign-out is covered by (g).
+  // (d) an expired session. A deleted session cascades to the access row
+  // (migration 1755300000000), so sign-out is covered by (g) and by the
+  // connections suite.
   const ses = await freshUserAndClient("t7d");
   const td = await flow.fullFlow(ses.cookie, ses.clientId);
   const row = (
@@ -271,16 +278,15 @@ test("T7 next-use refusal, with no cache, for each way a grant can end", opt, as
   ]);
   assert.equal((await verify(td.access_token)).status, 401, "(d) session expired");
 
-  // (f) narrowing the consent through the provider's own endpoint.
+  // (f) narrowing the consent. The provider's /oauth2/update-consent is blocked
+  // (the connections route is the one learner-facing surface), so the narrowing
+  // is done in SQL; the consent triggers revoke the pair's tokens.
   const nar = await freshUserAndClient("t7f");
   const tf = await flow.fullFlow(nar.cookie, nar.clientId, OFFLINE_SCOPE);
   assert.equal((await verify(tf.access_token)).ok, true);
-  const upd = await app.request("/api/auth/oauth2/update-consent", {
-    method: "POST",
-    headers: { Cookie: nar.cookie, Origin: BASE, "content-type": "application/json" },
-    body: JSON.stringify({ id: await consentId(nar), update: { scopes: ["offline_access"] } }),
-  });
-  assert.equal(upd.status, 200, await upd.text());
+  await authPool.query(`update "oauthConsent" set scopes = '["offline_access"]'::jsonb where id = $1`, [
+    await consentId(nar),
+  ]);
   assert.equal((await verify(tf.access_token)).status, 401, "(f) consent narrowed");
 });
 

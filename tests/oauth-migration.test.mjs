@@ -23,11 +23,15 @@ const EXPECTED_FK = {
   "oauthRefreshToken.sessionId": ["session", "id", "n"],
   "oauthRefreshToken.userId": ["user", "id", "c"],
   "oauthAccessToken.clientId": ["oauthClient", "clientId", "c"],
-  "oauthAccessToken.sessionId": ["session", "id", "n"],
+  // CASCADE since 1755300000000 (G1b-B4): a deleted session deletes its access rows.
+  "oauthAccessToken.sessionId": ["session", "id", "c"],
   "oauthAccessToken.userId": ["user", "id", "c"],
   "oauthAccessToken.refreshId": ["oauthRefreshToken", "id", "c"],
   "oauthConsent.clientId": ["oauthClient", "clientId", "c"],
   "oauthConsent.userId": ["user", "id", "c"],
+  // The grant ledger of 1755300000000: both cascades fire its AFTER DELETE trigger.
+  "academy_oauth_grant.clientId": ["oauthClient", "clientId", "c"],
+  "academy_oauth_grant.userId": ["user", "id", "c"],
 };
 
 const PG_TYPE = {
@@ -70,7 +74,7 @@ async function oauthTables(c) {
 async function columnSnapshot(c) {
   const { rows } = await c.query(
     `select table_name, column_name, data_type, is_nullable from information_schema.columns
-     where table_schema = 'public' and table_name not like 'oauth%'
+     where table_schema = 'public' and table_name not like 'oauth%' and table_name <> 'academy_oauth_grant'
      order by 1, 2`,
   );
   return rows;
@@ -98,17 +102,23 @@ describe("OAuth provider migration", async () => {
 
   test("T1 up/down/up creates seven tables, then none, then seven", opts, async () => {
     const MIGRATION = "1755200000000_oauth-provider-schema";
+    const REVOCATION = "1755300000000_oauth-revocation";
     const names = async () =>
       (await c.query(`select name from pgmigrations order by name`)).rows.map((r) => r.name);
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     assert.ok((await names()).includes(MIGRATION));
+    assert.ok((await names()).includes(REVOCATION));
     const withMigration = await names();
 
+    // The revocation migration sits on top of the provider schema: one down
+    // each, in reverse order.
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), []);
     assert.deepEqual(
       await names(),
-      withMigration.filter((n) => n !== MIGRATION),
+      withMigration.filter((n) => n !== MIGRATION && n !== REVOCATION),
     );
     const afterDown = await columnSnapshot(c);
 
@@ -248,12 +258,27 @@ describe("OAuth provider migration", async () => {
         model: "oauthClientResource",
         data: { clientId: "rt-client", resourceId: "https://a.test/mcp", createdAt: now() },
       });
+      // The grant fence (1755300000000) needs a consent and a grant row first.
+      await adapter.create({
+        model: "oauthConsent",
+        data: {
+          clientId: "rt-client",
+          userId: "rt-u",
+          scopes: ["x", "y"],
+          createdAt: now(),
+          updatedAt: now(),
+        },
+      });
+      await c.query(
+        `insert into academy_oauth_grant (code_id, "userId", "clientId") values ('rt-code', 'rt-u', 'rt-client')`,
+      );
       const rt = await adapter.create({
         model: "oauthRefreshToken",
         data: {
           token: "rt-hash",
           clientId: "rt-client",
           userId: "rt-u",
+          authorizationCodeId: "rt-code",
           scopes: ["x", "y"],
           resources: ["https://a.test/mcp"],
           expiresAt: now(),
@@ -266,20 +291,11 @@ describe("OAuth provider migration", async () => {
           token: "at-hash",
           clientId: "rt-client",
           userId: "rt-u",
+          authorizationCodeId: "rt-code",
           refreshId: rt.id,
           scopes: ["x"],
           expiresAt: now(),
           createdAt: now(),
-        },
-      });
-      await adapter.create({
-        model: "oauthConsent",
-        data: {
-          clientId: "rt-client",
-          userId: "rt-u",
-          scopes: ["x", "y"],
-          createdAt: now(),
-          updatedAt: now(),
         },
       });
       await adapter.create({ model: "oauthClientAssertion", data: { expiresAt: now() } });
@@ -332,13 +348,19 @@ describe("OAuth provider migration", async () => {
       `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, '[]', now(), now())`,
       [`consent-${tag}`, cl, u],
     );
+    // The grant fence needs a grant row and authorizationCodeId on token rows.
+    await c.query(`insert into academy_oauth_grant (code_id, "userId", "clientId") values ($1, $2, $3)`, [
+      `code-${tag}`,
+      u,
+      cl,
+    ]);
     await c.query(
-      `insert into "oauthRefreshToken" (id, token, "clientId", "sessionId", "userId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, '[]', now(), now())`,
-      [`rt-${tag}`, `rth-${tag}`, cl, s, u],
+      `insert into "oauthRefreshToken" (id, token, "clientId", "sessionId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, $6, '[]', now(), now())`,
+      [`rt-${tag}`, `rth-${tag}`, cl, s, u, `code-${tag}`],
     );
     await c.query(
-      `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", "refreshId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, $6, '[]', now(), now())`,
-      [`at-${tag}`, `ath-${tag}`, cl, s, u, `rt-${tag}`],
+      `insert into "oauthAccessToken" (id, token, "clientId", "sessionId", "userId", "authorizationCodeId", "refreshId", scopes, "expiresAt", "createdAt") values ($1, $2, $3, $4, $5, $6, $7, '[]', now(), now())`,
+      [`at-${tag}`, `ath-${tag}`, cl, s, u, `code-${tag}`, `rt-${tag}`],
     );
     return { u, s, cl };
   }
@@ -364,16 +386,21 @@ describe("OAuth provider migration", async () => {
     }
   });
 
-  test("T5 deleting a session keeps both token rows with sessionId NULL", opts, async () => {
-    // User b from T4 still exists (tests run in order); reseed if run alone.
-    if ((await count(c, `select count(*) n from "user" where id = 'u-b'`)) === 0) await seedUser("b");
-    await c.query(`delete from "session" where id = 's-b'`);
-    for (const t of ["oauthRefreshToken", "oauthAccessToken"]) {
-      const { rows } = await c.query(`select "sessionId" from "${t}" where id like '%b'`);
-      assert.equal(rows.length, 1, t);
-      assert.equal(rows[0].sessionId, null, t);
-    }
-  });
+  test(
+    "T5 deleting a session deletes its access row and keeps the refresh row with sessionId NULL",
+    opts,
+    async () => {
+      // User b from T4 still exists (tests run in order); reseed if run alone.
+      if ((await count(c, `select count(*) n from "user" where id = 'u-b'`)) === 0) await seedUser("b");
+      await c.query(`delete from "session" where id = 's-b'`);
+      // G1b-B4: access rows are ON DELETE CASCADE; offline_access refresh rows
+      // survive a sign-out (owner decision 2026-11-29) with sessionId NULL.
+      const refresh = await c.query(`select "sessionId" from "oauthRefreshToken" where id like '%b'`);
+      assert.equal(refresh.rows.length, 1);
+      assert.equal(refresh.rows[0].sessionId, null);
+      assert.equal(await count(c, `select count(*) n from "oauthAccessToken" where id like '%b'`), 0);
+    },
+  );
 
   test("T6 token storage is the plugin's hash, not the bearer value", opts, async () => {
     // Needs client-b, which T4 seeds; reseed if run alone, as T5 does.

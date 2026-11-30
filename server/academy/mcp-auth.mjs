@@ -72,6 +72,14 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
     "/oauth2/end-session",
     "/oauth2/end-session/confirm",
     "/.well-known/oauth-authorization-server",
+    // Consent management. Academy's one learner-facing surface is
+    // /api/account/connections (list and revoke); /oauth2/consent stays open for
+    // the consent page. The database triggers of migration
+    // 1755300000000_oauth-revocation cover any path that is not blocked.
+    "/oauth2/get-consent",
+    "/oauth2/get-consents",
+    "/oauth2/update-consent",
+    "/oauth2/delete-consent",
   ],
   // Every plugin admin endpoint (client and resource writes) is blocked.
   blockedAuthPrefixes: ["/admin/oauth2/"],
