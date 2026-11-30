@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-2b7f84ac5d19
+status: review_ready
+domain: domain-1
+objective: domain-1/ie-compliance-residency
+stem: "A compliance team asks an infrastructure engineer to guarantee that a
+  regulated dataset stored in an Object Storage bucket can still be
+  recovered if someone deletes it by mistake. What should the engineer
+  configure before the data is written to the bucket?"
+options:
+  - id: a
+    text: "Bucket versioning, since a deleted object cannot be restored unless
+      bucket versioning was enabled beforehand"
+    correct: true
+    explanation: "Correct. Deleted objects cannot be restored unless bucket
+      versioning is enabled, so turning it on before the data is written is
+      what preserves a path back to the object."
+  - id: b
+    text: "A Compute disk snapshot of the volume backing the bucket, since disk
+      snapshots preserve data after it is deleted"
+    correct: false
+    explanation: "Disk snapshots preserve data on Compute disks and shared
+      filesystems, not objects in an Object Storage bucket, so they give no
+      recovery path for a deleted object."
+  - id: c
+    text: "Audit Logs export of bucket events to Object Storage, since the
+      exported events retain the full content of every deleted object"
+    correct: false
+    explanation: "Audit Logs records that a delete action occurred, not the
+      content of the deleted object, so exporting those events does not
+      recover the data."
+  - id: d
+    text: "A Data Subject Request to Nebius AI Cloud support, since a DSR can
+      restore objects that were deleted before versioning was enabled"
+    correct: false
+    explanation: "A Data Subject Request addresses exporting or managing data
+      under data portability rights; it is not a mechanism for restoring an
+      object that is already permanently deleted."
+evidence:
+  - source_id: src-nb-overview-data-deletion
+    source_sha256: 8b809ee764bde57820aaa7c81ecbe55abe48c30d5486fa0dafd8004807179fa4
+    excerpt: "Deleted objects cannot be restored unless [bucket
+      versioning](https://docs.nebius.com/object-storage/buckets/versioning.md)
+      is enabled."
+    locator: "Data deletion in Nebius AI Cloud, Data in Object Storage buckets"
+authored:
+  by: "agent:claude-author"
+  at: "2026-11-30T19:34:59Z"
+course_id: ai-infrastructure-engineer
