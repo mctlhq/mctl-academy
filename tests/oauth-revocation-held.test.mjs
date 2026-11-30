@@ -203,7 +203,7 @@ for (const [kind, points] of Object.entries(POINTS)) {
           rows: NO_ROWS,
         });
       }
-      assert.deepEqual(got, want);
+      assert.deepEqual(got, want, `observed: ${JSON.stringify(got)}`);
     });
   }
 }

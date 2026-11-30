@@ -279,17 +279,17 @@ async function interleave({ first, table, event, trigger = "aa_hold", second, co
 async function expectClean(cases) {
   const got = [];
   for (const c of cases) got.push(await interleave(c));
-  assert.deepEqual(
-    got,
-    got.map((g, i) => ({
-      case: g.case,
-      held: true,
-      contended: cases[i].contend ?? true,
-      first: "ok",
-      second: "ok",
-      broken: [],
-    })),
-  );
+  const want = got.map((g, i) => ({
+    case: g.case,
+    held: true,
+    contended: cases[i].contend ?? true,
+    first: "ok",
+    second: "ok",
+    broken: [],
+  }));
+  // The message names every outcome, including the SQLSTATE, of each failed case.
+  const failed = got.filter((g, i) => JSON.stringify(g) !== JSON.stringify(want[i]));
+  assert.deepEqual(got, want, `failed cases: ${JSON.stringify(failed)}`);
 }
 
 const heldInsert = (first, second) => ({
