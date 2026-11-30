@@ -93,3 +93,9 @@ test("tied timestamps resolve to the later row, as in the client", () => {
   assert.equal(stats.totalMistakes, 1);
   assert.equal(stats.totalCorrect, 0);
 });
+
+test("Date and ISO-string logs give deep-equal stats, including a tie", () => {
+  const iso = [att("q1", false, 5), att("q1", true, 5), att("q2", true, 3)];
+  const dates = iso.map((a) => ({ ...a, attemptedAt: new Date(a.attemptedAt) }));
+  assert.deepEqual(calculateProgressStats(bank, dates, {}), calculateProgressStats(bank, iso, {}));
+});

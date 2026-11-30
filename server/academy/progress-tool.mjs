@@ -1,0 +1,77 @@
+/**
+ * academy_get_progress, the one personal tool on /mcp/me.
+ *
+ * Identity comes only from the verified token row (`authInfo.extra.userId`,
+ * set by bearer.mjs). The input schema has no identity field and is strict,
+ * so no argument can select another learner. Order of the handler: identity,
+ * course scope, read, shape check, stats. A failed or malformed read is a
+ * typed error, never zero progress, and the caught error is never logged or
+ * returned (its message could carry SQL details).
+ */
+import * as z from "zod";
+import { calculateProgressStats } from "../../shared/progress.mjs";
+import { COURSE_ID_PATTERN } from "./catalog.mjs";
+import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+
+export const PROGRESS_SCOPE = "server_recorded_attempts";
+
+const progressInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_ID_PATTERN) }).strict();
+
+function validLog(log) {
+  return (
+    Array.isArray(log) &&
+    log.every(
+      (r) =>
+        r !== null &&
+        typeof r === "object" &&
+        typeof r.questionId === "string" &&
+        typeof r.correct === "boolean" &&
+        (typeof r.attemptedAt === "string" || r.attemptedAt instanceof Date) &&
+        Number.isFinite(new Date(r.attemptedAt).getTime()),
+    )
+  );
+}
+
+function unavailable() {
+  // Fixed line: no argument, identity or error text.
+  console.error("[mcp] academy_get_progress: progress_unavailable");
+  return typedError("progress_unavailable");
+}
+
+/**
+ * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
+ * @param {{
+ *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
+ *   getUserAttemptLog: (userId: string) => Promise<any>,
+ * }} deps
+ */
+export function registerProgressTool(server, { catalog, getUserAttemptLog }) {
+  server.registerTool(
+    "academy_get_progress",
+    {
+      title: "Your progress in a course",
+      description:
+        "Your progress in one course: attempted, correct and unseen questions overall and per domain. Counts cover only attempts recorded on the server.",
+      inputSchema: progressInput,
+      annotations: READ_ONLY,
+    },
+    async ({ courseId }, extra) => {
+      const userId = extra?.authInfo?.extra?.userId;
+      if (typeof userId !== "string" || userId.length === 0) return typedError("unauthorized");
+
+      const scope = catalog.progressScope(courseId);
+      if (!scope) return typedError("not_found");
+
+      let log;
+      try {
+        log = await getUserAttemptLog(userId);
+      } catch {
+        return unavailable();
+      }
+      if (!validLog(log)) return unavailable();
+
+      const stats = calculateProgressStats(scope.questions, log, scope.domainTitles);
+      return ok({ ...stats, scope: PROGRESS_SCOPE });
+    },
+  );
+}

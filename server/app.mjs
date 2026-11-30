@@ -21,6 +21,7 @@ import {
   insertQuestionReport,
   listRecentQuestionReports,
   getAdminStats,
+  getUserAttemptLog,
 } from "./db.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
 import { rateLimit } from "./middleware/rate-limit.mjs";
@@ -106,6 +107,8 @@ try {
 // at boot, like the catalogue above. Registered before the static/SPA
 // fallback below so /mcp never reaches it.
 try {
+  // Loaded once and shared by both transports; nothing is loaded with the flag off.
+  const academyCatalog = process.env.ACADEMY_MCP === "on" ? loadAcademyCatalog() : undefined;
   // Personal /mcp/me first, so it is matched before the anonymous /mcp router
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
@@ -114,6 +117,8 @@ try {
       config: mcpAuthConfig,
       verifier: mcpAuthConfig && createBearerVerifier({ pool: authPool, resource: mcpAuthConfig.resource }),
       asServerMetadata,
+      catalog: academyCatalog,
+      getUserAttemptLog,
     })
   ) {
     // The provider's token and revoke endpoints take unauthenticated POSTs.
@@ -124,7 +129,7 @@ try {
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
   }
-  mountAcademyMcp(app, loadAcademyCatalog);
+  mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);

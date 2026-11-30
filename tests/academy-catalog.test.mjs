@@ -122,3 +122,32 @@ test("rejects a course that lists the same mock domain id twice", () => {
     /course-one: duplicate domain domain-1/,
   );
 });
+
+test("progressScope: known course, empty course, unknown id; listCourses/getCourse stay id-free", () => {
+  const catalog = loadAcademyCatalog(writeGeneratedFixture());
+  assert.deepEqual(catalog.progressScope("course-one"), {
+    questions: [
+      { id: "q-fixture0000001", domain: "domain-1" },
+      { id: "q-fixture0000002", domain: "domain-1" },
+      { id: "q-fixture0000003", domain: "domain-2" },
+    ],
+    domainTitles: { "domain-1": "First", "domain-2": "Second" },
+  });
+  assert.deepEqual(catalog.progressScope("course-two"), {
+    questions: [],
+    domainTitles: { "domain-1": "Only" },
+  });
+  assert.equal(catalog.progressScope("nope"), undefined);
+  assert.ok(Object.isFrozen(catalog.progressScope("course-one").questions));
+  const text = JSON.stringify([catalog.listCourses(), catalog.getCourse("course-one")]);
+  assert.ok(!text.includes("q-fixture"));
+});
+
+test("progressScope fails closed on a duplicate or missing question id", () => {
+  const dup = structuredClone(FIXTURE_BUNDLE);
+  dup[1].id = dup[0].id;
+  assert.throws(() => loadAcademyCatalog(writeGeneratedFixture({ bundle: dup })), /duplicate question id/);
+  const missing = structuredClone(FIXTURE_BUNDLE);
+  delete missing[0].id;
+  assert.throws(() => loadAcademyCatalog(writeGeneratedFixture({ bundle: missing })), /without an id/);
+});

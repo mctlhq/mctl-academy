@@ -22,6 +22,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
+import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
@@ -33,26 +34,8 @@ export const MCP_PATH = "/mcp";
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 60;
 
-const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-
 const catalogInput = z.object({}).strict();
 const courseInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_ID_PATTERN) }).strict();
-
-function ok(payload) {
-  return {
-    content: [{ type: /** @type {const} */ ("text"), text: JSON.stringify(payload) }],
-    structuredContent: payload,
-  };
-}
-
-function typedError(code) {
-  const payload = { error: { code } };
-  return {
-    isError: true,
-    content: [{ type: /** @type {const} */ ("text"), text: JSON.stringify(payload) }],
-    structuredContent: payload,
-  };
-}
 
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
