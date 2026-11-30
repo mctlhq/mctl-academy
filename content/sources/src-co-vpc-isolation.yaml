@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 1ce58b8684afac2dc5c9e2898ccd23000604d7c4fb899d883c6c4dcaf5ee1f3d
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-multicluster-networking

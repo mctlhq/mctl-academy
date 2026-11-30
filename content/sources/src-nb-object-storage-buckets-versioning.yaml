@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 14377164decd045d01c722eda25ac487cf7cf599a88cd3dc2cce10aba48604fe
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-checkpoint-strategy

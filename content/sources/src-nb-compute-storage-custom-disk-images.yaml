@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 61bb4fe6239d634482563ad3b0e452e0728e7d0d89309dd8b1a1c0132e567463
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-training-images

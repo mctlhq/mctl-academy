@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-fabric-incidents

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa4identsvc2
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/sa-identity-model
 stem: "An architect is designing a service account that a CI/CD pipeline will

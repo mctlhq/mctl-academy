@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa4tenantsg7
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/sa-tenant-isolation-least-privilege
 stem: "An architecture team manages VMs in two separate networks, one per tenant

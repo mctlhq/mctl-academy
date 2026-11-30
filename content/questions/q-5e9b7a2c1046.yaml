@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-5e9b7a2c1046
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/sa-data-lifecycle-investigation
 stem: "An architect is planning encryption for a new WEKA filesystem that will

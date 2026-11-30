@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 6e27732203029d62f78521d3b07628f3a8717b7110926c1aee01fc203410f33d
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-private-connectivity

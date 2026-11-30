@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f6d93c2b8e75
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/ie-serving-patterns
 stem: "An engineer runs a model behind a Serverless AI endpoint and plans to
