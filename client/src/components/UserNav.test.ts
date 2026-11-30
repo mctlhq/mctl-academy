@@ -157,6 +157,42 @@ describe("UserNav", () => {
     wrapper.unmount();
   });
 
+  it("R18 shows Connected apps only for a signed-in learner when the server reports connectedApps", async () => {
+    stubSignInOptions({ zitadel: null, connectedApps: true });
+    const on = mount(UserNav, { props: { user, loading: false } });
+    await flushPromises();
+    expect(on.text()).toContain("Connected apps");
+    on.unmount();
+
+    for (const [body, ok] of [
+      [{ zitadel: null }, true],
+      [{ zitadel: null, connectedApps: false }, true],
+      [{ zitadel: null, connectedApps: "true" }, true],
+      [{}, false],
+    ] as [unknown, boolean][]) {
+      stubSignInOptions(body, ok);
+      const wrapper = mount(UserNav, { props: { user, loading: false } });
+      await flushPromises();
+      expect(wrapper.text(), JSON.stringify(body)).not.toContain("Connected apps");
+      wrapper.unmount();
+    }
+
+    // A guest never sees it, and nothing asks for the connections.
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ zitadel: null, connectedApps: true }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const guest = mount(UserNav, { props: { user: null, loading: false } });
+    await flushPromises();
+    expect(guest.text()).not.toContain("Connected apps");
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/account/connections"),
+      expect.anything(),
+    );
+    guest.unmount();
+  });
+
   it("reports sync status from the store, never from sign-in alone", async () => {
     stubSignInOptions({ zitadel: null });
     setSyncEnabled(true);

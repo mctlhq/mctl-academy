@@ -50,10 +50,10 @@ describe("OAuth provider migration is part of the boot chain", () => {
         const oauth = names.filter((n) => n.startsWith("oauth")).sort();
         assert.deepEqual(oauth, OAUTH_TABLES.map((m) => m.toLowerCase()).sort());
         assert.ok(!names.includes("pgmigrations_oauth_staged"));
-        const m = await c.query(`select name from pgmigrations where name like '%oauth%'`);
+        const m = await c.query(`select name from pgmigrations where name like '%oauth%' order by name`);
         assert.deepEqual(
           m.rows.map((x) => x.name),
-          ["1755200000000_oauth-provider-schema"],
+          ["1755200000000_oauth-provider-schema", "1755300000000_oauth-revocation"],
         );
       } finally {
         await c.end();
@@ -125,9 +125,10 @@ describe("OAuth provider migration is part of the boot chain", () => {
     try {
       await migrateMain(db.url);
       cpSync(path.join(root, "migrations"), dir, { recursive: true });
-      const oauthFile = readdirSync(dir).find((f) => /oauth-provider-schema/.test(f));
-      assert.ok(oauthFile, "the OAuth migration must exist in migrations/");
-      rmSync(path.join(dir, oauthFile));
+      // Both OAuth migrations are removed: only trailing files may be missing.
+      const oauthFiles = readdirSync(dir).filter((f) => /oauth-(provider-schema|revocation)/.test(f));
+      assert.equal(oauthFiles.length, 2, "both OAuth migrations must exist in migrations/");
+      for (const f of oauthFiles) rmSync(path.join(dir, f));
       const run = () =>
         runner({
           databaseUrl: db.url,

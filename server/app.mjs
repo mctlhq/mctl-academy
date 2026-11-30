@@ -14,6 +14,7 @@ import {
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
 import { accountRouter } from "./routes/account.mjs";
+import { createConnectionsRouter } from "./routes/account-connections.mjs";
 import { votesRouter } from "./routes/votes.mjs";
 import {
   initDb,
@@ -149,7 +150,9 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * configured, so a deployment without the ZITADEL_* variables looks exactly
  * as before. Outside /api/auth/* because better-auth owns that prefix.
  */
-app.get("/api/sign-in-options", (c) => c.json({ zitadel: zitadelSignIn() }));
+app.get("/api/sign-in-options", (c) =>
+  c.json(mcpAuthConfig ? { zitadel: zitadelSignIn(), connectedApps: true } : { zitadel: zitadelSignIn() }),
+);
 
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);
@@ -161,6 +164,14 @@ app.route("/api/votes", votesRouter);
 // Self-service account deletion (Art 17 erasure) — not better-auth's own
 // deleteUser, which requires email verification even for OAuth-only users.
 // See server/routes/account.mjs.
+// Connected apps (list and revoke MCP grants): only with ACADEMY_MCP_AUTH=on,
+// before /api/account and the /api/* catch-all.
+if (mcpAuthConfig) {
+  app.route(
+    "/api/account/connections",
+    createConnectionsRouter({ pool: authPool, getSession: (headers) => auth.api.getSession({ headers }) }),
+  );
+}
 app.route("/api/account", accountRouter);
 
 // No content-safety endpoint exists by design. Whether a question is safe to

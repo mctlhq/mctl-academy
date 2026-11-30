@@ -123,6 +123,10 @@ describe("T2 invariants and the seam", () => {
         "/oauth2/end-session",
         "/oauth2/end-session/confirm",
         "/.well-known/oauth-authorization-server",
+        "/oauth2/get-consent",
+        "/oauth2/get-consents",
+        "/oauth2/update-consent",
+        "/oauth2/delete-consent",
       ],
       // Every plugin admin endpoint (client and resource writes) is blocked.
       blockedAuthPrefixes: ["/admin/oauth2/"],

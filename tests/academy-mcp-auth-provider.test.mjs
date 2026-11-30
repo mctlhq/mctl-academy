@@ -66,6 +66,11 @@ test("T16 endpoint inventory equals the fixture; client-writing paths are blocke
     "/oauth2/end-session",
     "/oauth2/end-session/confirm",
     "/.well-known/oauth-authorization-server",
+    // R7c: consent management is Academy's own route, /api/account/connections.
+    "/oauth2/get-consent",
+    "/oauth2/get-consents",
+    "/oauth2/update-consent",
+    "/oauth2/delete-consent",
   ]) {
     assert.ok(MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(p), `${p} must be blocked`);
   }
@@ -86,7 +91,7 @@ async function createClient(clientId) {
   await authPool.query(
     `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")
-     values ($1, $1, $2, 'none', true, true, $3, '["authorization_code","refresh_token"]', '["code"]', now(), now())`,
+     values ($1, $1, $2, 'none', false, true, $3, '["authorization_code","refresh_token"]', '["code"]', now(), now())`,
     [clientId, JSON.stringify([REDIRECT]), JSON.stringify(OFFLINE_SCOPE.split(" "))],
   );
   await authPool.query(
@@ -123,6 +128,28 @@ async function authorize(cookie, clientId, over = {}) {
   };
 }
 
+/**
+ * authorize through the consent page's own endpoint. A code is stored only
+ * with a consent covering its scopes (migration 1755300000000), so the former
+ * skipConsent client can no longer obtain one.
+ */
+async function authorizeWithConsent(cookie, clientId, over = {}) {
+  const first = await authorize(cookie, clientId, over);
+  if (first.params.get("code") || !first.loc) return first;
+  const consentUrl = new URL(first.loc, BASE);
+  if (consentUrl.pathname !== "/oauth/consent") return first;
+  const res = await app.request("/api/auth/oauth2/consent", {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: BASE, "content-type": "application/json" },
+    body: JSON.stringify({ accept: true, oauth_query: consentUrl.search.slice(1) }),
+  });
+  const json = await res.json().catch(() => ({}));
+  assert.equal(res.status, 200, JSON.stringify(json));
+  const target = json.url ?? json.redirect_uri ?? json.redirectUri;
+  assert.ok(target, `no redirect target: ${JSON.stringify(json)}`);
+  return { status: res.status, loc: target, json, params: new URL(target, BASE).searchParams };
+}
+
 async function token(body) {
   const res = await app.request("/api/auth/oauth2/token", {
     method: "POST",
@@ -134,7 +161,7 @@ async function token(body) {
 
 async function fullFlow(cookie, clientId, scope = SCOPE) {
   const { verifier, challenge } = pkce();
-  const a = await authorize(cookie, clientId, {
+  const a = await authorizeWithConsent(cookie, clientId, {
     scope,
     code_challenge: challenge,
     code_challenge_method: "S256",
@@ -172,7 +199,8 @@ test(
     const r2 = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} academy:progress.write` });
     assert.equal(r2.params.get("error"), "invalid_scope", r2.loc);
     for (const s of ["openid", "profile", "email"]) {
-      const r = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
+      // Through consent: an accepted scope would end in a code, not stop at the page.
+      const r = await authorizeWithConsent(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
       assert.ok(!r.params.get("code"), `${s} must not yield a code: ${r.loc}`);
     }
   },
@@ -182,14 +210,15 @@ test("T15c PKCE S256 is required and the redirect URI must match exactly", opt, 
   const { cookie } = await authedUser({ githubLogin: "t15c" });
   await createClient("t15c-client");
   const { challenge } = pkce();
-  const noChallenge = await authorize(cookie, "t15c-client");
+  // Through consent: an accepted request would end in a code, not stop at the page.
+  const noChallenge = await authorizeWithConsent(cookie, "t15c-client");
   assert.ok(!noChallenge.params.get("code"), `missing code_challenge must fail: ${noChallenge.loc}`);
-  const plain = await authorize(cookie, "t15c-client", {
+  const plain = await authorizeWithConsent(cookie, "t15c-client", {
     code_challenge: challenge,
     code_challenge_method: "plain",
   });
   assert.ok(!plain.params.get("code"), `plain must fail: ${plain.loc}`);
-  const off = await authorize(cookie, "t15c-client", {
+  const off = await authorizeWithConsent(cookie, "t15c-client", {
     code_challenge: challenge,
     code_challenge_method: "S256",
     redirect_uri: `${REDIRECT}x`,
@@ -197,7 +226,7 @@ test("T15c PKCE S256 is required and the redirect URI must match exactly", opt, 
   assert.ok(!off.params.get("code"), `a one-character redirect difference must fail: ${off.loc}`);
   assert.ok(!(off.loc ?? "").startsWith(`${REDIRECT}x`), "must never redirect to an unregistered URI");
   // A wrong verifier is refused at the token endpoint.
-  const ok = await authorize(cookie, "t15c-client", {
+  const ok = await authorizeWithConsent(cookie, "t15c-client", {
     code_challenge: challenge,
     code_challenge_method: "S256",
   });
@@ -385,8 +414,8 @@ test("T3 an unknown or a disabled client gets no code", opt, async () => {
   const { challenge } = pkce();
   const pk = { code_challenge: challenge, code_challenge_method: "S256" };
   // Control: the same request from the enabled client is granted.
-  assert.ok((await authorize(cookie, "t3-client", pk)).params.get("code"));
-  const unknown = await authorize(cookie, "t3-nobody", pk);
+  assert.ok((await authorizeWithConsent(cookie, "t3-client", pk)).params.get("code"));
+  const unknown = await authorizeWithConsent(cookie, "t3-nobody", pk);
   assert.ok(!unknown.params.get("code"), `unknown client: ${unknown.loc}`);
   await authPool.query(`update "oauthClient" set disabled = true where "clientId" = 't3-client'`);
   const disabled = await authorize(cookie, "t3-client", pk);

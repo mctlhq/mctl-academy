@@ -5,6 +5,7 @@ import { authClient } from "../authClient";
 import type { UserProfile } from "../types/user";
 import { syncFromServer, syncStatus } from "../services/progressStore";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import ConnectedAppsDialog from "./ConnectedAppsDialog.vue";
 import { currentReturnPath } from "./returnPath";
 
 defineProps<{
@@ -20,15 +21,23 @@ defineProps<{
  * GitHub button alone, exactly as before ZITADEL existed.
  */
 const zitadel = ref<{ providerId: string; label: string } | null>(null);
+/** True only when the server reports `connectedApps: true` (ACADEMY_MCP_AUTH on). */
+const connectedApps = ref(false);
+const showConnectedApps = ref(false);
 
 onMounted(async () => {
   try {
     const res = await fetch("/api/sign-in-options");
     if (!res.ok) return;
-    const body = (await res.json()) as { zitadel?: { providerId: string; label: string } | null };
+    const body = (await res.json()) as {
+      zitadel?: { providerId: string; label: string } | null;
+      connectedApps?: unknown;
+    };
     zitadel.value = body.zitadel ?? null;
+    connectedApps.value = body.connectedApps === true;
   } catch {
     zitadel.value = null;
+    connectedApps.value = false;
   }
 });
 
@@ -223,10 +232,21 @@ async function handleDeleteAccount() {
       <MButton type="button" variant="ghost" size="sm" class="user-nav-signout" @click="handleLogout">
         Log out
       </MButton>
+      <MButton
+        v-if="connectedApps"
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="user-nav-connected-apps"
+        @click="showConnectedApps = true"
+      >
+        Connected apps…
+      </MButton>
       <div class="account-danger">
         <button type="button" class="user-nav-delete" @click="openDeleteConfirm">Delete account…</button>
       </div>
     </div>
+    <ConnectedAppsDialog v-if="connectedApps" :open="showConnectedApps" @close="showConnectedApps = false" />
     <ConfirmDialog
       :open="confirmingDelete"
       title="Delete your Academy account?"
@@ -345,7 +365,8 @@ async function handleDeleteAccount() {
   font-size: var(--text-caption-size);
 }
 
-.user-nav-signout {
+.user-nav-signout,
+.user-nav-connected-apps {
   justify-content: flex-start;
 }
 
