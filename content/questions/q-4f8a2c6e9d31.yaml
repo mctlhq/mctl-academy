@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4f8a2c6e9d31
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/application-integration
 stem: "A robot application's CI pipeline needs to push container images to
@@ -34,12 +34,8 @@ evidence:
   - source_id: src-pa-registry-quickstart
     excerpt: "Run the Nebius AI Cloud Docker credential helper. It lets you use
       registries in Container Registry without running the `docker login`."
-    source_sha256: a0e2270e182a31358634b455643a07e0d7c101d16e3900049e66d7a0e1db264f
+    source_sha256: 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: b7d55b463c87aee2b1aed1b69f412826d1688369b6d6047b18875ce50b86e320

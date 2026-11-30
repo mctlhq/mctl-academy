@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-fb709a3c61e4
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/release-management
 stem: "Following the Container Registry quickstart's steps to push a Docker
@@ -31,13 +31,9 @@ options:
 evidence:
   - source_id: src-pa-registry-quickstart
     excerpt: "Assign the image a tag:"
-    source_sha256: a0e2270e182a31358634b455643a07e0d7c101d16e3900049e66d7a0e1db264f
+    source_sha256: 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15
     locator: "Push and run a Docker image, step 2"
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: ed9211c1a6824389d9870b48b35cba20c94ba7fef5e467564a7c1d19fb81c579

@@ -1463,3 +1463,13 @@ sources:
     objectives:
       - domain-4/sa-data-lifecycle-investigation
       - domain-4/sa-secrets-audit-compliance
+  - id: src-nb-3p-integrations-index
+    url: https://docs.nebius.com/3p-integrations/index.md
+    title: Third-party integrations with Nebius AI Cloud
+    objectives:
+      - domain-1/sa-orchestration-overlays
+  - id: src-nb-3p-integrations-skypilot
+    url: https://docs.nebius.com/3p-integrations/skypilot.md
+    title: Managing AI workloads on Compute virtual machines with SkyPilot
+    objectives:
+      - domain-1/sa-orchestration-overlays

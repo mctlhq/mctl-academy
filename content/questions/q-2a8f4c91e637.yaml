@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2a8f4c91e637
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/sa-failure-support-model
 stem: "An architect is deciding whether a Serverless AI job's built-in
@@ -42,11 +42,11 @@ options:
       case to begin with."
 evidence:
   - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: ffb7c42ca63f0c9f0519614e338f282b4504df842b0f7f73dbcbf5c7be4f48a4
+    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
     excerpt: "Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)."
     locator: "Automatic job restarts, When jobs aren't restarted"
   - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: ffb7c42ca63f0c9f0519614e338f282b4504df842b0f7f73dbcbf5c7be4f48a4
+    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
     excerpt: "If the container exits with a non-zero exit code, Serverless AI
       automatically restarts it."
     locator: "Automatic job restarts, Configuring automatic restarts"
@@ -54,7 +54,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 21f66fad9da8af573670b24604b23b800faf9dcf4c623cfd083a8202668c24d8

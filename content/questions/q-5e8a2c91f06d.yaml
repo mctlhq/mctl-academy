@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-5e8a2c91f06d
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/retrieval-pipelines
 stem: In a `/v1/rerank` response, which field tells a retrieval pipeline how
@@ -30,13 +30,9 @@ options:
 evidence:
   - source_id: src-recovery-rerank
     excerpt: Relevance score of the document
-    source_sha256: ea8d9eeb4a6602447af66a072e5418b44b57705d95a612033df9d0a8c1ba18fc
+    source_sha256: 0408e895ca620514d9883f28332d38650dcc8438da67fe8b862760296f7ab1ef
     locator: RerankResult > relevance_score
 authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 5b335a0438109ee5ac883398f33ef295ee326db5722966ef9704ba442802634c

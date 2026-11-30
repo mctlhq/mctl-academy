@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-d4f8a21c93b6
-status: published
+status: review_ready
 domain: domain-1
 objective: domain-1/ie-encryption-secrets
 stem: "A platform team needs a Compute disk for scratch training data where
@@ -37,7 +37,7 @@ options:
       -- the opposite of staying optional indefinitely."
 evidence:
   - source_id: src-nb-security-encryption
-    source_sha256: ef25a4bfe3943776def0eda664affe0d13f11a5683bcc43a48dbf5a9af315c5c
+    source_sha256: d48ab408b99332c73a1290a26ab766caa903814c38b09f1127a2f79622154abb
     excerpt: "**Network SSD**: Encryption is enabled by default at the
       infrastructure level and can't be disabled."
     locator: "Encryption by storage type, Disks in Compute"
@@ -45,7 +45,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T16:01:31Z
-  content_sha256: bd2d2fe9f5789dd5e972088d90746835ae25942ee1670ed6f08d2e336731c9ec

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co564ab8cfb2
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/operational-troubleshooting
 stem: An intermittent VM fault has just cleared. Support asks for diagnostic
@@ -30,12 +30,8 @@ evidence:
   - source_id: src-co-vm-logs
     excerpt: We strongly recommend collecting logs while the issue is still
       occurring, because they capture more information about the broken state
-    source_sha256: f9dc1bdb58f7ecd7afbe0bd6b9f0442423e85de65bc7397da5ebb451b210afa2
+    source_sha256: d759204a3090337dd74eccc3bc9be8b95c0b7fdcf1e09eb537a68590265f377c
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 9198307ee5b589f2c0874fd304b16596aec643131ed45c3152c108820b95b6a2

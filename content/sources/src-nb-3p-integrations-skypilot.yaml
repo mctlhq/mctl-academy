@@ -1,0 +1,12 @@
+schema_version: 1
+id: src-nb-3p-integrations-skypilot
+url: https://docs.nebius.com/3p-integrations/skypilot.md
+title: Managing AI workloads on Compute virtual machines with SkyPilot
+retrieved_at: 2026-11-30T19:37:16Z
+sha256: b924bc764c04ae19aac2fcb814db9f8631d5ab103a1ed8e7853b80f1bad125ed
+objectives:
+  - domain-1/sa-orchestration-overlays
+snapshot:
+  bucket: academy-source-snapshots
+  key: b924bc764c04ae19aac2fcb814db9f8631d5ab103a1ed8e7853b80f1bad125ed
+status: current

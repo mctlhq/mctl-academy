@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co38a7131e83
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/organization-hierarchy
 stem: During a cleanup, a team asks you to delete an unused tenant along with
@@ -27,12 +27,8 @@ options:
 evidence:
   - source_id: src-co-iam-overview
     excerpt: You cannot delete a tenant.
-    source_sha256: e5813f76e9b861efe0eae9851532fe47a177531b7fcb322822649ba1f9d0595a
+    source_sha256: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: ac15d8006b312e626b07abdef661c3f8d9ddde420445dad79d6526bcd9a1d2b2

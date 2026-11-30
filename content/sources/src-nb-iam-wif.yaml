@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-iam-wif
 url: https://docs.nebius.com/iam/wif/index.md
 title: Accessing external resources from Nebius AI Cloud workloads
-retrieved_at: 2026-11-22T15:57:44Z
-sha256: e01e8ab9955dc5b23e45ba97a9e65bee2b74ba4a9181c6a7a07b97d6a6a95de4
+retrieved_at: 2026-11-30T19:37:54Z
+sha256: c26fe051d5e6510f0ccdb084475500967acef2853dc19bdfab9a8d019d60320a
 objectives:
   - domain-1/ie-identity-federation
   - domain-4/sa-identity-model
 snapshot:
   bucket: academy-source-snapshots
-  key: e01e8ab9955dc5b23e45ba97a9e65bee2b74ba4a9181c6a7a07b97d6a6a95de4
+  key: c26fe051d5e6510f0ccdb084475500967acef2853dc19bdfab9a8d019d60320a
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-4/sa-identity-model
 versions:
   - 00c1d762c8752f89d44d7b58ca2b799048db5265d59b647f1336162903919d91
+  - e01e8ab9955dc5b23e45ba97a9e65bee2b74ba4a9181c6a7a07b97d6a6a95de4

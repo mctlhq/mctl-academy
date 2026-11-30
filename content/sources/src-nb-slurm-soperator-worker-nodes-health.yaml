@@ -2,15 +2,15 @@ schema_version: 1
 id: src-nb-slurm-soperator-worker-nodes-health
 url: https://docs.nebius.com/slurm-soperator/worker-nodes-health.md
 title: Health management of worker nodes in Soperator clusters
-retrieved_at: 2026-11-14T10:07:04Z
-sha256: 3085c77732e30ea4872dea85646ae772fedce71da69fe9eb02bb756a1c0edadf
+retrieved_at: 2026-11-30T19:38:26Z
+sha256: 6cfe4fb37e953818a5e291aa218e46e359aaf300e00b92aeff426b665004c6fd
 objectives:
   - domain-2/ie-checkpoint-restart
   - domain-2/ie-slurm-admin
   - domain-4/ie-long-run-reliability
 snapshot:
   bucket: academy-source-snapshots
-  key: 3085c77732e30ea4872dea85646ae772fedce71da69fe9eb02bb756a1c0edadf
+  key: 6cfe4fb37e953818a5e291aa218e46e359aaf300e00b92aeff426b665004c6fd
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,5 @@ coverage:
     objective: domain-2/ie-slurm-admin
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-long-run-reliability
+versions:
+  - 3085c77732e30ea4872dea85646ae772fedce71da69fe9eb02bb756a1c0edadf

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa4tenantsg7
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/sa-tenant-isolation-least-privilege
 stem: "An architecture team manages VMs in two separate networks, one per tenant
@@ -38,7 +38,7 @@ options:
       network."
 evidence:
   - source_id: src-co-vpc-security-groups
-    source_sha256: 6911c3fce9dafe694208091b7e334dbc59512811d65843e51706d6d86ee83a5f
+    source_sha256: ac2b9851592249d5505d6760e6bbf2aa0783e03109b18c98851dad46fca5e42b
     excerpt: "Each security group is associated with a
       [network](https://docs.nebius.com/vpc/overview.md#network) and can only
       apply to VMs in this network."
@@ -47,7 +47,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T15:04:04Z
-  content_sha256: e900c9a2747a7d3c09d8129d6e713a4825d95fbf21defdaa39175960debb4fbe

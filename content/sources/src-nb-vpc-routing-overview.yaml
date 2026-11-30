@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-vpc-routing-overview
 url: https://docs.nebius.com/vpc/routing/overview.md
 title: Routing in Nebius AI Cloud
-retrieved_at: 2026-11-14T10:09:37Z
-sha256: c0c339106c30659473968c649b7e0a8e0fdd2cbd4e6626a05ed076a9f5599781
+retrieved_at: 2026-11-30T19:38:28Z
+sha256: 52371a4436ffd914f91856e0aeae44b72fe29f6c6bb9cceaf19123095185de64
 objectives:
   - domain-4/ie-multicluster-networking
 snapshot:
   bucket: academy-source-snapshots
-  key: c0c339106c30659473968c649b7e0a8e0fdd2cbd4e6626a05ed076a9f5599781
+  key: 52371a4436ffd914f91856e0aeae44b72fe29f6c6bb9cceaf19123095185de64
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-multicluster-networking
+versions:
+  - c0c339106c30659473968c649b7e0a8e0fdd2cbd4e6626a05ed076a9f5599781

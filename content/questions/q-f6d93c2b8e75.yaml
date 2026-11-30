@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f6d93c2b8e75
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/ie-serving-patterns
 stem: "An engineer runs a model behind a Serverless AI endpoint and plans to
@@ -38,7 +38,7 @@ options:
       not make the container disk itself persistent."
 evidence:
   - source_id: src-pa-serverless-overview
-    source_sha256: b08e7ddb6f9d5aba59de97a7114e6c146f34425f641fac568447b3bf36d2328e
+    source_sha256: a1873f3e67935699ee267fa84c7679f838fb948f7e3c2a98254f8f95e0b63deb
     excerpt: "Data on the container disk is removed when you stop or delete the
       endpoint"
     locator: "Devlabs, endpoints, and jobs (comparison table, Storage row)"
@@ -46,7 +46,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T14:32:11Z
-  content_sha256: b24e4869ca9999d1e0d0112f657833e46c774b7ce0121c04bbd3da1fcb553643

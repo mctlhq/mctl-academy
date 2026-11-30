@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co47ac4ebcf8
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/node-recovery
 stem: A node has been reporting the `NodeReady` condition as `False` for eight
@@ -29,12 +29,8 @@ options:
 evidence:
   - source_id: src-co-k8s-health-checks
     excerpt: If the condition remains in the `False` status for more than five minutes
-    source_sha256: 8ceb7faebc4c2ccd3f84d38e2dd555b9c966911b8219c39abbe1be2503068666
+    source_sha256: 49523733efab2863d827a89de983f64253cf578454ada72f8acf212d94a7fb99
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 0175a537a424cd897d7e3343aefd6435bf164d8c64f3f5c99998a56558ea761c

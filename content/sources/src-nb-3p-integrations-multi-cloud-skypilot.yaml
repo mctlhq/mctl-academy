@@ -2,17 +2,19 @@ schema_version: 1
 id: src-nb-3p-integrations-multi-cloud-skypilot
 url: https://docs.nebius.com/3p-integrations/multi-cloud-skypilot.md
 title: Multi-platform orchestration in Managed Service for SkyPilot
-retrieved_at: 2026-11-14T09:28:29Z
-sha256: 34e004eb468f3eaf339013614f843684492f2bd69e31dbb7d4b3bb434931b142
+retrieved_at: 2026-11-30T19:37:31Z
+sha256: ba6ea3809f3bd01e1fe72703402502a5411f42d39938ec923af4ce5bced9ce37
 objectives:
   - domain-4/ie-multicluster-networking
   - domain-3/sa-multicloud-ingestion
 snapshot:
   bucket: academy-source-snapshots
-  key: 34e004eb468f3eaf339013614f843684492f2bd69e31dbb7d4b3bb434931b142
+  key: ba6ea3809f3bd01e1fe72703402502a5411f42d39938ec923af4ce5bced9ce37
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-multicluster-networking
   - course_id: ai-solutions-architect
     objective: domain-3/sa-multicloud-ingestion
+versions:
+  - 34e004eb468f3eaf339013614f843684492f2bd69e31dbb7d4b3bb434931b142

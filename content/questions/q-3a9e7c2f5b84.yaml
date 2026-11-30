@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-3a9e7c2f5b84
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/ie-inference-slo-tuning
 stem: "An inference platform team runs GPU-backed workloads on an autoscaling
@@ -40,19 +40,15 @@ options:
       networking add-ons off the GPU node group."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
     excerpt: "add a CPU node group with at least two nodes (or with autoscaling) to
       the cluster."
     locator: "Autoscaling in Managed Service for Kubernetes, tip"
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
     excerpt: "so that the GPU node group can scale down and reduce your costs."
     locator: "Autoscaling in Managed Service for Kubernetes, tip"
 authored:
   by: "agent:claude-author"
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-15T10:36:46Z
-  content_sha256: 9fac473177c342a644259227fb5465d5fe11c8fdcf3e771ddedac1fae34fc838

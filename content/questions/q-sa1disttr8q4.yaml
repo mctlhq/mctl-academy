@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa1disttr8q4
-status: published
+status: review_ready
 domain: domain-1
 objective: domain-1/sa-distributed-training
 stem: "An architect is designing the scheduling strategy for a large
@@ -42,7 +42,7 @@ options:
       detail."
 evidence:
   - source_id: src-nb-compute-clusters-gpu-topology
-    source_sha256: 9e45eb3a7a326319661e90000d1980a78ec70973f603a04997f85fccd20c7400
+    source_sha256: 8270bcdaa53e957d2977b9a242b44f1f56816d6fb03b7062d54963509ec95bae
     excerpt: "When you provide a topology file to a workload manager, it schedules
       distributed jobs on the worker nodes that are topologically closest to
       each other."
@@ -52,7 +52,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T15:04:04Z
-  content_sha256: b4cdbad9d1fc9c21365f6f8be7e2ce1be64e26735263079980f4809e00d10292

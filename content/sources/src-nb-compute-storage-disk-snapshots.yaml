@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-compute-storage-disk-snapshots
 url: https://docs.nebius.com/compute/storage/disk-snapshots.md
 title: Managing disk snapshots in Compute
-retrieved_at: 2026-11-22T15:57:39Z
-sha256: 68c6f84244d8f237b614e3bb13239509381bff3131a48f09ab241cd3773e2896
+retrieved_at: 2026-11-30T19:37:44Z
+sha256: be3d8511e5288b01a5161343628ac1f9b7d09e0789c24eed3260dbbfe10b0255
 objectives:
   - domain-2/sa-checkpoint-strategy
 snapshot:
   bucket: academy-source-snapshots
-  key: 68c6f84244d8f237b614e3bb13239509381bff3131a48f09ab241cd3773e2896
+  key: be3d8511e5288b01a5161343628ac1f9b7d09e0789c24eed3260dbbfe10b0255
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-checkpoint-strategy
 versions:
   - 4f44f897e3e34b470076c94623b05d917d75d0a771474b93949b8973f4429a05
+  - 68c6f84244d8f237b614e3bb13239509381bff3131a48f09ab241cd3773e2896

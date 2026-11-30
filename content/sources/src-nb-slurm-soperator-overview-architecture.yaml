@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-slurm-soperator-overview-architecture
 url: https://docs.nebius.com/slurm-soperator/overview/architecture.md
 title: Soperator cluster architecture
-retrieved_at: 2026-11-14T10:07:01Z
-sha256: eb014549d560ebeec7562645c5eeda8817d66e89805c06c496396bc8c0becd3d
+retrieved_at: 2026-11-30T19:38:24Z
+sha256: 25737216e1e58b08465fd89871c472650f0fea6ac8b15903fc6012efaef7a1d1
 objectives:
   - domain-2/ie-slurm-admin
 snapshot:
   bucket: academy-source-snapshots
-  key: eb014549d560ebeec7562645c5eeda8817d66e89805c06c496396bc8c0becd3d
+  key: 25737216e1e58b08465fd89871c472650f0fea6ac8b15903fc6012efaef7a1d1
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-slurm-admin
+versions:
+  - eb014549d560ebeec7562645c5eeda8817d66e89805c06c496396bc8c0becd3d

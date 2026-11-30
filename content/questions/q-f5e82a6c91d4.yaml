@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f5e82a6c91d4
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/ie-slurm-admin
 stem: "In a Soperator cluster, a worker node fails its extensive checks after an
@@ -36,7 +36,7 @@ options:
       Solution for Soperator, not the outcome of a failed extensive check."
 evidence:
   - source_id: src-nb-slurm-soperator-worker-nodes-health
-    source_sha256: 3085c77732e30ea4872dea85646ae772fedce71da69fe9eb02bb756a1c0edadf
+    source_sha256: 6cfe4fb37e953818a5e291aa218e46e359aaf300e00b92aeff426b665004c6fd
     excerpt: "The drain reason now has the `[hardware_problem]` prefix — Soperator
       marks all worker nodes with this prefix as unhealthy Kubernetes nodes,
       which triggers automatic re-creation"
@@ -45,7 +45,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T14:32:11Z
-  content_sha256: 2e9dad008e177bbc4780c0489ecf00dffb01fcf90c992801f8f38e6ff4dfc31c

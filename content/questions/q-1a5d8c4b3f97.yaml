@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-1a5d8c4b3f97
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/ie-long-run-reliability
 stem: "A platform team running a multi-day training job on a Soperator cluster
@@ -42,13 +42,13 @@ options:
       on stability."
 evidence:
   - source_id: src-nb-compute-virtual-machines-maintenance
-    source_sha256: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+    source_sha256: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
     excerpt: "If you need to keep your VMs running, [contact the support
       team](https://console.nebius.com/support/create-ticket) to request
       rescheduling maintenance of the affected VMs."
     locator: "Maintenance of Compute virtual machines"
   - source_id: src-nb-compute-virtual-machines-maintenance
-    source_sha256: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+    source_sha256: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
     excerpt: "The Compute service performs maintenance for all virtual machines,
       including nodes of [Managed Service for
       Kubernetes®](https://docs.nebius.com/kubernetes/index.md) clusters and
@@ -56,11 +56,11 @@ evidence:
       perator.md) clusters."
     locator: "Maintenance of Compute virtual machines"
   - source_id: src-nb-compute-virtual-machines-maintenance
-    source_sha256: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+    source_sha256: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
     excerpt: "Delayed maintenance may cause VM instability."
     locator: "Maintenance of Compute virtual machines, warning"
   - source_id: src-nb-compute-virtual-machines-maintenance
-    source_sha256: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+    source_sha256: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
     excerpt: "You can request to reschedule it up to two times, and you can postpone
       the maintenance by up to seven days each time."
     locator: "Maintenance of Compute virtual machines"
@@ -68,7 +68,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T00:39:50Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-15T00:59:50Z
-  content_sha256: 668c6e95dad7ea34b17469209fc7849f863ff1afd20cfba942cf3c06644f6d9b

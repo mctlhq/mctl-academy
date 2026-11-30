@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa4identsvc2
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/sa-identity-model
 stem: "An architect is designing a service account that a CI/CD pipeline will
@@ -38,7 +38,7 @@ options:
       not tie cross-project access to that specific group."
 evidence:
   - source_id: src-co-iam-overview
-    source_sha256: e5813f76e9b861efe0eae9851532fe47a177531b7fcb322822649ba1f9d0595a
+    source_sha256: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
     excerpt: "This means that a service account can be granted access to any
       resource in the tenant regardless of the project."
     locator: "How resources, identities, and access are managed in Nebius AI Cloud,
@@ -47,7 +47,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T15:04:04Z
-  content_sha256: 8cd2eb92e61915baa919a3589fa581cfb1d7e74d1e5401cdbe3bb9e991fabd89

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9e3c5a187db2
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/ie-storage-tiers
 stem: "A platform team created a regular Object Storage bucket for a training
@@ -42,7 +42,7 @@ options:
       that was created as a regular bucket."
 evidence:
   - source_id: src-nb-object-storage-buckets-filesystem-buckets
-    source_sha256: c95edaeeea1868ff7b44448fe878e94ca28e369fc4f9e89d7070b5515c4c5fe6
+    source_sha256: 39ffc6d238aed9fcf91fa7275d8e5a37c4248c3384db716af0c8b9e2c94a9ebb
     excerpt: "After you create a bucket, you cannot change its type from regular to
       filesystem or from filesystem to regular."
     locator: "Limitations, bucket management"
@@ -50,7 +50,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T00:39:50Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: d4512e679995547aa5910134d267eb90e118d5f8b62926491679e81dd3cb892e

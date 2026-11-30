@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa3capres6k9
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/sa-capacity-quotas-cost
 stem: "A solutions architect is sizing GPU capacity for a production workload
@@ -39,11 +39,11 @@ options:
       setting, is what keeps GPUs allocated."
 evidence:
   - source_id: src-nb-compute-virtual-machines-reservations
-    source_sha256: e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed
+    source_sha256: d91fd34d4d2710e23c0252ecdf0268ad5b32491baeae752663dc2a826990a124
     excerpt: "GPUs from a reservation remain available, even if a VM is stopped."
     locator: "Capacity reservations for Compute virtual machines"
   - source_id: src-nb-compute-virtual-machines-reservations
-    source_sha256: e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed
+    source_sha256: d91fd34d4d2710e23c0252ecdf0268ad5b32491baeae752663dc2a826990a124
     excerpt: "Without reservations, GPU capacity is taken from a shared pool and
       returned when a VM is stopped"
     locator: "Capacity reservations for Compute virtual machines"
@@ -51,7 +51,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T15:04:04Z
-  content_sha256: 86c9bc7f70279cd69d2fe2139d5f6ff5c02be0f52c5a7f416134f17b8f379596

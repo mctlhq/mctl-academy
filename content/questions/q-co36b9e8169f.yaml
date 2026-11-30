@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co36b9e8169f
-status: published
+status: review_ready
 domain: domain-2
 objective: domain-2/iam-roles
 stem: A data-collection agent must drop files into a bucket but must not be able
@@ -30,12 +30,8 @@ evidence:
   - source_id: src-co-iam-roles
     excerpt: '`storage.uploader`: view buckets, upload objects but not list or
       download them'
-    source_sha256: d832a94c211b412f71935f30f044c7ff150d478091651bdfd5e3df2e9b390606
+    source_sha256: 32d1687e870ab830ffb3681ec3a991d7d23cb880e1c47c552d49a92b5e364342
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 5e462935a957af547a4bcfb94e442d4221f9034c43b721817b9b7ad90cc3f363

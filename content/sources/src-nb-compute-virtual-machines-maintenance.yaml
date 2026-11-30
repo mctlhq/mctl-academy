@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-compute-virtual-machines-maintenance
 url: https://docs.nebius.com/compute/virtual-machines/maintenance.md
 title: Maintenance of Compute virtual machines
-retrieved_at: 2026-11-14T09:43:26Z
-sha256: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+retrieved_at: 2026-11-30T19:37:49Z
+sha256: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
 objectives:
   - domain-4/ie-long-run-reliability
 snapshot:
   bucket: academy-source-snapshots
-  key: f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6
+  key: 0f72252138969233c86e9a2a919e853c36891ee75f8f160178cbb4e969f28326
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-long-run-reliability
+versions:
+  - f3a6e95365c5bb063ba3177091f06565157b8ea69eb162f4ef790d39dfc72de6

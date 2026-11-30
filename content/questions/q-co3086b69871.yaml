@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co3086b69871
-status: published
+status: review_ready
 domain: domain-1
 objective: domain-1/storage-volumes
 stem: Four running VMs must read and write one common dataset at the same time.
@@ -29,12 +29,8 @@ options:
 evidence:
   - source_id: src-co-storage-types
     excerpt: One shared filesystem can be attached to multiple VMs at once.
-    source_sha256: b5f3a4a7e30c92f0bcc84439a13ab2e94ba0ad36ae4abb17a20765ddb5969def
+    source_sha256: e720b4a1a20c6b4f7867614af9b40e5ecc425d47a677236c345e89b5d9031518
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 4a36670d8f36924346126a7a873a623ee15bc0bb23397001c1753c73d342ac22

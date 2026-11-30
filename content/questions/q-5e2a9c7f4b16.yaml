@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-5e2a9c7f4b16
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/ie-gpu-rollouts
 stem: "A platform team runs a multi-node training workload in a GPU cluster on
@@ -43,14 +43,10 @@ options:
       cluster to share a project, not a region with everything else."
 evidence:
   - source_id: src-nb-compute-virtual-machines-types
-    source_sha256: ee9f5fc89451b2ad9019580776c18ecec737423af24c884984bebe11fdb36564
+    source_sha256: 1f8a32399c55699ee10b163407f437dc771c83d558513fc814fd8eca419e27cc
     excerpt: "Other presets and platforms are not compatible with GPU clusters."
     locator: "Presets compatible with GPU clusters"
 authored:
   by: "agent:claude-author"
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: fcce0a50ced1ada196b27622bab52ac80f51e4ccd22774326b7f38320b31012a

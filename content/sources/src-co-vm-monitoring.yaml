@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-vm-monitoring
 url: https://docs.nebius.com/compute/monitoring/virtual-machines.md
 title: Monitoring virtual machines in Nebius AI Cloud
-retrieved_at: 2026-11-22T15:57:22Z
-sha256: 92ba5975d585821b463e0e89b23e605beff6bcd358088e7b4c284fd8460b8721
+retrieved_at: 2026-11-30T19:37:27Z
+sha256: 7b06c148d73d708b84c8561abaebffe93080d9826b4db22d96a8f614e04733c3
 objectives:
   - domain-3/node-monitoring
 snapshot:
   bucket: academy-source-snapshots
-  key: 92ba5975d585821b463e0e89b23e605beff6bcd358088e7b4c284fd8460b8721
+  key: 7b06c148d73d708b84c8561abaebffe93080d9826b4db22d96a8f614e04733c3
 status: current
 coverage:
   - course_id: ai-solutions-architect
@@ -17,3 +17,4 @@ versions:
   - 6e90ceb68709954382c0bd6df8868cb0698ac552e7fb6c0161ddafe829066f49
   - dff4682651e98af3256f100a456e8cdeea47f13472996329654f5f172114af5c
   - b809c8cf8544df2a2c8a2297375fe0c7b6730829352693961736ba577a2ec319
+  - 92ba5975d585821b463e0e89b23e605beff6bcd358088e7b4c284fd8460b8721

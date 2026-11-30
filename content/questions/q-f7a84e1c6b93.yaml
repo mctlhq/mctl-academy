@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f7a84e1c6b93
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/ie-observability-platform
 stem: "A platform team finds the preconfigured per-resource dashboards in the
@@ -37,7 +37,7 @@ options:
       path to advanced visualizations."
 evidence:
   - source_id: src-nb-observability-dashboards
-    source_sha256: 60428fa6749473edc5bf48aecff06b6fb6f2dde87fb8c9068e30abdc4b18861c
+    source_sha256: 6260313d779dd85292f86b07f8281747b1dbadd3ea0e1be41cf4a1f1079b43e2
     excerpt: "To view more metrics and create advanced visualizations, integrate
       Observability Metrics with
       [Prometheus](https://docs.nebius.com/observability/metrics/prometheus.md)
@@ -47,7 +47,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T14:32:11Z
-  content_sha256: 7f5b8f7174ca76d8723303b65aa9deb45d4fc0cefd2961d68be29441d7325082

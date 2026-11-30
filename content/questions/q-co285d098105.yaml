@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co285d098105
-status: published
+status: review_ready
 domain: domain-1
 objective: domain-1/network-vpc
 stem: Two security rules in one group match the same packet with conflicting
@@ -29,12 +29,8 @@ evidence:
   - source_id: src-co-vpc-security-groups
     excerpt: '`.spec.priority`: Priority of the rule. 1 is the highest priority,
       1000 is the lowest.'
-    source_sha256: 6911c3fce9dafe694208091b7e334dbc59512811d65843e51706d6d86ee83a5f
+    source_sha256: ac2b9851592249d5505d6760e6bbf2aa0783e03109b18c98851dad46fca5e42b
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: b4772ebfd6cc83cded9194cd71e6d0461cbce569ad77affaf09456c03f3157df

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-5e9b7a2c1046
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/sa-data-lifecycle-investigation
 stem: "An architect is planning encryption for a new WEKA filesystem that will
@@ -40,7 +40,7 @@ options:
       disabled, which is the opposite of the flexibility this option describes."
 evidence:
   - source_id: src-nb-security-encryption
-    source_sha256: ef25a4bfe3943776def0eda664affe0d13f11a5683bcc43a48dbf5a9af315c5c
+    source_sha256: d48ab408b99332c73a1290a26ab766caa903814c38b09f1127a2f79622154abb
     excerpt: "It is not possible to convert a WEKA filesystem to an encrypted
       filesystem later."
     locator: "Encryption in Nebius AI Cloud, WEKA filesystems"
@@ -48,7 +48,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T16:38:21Z
-  content_sha256: 186d6f288c0ce1f57f3b52d987117bf90d1433c621b875a8d43000b1c43bac6c

@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-cuda-init-error
 url: https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md
 title: CUDA initialization error on virtual machines in Nebius AI Cloud
-retrieved_at: 2026-11-14T13:03:09Z
-sha256: 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
+retrieved_at: 2026-11-30T19:37:18Z
+sha256: bf56168846a59b620c8a89e0a08bac6cf220e607d19a225b7f00d4d1ec9fd71d
 objectives:
   - domain-4/operational-troubleshooting
 snapshot:
   bucket: academy-source-snapshots
-  key: 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
+  key: bf56168846a59b620c8a89e0a08bac6cf220e607d19a225b7f00d4d1ec9fd71d
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -17,3 +17,4 @@ versions:
   - a7d4ef62cd37c7779687f9dfb6608166c0303249d0113e95fd1297affd311b2e
   - 3c3d28942a4a82ae5c4e9c46d8eda851cc2c83080f01614494887c84c445d1b4
   - 7d741ea2c8ce727ea56c6fd2013ecd7cf6e2682560ba1d902700d6eef4cdca62
+  - 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
