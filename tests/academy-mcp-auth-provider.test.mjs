@@ -199,7 +199,8 @@ test(
     const r2 = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} academy:progress.write` });
     assert.equal(r2.params.get("error"), "invalid_scope", r2.loc);
     for (const s of ["openid", "profile", "email"]) {
-      const r = await authorize(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
+      // Through consent: an accepted scope would end in a code, not stop at the page.
+      const r = await authorizeWithConsent(cookie, "t15b-client", { ...pk, scope: `${SCOPE} ${s}` });
       assert.ok(!r.params.get("code"), `${s} must not yield a code: ${r.loc}`);
     }
   },
@@ -209,14 +210,15 @@ test("T15c PKCE S256 is required and the redirect URI must match exactly", opt, 
   const { cookie } = await authedUser({ githubLogin: "t15c" });
   await createClient("t15c-client");
   const { challenge } = pkce();
-  const noChallenge = await authorize(cookie, "t15c-client");
+  // Through consent: an accepted request would end in a code, not stop at the page.
+  const noChallenge = await authorizeWithConsent(cookie, "t15c-client");
   assert.ok(!noChallenge.params.get("code"), `missing code_challenge must fail: ${noChallenge.loc}`);
-  const plain = await authorize(cookie, "t15c-client", {
+  const plain = await authorizeWithConsent(cookie, "t15c-client", {
     code_challenge: challenge,
     code_challenge_method: "plain",
   });
   assert.ok(!plain.params.get("code"), `plain must fail: ${plain.loc}`);
-  const off = await authorize(cookie, "t15c-client", {
+  const off = await authorizeWithConsent(cookie, "t15c-client", {
     code_challenge: challenge,
     code_challenge_method: "S256",
     redirect_uri: `${REDIRECT}x`,
@@ -413,7 +415,7 @@ test("T3 an unknown or a disabled client gets no code", opt, async () => {
   const pk = { code_challenge: challenge, code_challenge_method: "S256" };
   // Control: the same request from the enabled client is granted.
   assert.ok((await authorizeWithConsent(cookie, "t3-client", pk)).params.get("code"));
-  const unknown = await authorize(cookie, "t3-nobody", pk);
+  const unknown = await authorizeWithConsent(cookie, "t3-nobody", pk);
   assert.ok(!unknown.params.get("code"), `unknown client: ${unknown.loc}`);
   await authPool.query(`update "oauthClient" set disabled = true where "clientId" = 't3-client'`);
   const disabled = await authorize(cookie, "t3-client", pk);
