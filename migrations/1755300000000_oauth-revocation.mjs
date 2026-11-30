@@ -4,18 +4,20 @@
  * every path that removes a consent or a session meets them.
  *
  * Provider facts this relies on (read from the published 1.7.29 dist,
- * authorize-BNRNu0Vn.mjs and resource-challenge-C6hgNsuG.mjs):
+ * authorize-BNRNu0Vn.mjs and resource-challenge-C6hgNsuG.mjs; line numbers are
+ * of authorize-BNRNu0Vn.mjs):
  * - an authorization code is a better-auth `verification` row stored through
  *   createVerificationValue: `identifier` is the hashed code (43 base64url
  *   characters) and `value` is JSON.stringify({ type: "authorization_code",
- *   query: { client_id, scope, ... }, userId, sessionId, ... });
+ *   query: { client_id, scope, ... }, userId, sessionId, ... }) (:8933-8947);
  * - createUserTokens copies that identifier into `authorizationCodeId` of every
- *   access and refresh row, and it survives every rotation;
+ *   access and refresh row (:2115, :2171-2209), and it survives every
+ *   rotation (:2556);
  * - handleRefreshTokenGrant and handleAuthorizationCodeGrant do not check
- *   consent (B3);
+ *   consent (B3) (:2468, :2308);
  * - invalidateRefreshFamily carries a TODO: its two deleteMany calls are not
  *   atomic, and rotation inserts are separate adapter calls, so the fence
- *   cannot live in application code.
+ *   cannot live in application code (:1784-1831).
  *
  * A "grant" ledger row per code is the fence: revocation deletes it and
  * nothing can be issued for it again. Lock order: user, client, consent,
