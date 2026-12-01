@@ -1,0 +1,183 @@
+# MCP OAuth: revocation and the request fence
+
+Notes for operators and for later work on the MCP OAuth provider
+(`ACADEMY_MCP_AUTH`). The design and the evidence are in issue #661. The code:
+
+- `migrations/1755300000000_oauth-revocation.mjs` (#656): revocation, the grant
+  ledger, the exchange and refresh fence;
+- `migrations/1755400000000_oauth-request-fence.mjs` (#661): the request fence;
+  its header lists the provider facts it relies on and the lock order;
+- `server/academy/oauth-fence.mjs` and `server/auth.mjs`: the request stamp;
+- `server/routes/account-connections.mjs`: the connected-apps routes.
+
+Nothing here activates OAuth. Releasing and enabling it are separate decisions.
+
+## Definitions
+
+- **Request start**: the moment the server takes a database snapshot for an HTTP
+  request, before better-auth handles it. Not the moment a page was rendered or a
+  browser sent bytes.
+- **Grant change** of a (user, client) pair: a consent row inserted, deleted, or
+  updated so that its `referenceId`, scopes, resources or requested claims
+  differ; or a revocation through the connections route, even one that finds no
+  consent row. A re-approval that changes none of these is not a grant change.
+- **Stale** write: a consent write or authorization code insert made by a request
+  for whose pair another request, or any unfenced actor, committed a grant change
+  that the request's start snapshot does not see. A change recorded by another
+  database cluster is history and never makes a write stale.
+
+A stale write is skipped. The caller gets the provider's own answer: the redirect
+back to the consent page, or `error=server_error` on the registered
+`redirect_uri`. Never a code. Some requests that race an account or client
+deletion, and some unfenced writes, answer an empty 500 and store nothing.
+
+## Rules for writers
+
+- A consent never changes its pair: an update of `userId` or `clientId` is
+  rejected, setting `userId` to NULL included.
+- Without a request stamp only a removal of access is written (a deletion, or an
+  update that keeps `referenceId` and shrinks scopes, resources or claims). A
+  consent insert, a widening or a code row without a stamp is rejected, manual
+  SQL included.
+- A stamped consent write touches **one row per pair in a transaction**, as the
+  provider's update by id does. A further row of the same pair, such as a second
+  duplicate row of a multi-row `UPDATE`, is skipped without an error and keeps its
+  old scopes.
+- Records in `academy_oauth_pair_fence` are never deleted by hand or by a cleanup
+  job. They go with the account.
+
+### Manual removal of a consent
+
+A bare `DELETE` on `oauthConsent` is not fenced against a consent being inserted
+at the same moment: the new row survives. Run any manual write to a pair's consent
+as the database owner, in **one transaction** (statement by statement in
+autocommit it protects nothing):
+
+```sql
+BEGIN;
+SELECT academy_oauth_lock_pair(:user, :client);
+DELETE FROM "oauthConsent" WHERE "userId" = :user AND "clientId" = :client;
+SELECT academy_oauth_revoke_pair(:user, :client);
+SELECT academy_oauth_fence_bump(:user, :client);
+COMMIT;
+```
+
+It can fail with `40P01` against a concurrent account or client deletion (see the
+row-lock race below); repeat whichever failed.
+
+## Operations
+
+### Before a release
+
+The application role needs `EXECUTE` on `pg_control_system()`:
+
+```sql
+SELECT has_function_privilege('<application role>', 'pg_control_system()', 'execute');
+```
+
+Without it a revocation fails, and so does the deletion of an account or client
+that has a consent row. The account case applies with the flag off too: the
+migration's triggers act regardless of the flag.
+
+### Activation rule
+
+`ACADEMY_MCP_AUTH` may be `on` only while **every** pod runs an image with the
+request fence. With mixed images and the flag on, an old pod's consent additions
+and codes are rejected, and its revocation lacks the pair lock and the change
+record, so a first-time consent written concurrently by a new pod can survive it.
+
+### Rolling the application back
+
+In this order:
+
+1. set `ACADEMY_MCP_AUTH` off;
+2. observe it off on **every** pod;
+3. only then deploy the earlier image. Leave the schema. The flag stays off while
+   any earlier image serves.
+
+Every later image keeps `migrations/1755400000000_oauth-request-fence.mjs`, also
+one that reverts the code. Without the file the image boots, but the next new
+migration fails at boot.
+
+Removing the schema is optional and separate: run `down` once from an image that
+has the migration, with no pod of that image serving or restarting (a boot applies
+it again). An earlier image cannot run it.
+
+### Database restore
+
+- After any restore, restart the application.
+- A physical (point-in-time) recovery keeps the records and the transaction
+  counter together; nothing else is needed.
+- A logical copy into another cluster is recognised: its records are treated as
+  history.
+- A logical copy into a cluster with the **same** system identifier and a lower
+  transaction counter is not recognised. With the application stopped, clear the
+  records:
+
+  ```sql
+  UPDATE academy_oauth_pair_fence
+     SET changed_xid = NULL, changed_by = NULL, changed_cluster = NULL;
+  ```
+
+### Major version upgrade
+
+An upgraded cluster has a new system identifier, so every record reads as history
+and a request started before a change would not be refused. Keep the application
+stopped for the upgrade, or `ACADEMY_MCP_AUTH` off on every pod with no earlier
+request still in flight.
+
+## Known remaining cases
+
+The connections route answers 204 in every case it can complete. It retries once
+on `40P01` or `40001` and answers 500 if the retry fails too. The two deadlocks
+below can lead there.
+
+1. **Row-lock race in PostgreSQL** (a defect older than this change; seen on 16.16
+   and 17.12). `KEY SHARE` can be granted on a `user` or `oauthClient` row while a
+   deletion holds it `FOR UPDATE`. A transaction that then waits for a consent row
+   deadlocks with the account or client deletion, and either side can lose: a code
+   or token insert (also possible on the #656 schema); and, **newly exposed by the
+   request fence** because the pair lock takes `KEY SHARE`, a revocation of a pair
+   with a consent row and the manual removal above. The route's retry helps only
+   when the revocation lost; an account deletion is not retried and has to be
+   repeated. Nothing stale passes.
+2. **Sign-out against a token sweep** (older than this change). Where the
+   database's internal foreign-key triggers fire in an unfavourable order, a
+   sign-out can deadlock with an account deletion, a client deletion, or anything
+   that deletes a pair's refresh rows and then its access rows (revocation, consent
+   deletion, narrowing). The order in a deployed database has not been read.
+3. **Bare multi-row statements** on `oauthConsent` without the pair lock, on a
+   pair with duplicate rows, can deadlock with a parent deletion.
+4. A client deleted and recreated under the same id during a first-time request of
+   a pair that has no record (an operator action only).
+5. The stamp query runs before better-auth's rate limiter, on a pool with no
+   timeout, like every better-auth query on that pool.
+
+An upgrade of better-auth or its provider must keep two behaviours: plugin schema
+fields are applied to the provider's consent writes (otherwise every consent write
+is rejected), and the provider tolerates a skipped write.
+
+## Owner decisions, not yet taken
+
+None of these is accepted by the implementation. #634 G1b-B5 stays open until D1
+and D2 are answered.
+
+- **D1.** A consent page rendered before a revocation and submitted after it is a
+  new grant, and so is every further submission of the same signed query until it
+  expires (600 s after signing).
+- **D2.** The bare `DELETE` case above, covered only by the manual-removal rule.
+- **D3.** Submitting a first-time consent twice in parallel yields one code and one
+  `error=server_error`. An authorize that overlaps a grant change of its pair is
+  refused even if its scopes are still covered.
+
+## For the consent UI
+
+The consent page does not exist yet. It must block double submission, and handle
+both answers of a refused submission: the redirect back to the consent page and
+`error=server_error`.
+
+## Tests
+
+`npm run test:server` includes `tests/oauth-fence*.test.mjs`: behaviour, flag off,
+migration, and a pairwise interleaving matrix. `tests/stress/oauth-fence-stress.mjs`
+is a manual stress run; its header says how to use it.
