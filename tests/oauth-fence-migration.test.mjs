@@ -23,6 +23,8 @@ const migrate = (url, dir, over = {}) =>
     ...over,
   });
 const NEW = path.join(root, "migrations");
+// Later migrations may sit on top of the fence one; its down is addressed by name.
+const DOWN_FENCE = { direction: /** @type {const} */ ("down"), file: FENCE, count: 1 };
 
 /** Database at the #656 schema; `old` is the migrations directory of that image. */
 async function onPrevious(t, fn) {
@@ -152,9 +154,16 @@ test("M2 down restores the previous schema exactly, with rows present, and up ap
     // The old image boots on the new schema...
     await migrate(db.url, old);
     // ...but cannot run this migration's down: it does not have the file.
-    await assert.rejects(migrate(db.url, old, { direction: "down", count: 1 }), /have been deleted/);
+    await assert.rejects(migrate(db.url, old, DOWN_FENCE), /have been deleted/);
     assert.equal(await recorded(c), 1);
-    await migrate(db.url, NEW, { direction: "down", count: 1 });
+    // The attempts index migration (#667) sits on top of the fence one and
+    // changes the schema snapshot: it goes down first.
+    await migrate(db.url, NEW, {
+      direction: "down",
+      file: "1755500000000_attempts-user-question-latest-index",
+      count: 1,
+    });
+    await migrate(db.url, NEW, DOWN_FENCE);
     assert.equal(await recorded(c), 0);
     assert.deepEqual(await schema(c), previous);
     await migrate(db.url, NEW);
@@ -195,7 +204,7 @@ for (const direction of /** @type {const} */ (["up", "down"])) {
       await holder.query(`select 1 from "user" where id = $1 for update`, [a.u]);
       await holder.query(`select 1 from "user" limit 1`);
       let done = false;
-      const running = migrate(db.url, NEW, direction === "down" ? { direction, count: 1 } : {}).finally(
+      const running = migrate(db.url, NEW, direction === "down" ? DOWN_FENCE : {}).finally(
         () => (done = true),
       );
       while (!done && !(await waiting(c))) await sleep(5);
@@ -215,7 +224,7 @@ for (const direction of /** @type {const} */ (["up", "down"])) {
       let done = false;
       /** @type {any} */
       let failure = null;
-      const running = migrate(db.url, NEW, direction === "down" ? { direction, count: 1 } : {})
+      const running = migrate(db.url, NEW, direction === "down" ? DOWN_FENCE : {})
         .catch((e) => (failure = e))
         .finally(() => (done = true));
       while (!done && !(await waiting(c))) await sleep(5);

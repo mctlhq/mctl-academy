@@ -113,8 +113,11 @@ describe("OAuth provider migration", async () => {
     assert.ok((await names()).includes(REVOCATION));
     const withMigration = await names();
 
-    // The revocation migration sits on top of the provider schema: one down
-    // each, in reverse order.
+    // The attempts index migration (#667) is the newest and touches no OAuth
+    // table; it goes first. The revocation migration sits on top of the
+    // provider schema: one down each, in reverse order.
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
@@ -123,7 +126,13 @@ describe("OAuth provider migration", async () => {
     assert.deepEqual(await oauthTables(c), []);
     assert.deepEqual(
       await names(),
-      withMigration.filter((n) => n !== MIGRATION && n !== REVOCATION && !n.endsWith("oauth-request-fence")),
+      withMigration.filter(
+        (n) =>
+          n !== MIGRATION &&
+          n !== REVOCATION &&
+          !n.endsWith("oauth-request-fence") &&
+          !n.endsWith("attempts-user-question-latest-index"),
+      ),
     );
     const afterDown = await columnSnapshot(c);
 
