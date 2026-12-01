@@ -22,7 +22,7 @@ import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 
 const catalog = loadAcademyCatalog(writeGeneratedFixture());
 
-function harness(getUserAttemptLog) {
+function harness(getUserLatestAttemptsIn) {
   /** @type {any} */
   let def;
   const server = /** @type {any} */ ({
@@ -30,7 +30,7 @@ function harness(getUserAttemptLog) {
       def = { name, config, handler };
     },
   });
-  registerProgressTool(server, { catalog, getUserAttemptLog });
+  registerProgressTool(server, { catalog, getUserLatestAttemptsIn });
   return def;
 }
 
@@ -152,7 +152,7 @@ test("mounting with auth config but no catalogue or registerTools throws", () =>
   };
   assert.throws(() => mountPersonalMcp(new Hono(), base), /catalogue/);
   assert.equal(mountPersonalMcp(new Hono(), { ...base, registerTools: () => {} }), true);
-  assert.equal(mountPersonalMcp(new Hono(), { ...base, catalog, getUserAttemptLog: async () => [] }), true);
+  assert.equal(mountPersonalMcp(new Hono(), { ...base, catalog, getUserLatestAttemptsIn: async () => [] }), true);
   assert.equal(mountPersonalMcp(new Hono(), /** @type {any} */ ({})), false);
 });
 
@@ -199,7 +199,7 @@ globalThis.fetch = /** @type {any} */ (
   }
 );
 
-const { initDb, getUserAttemptLog } = await import("../server/db.mjs");
+const { initDb, getUserAttemptLog, getUserLatestAttemptsIn } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
@@ -308,9 +308,9 @@ function spied(over = {}) {
       registerTools: (server) =>
         registerProgressTool(server, {
           catalog: dbCat,
-          getUserAttemptLog: (userId) => {
+          getUserLatestAttemptsIn: (userId, ids) => {
             reads.push(userId);
-            return getUserAttemptLog(userId);
+            return getUserLatestAttemptsIn(userId, ids);
           },
         }),
       ...over,
@@ -528,7 +528,7 @@ test("T12: tied and microsecond-apart attempts resolve like GET /api/attempts, 1
   const def = /** @type {any} */ ({});
   registerProgressTool(/** @type {any} */ ({ registerTool: (_n, _c, handler) => (def.handler = handler) }), {
     catalog: dbCat,
-    getUserAttemptLog,
+    getUserLatestAttemptsIn,
   });
   for (let i = 0; i < 100; i += 1) {
     const res = await def.handler({ courseId: "course-one" }, auth(u.userId));

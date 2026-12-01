@@ -37,11 +37,12 @@ const uniqueIds = () => {
  *   random uuids) and uses `attemptedAt` as the clock.
  * @param {(userId: string) => Promise<any[]>} ctx.getUserAttempts
  * @param {(userId: string) => Promise<any[]>} ctx.getUserAttemptLog
+ * @param {(userId: string, questionIds: string[]) => Promise<any[]>} ctx.getUserLatestAttemptsIn
  * @param {(userId: string) => Promise<any[]>} [ctx.restAttempts] GET /api/attempts for that learner.
  * @param {(userId: string) => Promise<any[]>} [ctx.rawRows] Raw SELECT of the learner's rows.
  */
 export function attemptLogCases(ctx) {
-  const { store, newUser, seed, getUserAttempts, getUserAttemptLog, restAttempts, rawRows } = ctx;
+  const { store, newUser, seed, getUserAttempts, getUserAttemptLog, getUserLatestAttemptsIn, restAttempts, rawRows } = ctx;
   const pg = store === "postgres";
   const qs = [0, 1, 2, 3, 4].map((i) => `q${i}`);
   const bundle = qs.map((id) => ({ id, domain: DOMAIN }));
@@ -243,5 +244,29 @@ export function attemptLogCases(ctx) {
     const stats = calculateProgressStats(bundle, await getUserAttemptLog(userId));
     assert.equal(stats.totalAttempted, 0);
     assert.equal(stats.totalUnseen, 5);
+  });
+
+  test(`[${store}] T8 the scoped latest read equals the full-log projection`, async () => {
+    const userId = await newUser();
+    const other = await newUser();
+    const id = uniqueIds();
+    await seed(userId, [
+      { id: id("00000000-0000-4000-8000-000000000002"), questionId: "q0", domain: DOMAIN, correct: false, attemptedAt: T0 },
+      { id: id("00000000-0000-4000-8000-000000000001"), questionId: "q0", domain: DOMAIN, correct: true, attemptedAt: T0 },
+      { id: id("00000000-0000-4000-8000-000000000003"), questionId: "q1", domain: DOMAIN, correct: true, attemptedAt: T0 },
+      { id: id("00000000-0000-4000-8000-000000000004"), questionId: "q1", domain: DOMAIN, correct: false, attemptedAt: "2026-03-02T00:00:00.000Z" },
+      { id: id("00000000-0000-4000-8000-000000000005"), questionId: "retired", domain: DOMAIN, correct: true, attemptedAt: T0 },
+    ]);
+    await seed(other, [
+      { id: id("00000000-0000-4000-8000-000000000006"), questionId: "q2", domain: DOMAIN, correct: true, attemptedAt: T0 },
+    ]);
+    const scoped = await getUserLatestAttemptsIn(userId, qs);
+    assert.deepEqual(scoped.map((r) => r.questionId), ["q0", "q1"]);
+    assert.deepEqual(
+      calculateProgressStats(bundle, scoped),
+      calculateProgressStats(bundle, await getUserAttemptLog(userId)),
+    );
+    assert.deepEqual(await getUserLatestAttemptsIn(userId, []), []);
+    assert.deepEqual(await getUserLatestAttemptsIn(userId, ["q0", "q0"]).then((r) => r.length), 1);
   });
 }

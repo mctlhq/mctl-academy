@@ -2,7 +2,7 @@
 // module-level pool stays null and every function runs on memAttempts.
 import { describe, mock, after } from "node:test";
 import { randomUUID } from "node:crypto";
-import { getUserAttempts, getUserAttemptLog, recordUserAttempt } from "../server/db.mjs";
+import { getUserAttempts, getUserAttemptLog, getUserLatestAttemptsIn, recordUserAttempt } from "../server/db.mjs";
 import { attemptLogCases } from "./helpers/attempt-log-cases.mjs";
 
 mock.timers.enable({ apis: ["Date"], now: 0 });
@@ -25,5 +25,6 @@ describe("attempt log (memory store)", () => {
     },
     getUserAttempts,
     getUserAttemptLog,
+    getUserLatestAttemptsIn,
   });
 });

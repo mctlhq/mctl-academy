@@ -25,7 +25,9 @@ try {
     dir: `${dirname(fileURLToPath(import.meta.url))}/../migrations`,
     migrationsTable: "pgmigrations",
     direction,
-    singleTransaction: true,
+    // Per-migration transactions: CREATE INDEX CONCURRENTLY (1755500000000)
+    // cannot run inside a transaction block.
+    singleTransaction: false,
     advisoryLockMode: "wait",
     verbose: true,
   });

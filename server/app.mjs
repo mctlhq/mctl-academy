@@ -22,7 +22,7 @@ import {
   insertQuestionReport,
   listRecentQuestionReports,
   getAdminStats,
-  getUserAttemptLog,
+  getUserLatestAttemptsIn,
 } from "./db.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
 import { rateLimit } from "./middleware/rate-limit.mjs";
@@ -119,7 +119,7 @@ try {
       verifier: mcpAuthConfig && createBearerVerifier({ pool: authPool, resource: mcpAuthConfig.resource }),
       asServerMetadata,
       catalog: academyCatalog,
-      getUserAttemptLog,
+      getUserLatestAttemptsIn,
     })
   ) {
     // The provider's token and revoke endpoints take unauthenticated POSTs.

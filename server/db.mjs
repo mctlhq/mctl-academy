@@ -84,7 +84,9 @@ export async function initDb() {
       dir: migrationsDir,
       migrationsTable: "pgmigrations",
       direction: "up",
-      singleTransaction: true,
+      // Per-migration transactions: CREATE INDEX CONCURRENTLY (1755500000000)
+    // cannot run inside a transaction block.
+    singleTransaction: false,
       advisoryLockMode: "wait",
     });
 
@@ -246,6 +248,45 @@ export async function getUserAttemptLog(userId) {
       attemptedAt: a.attemptedAt,
     }))
     .sort(compareAttemptLogOrder);
+}
+
+/**
+ * The latest attempt (`attempted_at DESC, id DESC`) for each of `questionIds`
+ * that this learner has answered: at most `questionIds.length` rows, one index
+ * descent each on `attempts_user_question_latest_idx`. The same rule as
+ * `getUserAttempts`, restricted to a scope; the statistics themselves are
+ * still computed only by `shared/progress.mjs`.
+ *
+ * @param {string} userId
+ * @param {string[]} questionIds
+ * @returns {Promise<Array<{ questionId: string, domain: string, correct: boolean, attemptedAt: Date | string }>>}
+ */
+export async function getUserLatestAttemptsIn(userId, questionIds) {
+  const ids = [...new Set(questionIds)];
+  if (ids.length === 0) return [];
+  if (pool) {
+    const res = await pool.query(
+      `SELECT q.question_id, a.domain, a.correct, a.attempted_at
+         FROM unnest($2::text[]) AS q(question_id)
+         CROSS JOIN LATERAL (
+           SELECT domain, correct, attempted_at
+             FROM attempts
+            WHERE user_id = $1 AND question_id = q.question_id
+            ORDER BY attempted_at DESC, id DESC
+            LIMIT 1) a
+        ORDER BY q.question_id;`,
+      [userId, ids],
+    );
+    return res.rows.map((r) => ({
+      questionId: r.question_id,
+      domain: r.domain,
+      correct: r.correct,
+      attemptedAt: r.attempted_at,
+    }));
+  }
+
+  const scope = new Set(ids);
+  return (await getUserAttempts(userId)).filter((a) => scope.has(a.questionId));
 }
 
 /** Deletes every attempt row this learner has — used by "Clear history". */

@@ -42,10 +42,10 @@ function unavailable() {
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {{
  *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
- *   getUserAttemptLog: (userId: string) => Promise<any>,
+ *   getUserLatestAttemptsIn: (userId: string, questionIds: string[]) => Promise<any>,
  * }} deps
  */
-export function registerProgressTool(server, { catalog, getUserAttemptLog }) {
+export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn }) {
   server.registerTool(
     "academy_get_progress",
     {
@@ -64,7 +64,11 @@ export function registerProgressTool(server, { catalog, getUserAttemptLog }) {
 
       let log;
       try {
-        log = await getUserAttemptLog(userId);
+        // At most one row per scope question, however long the history is.
+        log = await getUserLatestAttemptsIn(
+          userId,
+          scope.questions.map((q) => q.id),
+        );
       } catch {
         return unavailable();
       }
