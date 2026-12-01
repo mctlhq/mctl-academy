@@ -253,7 +253,7 @@ jobs:
     steps:
       - name: Generate mctl-agents App token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AGENTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENTS_APP_PRIVATE_KEY }}
@@ -584,7 +584,7 @@ jobs:
         # A failure here is handled by the fallback below, not by the job.
         continue-on-error: true
         if: steps.branch.outputs.new_pages != '0'
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -1013,7 +1013,7 @@ jobs:
         id: selector-agent-2
         if: steps.branch.outputs.new_pages != '0' && steps.selector-agent-check.outputs.failed == 'true' && steps.fallback-token.outputs.available == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -1958,7 +1958,7 @@ jobs:
         id: author-agent
         # A failure here is handled by the fallback below, not by the job.
         continue-on-error: true
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -2485,7 +2485,7 @@ jobs:
         id: author-agent-2
         if: steps.author-agent-check.outputs.failed == 'true' && steps.fallback-token.outputs.available == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -3165,7 +3165,7 @@ jobs:
       # possible.
       - name: Generate a fresh mctl-agents App token for the push
         id: push-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AGENTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENTS_APP_PRIVATE_KEY }}
@@ -3316,7 +3316,7 @@ jobs:
     steps:
       - name: Generate mctl-agents App token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AGENTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENTS_APP_PRIVATE_KEY }}
@@ -3660,7 +3660,7 @@ jobs:
         # A failure here is handled by the fallback below, not by the job.
         continue-on-error: true
         if: steps.items.outputs.count != '0'
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -4093,7 +4093,7 @@ jobs:
         id: reviewer-agent-2
         if: steps.items.outputs.count != '0' && steps.reviewer-agent-check.outputs.failed == 'true' && steps.fallback-token.outputs.available == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.268 (CLI 2.1.318, bun 1.4.4)
         with:
           claude_code_oauth_token: ${{ env.PROVIDER != 'nebius' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
           anthropic_api_key: ${{ env.PROVIDER == 'nebius' && 'the-relay-ignores-this' || '' }}
@@ -4739,7 +4739,7 @@ jobs:
       # `gh pr create`.
       - name: Generate a fresh mctl-agents App token for the push
         id: push-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AGENTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENTS_APP_PRIVATE_KEY }}
