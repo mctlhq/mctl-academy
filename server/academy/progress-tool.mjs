@@ -4,9 +4,11 @@
  * Identity comes only from the verified token row (`authInfo.extra.userId`,
  * set by bearer.mjs). The input schema has no identity field and is strict,
  * so no argument can select another learner. Order of the handler: identity,
- * course scope, read, shape check, stats. A failed or malformed read is a
- * typed error, never zero progress, and the caught error is never logged or
- * returned (its message could carry SQL details).
+ * course scope, read, shape check, stats. The read is bounded: one row per
+ * question of the course scope (the learner's latest attempt of it), not the
+ * learner's whole history. A failed or malformed read is a typed error, never
+ * zero progress, and the caught error is never logged or returned (its message
+ * could carry SQL details).
  */
 import * as z from "zod";
 import { calculateProgressStats } from "../../shared/progress.mjs";
@@ -42,10 +44,10 @@ function unavailable() {
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {{
  *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
- *   getUserAttemptLog: (userId: string) => Promise<any>,
+ *   getUserLatestAttemptsIn: (userId: string, questionIds: string[]) => Promise<any>,
  * }} deps
  */
-export function registerProgressTool(server, { catalog, getUserAttemptLog }) {
+export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn }) {
   server.registerTool(
     "academy_get_progress",
     {
@@ -64,7 +66,10 @@ export function registerProgressTool(server, { catalog, getUserAttemptLog }) {
 
       let log;
       try {
-        log = await getUserAttemptLog(userId);
+        log = await getUserLatestAttemptsIn(
+          userId,
+          scope.questions.map((q) => q.id),
+        );
       } catch {
         return unavailable();
       }

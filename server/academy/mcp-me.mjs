@@ -189,7 +189,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {{ verify: (token: string) => Promise<any> }} deps.verifier
  * @param {() => Promise<Record<string, any>>} deps.asServerMetadata
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} [deps.catalog]
- * @param {(userId: string) => Promise<any>} [deps.getUserAttemptLog]
+ * @param {(userId: string, questionIds: string[]) => Promise<any>} [deps.getUserLatestAttemptsIn]
  * @param {(server: McpServer) => void} [deps.registerTools] test override
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @returns {boolean} whether anything was mounted
@@ -197,12 +197,12 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
 export function mountPersonalMcp(app, deps) {
   if (!deps.config) return false;
   const { config, verifier, asServerMetadata } = deps;
-  const { catalog, getUserAttemptLog } = deps;
-  if (!deps.registerTools && (!catalog || typeof getUserAttemptLog !== "function")) {
+  const { catalog, getUserLatestAttemptsIn } = deps;
+  if (!deps.registerTools && (!catalog || typeof getUserLatestAttemptsIn !== "function")) {
     throw new Error("mountPersonalMcp: a catalogue and an attempt reader are required");
   }
   const registerTools =
-    deps.registerTools ?? ((server) => registerProgressTool(server, { catalog, getUserAttemptLog }));
+    deps.registerTools ?? ((server) => registerProgressTool(server, { catalog, getUserLatestAttemptsIn }));
   const json = (c, doc) => {
     c.header("Cache-Control", "public, max-age=300");
     return c.json(doc);
