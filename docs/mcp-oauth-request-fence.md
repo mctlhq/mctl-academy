@@ -163,18 +163,22 @@ the locks in the opposite order to a revocation (pair lock, then consent row), a
 the revocation would be the victim of a deadlock (reproduced on PostgreSQL 16 and 17
 at the database level).
 
-## Owner decisions, not yet taken
+## Owner decisions
 
-None of these is accepted by the implementation. #634 G1b-B5 stays open until D1
-and D2 are answered.
+Taken by the owner on 2026-12-02. Each is accepted as a documented residual risk;
+none is closed in code by this change. #634 G1b-B5 closes with green tests and
+these recorded answers.
 
-- **D1.** A consent page rendered before a revocation and submitted after it is a
-  new grant, and so is every further submission of the same signed query until it
-  expires (600 s after signing).
-- **D2.** The bare `DELETE` case above, covered only by the manual-removal rule.
-- **D3.** Submitting a first-time consent twice in parallel yields one code and one
-  `error=server_error`. An authorize that overlaps a grant change of its pair is
-  refused even if its scopes are still covered.
+- **D1.** Accepted. A consent page rendered before a revocation and submitted after
+  it is a new grant, and so is every further submission of the same signed query
+  until it expires (600 s after signing).
+- **D2.** Accepted. The bare `DELETE` case above, covered only by the
+  manual-removal rule.
+- **D3.** Accepted. Submitting a first-time consent twice in parallel yields one
+  code and one `error=server_error`. An authorize that overlaps a grant change of
+  its pair is refused even if its scopes are still covered.
+- **Stamp query before the rate limiter** (known case 5 above). Accepted as
+  documented. The queries run on the shared pool, as every better-auth query does.
 
 ## For the consent UI
 
