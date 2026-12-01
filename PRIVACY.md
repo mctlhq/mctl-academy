@@ -12,6 +12,7 @@ progress, and it counts page views. This page lists both.
 | Your name and profile image, as provided by the sign-in provider | Shown in the interface | GitHub or Google OAuth | Until account deletion |
 | Your name, if you sign in with ZITADEL (no profile image; a name that is an e-mail address is replaced by "Learner") | Shown in the interface | MCTL's ZITADEL sign-in, where offered | Until account deletion |
 | Your ZITADEL user id, if you sign in with ZITADEL | Identifies your account; the e-mail address is never used for that | ZITADEL (OpenID Connect) | Until account deletion |
+| Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled) | So a request already in progress cannot restore access you removed | Your use of the app | Until account deletion |
 | Your attempts and answers | Progress tracking, Review-mistakes, and the dashboard | Your use of the app | Until account deletion |
 | Question reports you file | So a reported question can be fixed | Your use of the app | Until account deletion (anonymous reports are kept) |
 | Your +1/-1 vote on a question, if you cast one | Surfacing a per-question quality signal to other learners as a net score | Your use of the app | Until account deletion |

@@ -35,6 +35,8 @@ async function revokeOnce(pool, userId, clientId) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // Holds off a first-time consent insert of this pair until the commit.
+    await client.query("SELECT academy_oauth_lock_pair($1, $2)", [userId, clientId]);
     // The consent trigger deletes the pair's grants, codes and tokens.
     await client.query('DELETE FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2', [
       userId,
@@ -42,6 +44,8 @@ async function revokeOnce(pool, userId, clientId) {
     ]);
     // Sweeps orphaned tokens of a pair that has no consent row.
     await client.query("SELECT academy_oauth_revoke_pair($1, $2)", [userId, clientId]);
+    // Also fences requests in flight when there was no consent row to delete.
+    await client.query("SELECT academy_oauth_fence_bump($1, $2)", [userId, clientId]);
     await client.query("COMMIT");
   } catch (err) {
     try {
@@ -64,10 +68,17 @@ async function revokeOnce(pool, userId, clientId) {
  *                   token, hash, code, secret, redirect URI, session or user id.
  * DELETE /:clientId -> 204. Idempotent: the answer is identical whether or not a
  *                   consent existed (first, repeat, unknown client, another learner's
- *                   client, lost race). In one transaction it deletes the caller's
- *                   consent for the client; database triggers (migration
- *                   1755300000000_oauth-revocation) delete the pair's grants,
- *                   codes, refresh and access tokens. Retries once on 40P01/40001.
+ *                   client, lost race). In one transaction it takes the pair lock,
+ *                   deletes the caller's consent for the client, sweeps the pair's
+ *                   tokens and records the change, so requests already in flight are
+ *                   refused (migration 1755400000000_oauth-request-fence). Database
+ *                   triggers (migration 1755300000000_oauth-revocation) delete the
+ *                   pair's grants, codes, refresh and access tokens. Retries once on
+ *                   40P01/40001 and answers 500 if the retry fails too. Two known
+ *                   deadlocks can reach that: a PostgreSQL row-lock race against an
+ *                   account or client deletion, and a sign-out on a database whose
+ *                   foreign-key triggers fire in an unfavourable order. See
+ *                   docs/mcp-oauth-request-fence.md.
  *
  * No input names a user: the user is always the session's.
  *

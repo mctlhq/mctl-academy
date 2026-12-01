@@ -1,3 +1,4 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -60,8 +61,8 @@ async function seed() {
     .id;
   const s = { ...u, clientId, sessionId, codeId: newCodeId(), newCodeId: newCodeId() };
   await authPool.query(
-    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-     values ($1, $2, $3, $4, now(), now())`,
+    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
+     values ($1, $2, $3, $4, now(), now(), ${FENCE_SQL})`,
     [randomUUID(), clientId, u.userId, SCOPES],
   );
   await authPool.query(...codeInsert(s, s.codeId));
@@ -84,8 +85,9 @@ function codeInsert(s, codeId) {
     sessionId: s.sessionId,
   });
   return [
+    // Stamped as its own statement starts, like a request that begins here.
     `insert into verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt")
-     values ($1, $1, $2, now() + interval '1 hour', now(), now())`,
+     values ($1, $1, rtrim($2, '}') || ',"academy_fence":"' || ${FENCE_SQL} || '"}', now() + interval '1 hour', now(), now())`,
     [codeId, value],
   ];
 }
