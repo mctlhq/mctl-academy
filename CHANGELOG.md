@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.108](https://github.com/mctlhq/mctl-academy/compare/0.1.107...0.1.108) (2026-12-01)
+
+
+### Bug Fixes
+
+* **auth:** fence in-flight authorize and consent requests ([2fb27ae](https://github.com/mctlhq/mctl-academy/commit/2fb27ae63c11f6115d3d7a25190d81672715b056))
+* **auth:** fence in-flight authorize and consent requests (Refs [#661](https://github.com/mctlhq/mctl-academy/issues/661)) ([b6d28de](https://github.com/mctlhq/mctl-academy/commit/b6d28de209fdd5dac9c97779b6e2e2c63612d13c))
+* **auth:** use crypto randomness in the fence stress run and record the transaction rule ([5944b50](https://github.com/mctlhq/mctl-academy/commit/5944b5079a6225bde5fd7a8917a1bf7d5d6419a4))
+* **deps:** pin cross-spawn to 7.1.x for CVE-2026-137199 ([36fa40f](https://github.com/mctlhq/mctl-academy/commit/36fa40fc21d1ca26b6c9ff66efcbfda6633c7933))
+* **deps:** pin cross-spawn to 7.1.x for CVE-2026-137199 ([14aaee8](https://github.com/mctlhq/mctl-academy/commit/14aaee8e08e6bf9edd6ffb6f3367f01222d62db8))
+
 ## [0.1.107](https://github.com/mctlhq/mctl-academy/compare/0.1.106...0.1.107) (2026-11-30)
 
 
