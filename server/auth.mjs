@@ -1,10 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { academyMcpResourcePlugin } from "./academy/mcp-resource.mjs";
+import {
+  isAuthorizationCodeRow,
+  needsFence,
+  oauthFencePlugin,
+  stampCodeValue,
+} from "./academy/oauth-fence.mjs";
 import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
@@ -182,6 +189,21 @@ function rememberGithubLogin(profile) {
   return { githubLogin: profile.login };
 }
 
+/** @type {AsyncLocalStorage<{ stamp?: string }>} */
+const oauthFenceScope = new AsyncLocalStorage();
+const currentOauthStamp = () => oauthFenceScope.getStore()?.stamp;
+
+/** "<nonce>/<database snapshot>" for one request, or undefined if unreadable. */
+async function captureOauthStamp() {
+  try {
+    const { rows } = await authPool.query("SELECT pg_current_snapshot()::text AS s");
+    return `${randomUUID()}/${rows[0].s}`;
+  } catch (err) {
+    console.error("[mcp-auth] request fence capture failed:", err?.code || "unknown");
+    return undefined;
+  }
+}
+
 export const auth = betterAuth({
   database: authPool,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -211,6 +233,21 @@ export const auth = betterAuth({
   // keeps the promise rather than requiring a PRIVACY.md rewrite to match
   // better-auth's own defaults.
   databaseHooks: {
+    ...(mcpAuth.config
+      ? {
+          verification: {
+            create: {
+              before: async (row) => {
+                if (!isAuthorizationCodeRow(row)) return;
+                const stamp = currentOauthStamp();
+                // false: no row is stored and the provider answers server_error.
+                if (!stamp) return false;
+                return { data: { ...row, value: stampCodeValue(row.value, stamp) } };
+              },
+            },
+          },
+        }
+      : {}),
     // A first GitHub sign-in: the login goes into the user row's own INSERT.
     user: {
       create: {
@@ -349,6 +386,7 @@ export const auth = betterAuth({
         ]
       : []),
     ...mcpAuthPlugins(mcpAuth.config, { oauthProvider, resourcePlugin: academyMcpResourcePlugin }),
+    ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
   ],
 });
 
@@ -384,5 +422,19 @@ export function handleAuthRequest(request) {
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.
-  return githubSignInScope.run({}, () => auth.handler(request));
+  const handle = () => githubSignInScope.run({}, () => auth.handler(request));
+  const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  if (mcpAuth.config && needsFence(rel)) {
+    // Request fence (#661): captured before better-auth reads the session or the
+    // consent, so a grant change committed after this point makes the request's
+    // later writes stale.
+    return captureOauthStamp().then((stamp) => {
+      // An unfenced consent write would be rejected by the database as a 500.
+      if (!stamp && rel === "/oauth2/consent") {
+        return Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+      }
+      return oauthFenceScope.run({ stamp }, handle);
+    });
+  }
+  return handle();
 }

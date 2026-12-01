@@ -53,7 +53,11 @@ describe("OAuth provider migration is part of the boot chain", () => {
         const m = await c.query(`select name from pgmigrations where name like '%oauth%' order by name`);
         assert.deepEqual(
           m.rows.map((x) => x.name),
-          ["1755200000000_oauth-provider-schema", "1755300000000_oauth-revocation"],
+          [
+            "1755200000000_oauth-provider-schema",
+            "1755300000000_oauth-revocation",
+            "1755400000000_oauth-request-fence",
+          ],
         );
       } finally {
         await c.end();
@@ -126,8 +130,10 @@ describe("OAuth provider migration is part of the boot chain", () => {
       await migrateMain(db.url);
       cpSync(path.join(root, "migrations"), dir, { recursive: true });
       // Both OAuth migrations are removed: only trailing files may be missing.
-      const oauthFiles = readdirSync(dir).filter((f) => /oauth-(provider-schema|revocation)/.test(f));
-      assert.equal(oauthFiles.length, 2, "both OAuth migrations must exist in migrations/");
+      const oauthFiles = readdirSync(dir).filter((f) =>
+        /oauth-(provider-schema|revocation|request-fence)/.test(f),
+      );
+      assert.equal(oauthFiles.length, 3, "all OAuth migrations must exist in migrations/");
       for (const f of oauthFiles) rmSync(path.join(dir, f));
       const run = () =>
         runner({

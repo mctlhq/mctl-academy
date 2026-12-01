@@ -1,3 +1,4 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -53,16 +54,15 @@ async function revoke(u) {
 }
 const consent = (u, scopes) =>
   sql(
-    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-     values ($1, $2, $3, $4, now(), now())`,
+    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
+     values ($1, $2, $3, $4, now(), now(), ${FENCE_SQL})`,
     [randomUUID(), u.clientId, u.userId, JSON.stringify(scopes)],
   );
 const setScopes = async (u, scopes) => {
-  const r = await sql(`update "oauthConsent" set scopes = $3 where "userId" = $1 and "clientId" = $2`, [
-    u.userId,
-    u.clientId,
-    JSON.stringify(scopes),
-  ]);
+  const r = await sql(
+    `update "oauthConsent" set scopes = $3, "academyFence" = ${FENCE_SQL} where "userId" = $1 and "clientId" = $2`,
+    [u.userId, u.clientId, JSON.stringify(scopes)],
+  );
   assert.equal(r.rowCount, 1);
 };
 /** @type {[string, (u: any) => Promise<unknown>][]} */
@@ -225,7 +225,8 @@ async function rawAuthorize(u, over = {}) {
   const res = await app.request(`/api/auth/oauth2/authorize?${query}`, { headers: { Cookie: u.cookie } });
   const location = res.headers.get("location");
   const code = location ? new URL(location, BASE).searchParams.get("code") : null;
-  return { status: res.status, text: await res.text(), code, verifier };
+  const error = location ? new URL(location, BASE).searchParams.get("error") : null;
+  return { status: res.status, text: await res.text(), code, error, verifier };
 }
 const codeRows = async () =>
   (
@@ -310,8 +311,8 @@ test("R12d authorize held before the code insert, then a narrower consent: no co
     },
   );
   assert.equal(res.code, null);
-  assert.equal(res.status, 500);
-  assert.equal(res.text, "");
+  assert.equal(res.status, 302);
+  assert.equal(res.error, "server_error");
   assert.deepEqual(await codeRows(), codes, "no code is stored");
   assert.deepEqual(await grantsOf(u.userId), []);
 });
@@ -332,15 +333,12 @@ test("R12e exchange without offline_access held before the access insert: no tok
 });
 
 test(
-  "R12f residual, documented not fixed: a held authorize stores a code under a later covering consent",
+  "R12f authorize held before the code insert, then revoke and a covering consent: no code",
   opt,
   async () => {
-    // The known residual of requirements.md: an authorize request that passed its
-    // consent check before a revocation still stores a code when a covering
-    // consent exists again at insert time. This asserts today's outcome so that a
-    // change of behaviour is noticed. It is an open G1b blocker.
     const u = await learner();
     await flow.fullFlow(u.cookie, u.clientId, OFFLINE_SCOPE);
+    const codes = await codeRows();
     const res = await hold.held(
       CODE_INSERT,
       () => rawAuthorize(u),
@@ -349,8 +347,10 @@ test(
         await consent(u, ALL);
       },
     );
+    assert.equal(res.code, null);
     assert.equal(res.status, 302);
-    assert.ok(res.code, "the residual: a code is issued");
-    assert.deepEqual(await grantRows(sha256(res.code)), { access: 0, refresh: 0, grant: 1, code: 1 });
+    assert.equal(res.error, "server_error");
+    assert.deepEqual(await codeRows(), codes, "no code is stored");
+    assert.deepEqual(await grantsOf(u.userId), []);
   },
 );

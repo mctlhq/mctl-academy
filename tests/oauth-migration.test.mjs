@@ -1,8 +1,10 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { betterAuth } from "better-auth";
 import { oauthProvider, getOAuthProviderApi } from "@better-auth/oauth-provider";
+import { oauthFencePlugin } from "../server/academy/oauth-fence.mjs";
 import { createThrowawayDb, migrateMain, OAUTH_TABLES } from "./helpers/oauth-db.mjs";
 
 /**
@@ -51,7 +53,8 @@ function expectedFromModel() {
     const columns = { id: { type: "text", nullable: false } };
     const uniques = [];
     const indexes = [];
-    for (const [name, f] of Object.entries(model.fields)) {
+    const fence = /** @type {Record<string, any>} */ (oauthFencePlugin(() => undefined).schema)[key];
+    for (const [name, f] of Object.entries({ ...model.fields, ...fence?.fields })) {
       columns[name] = { type: PG_TYPE[f.type], nullable: f.required === false };
       if (f.unique) uniques.push(name);
       if (f.index) indexes.push(`${table}_${name}_idx`);
@@ -74,7 +77,7 @@ async function oauthTables(c) {
 async function columnSnapshot(c) {
   const { rows } = await c.query(
     `select table_name, column_name, data_type, is_nullable from information_schema.columns
-     where table_schema = 'public' and table_name not like 'oauth%' and table_name <> 'academy_oauth_grant'
+     where table_schema = 'public' and table_name not like 'oauth%' and table_name not in ('academy_oauth_grant', 'academy_oauth_pair_fence')
      order by 1, 2`,
   );
   return rows;
@@ -115,10 +118,12 @@ describe("OAuth provider migration", async () => {
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), []);
     assert.deepEqual(
       await names(),
-      withMigration.filter((n) => n !== MIGRATION && n !== REVOCATION),
+      withMigration.filter((n) => n !== MIGRATION && n !== REVOCATION && !n.endsWith("oauth-request-fence")),
     );
     const afterDown = await columnSnapshot(c);
 
@@ -231,7 +236,7 @@ describe("OAuth provider migration", async () => {
         database: pool,
         secret: "x".repeat(40),
         baseURL: "http://localhost:3000",
-        plugins: [provider],
+        plugins: [provider, oauthFencePlugin(() => "t3/1:1:")],
       });
       const { adapter } = await auth.$context;
       await c.query(
@@ -345,7 +350,7 @@ describe("OAuth provider migration", async () => {
       [cl, u],
     );
     await c.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, '[]', now(), now())`,
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence") values ($1, $2, $3, '[]', now(), now(), ${FENCE_SQL})`,
       [`consent-${tag}`, cl, u],
     );
     // The grant fence needs a grant row and authorizationCodeId on token rows.

@@ -1,3 +1,4 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -116,8 +117,8 @@ async function insertRow({
   const id = randomUUID();
   if (consent) {
     await authPool.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-       values ($1, $2, $3, $4, now(), now()) on conflict do nothing`,
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
+       values ($1, $2, $3, $4, now(), now(), ${FENCE_SQL}) on conflict do nothing`,
       [randomUUID(), clientId, userId, JSON.stringify(consent)],
     );
   }
