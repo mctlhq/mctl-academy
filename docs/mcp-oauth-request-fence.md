@@ -153,9 +153,15 @@ below can lead there.
 5. The stamp query runs before better-auth's rate limiter, on a pool with no
    timeout, like every better-auth query on that pool.
 
-An upgrade of better-auth or its provider must keep two behaviours: plugin schema
+An upgrade of better-auth or its provider must keep three behaviours: plugin schema
 fields are applied to the provider's consent writes (otherwise every consent write
-is rejected), and the provider tolerates a skipped write.
+is rejected), the provider tolerates a skipped write, and a consent write and the
+code insert that follows it stay separate transactions. The consent request runs in
+autocommit today. If both ran in one transaction, a stamped consent UPDATE (consent
+row, then the fence record, then the shared pair lock of the code insert) would take
+the locks in the opposite order to a revocation (pair lock, then consent row), and
+the revocation would be the victim of a deadlock (reproduced on PostgreSQL 16 and 17
+at the database level).
 
 ## Owner decisions, not yet taken
 

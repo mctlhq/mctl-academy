@@ -11,7 +11,7 @@
 // revocation is the known row-lock race (docs/mcp-oauth-request-fence.md). Each
 // deadlock's detail and context are printed; both statements are in the server
 // log. Any other deadlock is a finding.
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import pg from "pg";
 import { createThrowawayDb, migrateMain } from "../helpers/oauth-db.mjs";
 
@@ -67,7 +67,7 @@ for (let i = 0; i < 3; i++) clients.push(await addClient(admin));
 const stats = {},
   errors = {},
   liveCodes = [];
-const rnd = (n) => Math.floor(Math.random() * n);
+const rnd = (n) => randomInt(n);
 const pick = (a) => a[rnd(a.length)];
 function worker(client) {
   const q = (t, p) => client.query(t, p);
