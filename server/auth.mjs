@@ -432,7 +432,10 @@ export function handleAuthRequest(request) {
     return captureOauthStamp().then((stamp) => {
       // An unfenced consent write would be rejected by the database as a 500.
       if (!stamp && rel === "/oauth2/consent") {
-        return Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+        // The fence's own refusal: log it like any other refusal on a fenced path.
+        const refused = Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+        logFenceOutcome(rel, refused);
+        return refused;
       }
       return Promise.resolve(oauthFenceScope.run({ stamp }, handle)).then((res) => {
         logFenceOutcome(rel, res);

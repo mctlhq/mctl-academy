@@ -52,6 +52,6 @@ The flag stays off while any earlier image serves.
   skipped by the database trigger without an error, so only some cases leave a
   `oauth_fence_outcome` line. Conversely a non-zero count is an upper bound: any
   5xx on a fenced path (a database outage, an unrelated provider error) is logged
-  the same way.
+  the same way, and so is the fence's own 503 when no stamp could be captured.
 - The privilege check and the database-restore notes stay in the fence doc.
 - Do not put user, client or principal identifiers into incident notes.
