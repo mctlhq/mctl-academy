@@ -156,8 +156,13 @@ test("M2 down restores the previous schema exactly, with rows present, and up ap
     // ...but cannot run this migration's down: it does not have the file.
     await assert.rejects(migrate(db.url, old, DOWN_FENCE), /have been deleted/);
     assert.equal(await recorded(c), 1);
-    // The attempts index migration (#667) sits on top of the fence one and
-    // changes the schema snapshot: it goes down first.
+    // The ledger lifecycle (#669) and attempts index (#667) migrations sit on
+    // top of the fence one and change the schema snapshot: they go down first.
+    await migrate(db.url, NEW, {
+      direction: "down",
+      file: "1755600000000_oauth-ledger-lifecycle",
+      count: 1,
+    });
     await migrate(db.url, NEW, {
       direction: "down",
       file: "1755500000000_attempts-user-question-latest-index",
