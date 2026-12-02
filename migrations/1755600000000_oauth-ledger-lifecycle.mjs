@@ -43,20 +43,23 @@ CREATE INDEX "oauthAccessToken_expiresAt_idx"  ON "oauthAccessToken"  ("expiresA
 CREATE INDEX "oauthRefreshToken_expiresAt_idx" ON "oauthRefreshToken" ("expiresAt");
 CREATE INDEX academy_oauth_grant_createdAt_idx ON academy_oauth_grant ("createdAt");
 
--- Candidate pairs, bounded; takes no lock.
+-- Candidate pairs, bounded; takes no lock. Every arm is grouped by pair BEFORE its
+-- LIMIT, so p_limit counts pairs: one pair with a deep backlog cannot fill an arm
+-- and hide the others. Oldest first; the scan is bounded in time by the caller's
+-- statement_timeout.
 CREATE FUNCTION academy_oauth_sweep_candidates(p_grant_min_age interval, p_token_grace interval, p_limit int)
 RETURNS TABLE (user_id text, client_id text)
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $f$
-  SELECT DISTINCT c.u, c.c FROM (
-    (SELECT "userId" AS u, "clientId" AS c FROM "oauthAccessToken"
+  SELECT c.u, c.c FROM (
+    (SELECT "userId" AS u, "clientId" AS c, min("expiresAt") AS k FROM "oauthAccessToken"
       WHERE "userId" IS NOT NULL AND "expiresAt" < now() - p_token_grace
-      ORDER BY "expiresAt" LIMIT p_limit)
+      GROUP BY "userId", "clientId" ORDER BY min("expiresAt") LIMIT p_limit)
     UNION ALL
-    (SELECT "userId", "clientId" FROM "oauthRefreshToken"
+    (SELECT "userId", "clientId", min("expiresAt") FROM "oauthRefreshToken"
       WHERE "userId" IS NOT NULL AND "expiresAt" < now() - p_token_grace
-      ORDER BY "expiresAt" LIMIT p_limit)
+      GROUP BY "userId", "clientId" ORDER BY min("expiresAt") LIMIT p_limit)
     UNION ALL
-    (SELECT g."userId", g."clientId" FROM academy_oauth_grant g
+    (SELECT g."userId", g."clientId", min(g."createdAt") FROM academy_oauth_grant g
       WHERE g."createdAt" < now() - p_grant_min_age
         AND NOT EXISTS (SELECT 1 FROM "oauthRefreshToken" r
                          WHERE r."authorizationCodeId" = g.code_id AND r."expiresAt" >= now() - p_token_grace)
@@ -64,9 +67,9 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $f$
                          WHERE a."authorizationCodeId" = g.code_id AND a."expiresAt" >= now() - p_token_grace)
         AND NOT EXISTS (SELECT 1 FROM "verification" v
                          WHERE v.identifier = g.code_id AND v."expiresAt" >= now() - p_token_grace)
-      ORDER BY g."createdAt" LIMIT p_limit)
+      GROUP BY g."userId", g."clientId" ORDER BY min(g."createdAt") LIMIT p_limit)
   ) c
-  LIMIT p_limit
+  GROUP BY c.u, c.c ORDER BY min(c.k) LIMIT p_limit
 $f$;
 
 -- One pair; the caller runs it in its own transaction.

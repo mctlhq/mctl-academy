@@ -198,6 +198,49 @@ test(
   },
 );
 
+test(
+  "candidates: a pair with a deep backlog does not hide the others (the limit counts pairs)",
+  opt,
+  async () => {
+    const big = await pairRow();
+    const smallA = await pairRow();
+    const smallB = await pairRow();
+    // The oldest rows in the database, so these three are the first three pairs.
+    await raw(async () => {
+      for (let i = 0; i < 8; i++) await access(big, `deep-${i}`, -(400 * DAY + i));
+      await access(smallA, "a", -(399 * DAY));
+      await access(smallB, "b", -(398 * DAY));
+    });
+    const { rows } = await c.query(
+      `select user_id from academy_oauth_sweep_candidates($1::interval, $2::interval, 3)`,
+      [MIN_AGE, GRACE],
+    );
+    const got = rows.map((r) => r.user_id);
+    assert.equal(got.length, new Set(got).size, "one row per pair");
+    assert.deepEqual(
+      got.slice(0, 3),
+      [big.userId, smallA.userId, smallB.userId],
+      "oldest pair first, all three present",
+    );
+    const arm = await c.query(
+      `select user_id from academy_oauth_sweep_candidates($1::interval, $2::interval, 2)`,
+      [MIN_AGE, GRACE],
+    );
+    assert.equal(arm.rows.length, 2, "never more pairs than the limit");
+
+    // One bounded run: the small pairs are swept even though the big pair keeps a backlog.
+    const lines = [];
+    await runLedgerSweep({
+      pool,
+      limits: /** @type {any} */ ({ PAIRS_PER_RUN: 3, ROWS_PER_PAIR: 2 }),
+      log: (l) => lines.push(l),
+    });
+    assert.equal(await count('"oauthAccessToken"', smallA), 0);
+    assert.equal(await count('"oauthAccessToken"', smallB), 0);
+    assert.equal(await count('"oauthAccessToken"', big), 6, "the deep backlog drains 2 rows per run");
+  },
+);
+
 test("consent and pair fence rows survive a sweep that removes the pair's dead rows", opt, async () => {
   const s = await pairRow();
   await raw(async () => {
