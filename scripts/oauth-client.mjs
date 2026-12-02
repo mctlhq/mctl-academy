@@ -37,7 +37,18 @@ const OPTIONS = /** @type {const} */ ({
   json: { type: "boolean" },
 });
 
-/** Strict, so an unknown option is an error. */
+/**
+ * The options each command accepts. An option valid for another command is as
+ * wrong as an unknown one: `disable --dry-run` must never run, because disable
+ * has no preview and cannot be undone.
+ */
+const COMMAND_OPTIONS = {
+  create: ["client-id", "name", "redirect-uri", "uri", "actor", "dry-run", "json"],
+  disable: ["client-id", "actor", "reason", "json"],
+  list: ["json"],
+};
+
+/** Strict, so an unknown option, or one of another command, is an error. */
 function parseCli(argv) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -49,6 +60,11 @@ function parseCli(argv) {
   if (rest.length > 0) throw new Error("unexpected positional argument");
   if (!["create", "disable", "list"].includes(command ?? "")) {
     throw new Error("command must be create, disable or list");
+  }
+  for (const name of Object.keys(values)) {
+    if (!COMMAND_OPTIONS[command ?? ""].includes(name)) {
+      throw new Error(`option --${name} is not valid for ${command}`);
+    }
   }
   return { command, values };
 }

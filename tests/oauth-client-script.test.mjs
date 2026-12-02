@@ -316,6 +316,31 @@ test("T10 and T11 secrets stay out of output; options and preflight are strict",
   assert.equal((await cli(["list"], { DATABASE_URL: "" })).code, 4);
 });
 
+test(
+  "T11b an option of another command is refused before any connection; disable has no preview",
+  opt,
+  async () => {
+    assert.equal((await cli(createArgs("syn-opt"))).code, 0);
+    const disableArgs = ["disable", "--client-id", "syn-opt", "--actor", "operator-1", "--reason", "x"];
+    // No database at all: the refusal must come from the parser, not from a connection.
+    const noDb = { DATABASE_URL: "" };
+    for (const extra of [["--dry-run"], ["--name", "n"], ["--uri", "https://example.org/"]]) {
+      const r = await cli([...disableArgs, ...extra], noDb);
+      assert.equal(r.code, 1, `disable ${extra[0]}`);
+      assert.match(JSON.parse(r.stderr.trim()).detail, /^option --[a-z-]+ is not valid for disable$/);
+    }
+    assert.equal((await cli(["list", "--client-id", "syn-opt"], noDb)).code, 1);
+    assert.equal((await cli(["list", "--reason", "x"], noDb)).code, 1);
+    assert.equal((await cli([...createArgs("syn-opt2"), "--reason", "x"], noDb)).code, 1);
+    // The client the refused disable named is still enabled and untouched.
+    const row = (await authPool.query(`select disabled from "oauthClient" where "clientId" = 'syn-opt'`))
+      .rows[0];
+    assert.notEqual(row.disabled, true); // NULL or false: still enabled
+    // The accepted forms still work.
+    assert.equal((await cli(disableArgs)).code, 0);
+  },
+);
+
 test("T12 no server file imports the store; the script imports no auth or app", () => {
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
