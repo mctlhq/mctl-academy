@@ -95,9 +95,18 @@ onMounted(async () => {
   evaluate();
 });
 
+// A session change that arrives while a decision is in flight must not re-evaluate
+// the page: it would flip it to checking or signed-out under the pending request
+// and let the outcome overwrite it. It is remembered and applied after the outcome.
+let sessionChangedWhilePending = false;
+
 watch(
   () => [session.value?.isPending, session.value?.data?.user?.id],
   () => {
+    if (pending.value) {
+      sessionChangedWhilePending = true;
+      return;
+    }
     // redirecting, server-error and invalid are terminal: a session revalidation
     // must not offer Allow or Deny again on a used or expired signed query.
     if (
@@ -127,6 +136,7 @@ async function decide(accept: boolean) {
   if (!q || pending.value || stage.value !== "ready") return;
   if (accept && hasUnknownScope.value) return;
   pending.value = true;
+  sessionChangedWhilePending = false;
   notice.value = null;
   errorMessage.value = null;
   const outcome = await submitConsent(q.raw, accept);
@@ -153,6 +163,11 @@ async function decide(accept: boolean) {
     case "retry":
       errorMessage.value = "Academy could not be reached or is busy. Please try again.";
       pending.value = false;
+      // The page was left as it was: apply what the session did meanwhile.
+      if (sessionChangedWhilePending) {
+        sessionChangedWhilePending = false;
+        evaluate();
+      }
       return;
     case "signed-out":
       stage.value = "signed-out";

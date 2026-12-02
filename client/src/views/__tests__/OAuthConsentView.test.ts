@@ -213,6 +213,57 @@ describe("OAuthConsentView", () => {
     });
   });
 
+  describe("a session change while a decision is in flight", () => {
+    it("does not flip the page under the pending request; the outcome is applied once", async () => {
+      const d = deferred();
+      mocks.submitConsent.mockReturnValueOnce(d.promise);
+      const w = await mountView();
+      await allow(w)!.trigger("click");
+      // The session revalidates (a tab refocus): pending, then the same user again.
+      mocks.session.value = { isPending: true, data: { user: { id: "u1" } } };
+      await flushPromises();
+      // Mid-revalidation, not only after it: no flicker to a checking page.
+      expect(w.text()).not.toContain("Checking your request");
+      expect(w.text()).toContain("Connect Example Host to your Academy progress");
+      mocks.session.value = { isPending: false, data: { user: { id: "u1" } } };
+      await flushPromises();
+      expect(w.text()).toContain("Connect Example Host to your Academy progress");
+      d.resolve({ kind: "redirect", url: `${REDIRECT}?code=abc` });
+      await flushPromises();
+      expect(mocks.submitConsent).toHaveBeenCalledTimes(1);
+      expect(mocks.navigateTop).toHaveBeenCalledTimes(1);
+      expect(mocks.navigateTop).toHaveBeenCalledWith(`${REDIRECT}?code=abc`);
+    });
+
+    it("a session lost mid-flight does not show the sign-in page until a retry outcome lands", async () => {
+      const d = deferred();
+      mocks.submitConsent.mockReturnValueOnce(d.promise);
+      const w = await mountView();
+      await allow(w)!.trigger("click");
+      mocks.session.value = { isPending: false, data: null };
+      await flushPromises();
+      expect(w.text()).not.toContain("Sign in to review this request");
+      d.resolve({ kind: "retry" });
+      await flushPromises();
+      // The retry left the page as it was; the lost session is applied now.
+      expect(w.text()).toContain("Sign in to review this request");
+      expect(mocks.submitConsent).toHaveBeenCalledTimes(1);
+    });
+
+    it("a redirect outcome wins over a session change that arrived meanwhile", async () => {
+      const d = deferred();
+      mocks.submitConsent.mockReturnValueOnce(d.promise);
+      const w = await mountView();
+      await allow(w)!.trigger("click");
+      mocks.session.value = { isPending: false, data: null };
+      await flushPromises();
+      d.resolve({ kind: "redirect", url: `${REDIRECT}?code=abc` });
+      await flushPromises();
+      expect(mocks.navigateTop).toHaveBeenCalledTimes(1);
+      expect(w.text()).not.toContain("Sign in to review this request");
+    });
+  });
+
   it("a retryable failure shows an alert and re-enables the actions with the same query", async () => {
     mocks.submitConsent.mockResolvedValueOnce({ kind: "retry" });
     const w = await mountView();
