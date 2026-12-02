@@ -11,6 +11,7 @@ import {
   courseHeadMeta,
   practiceHeadMeta,
 } from "../client/src/seo/courseMeta.mjs";
+import { mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
 import { homeRootSummary, noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
 import { COURSE_PATH_PREFIX, STATIC_SPA_PATHS, isNoindexRoute } from "../client/src/seo/spaRoutes.mjs";
 
@@ -182,6 +183,15 @@ function renderHead(template, page) {
         // server-rendered /practice would hand its own description and social
         // tags to every page navigated to in-app afterwards.
         const meta = practiceHeadMeta();
+        let html = setTitle(template, meta.title);
+        for (const spec of COURSE_HEAD_TAGS) {
+          html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });
+        }
+        return { status: 200, html };
+      }
+      if (page.path === "/mcp-guide") {
+        // Same mechanism as /practice: own head tags, defaults kept for the client.
+        const meta = mcpGuideHeadMeta();
         let html = setTitle(template, meta.title);
         for (const spec of COURSE_HEAD_TAGS) {
           html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });

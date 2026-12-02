@@ -6,6 +6,7 @@
   "POST /api/auth/*",
   "GET /api/auth/*",
   "GET /api/sign-in-options",
+  "GET /api/mcp-status",
   "POST /api/attempts",
   "POST /api/attempts",
   "GET /api/attempts",

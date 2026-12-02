@@ -14,6 +14,7 @@ export const STATIC_SPA_PATHS = Object.freeze([
   "/mock",
   "/dashboard",
   "/admin/stats",
+  "/mcp-guide",
 ]);
 
 /** The OAuth consent page the provider redirects to (server/academy/mcp-auth.mjs). */

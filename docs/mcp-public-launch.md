@@ -1,0 +1,94 @@
+# Public anonymous MCP launch (issue #683)
+
+Status: READY_FOR_OWNER_GO once the implementation PR is green and reviewed.
+Nothing here changes production by itself: no flag is flipped by this PR.
+
+## Host compatibility matrix
+
+Only an observed run counts. Record it as a line `verified: <host id>` with
+client name, version, date and what was observed. Until then a host is
+"unverified" and the website says so.
+
+| Host | Status | Evidence |
+| --- | --- | --- |
+| Official MCP TypeScript SDK client (pinned 1.32.2) | verified in CI | `tests/academy-mcp.test.mjs`: initialize, tools/list, tools/call |
+| ChatGPT | unverified | needs an operator-observed run against the live URL |
+| Claude | unverified | needs an operator-observed run against the live URL |
+| Cursor | unverified | needs an operator-observed run against the live URL |
+
+## What this change does
+
+- `/` explains what the Academy is, the problem it solves, who it is for, what
+  it does not offer, and carries a "Connect via MCP" section; course figures
+  come from the generated catalog, never from literals.
+- `/mcp-guide` (indexable, in the sitemap, linked from the main navigation)
+  holds the URL, the two tools, what is never returned, host steps and a curl
+  example. Host status is data in `client/src/seo/mcpGuide.mjs`.
+- `GET /api/mcp-status` reports `{ catalog, personal }` from the same flags
+  that mount the routes, so the pages say "live" or "not enabled" truthfully
+  and without spending the caller's `/mcp` rate quota. A failed read is shown
+  as "could not be read", never as "off".
+- The anonymous `/mcp` router now answers only the exact path `/mcp` (and
+  `/mcp/`). Before, with `ACADEMY_MCP=on` and `ACADEMY_MCP_AUTH=off`, its
+  catch-all also answered `/mcp/me` and any sub-path with the catalog tools.
+  With the personal router off, `/mcp/me` is now a plain 404.
+- No security control was loosened: credentials, Origin, Host, body size and
+  rate limit guards are unchanged.
+
+## Exact configuration for launch (not applied by this PR)
+
+| Variable | Value |
+| --- | --- |
+| `ACADEMY_MCP` | `on` |
+| `ACADEMY_MCP_AUTH` | `off` (or unset; anything but `on` is off) |
+| `PUBLIC_BASE_URL` | already set to `https://academy.mctl.ai`; without it the Host guard fails closed to loopback |
+
+Colon-free scalars only, per CLAUDE.md. No ingress change is required: `/mcp`
+is the same host and the app owns the path. Verify before the flip that the
+ingress forwards `CF-Connecting-IP`: the limiter keys on it, and without it
+every caller shares one bucket of 60 requests per minute (the app logs
+`no cf-connecting-ip header`).
+
+## Preflight (read-only, before the GO flip)
+
+1. The release containing this PR is live and verified by config digest.
+2. `GET /api/mcp-status` returns `{"catalog":false,"personal":false}` and
+   `/mcp` is 404 (baseline).
+3. `server/generated/manifest.json` is present in the image; with the flag on a
+   missing or corrupt artefact is fatal at boot (fail closed, rollback below).
+4. Zero PII: the endpoint touches no database; the smoke below reads none.
+
+## Post-flip verification
+
+`node scripts/mcp-public-smoke.mjs https://academy.mctl.ai` must exit 0. It
+runs the official SDK client with no credentials (initialize, tools/list,
+tools/call for both tools), checks the output carries no answer or learner
+fields (it checks exact keys, not text), and checks that `/mcp/me` (also `/mcp/me/`, `/mcp//me`, `/mcp/x`, GET and POST), the OAuth well-known paths and
+`/oauth/consent` stay 404, GET is 405, an `Authorization` header is 400 and a
+foreign `Origin` is 403. An unreachable server fails it.
+Then confirm `GET /api/mcp-status` is `{"catalog":true,"personal":false}` and
+the `academy_runtime` boot log line shows `mcp_on:1,mcp_auth_on:0`.
+
+## Monitoring
+
+Watch `api_response` log lines for path `/mcp`: 429 (abuse or a collapsed rate
+bucket), 413, 403 `origin_not_allowed`, 400 `credentials_not_accepted`, and
+any 5xx. Params are never logged. Alert on a sustained 429 share and on any 5xx.
+
+## Rollback
+
+The flag lives in the academy service values (mctl-gitops, rendered by `mctl_deploy_service`); a change there is a gitops PR or a service re-deploy, not a pod edit. Set `ACADEMY_MCP` back to `off` (or remove it) and redeploy the same image:
+`/mcp` returns 404 and `/api/mcp-status` reports `catalog:false`; the pages
+keep working and say "not enabled yet". No data migration is involved, so
+nothing needs undoing. Image rollback is the previous tag if the page itself
+must go.
+
+## Out of scope and still off
+
+`/mcp/me`, OAuth routes, client registration, the personal pilot and PRs #682,
+#666, #674, #675 are untouched. `ACADEMY_MCP_AUTH` stays off.
+
+## Owner GO required
+
+1. Merge of the implementation PR (and the release PR it triggers).
+2. A separate GO to set `ACADEMY_MCP=on` in production, after the preflight.
