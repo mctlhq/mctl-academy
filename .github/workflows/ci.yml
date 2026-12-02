@@ -190,6 +190,46 @@ jobs:
         working-directory: client
         run: npm run build
 
+  oauth-pg16:
+    name: OAuth database suites on PostgreSQL 16
+    runs-on: ubuntu-latest
+    # The sweep and the fence run on PostgreSQL 17 in the server job; this arm
+    # proves the same suites on 16 (docs/mcp-oauth-request-fence.md).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mctl_academy_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mctl_academy_ci
+      BETTER_AUTH_SECRET: ci-test-secret-not-used-in-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Install root dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Provision academy_readonly role (mirrors CNPG managed.roles in prod)
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d mctl_academy_ci -c "CREATE ROLE academy_readonly LOGIN;"
+
+      - name: Migrate the CI database
+        run: bun run migrate
+
+      - name: OAuth database suites
+        run: node --import ./tests/helpers/client-dist-fixture.mjs --test tests/oauth-*.test.mjs
+
   migrations:
     name: Migration up/down against an empty database
     runs-on: ubuntu-latest

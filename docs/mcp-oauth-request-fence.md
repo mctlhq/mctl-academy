@@ -43,6 +43,8 @@ deletion, and some unfenced writes, answer an empty 500 and store nothing.
   provider's update by id does. A further row of the same pair, such as a second
   duplicate row of a multi-row `UPDATE`, is skipped without an error and keeps its
   old scopes.
+- Cleanup of ledger, code, refresh or access rows only through
+  `academy_oauth_sweep_pair`; never a bare `DELETE` on the ledger.
 - Records in `academy_oauth_pair_fence` are never deleted by hand or by a cleanup
   job. They go with the account.
 
@@ -192,3 +194,103 @@ both answers of a refused submission: the redirect back to the consent page and
 `npm run test:server` includes `tests/oauth-fence*.test.mjs`: behaviour, flag off,
 migration, and a pairwise interleaving matrix. `tests/stress/oauth-fence-stress.mjs`
 is a manual stress run; its header says how to use it.
+
+## OAuth clients
+
+Clients are created only by `scripts/oauth-client.mjs`. No HTTP route writes a
+client, and the script adds none. It imports neither `server/auth.mjs` nor
+`server/app.mjs`, so it needs only `DATABASE_URL`.
+
+Run it inside the application container, where `DATABASE_URL` already exists.
+There is no option for a connection string, secret or contact; an unknown option
+is an error.
+
+```
+node scripts/oauth-client.mjs create  --client-id <id> --name <text> --redirect-uri <uri> [--redirect-uri <uri> ...] [--uri <https>] --actor <handle> [--dry-run]
+node scripts/oauth-client.mjs disable --client-id <id> --actor <handle> --reason <text>
+node scripts/oauth-client.mjs list
+```
+
+- **Preflight.** Every command first checks the provider tables, the ledger and
+  fence tables, the three `academy_oauth_*` functions and `EXECUTE` on
+  `pg_control_system()`. On any gap it exits 4 and writes nothing, so an older
+  schema (rolled-back image, restore) is refused.
+- **Receipts.** `create` and `disable` print one JSON line: action, client id,
+  result, actor, time and script version. It holds no credential, so it may be
+  pasted into an issue. Errors print a fixed code plus SQLSTATE and constraint
+  name only. Exit codes: 0 done, 1 usage or validation, 2 `not_found`,
+  `conflict` or `refused_*`, 3 incomplete sweep, 4 preflight or database error.
+- **create** is idempotent: the same spec gives `unchanged`. Another spec for the
+  same id, a disabled id, or an id that only has fence rows (known case 4) is
+  refused. `--dry-run` validates and prints the row without writing. It never
+  writes `oauthResource`; that row is seeded by the provider at boot.
+- **disable** marks the client disabled first, then runs the manual-removal
+  transaction above for every learner with a trace of the client, and verifies
+  that no consent, grant, access, refresh or code row is left (up to three
+  passes). A client is never deleted, so its id cannot be reused. A consent query
+  signed before the mark stays valid for 600 s (D1), so **run `disable` again
+  after the `rerun_after` time in the receipt**. The bearer refuses a disabled
+  client's tokens meanwhile.
+- **Redirect policy.** One client takes one class of URI, at most eight, each
+  exact and normalised (`new URL(u).href === u`), with no query, fragment,
+  userinfo or wildcard: either `http` loopback (`127.0.0.1`, `[::1]` or
+  `localhost`) with an explicit port and a path, or an `https` URI listed in
+  `HTTPS_REDIRECT_ALLOWLIST` in `server/academy/oauth-client-policy.mjs`. An
+  https entry is added by a reviewed PR. Scopes, auth method and PKCE come from
+  `MCP_AUTH_INVARIANTS`.
+- Whether the provider's consent endpoint checks `disabled` is not pinned by a
+  test yet; the re-run after `rerun_after` covers it either way.
+
+## Ledger lifecycle
+
+Issue #669. Migration `1755600000000_oauth-ledger-lifecycle.mjs` adds
+`academy_oauth_sweep_candidates` and `academy_oauth_sweep_pair`, plus indexes on
+`oauthAccessToken."expiresAt"`, `oauthRefreshToken."expiresAt"` and
+`academy_oauth_grant."createdAt"`. The runner is `server/academy/oauth-ledger-sweep.mjs`.
+It starts only with `ACADEMY_MCP_AUTH=on` (no timer, no query otherwise).
+
+| Class | Deletable when |
+|---|---|
+| access row | `expiresAt` older than `TOKEN_GRACE` |
+| refresh row (rotated or not) | `expiresAt` older than `TOKEN_GRACE` and no access row references it |
+| ledger row | `createdAt` older than `GRANT_MIN_AGE`, no refresh or access row names its code, no code row unexpired within `TOKEN_GRACE` |
+| code row | only as a side effect of its ledger row, which locks it first |
+
+`oauthConsent` and `academy_oauth_pair_fence` are never touched.
+
+Constants (`SWEEP_LIMITS`): `GRANT_MIN_AGE` 1 day (never below 1 hour; the code
+lives 600 s), `TOKEN_GRACE` 1 hour, 100 pairs per run, 500 rows per table per
+pair, a run every 15 minutes with up to 20% jitter, 5 s statement timeout per pair.
+
+**Never-wait rule.** A cleanup job never waits on a pair lock, a parent row or a
+token row: parents `FOR KEY SHARE NOWAIT`, the pair's advisory key with
+`pg_try_advisory_xact_lock` (the key `academy_oauth_lock_pair` takes), every row
+`FOR UPDATE SKIP LOCKED`, in the lock order above. A busy pair is skipped and
+counted. The sweep is therefore not a participant in the deadlocks of #666 or
+known case 1; it does not fix them.
+
+**Log line.** `[oauth-sweep] pairs=.. access=.. refresh=.. grants=.. busy=.. gone=.. errors=..`
+(counts only). `errors` should stay 0; `busy` counts skipped pairs.
+
+**Run lease.** One pod sweeps at a time through a session-level
+`pg_try_advisory_lock(1755500000, 0)`. This is valid only on a direct connection
+to PostgreSQL, not through a transaction-mode pooler. Safety does not depend on it.
+
+**Operator script.** `scripts/oauth-ledger-sweep.mjs` is a dry run printing
+counts; `--apply` runs one bounded sweep. Production use needs separate approval.
+
+**Residual risks.** A pair whose lock is always held is skipped every run. The
+ledger arm of the candidate query scans live families older than a day. Rotated
+refresh rows are kept to their own expiry plus grace (about 30 days) to keep
+reuse detection. Safety relies on provider 1.7.29 facts listed in the migration
+header; re-verify them on an upgrade.
+
+**Rollback.** Deploy the earlier image; it ignores the functions. Later images
+must keep the migration file. Setting the flag off stops the sweep.
+
+**Release prerequisites** (read-only, with their own owner GO): zero rows in
+`oauthConsent`, `oauthAccessToken`, `oauthRefreshToken`; the application role can
+execute `pg_control_system()`; migration up, down, up on PostgreSQL 17 and 16;
+the `CREATE INDEX` lock on the token tables is momentary only while they are empty.
+The migration must not be released before the #667 migration (1755500000000).
+The tests run on PostgreSQL 17 (server job) and 16 (`oauth-pg16` job).
