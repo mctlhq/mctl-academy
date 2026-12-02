@@ -12,6 +12,7 @@ import {
   oauthFencePlugin,
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
+import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
@@ -433,7 +434,10 @@ export function handleAuthRequest(request) {
       if (!stamp && rel === "/oauth2/consent") {
         return Response.json({ error: "temporarily_unavailable" }, { status: 503 });
       }
-      return oauthFenceScope.run({ stamp }, handle);
+      return Promise.resolve(oauthFenceScope.run({ stamp }, handle)).then((res) => {
+        logFenceOutcome(rel, res);
+        return res;
+      });
     });
   }
   return handle();

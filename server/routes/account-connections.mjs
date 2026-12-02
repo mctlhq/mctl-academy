@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
+import { emitLog } from "../academy/runtime-report.mjs";
 
 const CLIENT_ID_RE = /^[A-Za-z0-9._~-]{1,255}$/;
 const RETRYABLE = new Set(["40P01", "40001"]);
@@ -113,7 +114,14 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
           await revokeOnce(pool, session.user.id, clientId);
           return c.body(null, 204);
         } catch (err) {
-          if (RETRYABLE.has(err?.code) && attempt < revokeRetries) continue;
+          const retryable = RETRYABLE.has(err?.code);
+          if (retryable && attempt < revokeRetries) {
+            emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code: err.code, outcome: "retried" });
+            continue;
+          }
+          if (retryable) {
+            emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code: err.code, outcome: "failed" });
+          }
           console.error("[connections] revocation failed:", err?.code || err?.message);
           return c.json({ error: "revocation_failed" }, 500);
         }

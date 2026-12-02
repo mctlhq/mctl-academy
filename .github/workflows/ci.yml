@@ -285,7 +285,7 @@ jobs:
       # No sslmode in the URL: pg treats sslmode=require as verify-full and
       # rejects the self-signed cert. SSL comes from server/db-ssl.mjs under
       # NODE_ENV=production, exactly as in the cluster.
-      - name: Boot and probe (flag off, then flag on)
+      - name: Boot and probe (flag off, MCP on, MCP+AUTH on)
         run: scripts/ci-image-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci"
 
       - name: Record image size

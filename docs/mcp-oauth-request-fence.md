@@ -88,7 +88,8 @@ record, so a first-time consent written concurrently by a new pod can survive it
 
 ### Rolling the application back
 
-In this order:
+Who does what, how each step is verified and the time budget are in
+[`mcp-release-runbook.md`](mcp-release-runbook.md). The order is:
 
 1. set `ACADEMY_MCP_AUTH` off;
 2. observe it off on **every** pod;
