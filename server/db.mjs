@@ -248,6 +248,60 @@ export async function getUserAttemptLog(userId) {
     .sort(compareAttemptLogOrder);
 }
 
+/**
+ * The statement behind getUserLatestAttemptsIn ($1 learner id, $2 text[] of
+ * question ids). Exported so that the plan tests and the measurement script run
+ * exactly what the application runs.
+ */
+export const LATEST_ATTEMPTS_IN_SQL = `SELECT q.question_id, a.domain, a.correct, a.attempted_at
+     FROM (SELECT DISTINCT unnest($2::text[]) AS question_id) q
+    CROSS JOIN LATERAL (
+          SELECT domain, correct, attempted_at
+            FROM attempts
+           WHERE user_id = $1 AND question_id = q.question_id
+           ORDER BY attempted_at DESC, id DESC
+           LIMIT 1) a
+    ORDER BY q.question_id COLLATE "C";`;
+
+/**
+ * The latest attempt of this learner for each of `questionIds` that the learner
+ * has answered: the row with the greatest `attempted_at`, then the greatest
+ * `id`, the same rule as `getUserAttempts` and `latestPerQuestion` in
+ * shared/progress.mjs. At most one row per distinct id, so at most
+ * `questionIds.length` rows, whatever the learner's history; each one is a single
+ * descent of attempts_user_question_latest_idx (migration 1755500000000). Ids the
+ * learner never answered, or that no longer exist, yield no row; another
+ * learner's rows are never read. Rows are ordered by `questionId` in code point
+ * order and carry no `id`.
+ *
+ * Without the index the result is the same but the statement degrades to one
+ * table scan per scope question: about 1-2 s for 150 questions over 200,000
+ * synthetic rows (scripts/bench/attempts-progress-plans.mjs). The migration is
+ * what makes this read viable, and it runs before the process serves.
+ *
+ * @param {string} userId
+ * @param {string[]} questionIds
+ * @returns {Promise<Array<{ questionId: string, domain: string, correct: boolean, attemptedAt: Date | string }>>}
+ */
+export async function getUserLatestAttemptsIn(userId, questionIds) {
+  if (!Array.isArray(questionIds) || !questionIds.every((id) => typeof id === "string")) {
+    throw new TypeError("questionIds must be an array of strings");
+  }
+  if (pool) {
+    if (questionIds.length === 0) return [];
+    const res = await pool.query(LATEST_ATTEMPTS_IN_SQL, [userId, questionIds]);
+    return res.rows.map((r) => ({
+      questionId: r.question_id,
+      domain: r.domain,
+      correct: r.correct,
+      attemptedAt: r.attempted_at,
+    }));
+  }
+
+  const scope = new Set(questionIds);
+  return (await getUserAttempts(userId)).filter((a) => scope.has(a.questionId));
+}
+
 /** Deletes every attempt row this learner has — used by "Clear history". */
 export async function deleteUserAttempts(userId) {
   if (pool) {
