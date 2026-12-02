@@ -83,6 +83,6 @@ test("T14 constants", () => {
   assert.ok(Object.isFrozen(SWEEP_LIMITS));
   assert.throws(() => {
     "use strict";
-    SWEEP_LIMITS.TOKEN_GRACE_S = 0;
+    /** @type {any} */ (SWEEP_LIMITS).TOKEN_GRACE_S = 0;
   });
 });

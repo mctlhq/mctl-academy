@@ -23,6 +23,7 @@ const ERRORS = new Set(["40P01", "40001", "57014"]);
 /**
  * One bounded sweep. Returns the counts, or `{ skipped: "lease" }` when another
  * run holds the lease. Logs one count-only line; never an identifier.
+ * @param {{ pool?: any, limits?: Partial<typeof SWEEP_LIMITS>, log?: (line: string) => void }} [opts]
  */
 export async function runLedgerSweep({ pool, limits = {}, log = console.log } = {}) {
   const l = { ...SWEEP_LIMITS, ...limits };
@@ -86,6 +87,7 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
 /**
  * Starts the timer chain. Creates nothing when `config` is undefined (the
  * ACADEMY_MCP_AUTH flag is off). Runs never overlap and the timer is unref'd.
+ * @param {{ pool?: any, config?: unknown, run?: (opts: { pool: any }) => Promise<unknown>, random?: () => number, intervalMs?: number, log?: (line: string) => void }} [opts]
  */
 export function startLedgerSweep({
   pool,

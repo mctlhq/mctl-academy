@@ -23,6 +23,7 @@ try {
     await runLedgerSweep({ pool, log: console.log });
   } else {
     const grace = `${SWEEP_LIMITS.TOKEN_GRACE_S} seconds`;
+    /** @param {string} sql @param {any[]} [params] */
     const count = async (sql, params = []) => Number((await pool.query(sql, params)).rows[0].n);
     console.log(
       `[oauth-sweep] dry-run pairs=${await count(
