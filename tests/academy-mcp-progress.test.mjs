@@ -629,7 +629,7 @@ test("T-bounds: the response does not grow with history; measurement for the PR"
   }
   times.sort((x, y) => x - y);
   t.diagnostic(
-    `rows=${held.length} tool_rows=${bounded.length} scope=${scopeIds.length} retained_heap_mib=${(retained / 1048576).toFixed(1)} median_ms=${((times[9] + times[10]) / 2).toFixed(1)} response_bytes=${await size(big)}`,
+    `rows=${held.length} tool_rows_returned=${bounded.length} scope=${scopeIds.length} retained_heap_mib=${(retained / 1048576).toFixed(1)} median_ms=${((times[9] + times[10]) / 2).toFixed(1)} response_bytes=${await size(big)}`,
   );
 });
 

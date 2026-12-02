@@ -80,6 +80,14 @@ test("T5 the scoped read uses the covering index and never scans attempts", opt,
     "no Seq Scan on attempts",
   );
   for (const n of scans) assert.equal(n["Index Name"], INDEX, n["Node Type"]);
+  // The index order is the order of the rule: nothing is sorted under the Limit
+  // that picks the latest row, and the index is walked forwards.
+  const sortedUnderLimit = nodes(plan)
+    .filter((n) => n["Node Type"] === "Limit")
+    .flatMap((n) => nodes(n).slice(1))
+    .filter((n) => n["Node Type"] === "Sort");
+  assert.deepEqual(sortedUnderLimit, [], "no Sort under the Limit");
+  for (const n of scans) assert.equal(n["Scan Direction"], "Forward");
   assert.ok(!JSON.stringify(plan).includes("Seq Scan"));
 });
 
