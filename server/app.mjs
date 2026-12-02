@@ -158,6 +158,19 @@ app.get("/api/sign-in-options", (c) =>
   c.json(mcpAuthConfig ? { zitadel: zitadelSignIn(), connectedApps: true } : { zitadel: zitadelSignIn() }),
 );
 
+/**
+ * GET /api/mcp-status - whether the anonymous catalog MCP is mounted.
+ *
+ * Read from the same flag that mounts it, so the home page can say "live" or
+ * "not enabled" without probing /mcp (which would spend the caller's quota).
+ * Carries no learner data and no request-derived value. The personal
+ * transport is reported separately and stays false until its own GO.
+ */
+app.get("/api/mcp-status", (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ catalog: process.env.ACADEMY_MCP === "on", personal: Boolean(mcpAuthConfig) });
+});
+
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);
 

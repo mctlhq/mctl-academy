@@ -31,7 +31,7 @@ time limit) built from `server/generated/`, never from `server/questions.mjs`.
 
 ## Guards
 
-POST only; any `Authorization` or `Cookie` header is refused; a foreign
+Exact path `/mcp` only (`/mcp/me` and other sub-paths are 404 here); POST only; any `Authorization` or `Cookie` header is refused; a foreign
 `Origin` is refused; 60 requests per minute per client; 8 KiB body limit;
 path-and-status-only logging. A missing or corrupt generated artefact is fatal
 at boot when the flag is on, and never read when it is off.

@@ -89,6 +89,11 @@ export function createMcpRouter(catalog, options = {}) {
   router.use("*", apiErrorLog());
 
   router.all("*", async (c) => {
+    // Only the exact endpoint. The router is mounted at /mcp, so without this
+    // /mcp/me (the personal transport, off until its own GO) and any other
+    // sub-path would be answered by the anonymous catalog. With the personal
+    // router mounted first it never reaches here; with it off this is a 404.
+    if (c.req.path !== MCP_PATH && c.req.path !== `${MCP_PATH}/`) return reject(c, 404, "not_found");
     if (c.req.method !== "POST") return reject(c, 405, "method_not_allowed", { Allow: "POST" });
 
     // A bearer token or cookie is a claim to an identity this endpoint does

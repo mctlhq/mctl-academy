@@ -5,6 +5,7 @@ import MockView from "../views/MockView.vue";
 import DashboardView from "../views/DashboardView.vue";
 import HomeView from "../views/HomeView.vue";
 import CourseView from "../views/CourseView.vue";
+import McpGuideView from "../views/McpGuideView.vue";
 import AdminStatsView from "../views/AdminStatsView.vue";
 import NotFoundView from "../views/NotFoundView.vue";
 import { useCourseStore } from "../services/courseStore";
@@ -24,6 +25,7 @@ export const router = createRouter({
       meta: { title: "Course" },
     },
     { path: "/practice", name: "practice", component: PracticeView, meta: { title: "Practice" } },
+    { path: "/mcp-guide", name: "mcp-guide", component: McpGuideView, meta: { title: "Connect via MCP" } },
     { path: "/mistakes", name: "mistakes", component: MistakesView, meta: { title: "Review mistakes" } },
     { path: "/mock", name: "mock", component: MockView, meta: { title: "Mock exam" } },
     { path: "/dashboard", name: "dashboard", component: DashboardView, meta: { title: "Progress" } },

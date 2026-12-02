@@ -146,6 +146,7 @@ const links = [
   { to: "/mock", label: "Mock exam" },
   { to: "/mistakes", label: "Mistakes", isMistakes: true },
   { to: "/dashboard", label: "Progress" },
+  { to: "/mcp-guide", label: "Connect via MCP" },
 ];
 </script>
 
