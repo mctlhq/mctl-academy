@@ -39,6 +39,7 @@ import { mountAcademyMcp } from "./academy/mcp.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
 
 export const app = new Hono();
 
@@ -99,6 +100,8 @@ try {
   assertAuthSecretConfigured();
   assertZitadelConfigValid();
   assertMcpAuthConfigValid();
+  // No timer and no query unless ACADEMY_MCP_AUTH is on (config is undefined).
+  startLedgerSweep({ pool: authPool, config: mcpAuthConfig });
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);

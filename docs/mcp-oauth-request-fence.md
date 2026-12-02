@@ -43,6 +43,8 @@ deletion, and some unfenced writes, answer an empty 500 and store nothing.
   provider's update by id does. A further row of the same pair, such as a second
   duplicate row of a multi-row `UPDATE`, is skipped without an error and keeps its
   old scopes.
+- Cleanup of ledger, code, refresh or access rows only through
+  `academy_oauth_sweep_pair`; never a bare `DELETE` on the ledger.
 - Records in `academy_oauth_pair_fence` are never deleted by hand or by a cleanup
   job. They go with the account.
 
@@ -237,3 +239,57 @@ node scripts/oauth-client.mjs list
   `MCP_AUTH_INVARIANTS`.
 - Whether the provider's consent endpoint checks `disabled` is not pinned by a
   test yet; the re-run after `rerun_after` covers it either way.
+
+## Ledger lifecycle
+
+Issue #669. Migration `1755600000000_oauth-ledger-lifecycle.mjs` adds
+`academy_oauth_sweep_candidates` and `academy_oauth_sweep_pair`, plus indexes on
+`oauthAccessToken."expiresAt"`, `oauthRefreshToken."expiresAt"` and
+`academy_oauth_grant."createdAt"`. The runner is `server/academy/oauth-ledger-sweep.mjs`.
+It starts only with `ACADEMY_MCP_AUTH=on` (no timer, no query otherwise).
+
+| Class | Deletable when |
+|---|---|
+| access row | `expiresAt` older than `TOKEN_GRACE` |
+| refresh row (rotated or not) | `expiresAt` older than `TOKEN_GRACE` and no access row references it |
+| ledger row | `createdAt` older than `GRANT_MIN_AGE`, no refresh or access row names its code, no code row unexpired within `TOKEN_GRACE` |
+| code row | only as a side effect of its ledger row, which locks it first |
+
+`oauthConsent` and `academy_oauth_pair_fence` are never touched.
+
+Constants (`SWEEP_LIMITS`): `GRANT_MIN_AGE` 1 day (never below 1 hour; the code
+lives 600 s), `TOKEN_GRACE` 1 hour, 100 pairs per run, 500 rows per table per
+pair, a run every 15 minutes with up to 20% jitter, 5 s statement timeout per pair.
+
+**Never-wait rule.** A cleanup job never waits on a pair lock, a parent row or a
+token row: parents `FOR KEY SHARE NOWAIT`, the pair's advisory key with
+`pg_try_advisory_xact_lock` (the key `academy_oauth_lock_pair` takes), every row
+`FOR UPDATE SKIP LOCKED`, in the lock order above. A busy pair is skipped and
+counted. The sweep is therefore not a participant in the deadlocks of #666 or
+known case 1; it does not fix them.
+
+**Log line.** `[oauth-sweep] pairs=.. access=.. refresh=.. grants=.. busy=.. gone=.. errors=..`
+(counts only). `errors` should stay 0; `busy` counts skipped pairs.
+
+**Run lease.** One pod sweeps at a time through a session-level
+`pg_try_advisory_lock(1755500000, 0)`. This is valid only on a direct connection
+to PostgreSQL, not through a transaction-mode pooler. Safety does not depend on it.
+
+**Operator script.** `scripts/oauth-ledger-sweep.mjs` is a dry run printing
+counts; `--apply` runs one bounded sweep. Production use needs separate approval.
+
+**Residual risks.** A pair whose lock is always held is skipped every run. The
+ledger arm of the candidate query scans live families older than a day. Rotated
+refresh rows are kept to their own expiry plus grace (about 30 days) to keep
+reuse detection. Safety relies on provider 1.7.29 facts listed in the migration
+header; re-verify them on an upgrade.
+
+**Rollback.** Deploy the earlier image; it ignores the functions. Later images
+must keep the migration file. Setting the flag off stops the sweep.
+
+**Release prerequisites** (read-only, with their own owner GO): zero rows in
+`oauthConsent`, `oauthAccessToken`, `oauthRefreshToken`; the application role can
+execute `pg_control_system()`; migration up, down, up on PostgreSQL 17 and 16;
+the `CREATE INDEX` lock on the token tables is momentary only while they are empty.
+The migration must not be released before the #667 migration (1755500000000).
+The tests run on PostgreSQL 17 (server job) and 16 (`oauth-pg16` job).
