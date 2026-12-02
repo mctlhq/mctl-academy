@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.110](https://github.com/mctlhq/mctl-academy/compare/0.1.109...0.1.110) (2026-12-02)
+
+
+### Features
+
+* **agents:** issue-669-w1b-g1b-b6-bounded-oauth-grant-ledger-li ([5afb930](https://github.com/mctlhq/mctl-academy/commit/5afb9303d39e8a8e9f843397a8ed7d302cc0fbef))
+* **agents:** issue-670-w1b-task-5-operator-script-for-oauth-cli ([12097bd](https://github.com/mctlhq/mctl-academy/commit/12097bdcd6e07528ac46aae7a0b63ad08e62c75d))
+* **agents:** issue-671-w1b-tasks-6-12-consent-page-and-privacy ([f7f94cb](https://github.com/mctlhq/mctl-academy/commit/f7f94cb4082f980bb748669ff145a5c4c4cec350))
+* **agents:** issue-672-w1b-release-readiness-observability-cana ([aade65b](https://github.com/mctlhq/mctl-academy/commit/aade65bf1bc8f457cba992bf9a8ec350434da864))
+
+
+### Bug Fixes
+
+* merge the revoke retry hook with the shared revokePairWithRetry ([fb44e28](https://github.com/mctlhq/mctl-academy/commit/fb44e28f6dcfe7a01607620dec61101ed45a7b27))
+
 ## [0.1.109](https://github.com/mctlhq/mctl-academy/compare/0.1.108...0.1.109) (2026-12-02)
 
 
