@@ -48,7 +48,7 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
       <p>
         Requests that carry an <code>Authorization</code> header or cookies are refused, not ignored, and
         browser requests from other sites are rejected. Requests are rate limited per client. A separate
-        personal endpoint for learner progress is not part of this and is not enabled.
+        personal endpoint for learner progress is not part of this public endpoint.
       </p>
     </section>
 

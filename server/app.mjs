@@ -107,6 +107,9 @@ try {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
 }
+// What mountAcademyMcp actually did, for GET /api/mcp-status: the status must
+// follow the route table, not re-read the environment.
+let catalogMcpMounted = false;
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
@@ -134,7 +137,7 @@ try {
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
   }
-  mountAcademyMcp(app, () => academyCatalog);
+  catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
@@ -168,7 +171,7 @@ app.get("/api/sign-in-options", (c) =>
  */
 app.get("/api/mcp-status", (c) => {
   c.header("Cache-Control", "no-store");
-  return c.json({ catalog: process.env.ACADEMY_MCP === "on", personal: Boolean(mcpAuthConfig) });
+  return c.json({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
 });
 
 // Mount attempt sync router (issue #57)
