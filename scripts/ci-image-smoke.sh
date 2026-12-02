@@ -120,6 +120,8 @@ check "AS metadata: issuer, token endpoint, S256 only, no registration_endpoint"
 
 # 3. Anonymous and garbage-bearer calls get the 401 challenge, never 5xx.
 for auth in "" "Bearer ci-garbage-token-0000000000000000000000000000"; do
+  label="no token"
+  [ -n "$auth" ] && label="garbage bearer"
   hdrs=$(curl -s -D - -o /dev/null -X POST "$C/mcp/me" -H 'content-type: application/json' \
     ${auth:+-H "Authorization: $auth"} -d '{}' | tr -d '\r' || true)
   status=$(echo "$hdrs" | head -1 | awk '{print $2}')
@@ -127,7 +129,7 @@ for auth in "" "Bearer ci-garbage-token-0000000000000000000000000000"; do
   [ "$status" = 401 ] || rc=1
   echo "$hdrs" | grep -i '^www-authenticate:' \
     | grep -q "resource_metadata=\"$ORIGIN/.well-known/oauth-protected-resource/mcp/me\"" || rc=1
-  check "POST /mcp/me (${auth:+garbage bearer}${auth:-no token}) -> 401 with challenge (got $status)" "$rc"
+  check "POST /mcp/me ($label) -> 401 with challenge (got $status)" "$rc"
 done
 
 # 4. Token endpoint: a 4xx JSON error, not 404 (unmounted) and not 5xx.

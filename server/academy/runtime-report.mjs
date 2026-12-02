@@ -61,7 +61,8 @@ export function runtimeReport(env) {
     version: readVersion(),
     mcp_on: env.ACADEMY_MCP === "on" ? 1 : 0,
     mcp_auth_on: isMcpAuthEnabled(env) ? 1 : 0,
-    // Any image built from this code carries the request fence.
+    // Presence marker: 1 means this image's code contains the request fence. It is 1
+    // whatever ACADEMY_MCP_AUTH says; whether the fence is active is mcp_auth_on.
     fence: FENCE_REVISION ? 1 : 0,
   };
 }
@@ -79,8 +80,9 @@ export function startRuntimeReport({ env = process.env, intervalMs = 60_000, wri
 }
 
 /**
- * One line when the fence made the provider answer 5xx, or redirect with
- * error=server_error. Reads status and the Location header only: the response
+ * One line when a fenced path answered 5xx, or redirected with
+ * error=server_error. This is an upper bound on fence refusals: a database outage
+ * or an unrelated provider error on a fenced path is logged the same way. Reads status and the Location header only: the response
  * is not consumed, and neither the Location nor any query is logged.
  * @param {string} rel path without /api/auth (no query string)
  * @param {Response} res

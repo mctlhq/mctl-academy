@@ -41,14 +41,17 @@ The flag stays off while any earlier image serves.
    they are different objects, not a mismatch.
 2. Per-pod flags: `academy_runtime_mcp_on{P}`, `academy_runtime_mcp_auth_on{P}`
    and `academy_runtime_fence{P}` each have one series per running pod, with the
-   values the release intends. The `fence` series is the self-report that the
-   pod runs the request fence; the digest check above does not replace it.
+   values the release intends. The `fence` series only marks that the image's code
+   contains the request fence (it is 1 even with ACADEMY_MCP_AUTH off; whether the
+   fence is active is `mcp_auth_on`); the digest check above does not replace it.
 3. Only then continue (for example, consider activation).
 
 ## Notes
 
 - A quiet fence-refusal counter is not proof of no refusals: a stale write is
   skipped by the database trigger without an error, so only some cases leave a
-  `oauth_fence_outcome` line.
+  `oauth_fence_outcome` line. Conversely a non-zero count is an upper bound: any
+  5xx on a fenced path (a database outage, an unrelated provider error) is logged
+  the same way.
 - The privilege check and the database-restore notes stay in the fence doc.
 - Do not put user, client or principal identifiers into incident notes.
