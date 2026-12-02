@@ -20,7 +20,8 @@ scanned the whole table. The column order is the order of the "latest attempt of
   `SET LOCAL lock_timeout = '5s'` that is reset at the end of the migration so it does not
   reach later migrations. The build holds a SHARE lock on `attempts`: writes wait for it,
   reads do not. That is acceptable while the table is small (the deployment this repo runs
-  has hundreds of rows, so milliseconds). Synthetic worst waits of a concurrent insert: about
+  is reported to have hundreds of rows (438 rows, one replica; reported read-only by another
+  session, not measured by this PR), so milliseconds). Synthetic worst waits of a concurrent insert: about
   0.1 s at 100,000 rows, 1-2 s at 1,000,000, 5.4-5.6 s at 5,000,000.
 - Why not `CONCURRENTLY`: it deadlocks with the boot advisory lock. Every waiting pod sits in
   `pg_advisory_lock()` holding a snapshot and the concurrent build waits for older snapshots.
@@ -31,13 +32,16 @@ scanned the whole table. The column order is the order of the "latest attempt of
   (`CREATE INDEX CONCURRENTLY attempts_user_question_latest_idx ON attempts (user_id,
   question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`), and check it with
   `SELECT indisvalid FROM pg_index WHERE indexrelid =
-  'attempts_user_question_latest_idx'::regclass`. The migration finds it by name and builds
-  nothing. If an index of that name exists but is INVALID, the migration fails with a clear
-  error; drop it and build again.
+  'attempts_user_question_latest_idx'::regclass`. The migration looks the name up in the
+  catalog first and builds nothing, so it takes no lock on `attempts` in that case. It fails with
+  a clear error, and changes nothing, if an index of that name exists but is INVALID (it may be
+  a concurrent build that is still running: wait for it, and drop the index only if that build
+  failed) or has another definition than the expected one.
 - A writer that holds `attempts` open makes the build fail within the 5 s `lock_timeout`; the
   transaction rolls back, nothing is left and the migration is not recorded, so the process
   does not start (as for any failed migration) and the next boot retries.
-- `down` drops only this index.
+- `down` drops only this index, under the same 5 s `lock_timeout` (an open reader of `attempts`
+  makes it fail fast instead of queueing everyone behind its ACCESS EXCLUSIVE lock request).
 
 Rollback of the application image needs no database step: the index is additive.
 

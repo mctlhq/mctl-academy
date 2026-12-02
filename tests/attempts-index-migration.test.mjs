@@ -132,6 +132,82 @@ test("T1 a valid index built out of band is found by name and kept", async (t) =
   });
 });
 
+test("T1 a valid index built out of band is kept without taking any lock, even behind an open writer", async (t) => {
+  await withDb(t, async ({ db, c, connect }) => {
+    const userId = await seed(c);
+    await down(db.url);
+    await c.query(
+      `create index concurrently ${NAME} on attempts (user_id, question_id, attempted_at desc, id desc) include (correct, domain)`,
+    );
+    const oid = (await c.query(`select '${NAME}'::regclass::oid::int o`)).rows[0].o;
+    const holder = await connect();
+    await holder.query("begin");
+    await holder.query(
+      `insert into attempts (user_id, question_id, domain, correct) values ($1, 'held', 'd', true)`,
+      [userId],
+    );
+    const started = Date.now();
+    await up(db.url);
+    assert.ok(Date.now() - started < 3000, "did not wait for the writer");
+    assert.equal((await c.query(`select '${NAME}'::regclass::oid::int o`)).rows[0].o, oid);
+    assert.equal(await recorded(c), 1);
+    await holder.query("rollback");
+  });
+});
+
+test("T1 a valid index of the same name with another definition fails the migration and is left alone", async (t) => {
+  await withDb(t, async ({ db, c }) => {
+    await seed(c);
+    await down(db.url);
+    await c.query(`create index ${NAME} on attempts (user_id, question_id)`);
+    const before = (await index(c))[0];
+    assert.equal(before.indisvalid, true);
+    await assert.rejects(up(db.url), /exists with another definition/);
+    assert.equal(await recorded(c), 0);
+    assert.deepEqual(await index(c), [before]);
+    // Same columns and include list, but another order.
+    await c.query(`drop index ${NAME}`);
+    await c.query(
+      `create index ${NAME} on attempts (user_id, question_id, attempted_at, id) include (correct, domain)`,
+    );
+    await assert.rejects(up(db.url), /exists with another definition/);
+    await c.query(`drop index ${NAME}`);
+    await up(db.url);
+    assert.equal((await index(c))[0].indexdef, DEFINITION);
+  });
+});
+
+test("T1 down gives up within lock_timeout behind an open reader of attempts, then works", async (t) => {
+  await withDb(t, async ({ db, c, connect }) => {
+    await seed(c);
+    const reader = await connect();
+    await reader.query("begin");
+    await reader.query(`select count(*) from attempts`);
+    const started = Date.now();
+    const running = down(db.url).then(
+      () => "finished",
+      (e) => e,
+    );
+    const outcome = await Promise.race([running, new Promise((r) => setTimeout(r, 20_000, "hung"))]);
+    const took = Date.now() - started;
+    if (typeof outcome === "string") {
+      await reader.query("rollback");
+      await running;
+      assert.fail(
+        `down ${outcome === "hung" ? "was still waiting after 20 s" : "succeeded behind the reader"}`,
+      );
+    }
+    assert.match(outcome.message, /lock timeout|canceling statement/);
+    assert.ok(took >= 4000 && took < 15_000, `failed after ${took} ms`);
+    assert.equal(await recorded(c), 1, "still recorded as applied");
+    assert.equal((await index(c)).length, 1, "the index is still there");
+    await reader.query("rollback");
+    await down(db.url);
+    assert.deepEqual(await index(c), []);
+    assert.equal(await recorded(c), 0);
+  });
+});
+
 test("T1 an INVALID index of the same name fails the migration with a clear error, then recovers", async (t) => {
   await withDb(t, async ({ db, c }) => {
     await seed(c);
@@ -144,7 +220,7 @@ test("T1 an INVALID index of the same name fails the migration with a clear erro
     );
     assert.equal((await index(c))[0].indisvalid, false);
     const before = await checksum(c);
-    await assert.rejects(up(db.url), /exists but is not valid/);
+    await assert.rejects(up(db.url), /exists but is not valid.*CONCURRENTLY that is still running/);
     assert.equal(await recorded(c), 0);
     assert.equal((await index(c))[0].indisvalid, false, "left as it was for the operator");
     assert.deepEqual(await checksum(c), before);
