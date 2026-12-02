@@ -70,7 +70,7 @@ onUnmounted(() => window.removeEventListener("pageshow", onPageShow));
     <MButton
       v-if="zitadel"
       type="button"
-      variant="outline"
+      variant="neutral"
       :disabled="pending"
       @click="start(zitadel.label, zitadel.providerId)"
     >

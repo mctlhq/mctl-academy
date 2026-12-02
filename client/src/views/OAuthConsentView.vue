@@ -184,8 +184,8 @@ async function decide(accept: boolean) {
       <section aria-labelledby="oauth-who">
         <h2 id="oauth-who">Who is asking</h2>
         <p>
-          {{ appName }} (client id <code>{{ query.clientId }}</code>) wants to read your progress in mctl
-          Academy.
+          {{ appName }} (client id <code>{{ query.clientId }}</code
+          >) wants to read your progress in mctl Academy.
         </p>
       </section>
 
@@ -218,7 +218,7 @@ async function decide(accept: boolean) {
       </p>
 
       <div v-if="stage === 'ready' || stage === 'redirecting'" class="oauth-actions">
-        <MButton type="button" variant="outline" :disabled="pending" @click="decide(false)">Deny</MButton>
+        <MButton type="button" variant="neutral" :disabled="pending" @click="decide(false)">Deny</MButton>
         <MButton v-if="!hasUnknownScope" type="button" :disabled="pending" @click="decide(true)">
           Allow
         </MButton>

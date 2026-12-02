@@ -440,6 +440,9 @@ test(
     const allowed = new Set([
       "client_id",
       "client_name",
+      // Registered by the operator for this client; the provider returns it and
+      // it carries no audit or learner data (checked via metadata below).
+      "redirect_uris",
       "client_uri",
       "contacts",
       "logo_uri",

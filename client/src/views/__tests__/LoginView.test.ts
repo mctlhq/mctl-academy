@@ -35,7 +35,7 @@ describe("LoginView", () => {
     await flushPromises();
     await w.findAll("button")[0].trigger("click");
     expect(mocks.social).toHaveBeenCalledTimes(1);
-    const body = mocks.social.mock.calls[0][0] as Record<string, unknown>;
+    const body = (mocks.social.mock.calls as unknown[][])[0][0] as Record<string, unknown>;
     expect(body.provider).toBe("github");
     expect(body.callbackURL).toBe("/");
     expect(body.oauth_query).toBe(`${QUERY}&return=https%3A%2F%2Fevil.example`);
