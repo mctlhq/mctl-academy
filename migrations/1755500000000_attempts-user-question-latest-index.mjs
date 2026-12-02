@@ -92,7 +92,7 @@ export function up(pgm) {
         RETURN;
       END IF;
 
-      CREATE INDEX IF NOT EXISTS ${NAME}
+      CREATE INDEX ${NAME}
         ON attempts (user_id, question_id, attempted_at DESC, id DESC)
         INCLUDE (correct, domain);
     END

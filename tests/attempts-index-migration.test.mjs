@@ -177,6 +177,34 @@ test("T1 a valid index of the same name with another definition fails the migrat
   });
 });
 
+for (const [what, make] of [
+  [
+    "an index of that name on another table",
+    `create table other_table (x int); create index ${NAME} on other_table (x)`,
+  ],
+  ["a plain table of that name", `create table ${NAME} (x int)`],
+]) {
+  test(`T1 ${what} makes the migration fail and leaves no index on attempts`, async (t) => {
+    await withDb(t, async ({ db, c }) => {
+      await seed(c);
+      await down(db.url);
+      await c.query(make);
+      await assert.rejects(up(db.url), /already exists/);
+      assert.equal(await recorded(c), 0, "not recorded as applied");
+      assert.equal(
+        (
+          await c.query(
+            `select 1 from pg_index i join pg_class k on k.oid = i.indexrelid where i.indrelid = 'attempts'::regclass and k.relname = $1`,
+            [NAME],
+          )
+        ).rowCount,
+        0,
+        "no index on attempts",
+      );
+    });
+  });
+}
+
 test("T1 down gives up within lock_timeout behind an open reader of attempts, then works", async (t) => {
   await withDb(t, async ({ db, c, connect }) => {
     await seed(c);
