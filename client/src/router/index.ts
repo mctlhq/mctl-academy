@@ -9,6 +9,7 @@ import AdminStatsView from "../views/AdminStatsView.vue";
 import NotFoundView from "../views/NotFoundView.vue";
 import { useCourseStore } from "../services/courseStore";
 import { HOME_TITLE, pageTitle } from "../seo/courseMeta.mjs";
+import { CONSENT_PATH, LOGIN_PATH } from "../seo/spaRoutes.mjs";
 
 export { pageTitle };
 
@@ -29,6 +30,20 @@ export const router = createRouter({
     // Unlisted — no AppNav entry, same convention as the moderator-only
     // /api/reports route it reads from. Reachable by direct URL only.
     { path: "/admin/stats", name: "admin-stats", component: AdminStatsView, meta: { title: "Stats" } },
+    // Served only while ACADEMY_MCP_AUTH=on (FLAG_GATED_SPA_PATHS); lazy so the
+    // main bundle is unchanged.
+    {
+      path: LOGIN_PATH,
+      name: "oauth-login",
+      component: () => import("../views/LoginView.vue"),
+      meta: { title: "Sign in to connect an app" },
+    },
+    {
+      path: CONSENT_PATH,
+      name: "oauth-consent",
+      component: () => import("../views/OAuthConsentView.vue"),
+      meta: { title: "Connect an app" },
+    },
     {
       path: "/:pathMatch(.*)*",
       name: "not-found",

@@ -56,10 +56,10 @@ export function loadCourseCatalog(path = DEFAULT_CATALOG_PATH) {
  * as a single segment. The course id itself is compared exactly, as
  * CourseView's findCourse() does.
  */
-export function classifySpaPath(rawPath, catalog) {
+export function classifySpaPath(rawPath, catalog, extraPaths = /** @type {readonly string[]} */ ([])) {
   const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
   const lower = path.toLowerCase();
-  if (STATIC_SPA_PATHS.includes(lower)) return { kind: "page", path: lower };
+  if (STATIC_SPA_PATHS.includes(lower) || extraPaths.includes(lower)) return { kind: "page", path: lower };
   if (lower.startsWith(COURSE_PATH_PREFIX)) {
     const id = path.slice(COURSE_PATH_PREFIX.length);
     if (id && !id.includes("/")) {
@@ -230,9 +230,9 @@ function renderHead(template, page) {
  * other read failure, or a template missing a tag renderSpaPage rewrites,
  * still throws to app.onError: those are bugs, not a missing build.
  *
- * @param {{ indexPath: string, catalog: Array<{ id: string }>, log?: { error(message: string): void } }} options
+ * @param {{ indexPath: string, catalog: Array<{ id: string }>, log?: { error(message: string): void }, extraPaths?: readonly string[] }} options
  */
-export function createSpaHandler({ indexPath, catalog, log = console }) {
+export function createSpaHandler({ indexPath, catalog, log = console, extraPaths = [] }) {
   let template = null;
   let reportedMissing = false;
   return async (c) => {
@@ -250,7 +250,11 @@ export function createSpaHandler({ indexPath, catalog, log = console }) {
       }
       template = assertSpaTemplate(raw);
     }
-    const { status, html } = renderSpaPage(template, classifySpaPath(c.req.path, catalog), catalog);
+    const { status, html } = renderSpaPage(
+      template,
+      classifySpaPath(c.req.path, catalog, extraPaths),
+      catalog,
+    );
     if (status === 404) c.header("X-Robots-Tag", "noindex");
     return c.html(html, status);
   };

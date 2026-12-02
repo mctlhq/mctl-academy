@@ -16,6 +16,20 @@ export const STATIC_SPA_PATHS = Object.freeze([
   "/admin/stats",
 ]);
 
+/** The OAuth consent page the provider redirects to (server/academy/mcp-auth.mjs). */
+export const CONSENT_PATH = "/oauth/consent";
+
+/** The OAuth login page the provider redirects a signed-out learner to. */
+export const LOGIN_PATH = "/login";
+
+/**
+ * Pages served only while ACADEMY_MCP_AUTH=on. With the flag off they are
+ * 404 exactly as before; server/app.mjs passes this list to the SPA handler
+ * only when the flag is on. The router lists them in addition to
+ * STATIC_SPA_PATHS (router.test.ts).
+ */
+export const FLAG_GATED_SPA_PATHS = Object.freeze([CONSENT_PATH, LOGIN_PATH]);
+
 /** The router's `/courses/:courseId` route, as a prefix. */
 export const COURSE_PATH_PREFIX = "/courses/";
 
@@ -27,7 +41,14 @@ export const COURSE_PATH_PREFIX = "/courses/";
  * these pages sent `noindex` in the header and `index` plus the home
  * canonical in the HTML.
  */
-export const NOINDEX_PATH_PREFIXES = Object.freeze(["/mock", "/dashboard", "/mistakes", "/admin"]);
+export const NOINDEX_PATH_PREFIXES = Object.freeze([
+  "/mock",
+  "/dashboard",
+  "/mistakes",
+  "/admin",
+  "/oauth",
+  "/login",
+]);
 
 /**
  * Whole-segment prefix match (`/mockery` is not `/mock`), case-insensitive
