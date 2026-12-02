@@ -24,8 +24,8 @@
  * Cost: the build holds a SHARE lock on attempts, so writes to attempts wait
  * for it and reads do not. That is acceptable only while the table is small:
  * the deployment this repo runs has hundreds of rows (a lock of milliseconds).
- * Synthetic measurements of the longest wait of a concurrent insert: about 0.13
- * s at 100,000 rows, 1.1 s at 1,000,000 and 5.5 s at 5,000,000.
+ * Synthetic measurements of the longest wait of a concurrent insert: about 0.1
+ * s at 100,000 rows, 1-2 s at 1,000,000 and 5.4-5.6 s at 5,000,000.
  *
  * WARNING: for a large table, build the index out of band BEFORE deploying this
  * migration, with the same name and definition:

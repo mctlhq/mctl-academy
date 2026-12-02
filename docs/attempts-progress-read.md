@@ -16,16 +16,27 @@ scanned the whole table. The column order is the order of the "latest attempt of
 (`attempted_at` then `id`, newest first), which is the rule of `getUserAttempts` and of
 `latestPerQuestion` in `shared/progress.mjs`.
 
-- It is built with `CREATE INDEX CONCURRENTLY`, so `POST /api/attempts` keeps writing during the
-  build. The migration opts out of its transaction with `pgm.noTransaction()`. node-pg-migrate 9
-  accepts that under `singleTransaction: true` (`server/db.mjs` and `scripts/migrate.mjs`): it
-  commits the batch before the migration and opens a new transaction after it, so migrations that
-  were pending before this one are committed first.
-- `lock_timeout = 5s` bounds every lock wait of the build, including the wait for transactions
-  that started earlier. A build that cannot proceed fails fast, the migration is not recorded, and
-  the process does not start (the same behaviour as any failed migration).
-- A failed build leaves an INVALID index under the same name, which `IF NOT EXISTS` would skip.
-  The next `up` drops an INVALID leftover and builds again.
+- It is built with a plain, transactional `CREATE INDEX` (no `CONCURRENTLY`), with
+  `SET LOCAL lock_timeout = '5s'` that is reset at the end of the migration so it does not
+  reach later migrations. The build holds a SHARE lock on `attempts`: writes wait for it,
+  reads do not. That is acceptable while the table is small (the deployment this repo runs
+  has hundreds of rows, so milliseconds). Synthetic worst waits of a concurrent insert: about
+  0.1 s at 100,000 rows, 1-2 s at 1,000,000, 5.4-5.6 s at 5,000,000.
+- Why not `CONCURRENTLY`: it deadlocks with the boot advisory lock. Every waiting pod sits in
+  `pg_advisory_lock()` holding a snapshot and the concurrent build waits for older snapshots.
+  With three runners started together, one succeeded and two failed with `deadlock detected`
+  in 6 of 6 rounds on PostgreSQL 16 and 17. `tests/concurrent-boot.test.mjs` pins this: it is
+  red if the concurrent build is put back.
+- **Large table:** build the index out of band first, with the same name and definition
+  (`CREATE INDEX CONCURRENTLY attempts_user_question_latest_idx ON attempts (user_id,
+  question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`), and check it with
+  `SELECT indisvalid FROM pg_index WHERE indexrelid =
+  'attempts_user_question_latest_idx'::regclass`. The migration finds it by name and builds
+  nothing. If an index of that name exists but is INVALID, the migration fails with a clear
+  error; drop it and build again.
+- A writer that holds `attempts` open makes the build fail within the 5 s `lock_timeout`; the
+  transaction rolls back, nothing is left and the migration is not recorded, so the process
+  does not start (as for any failed migration) and the next boot retries.
 - `down` drops only this index.
 
 Rollback of the application image needs no database step: the index is additive.
