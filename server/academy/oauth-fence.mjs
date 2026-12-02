@@ -3,6 +3,9 @@
  * 1755400000000_oauth-request-fence checks (issue #661). Pure: no I/O and no
  * better-auth import. See docs/mcp-oauth-request-fence.md.
  */
+/** Revision of the request-fence migration this code carries. */
+export const FENCE_REVISION = "1755400000000";
+
 const CODE_IDENTIFIER_RE = /^[A-Za-z0-9_-]{43}$/;
 const CODE_PREFIX = '{"type":"authorization_code",';
 const STAMP_RE = /^[0-9a-f-]{36}\/\d+:\d+:(\d+(,\d+)*)?$/;
