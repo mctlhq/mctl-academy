@@ -132,4 +132,66 @@ describe("ConnectedAppsDialog", () => {
     expect(bodyText()).toContain("No apps are connected.");
     wrapper.unmount();
   });
+  it("applies only the answer of the newest load when two loads overlap", async () => {
+    const pending: Array<(apps: unknown[]) => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            pending.push((connections) => resolve({ ok: true, json: async () => ({ connections }) }));
+          }),
+      ),
+    );
+    const wrapper = mountOpen();
+    await flushPromises();
+    // A second load while the first is still pending (the Retry or reload path).
+    await wrapper.setProps({ open: false });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    expect(pending).toHaveLength(2);
+    pending[1]([{ ...app, clientName: "Newest" }]);
+    await flushPromises();
+    pending[0]([{ ...app, clientName: "Stale" }]);
+    await flushPromises();
+    expect(bodyText()).toContain("Newest");
+    expect(bodyText()).not.toContain("Stale");
+    wrapper.unmount();
+  });
+
+  it("clears the pending disconnect target when the dialog closes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ connections: [app] }) })),
+    );
+    const wrapper = mountOpen();
+    await flushPromises();
+    [...document.body.querySelectorAll<HTMLButtonElement>("button")]
+      .find((b) => /Disconnect Example Host/.test(b.textContent ?? ""))!
+      .click();
+    await flushPromises();
+    expect(bodyText()).toContain("It will stop being able to read your progress");
+    await wrapper.setProps({ open: false });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+    expect(bodyText()).not.toContain("It will stop being able to read your progress");
+    wrapper.unmount();
+  });
+
+  it("labels a prototype-named scope as Other access, not an inherited function", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ connections: [{ ...app, scopes: ["toString", "constructor"] }] }),
+      })),
+    );
+    const wrapper = mountOpen();
+    await flushPromises();
+    const items = [...document.body.querySelectorAll("ul[aria-label='Allowed access'] li")].map((li) =>
+      li.textContent?.replace(/\s+/g, " ").trim(),
+    );
+    expect(items).toEqual(["Other access (toString)", "Other access (constructor)"]);
+    wrapper.unmount();
+  });
 });

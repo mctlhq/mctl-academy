@@ -13,10 +13,11 @@ progress, and it counts page views. This page lists both.
 | Your name, if you sign in with ZITADEL (no profile image; a name that is an e-mail address is replaced by "Learner") | Shown in the interface | MCTL's ZITADEL sign-in, where offered | Until account deletion |
 | Your ZITADEL user id, if you sign in with ZITADEL | Identifies your account; the e-mail address is never used for that | ZITADEL (OpenID Connect) | Until account deletion |
 | Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled) | So a request already in progress cannot restore access you removed | Your use of the app | Until account deletion |
+| Connected MCP apps (only where connecting apps is enabled): the app's registered name, the scopes you allowed, the resource, the time you consented, and hashes of its access and refresh tokens (never the tokens themselves) | So the app you allowed can read your progress, and so you can disconnect it | Your consent, given per app | Until you disconnect the app, its refresh token expires (30 days without use; token hashes are kept for at most one hour more), or you delete your account. Database backups keep it for about 14 days |
 | Your attempts and answers | Progress tracking, Review-mistakes, and the dashboard | Your use of the app | Until account deletion |
 | Question reports you file | So a reported question can be fixed | Your use of the app | Until account deletion (anonymous reports are kept) |
 | Your +1/-1 vote on a question, if you cast one | Surfacing a per-question quality signal to other learners as a net score | Your use of the app | Until account deletion |
-| Page view telemetry: page address, referrer, browser, operating system, device type, screen size, language, and country, region and city derived from the IP address | Counting visits via platform-hosted Umami at `stats.mctl.ai` (cookieless; the visitor identifier is computed from the IP address and browser details with a salt that rotates monthly; the IP address itself is not stored) | Browser page loads | 2 years |
+| Page view telemetry: page address (without the query string), referrer, browser, operating system, device type, screen size, language, and country, region and city derived from the IP address | Counting visits via platform-hosted Umami at `stats.mctl.ai` (cookieless; the visitor identifier is computed from the IP address and browser details with a salt that rotates monthly; the IP address itself is not stored) | Browser page loads | 2 years |
 
 That is the complete list of data this application and its analytics store.
 
@@ -46,6 +47,29 @@ provider, and both GitHub and Google return one during sign-in. This
 application does not send you email and does not display your address to
 other users — it exists in the database as an account field, nothing more.
 
+## Connected apps (MCP)
+
+Status: connecting apps is not yet available. This section describes how it
+works once it is switched on, and the same sentences appear on the page where
+you approve an app.
+
+When an app that supports the Model Context Protocol asks to read your progress,
+Academy shows you a page naming the app and what it asks for, and you allow or
+deny it. Consent is given per app, is explicit, and you can revoke it at any
+time. For an app you allow:
+
+- It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.
+- It cannot read your answers, the questions, your e-mail address, your name or any account id.
+- What it reads leaves Academy. The app's own terms then apply, and it may pass the data to its AI model provider.
+- It stays connected after you sign out of this website, for up to 30 days without use. Signing out does not disconnect it.
+- You can disconnect it at any time under Connected apps in your account menu. Deleting your account disconnects every app.
+
+Disconnecting takes effect on the app's next request. Deleting your account
+removes every connection immediately. Academy sends no e-mail address, name,
+answer or token to an app, stores only hashes of the tokens it issues, writes
+no token, consent request or answer to its logs, and never uses an app's token
+to call any other service.
+
 ## Sessions
 
 Sessions are held in a secure, `HttpOnly`, `SameSite` cookie. The cookie carries
@@ -56,8 +80,8 @@ account deletion.
 ## Deleting your account
 
 Account deletion is available in the application and takes effect immediately.
-It removes your user record, every attempt and answer, any reports, and any
-question votes stored in the Academy database, by cascade. Database backups keep
+It removes your user record, every attempt and answer, any reports, any
+question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep
 that data until they expire, after about 14 days.
 
 Question feedback that you choose to publish as a GitHub issue is managed by

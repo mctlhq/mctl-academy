@@ -33,6 +33,7 @@ import {
   applySecurityHeadersToResponse,
 } from "./middleware/security-headers.mjs";
 import { createSpaHandler, loadCourseCatalog } from "./spa.mjs";
+import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
@@ -367,4 +368,13 @@ export function servesSpaTemplate(path) {
   return path.endsWith("/") || path.toLowerCase().endsWith("/index.html");
 }
 app.use("/*", (c, next) => (servesSpaTemplate(c.req.path) ? next() : staticFiles(c, next)));
-app.get("/*", createSpaHandler({ indexPath: `${CLIENT_DIST}/index.html`, catalog: courseCatalog }));
+// /oauth/consent and /login exist only while ACADEMY_MCP_AUTH=on; with the flag
+// off they stay 404 as before.
+app.get(
+  "/*",
+  createSpaHandler({
+    indexPath: `${CLIENT_DIST}/index.html`,
+    catalog: courseCatalog,
+    extraPaths: mcpAuthConfig ? FLAG_GATED_SPA_PATHS : [],
+  }),
+);

@@ -185,9 +185,25 @@ these recorded answers.
 
 ## For the consent UI
 
-The consent page does not exist yet. It must block double submission, and handle
-both answers of a refused submission: the redirect back to the consent page and
-`error=server_error`.
+The consent page is `client/src/views/OAuthConsentView.vue`, served at
+`/oauth/consent` only while `ACADEMY_MCP_AUTH=on` (as is `/login`,
+`client/src/views/LoginView.vue`). It sends one `POST /api/auth/oauth2/consent`
+with `{ accept, oauth_query }`, where `oauth_query` is the page's own query, and
+no generation of its own: the fence is the server's request-start snapshot. One
+page instance has at most one decision in flight; both buttons are disabled until
+the answer arrives. `client/src/services/oauthConsent.ts` classifies the answer
+the way `outcomeOf` in `tests/oauth-fence.test.mjs` does:
+
+| Answer | Page |
+|---|---|
+| 200, redirect URI with `code` or `error=access_denied` | navigates the top window to it (http or https only) |
+| 200, `/oauth/consent` on Academy's origin (stale write refused) | replaces the URL, shows "This request changed while the page was open. Review it again.", submits nothing |
+| 200, redirect URI with `error=server_error` | shows that Academy could not complete the connection and a "Return to <app>" link; no Allow or Deny is offered again |
+| 503, 429, 5xx, network failure | retryable error, buttons enabled, same query |
+| 401 | sign-in prompt, nothing submitted |
+| any other 4xx (for example an expired signed query), no usable URL | "This request is no longer valid"; no Allow or Deny |
+
+D1 and D3 stay as accepted: the page cannot see a revocation made elsewhere.
 
 ## Tests
 
