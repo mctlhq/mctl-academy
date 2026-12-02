@@ -26,7 +26,7 @@ import {
 
 const SCRIPT = `oauth-client@${JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version}`;
 
-const OPTIONS = {
+const OPTIONS = /** @type {const} */ ({
   "client-id": { type: "string" },
   name: { type: "string" },
   "redirect-uri": { type: "string", multiple: true },
@@ -35,7 +35,7 @@ const OPTIONS = {
   reason: { type: "string" },
   "dry-run": { type: "boolean" },
   json: { type: "boolean" },
-};
+});
 
 /** Strict, so an unknown option is an error. */
 function parseCli(argv) {
@@ -68,7 +68,12 @@ try {
   // The parseArgs message names only the offending option; never a value.
   fail(1, "usage", { detail: String(err.message).split("\n")[0].slice(0, 120) });
 }
-const { command, values } = parsed;
+const { command } = parsed;
+// parseArgs types every option as a union of all of them; this is the real shape.
+const values =
+  /** @type {{ "client-id"?: string, name?: string, uri?: string, actor?: string, reason?: string, "redirect-uri"?: string[], "dry-run"?: boolean, json?: boolean }} */ (
+    /** @type {unknown} */ (parsed.values)
+  );
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) fail(4, "database_url_not_set");
@@ -86,7 +91,7 @@ try {
     out({ action: "list", script: SCRIPT, clients });
   } else if (command === "create") {
     const res = await resolveResource(pool, { publicBaseUrl: process.env.PUBLIC_BASE_URL });
-    if (res.problem) {
+    if ("problem" in res) {
       process.stderr.write(`${JSON.stringify({ error: "resource_refused", detail: res.problem })}\n`);
       code = 2;
     } else {
@@ -100,7 +105,7 @@ try {
         },
         { resource: res.resource },
       );
-      if (spec.problem) {
+      if ("problem" in spec) {
         process.stderr.write(`${JSON.stringify({ error: "invalid_spec", detail: spec.problem })}\n`);
         code = 1;
       } else if (values["dry-run"]) {

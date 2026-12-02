@@ -16,6 +16,8 @@ const good = {
   redirectUris: ["http://127.0.0.1:33418/callback"],
   actor: "operator-1",
 };
+// Either variant of the result is read through its fields, so tests see it untyped.
+/** @returns {any} */
 const check = (over) => validateCreateSpec({ ...good, ...over }, { resource: RESOURCE });
 
 test("T1 accepted redirect URIs", () => {
@@ -47,7 +49,7 @@ test("T1 refused redirect URIs each name a problem", () => {
     "",
     "not a uri",
   ]) {
-    const c = classifyRedirectUri(u);
+    const c = /** @type {any} */ (classifyRedirectUri(u));
     assert.equal(typeof c.problem, "string", `${u} must be refused`);
   }
 });

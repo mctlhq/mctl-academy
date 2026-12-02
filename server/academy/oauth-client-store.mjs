@@ -52,6 +52,8 @@ export async function preflight(pool) {
 /**
  * The canonical resource: oauthResource holds exactly one row, ending in /mcp/me
  * and, when PUBLIC_BASE_URL is set, equal to ${PUBLIC_BASE_URL}/mcp/me. Never writes.
+ * @param {any} pool
+ * @param {{ publicBaseUrl?: string }} [opts]
  * @returns {Promise<{ resource?: string, problem?: string }>}
  */
 export async function resolveResource(pool, { publicBaseUrl } = {}) {
@@ -99,6 +101,11 @@ const COLUMNS = [
 ];
 const JSON_COLUMNS = new Set(["redirectUris", "scopes", "grantTypes", "responseTypes", "metadata"]);
 
+/**
+ * @param {any} existing
+ * @param {string} digest
+ * @returns {{ result: "refused_disabled" | "unchanged" | "conflict" }}
+ */
 function classifyExisting(existing, digest) {
   if (existing.disabled === true) return { result: "refused_disabled" };
   if (existing.metadata?.academy?.specDigest === digest) return { result: "unchanged" };
@@ -106,7 +113,8 @@ function classifyExisting(existing, digest) {
 }
 
 /**
- * @param {{ row: object, link: object, specDigest: string, actor: string }} spec a validated spec
+ * @param {any} pool
+ * @param {{ row: any, link: any, specDigest: string, actor: string, script: string, now?: Date }} spec a validated spec
  * @returns {Promise<{ result: "created" | "unchanged" | "conflict" | "refused_disabled" | "refused_reused_id" }>}
  */
 export async function createClient(pool, { row, link, specDigest, actor, script, now = new Date() }) {
