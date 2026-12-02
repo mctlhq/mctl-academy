@@ -1,11 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { runner } from "node-pg-migrate";
 import pg from "pg";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 
-// #667 (G1b-B1): migration 1755500000000 builds attempts_user_question_latest_idx
-// concurrently, without touching a row, and recovers from a failed build.
+// #667 (G1b-B1): migration 1755500000000 builds attempts_user_question_latest_idx in
+// an ordinary transaction, without touching a row; a build that cannot proceed
+// leaves nothing behind.
 const NAME = "attempts_user_question_latest_idx";
 const MIGRATION = "1755500000000_attempts-user-question-latest-index";
 const DEFINITION =
@@ -109,7 +115,24 @@ test("T1 up creates one valid index with the exact definition, down removes it, 
   });
 });
 
-test("T1 a planted INVALID index of the same name is dropped and rebuilt", async (t) => {
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+test("T1 a valid index built out of band is found by name and kept", async (t) => {
+  await withDb(t, async ({ db, c }) => {
+    await seed(c);
+    await down(db.url);
+    await c.query(
+      `create index concurrently ${NAME} on attempts (user_id, question_id, attempted_at desc, id desc) include (correct, domain)`,
+    );
+    const oid = (await c.query(`select '${NAME}'::regclass::oid::int o`)).rows[0].o;
+    await up(db.url);
+    assert.equal((await c.query(`select '${NAME}'::regclass::oid::int o`)).rows[0].o, oid, "not rebuilt");
+    assert.equal((await index(c))[0].indisvalid, true);
+    assert.equal(await recorded(c), 1);
+  });
+});
+
+test("T1 an INVALID index of the same name fails the migration with a clear error, then recovers", async (t) => {
   await withDb(t, async ({ db, c }) => {
     await seed(c);
     await down(db.url);
@@ -119,88 +142,77 @@ test("T1 a planted INVALID index of the same name is dropped and rebuilt", async
       c.query(`create unique index concurrently ${NAME} on attempts (question_id)`),
       /could not create unique index/,
     );
-    const planted = await index(c);
-    assert.equal(planted.length, 1);
-    assert.equal(planted[0].indisvalid, false);
-    assert.notEqual(planted[0].indexdef, DEFINITION);
+    assert.equal((await index(c))[0].indisvalid, false);
     const before = await checksum(c);
+    await assert.rejects(up(db.url), /exists but is not valid/);
+    assert.equal(await recorded(c), 0);
+    assert.equal((await index(c))[0].indisvalid, false, "left as it was for the operator");
+    assert.deepEqual(await checksum(c), before);
 
+    await c.query(`drop index ${NAME}`);
     await up(db.url);
     const rebuilt = await index(c);
-    assert.equal(rebuilt.length, 1);
     assert.equal(rebuilt[0].indexdef, DEFINITION);
     assert.equal(rebuilt[0].indisvalid, true);
     assert.equal(await recorded(c), 1);
-    assert.deepEqual(await checksum(c), before);
   });
 });
 
-// Two ways a long transaction can hold the concurrent build up: a writer of
-// attempts (the build waits for its lock first) and a transaction that only
-// holds an old snapshot (the build waits for it before it validates the index).
-/** @type {Array<[string, (h: pg.Client, userId: string) => Promise<void>]>} */
-const HOLDERS = [
-  [
-    "an open writer of attempts",
-    async (h, userId) => {
-      await h.query("begin");
-      await h.query(
-        `insert into attempts (user_id, question_id, domain, correct) values ($1, 'held', 'd', true)`,
-        [userId],
-      );
-    },
-  ],
-  [
-    "an open transaction with an old snapshot that touches no attempts",
-    async (h) => {
-      await h.query("begin isolation level repeatable read");
-      await h.query(`select 1 from "user" limit 1`);
-    },
-  ],
-];
-
-for (const [name, hold] of HOLDERS) {
-  test(`T1 ${name}: up fails within lock_timeout, no row changes, the next up recovers`, async (t) => {
-    await withDb(t, async ({ db, c, connect }) => {
-      const userId = await seed(c);
-      await down(db.url);
-      const before = await checksum(c);
-      const holder = await connect();
-      await hold(holder, userId);
-      const started = Date.now();
-      const running = up(db.url).then(
-        () => "finished",
-        (e) => e,
-      );
-      // A build that does not give up would wait for the holder for ever.
-      const outcome = await Promise.race([running, new Promise((r) => setTimeout(r, 20_000, "hung"))]);
-      const took = Date.now() - started;
-      if (typeof outcome === "string") {
-        await holder.query("rollback");
-        await running;
-        assert.fail();
-      }
-      assert.match(outcome.message, /lock timeout|canceling statement/);
-      assert.ok(took >= 4000 && took < 15_000, `failed after ${took} ms, not after a hang`);
-      assert.equal(await recorded(c), 0, "the failed migration is not recorded");
-      const left = await index(c);
-      assert.ok(left.length === 0 || left[0].indisvalid === false, "no valid-looking broken state");
-
+test("T1 an open writer of attempts: up fails within lock_timeout, leaves no index and no record, the next up works", async (t) => {
+  await withDb(t, async ({ db, c, connect }) => {
+    const userId = await seed(c);
+    await down(db.url);
+    const before = await checksum(c);
+    const holder = await connect();
+    await holder.query("begin");
+    await holder.query(
+      `insert into attempts (user_id, question_id, domain, correct) values ($1, 'held', 'd', true)`,
+      [userId],
+    );
+    const started = Date.now();
+    const running = up(db.url).then(
+      () => "finished",
+      (e) => e,
+    );
+    // A build that does not give up would wait for the holder for ever.
+    const outcome = await Promise.race([running, new Promise((r) => setTimeout(r, 20_000, "hung"))]);
+    const took = Date.now() - started;
+    if (typeof outcome === "string") {
       await holder.query("rollback");
-      const afterRollback = await checksum(c);
-      assert.equal(afterRollback.n, before.n, "the failed build changed no committed row");
-      await up(db.url);
-      const rebuilt = await index(c);
-      assert.equal(rebuilt.length, 1);
-      assert.equal(rebuilt[0].indexdef, DEFINITION);
-      assert.equal(rebuilt[0].indisvalid, true);
-      assert.equal(await recorded(c), 1);
-      assert.deepEqual(await checksum(c), afterRollback);
-    });
-  });
-}
+      await running;
+      assert.fail(
+        `up ${outcome === "hung" ? "was still waiting after 20 s" : "succeeded behind the holder"}`,
+      );
+    }
+    assert.match(outcome.message, /lock timeout|canceling statement/);
+    assert.ok(took >= 4000 && took < 15_000, `failed after ${took} ms`);
+    assert.equal(await recorded(c), 0, "the failed migration is not recorded");
+    assert.deepEqual(await index(c), [], "a failed build in a transaction leaves nothing");
 
-test("T1 attempts keep accepting writes while the index is built", async (t) => {
+    await holder.query("rollback");
+    assert.deepEqual(await checksum(c), before);
+    await up(db.url);
+    assert.equal((await index(c))[0].indexdef, DEFINITION);
+    assert.equal(await recorded(c), 1);
+  });
+});
+
+test("T1 open readers and old snapshots do not hold the build up", async (t) => {
+  await withDb(t, async ({ db, c, connect }) => {
+    await seed(c);
+    await down(db.url);
+    const reader = await connect();
+    await reader.query("begin isolation level repeatable read");
+    await reader.query(`select count(*) from attempts`);
+    const started = Date.now();
+    await up(db.url);
+    assert.ok(Date.now() - started < 4000, "built without waiting for the reader");
+    assert.equal((await index(c))[0].indisvalid, true);
+    await reader.query("rollback");
+  });
+});
+
+test("T1 writes made while the index is built all succeed", async (t) => {
   await withDb(t, async ({ db, c, connect }) => {
     const userId = await seed(c, 20_000);
     await down(db.url);
@@ -222,9 +234,50 @@ test("T1 attempts keep accepting writes while the index is built", async (t) => 
       stop = true;
       await loop;
     }
-    assert.ok(inserted > 0, "writes went through during the build");
+    assert.ok(inserted > 0, "writes went through around the build");
     assert.equal((await index(c))[0].indisvalid, true);
     const live = (await c.query(`select count(*)::int n from attempts where question_id = 'live'`)).rows[0].n;
     assert.equal(live, inserted);
   });
+});
+
+test("T1 the lock_timeout of the build does not leak into later migrations or the session", async (t) => {
+  const db = await createThrowawayDb();
+  if (db.skip) return t.skip(db.skip);
+  const dir = mkdtempSync(path.join(tmpdir(), "academy-lock-timeout-"));
+  try {
+    cpSync(path.join(root, "migrations"), dir, { recursive: true });
+    writeFileSync(
+      path.join(dir, "1755600000000_probe-lock-timeout.mjs"),
+      `export const shorthands = undefined;
+export function up(pgm) {
+  pgm.sql("DO $$ BEGIN IF current_setting('lock_timeout') <> '0' THEN RAISE EXCEPTION 'lock_timeout leaked: %', current_setting('lock_timeout'); END IF; END $$;");
+}
+export function down() {}
+`,
+    );
+    await runner({
+      databaseUrl: db.url,
+      dir,
+      migrationsTable: "pgmigrations",
+      direction: "up",
+      singleTransaction: true,
+      advisoryLockMode: "wait",
+      log: () => {},
+    });
+    const c = new pg.Client({ connectionString: db.url });
+    await c.connect();
+    try {
+      assert.equal(await recorded(c), 1);
+      assert.equal(
+        (await c.query(`select 1 from pgmigrations where name like '%probe-lock-timeout'`)).rowCount,
+        1,
+      );
+    } finally {
+      await c.end();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    await db.drop();
+  }
 });

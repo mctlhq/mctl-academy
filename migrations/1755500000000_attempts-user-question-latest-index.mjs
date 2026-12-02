@@ -12,20 +12,44 @@
  * per question, and DELETE ... WHERE user_id and the "user" cascade use the
  * leading column.
  *
- * Built with CREATE INDEX CONCURRENTLY, so POST /api/attempts keeps writing
- * during the build. That statement cannot run in a transaction block: the
- * migration opts out with noTransaction(). node-pg-migrate 9 handles that under
- * singleTransaction: true (both server/db.mjs initDb() and scripts/migrate.mjs)
- * by committing the batch before this migration and opening a new transaction
- * after it ("Need to break single transaction!"); migrations pending before this
- * one are therefore committed first. Verified on PostgreSQL 16 and 17.
+ * Plain, transactional CREATE INDEX. This deliberately deviates from the
+ * approved design, which built the index with CREATE INDEX CONCURRENTLY under
+ * the existing boot runner lock (alternative 3 of the design is this one). The
+ * concurrent build deadlocks with that lock: every waiting pod sits in
+ * pg_advisory_lock() holding a snapshot, and the build's last phase waits for
+ * older snapshots. With several pods booting together exactly one succeeded and
+ * the others failed with "deadlock detected" in 6 of 6 rounds on PostgreSQL 16
+ * and 17.
  *
- * lock_timeout bounds every lock wait of the build, including the waits for
- * transactions that were open when it started: it fails fast instead of queueing
- * behind a long transaction. A failed or cancelled build leaves an INVALID index
- * under this name, which IF NOT EXISTS would skip; up() drops it first. The
- * DDL steps are queued with pgm.sql so they run after the library's COMMIT; the
- * catalog read in up() runs before it, which is harmless.
+ * Cost: the build holds a SHARE lock on attempts, so writes to attempts wait
+ * for it and reads do not. That is acceptable only while the table is small:
+ * the deployment this repo runs has hundreds of rows (a lock of milliseconds).
+ * Synthetic measurements of the longest wait of a concurrent insert: about 0.13
+ * s at 100,000 rows, 1.1 s at 1,000,000 and 5.5 s at 5,000,000.
+ *
+ * WARNING: for a large table, build the index out of band BEFORE deploying this
+ * migration, with the same name and definition:
+ *
+ *   CREATE INDEX CONCURRENTLY attempts_user_question_latest_idx
+ *     ON attempts (user_id, question_id, attempted_at DESC, id DESC)
+ *     INCLUDE (correct, domain);
+ *
+ * and check that it is valid:
+ *
+ *   SELECT indisvalid FROM pg_index
+ *    WHERE indexrelid = 'attempts_user_question_latest_idx'::regclass;
+ *
+ * The migration then finds the index by name and builds nothing
+ * (IF NOT EXISTS). Because IF NOT EXISTS would also skip an INVALID leftover of a
+ * failed concurrent build, the migration fails with a clear error when an
+ * index of that name exists and is not valid; drop it and build again.
+ *
+ * lock_timeout bounds the wait for the SHARE lock (a transaction that has
+ * written attempts and is still open holds it up): the migration fails instead
+ * of queueing writers behind it, the transaction rolls back, nothing is left
+ * and the migration is not recorded. SET LOCAL lasts until the end of the
+ * transaction, which with singleTransaction spans every pending migration, so it
+ * is reset at the end of this one.
  *
  * No row is read, changed or rewritten. down() drops only this index.
  */
@@ -33,20 +57,22 @@ export const shorthands = undefined;
 
 const NAME = "attempts_user_question_latest_idx";
 
-export async function up(pgm) {
-  pgm.noTransaction();
-  const { rows } = await pgm.db.query(
-    `SELECT i.indisvalid
-       FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
-      WHERE c.relname = $1 AND i.indrelid = 'attempts'::regclass`,
-    [NAME],
-  );
-  pgm.sql(`SET lock_timeout = '5s';`);
-  if (rows.length === 1 && !rows[0].indisvalid) {
-    pgm.sql(`DROP INDEX CONCURRENTLY IF EXISTS ${NAME};`);
-  }
+export function up(pgm) {
+  pgm.sql(`SET LOCAL lock_timeout = '5s';`);
+  pgm.sql(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+         WHERE c.relname = '${NAME}' AND i.indrelid = 'attempts'::regclass AND NOT i.indisvalid
+      ) THEN
+        RAISE EXCEPTION 'index ${NAME} exists but is not valid; drop it and build it again';
+      END IF;
+    END
+    $$;
+  `);
   pgm.sql(
-    `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${NAME}
+    `CREATE INDEX IF NOT EXISTS ${NAME}
        ON attempts (user_id, question_id, attempted_at DESC, id DESC)
        INCLUDE (correct, domain);`,
   );
@@ -54,6 +80,5 @@ export async function up(pgm) {
 }
 
 export function down(pgm) {
-  pgm.noTransaction();
-  pgm.sql(`DROP INDEX CONCURRENTLY IF EXISTS ${NAME};`);
+  pgm.sql(`DROP INDEX IF EXISTS ${NAME};`);
 }
