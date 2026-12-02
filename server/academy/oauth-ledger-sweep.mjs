@@ -14,6 +14,8 @@ export const SWEEP_LIMITS = Object.freeze({
   SWEEP_INTERVAL_MS: 15 * 60 * SECOND,
   JITTER: 0.2,
   STATEMENT_TIMEOUT_MS: 5 * SECOND,
+  // The candidate scan covers every live family older than a day; it must not hold a pool connection without bound.
+  CANDIDATES_TIMEOUT_MS: 10 * SECOND,
 });
 
 const LEASE_KEY = [1755500000, 0];
@@ -30,16 +32,34 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
   const client = await pool.connect();
   const counts = { pairs: 0, access: 0, refresh: 0, grants: 0, busy: 0, gone: 0, errors: 0 };
   let leased = false;
+  let skippedLease = false;
   try {
     const lease = await client.query("SELECT pg_try_advisory_lock($1, $2) AS ok", LEASE_KEY);
-    if (!lease.rows[0].ok) return { skipped: "lease" };
+    if (!lease.rows[0].ok) {
+      skippedLease = true;
+      return { skipped: "lease" };
+    }
     leased = true;
-    const pairs = (
-      await client.query(
-        `SELECT user_id, client_id FROM academy_oauth_sweep_candidates($1::interval, $2::interval, $3)`,
-        [`${l.GRANT_MIN_AGE_S} seconds`, `${l.TOKEN_GRACE_S} seconds`, l.PAIRS_PER_RUN],
-      )
-    ).rows;
+    let pairs;
+    try {
+      await client.query("BEGIN");
+      await client.query(`SET LOCAL statement_timeout = '${Math.trunc(l.CANDIDATES_TIMEOUT_MS)}ms'`);
+      pairs = (
+        await client.query(
+          `SELECT user_id, client_id FROM academy_oauth_sweep_candidates($1::interval, $2::interval, $3)`,
+          [`${l.GRANT_MIN_AGE_S} seconds`, `${l.TOKEN_GRACE_S} seconds`, l.PAIRS_PER_RUN],
+        )
+      ).rows;
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      // A timed-out or conflicting scan is a skipped run, counted once; the next run retries.
+      if (BUSY.has(err.code) || ERRORS.has(err.code)) {
+        counts.errors++;
+        return counts;
+      }
+      throw err;
+    }
     for (const p of pairs) {
       counts.pairs++;
       try {
@@ -76,10 +96,13 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
   } finally {
     if (leased) await client.query("SELECT pg_advisory_unlock($1, $2)", LEASE_KEY).catch(() => {});
     client.release();
+    // A run that lost the lease did nothing: say so, not an all-zero counts line.
     log(
-      `[oauth-sweep] ${Object.entries(counts)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(" ")}`,
+      skippedLease
+        ? "[oauth-sweep] skipped=lease"
+        : `[oauth-sweep] ${Object.entries(counts)
+            .map(([k, v]) => `${k}=${v}`)
+            .join(" ")}`,
     );
   }
 }

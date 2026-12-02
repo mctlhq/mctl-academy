@@ -198,10 +198,36 @@ test(
   },
 );
 
-test("consent and pair fence rows are untouched", opt, async () => {
-  const before = (await c.query(`select count(*) n from academy_oauth_pair_fence`)).rows[0].n;
+test("consent and pair fence rows survive a sweep that removes the pair's dead rows", opt, async () => {
+  const s = await pairRow();
+  await raw(async () => {
+    // Synthetic state: the consent triggers would stamp and fence this insert.
+    await c.query(`ALTER TABLE "oauthConsent" DISABLE TRIGGER USER`);
+    await c.query(
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, '[]', now(), now())`,
+      [randomUUID(), s.clientId, s.userId],
+    );
+    await c.query(`ALTER TABLE "oauthConsent" ENABLE TRIGGER USER`);
+    await c.query(`insert into academy_oauth_pair_fence ("userId", "clientId") values ($1, $2)`, [
+      s.userId,
+      s.clientId,
+    ]);
+    await ledger(s, "dead-pair", 40 * DAY);
+    await codeRow("dead-pair", -2 * 3600);
+    await refresh(s, "dead-pair", -2 * 3600);
+    await access(s, "dead-pair", -2 * 3600);
+  });
+  const consents = async () => count('"oauthConsent"', s);
+  const fences = async () => count("academy_oauth_pair_fence", s);
+  assert.equal(await consents(), 1);
+  assert.equal(await fences(), 1);
   await runLedgerSweep({ pool, log: () => {} });
-  assert.equal((await c.query(`select count(*) n from academy_oauth_pair_fence`)).rows[0].n, before);
+  // The dead rows went (the sweep did reach this pair) and nothing else did.
+  assert.equal(await ledgerCount(s), 0);
+  assert.equal(await count('"oauthRefreshToken"', s), 0);
+  assert.equal(await count('"oauthAccessToken"', s), 0);
+  assert.equal(await consents(), 1);
+  assert.equal(await fences(), 1);
 });
 
 test("runner: a full run deletes dead rows, logs counts only and releases the lease", opt, async () => {
