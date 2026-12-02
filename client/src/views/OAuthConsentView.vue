@@ -98,7 +98,15 @@ onMounted(async () => {
 watch(
   () => [session.value?.isPending, session.value?.data?.user?.id],
   () => {
-    if (flagOn.value !== null && stage.value !== "redirecting" && stage.value !== "server-error") evaluate();
+    // redirecting, server-error and invalid are terminal: a session revalidation
+    // must not offer Allow or Deny again on a used or expired signed query.
+    if (
+      flagOn.value !== null &&
+      stage.value !== "redirecting" &&
+      stage.value !== "server-error" &&
+      stage.value !== "invalid"
+    )
+      evaluate();
   },
 );
 

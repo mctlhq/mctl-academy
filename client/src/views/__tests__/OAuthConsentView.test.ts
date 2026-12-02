@@ -9,12 +9,16 @@ import {
   COPY_STAYS_CONNECTED,
 } from "../../content/consentCopy";
 
-const mocks = vi.hoisted(() => ({
-  session: { value: { isPending: false, data: { user: { id: "u1" } } as { user: { id: string } } | null } },
-  submitConsent: vi.fn(),
-  fetchConsentClient: vi.fn(),
-  navigateTop: vi.fn(),
-}));
+const mocks = await vi.hoisted(async () => {
+  // A real ref, so a session change reaches the view's watcher.
+  const { ref } = await import("vue");
+  return {
+    session: ref({ isPending: false, data: { user: { id: "u1" } } as { user: { id: string } } | null }),
+    submitConsent: vi.fn(),
+    fetchConsentClient: vi.fn(),
+    navigateTop: vi.fn(),
+  };
+});
 
 vi.mock("../../authClient", () => ({
   authClient: { useSession: () => mocks.session, signIn: { social: vi.fn() } },
@@ -193,6 +197,19 @@ describe("OAuthConsentView", () => {
       await flushPromises();
       expect(w.text()).toContain("This request is no longer valid. Return to your app and start again.");
       expect(w.findAll("button")).toHaveLength(0);
+    });
+
+    it("a session revalidation after a 4xx decision keeps the page terminal: no second Allow or Deny", async () => {
+      mocks.submitConsent.mockResolvedValue({ kind: "invalid" });
+      const w = await mountView();
+      await allow(w)!.trigger("click");
+      await flushPromises();
+      expect(w.findAll("button")).toHaveLength(0);
+      mocks.session.value = { isPending: false, data: { user: { id: "u2" } } };
+      await flushPromises();
+      expect(w.text()).toContain("This request is no longer valid.");
+      expect(w.findAll("button")).toHaveLength(0);
+      expect(mocks.submitConsent).toHaveBeenCalledTimes(1);
     });
   });
 
