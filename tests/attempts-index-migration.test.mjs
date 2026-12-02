@@ -168,8 +168,19 @@ for (const [name, hold] of HOLDERS) {
       const holder = await connect();
       await hold(holder, userId);
       const started = Date.now();
-      await assert.rejects(up(db.url), /lock timeout|canceling statement/);
+      const running = up(db.url).then(
+        () => "finished",
+        (e) => e,
+      );
+      // A build that does not give up would wait for the holder for ever.
+      const outcome = await Promise.race([running, new Promise((r) => setTimeout(r, 20_000, "hung"))]);
       const took = Date.now() - started;
+      if (typeof outcome === "string") {
+        await holder.query("rollback");
+        await running;
+        assert.fail();
+      }
+      assert.match(outcome.message, /lock timeout|canceling statement/);
       assert.ok(took >= 4000 && took < 15_000, `failed after ${took} ms, not after a hang`);
       assert.equal(await recorded(c), 0, "the failed migration is not recorded");
       const left = await index(c);
