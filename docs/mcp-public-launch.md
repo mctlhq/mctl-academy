@@ -63,7 +63,7 @@ every caller shares one bucket of 60 requests per minute (the app logs
 `node scripts/mcp-public-smoke.mjs https://academy.mctl.ai` must exit 0. It
 runs the official SDK client with no credentials (initialize, tools/list,
 tools/call for both tools), checks the output carries no answer or learner
-fields, and checks that `/mcp/me`, the OAuth well-known paths and
+fields (it checks exact keys, not text), and checks that `/mcp/me` (also `/mcp/me/`, `/mcp//me`, `/mcp/x`, GET and POST), the OAuth well-known paths and
 `/oauth/consent` stay 404, GET is 405, an `Authorization` header is 400 and a
 foreign `Origin` is 403. An unreachable server fails it.
 Then confirm `GET /api/mcp-status` is `{"catalog":true,"personal":false}` and
@@ -77,7 +77,7 @@ any 5xx. Params are never logged. Alert on a sustained 429 share and on any 5xx.
 
 ## Rollback
 
-Set `ACADEMY_MCP` back to `off` (or remove it) and redeploy the same image:
+The flag lives in the academy service values (mctl-gitops, rendered by `mctl_deploy_service`); a change there is a gitops PR or a service re-deploy, not a pod edit. Set `ACADEMY_MCP` back to `off` (or remove it) and redeploy the same image:
 `/mcp` returns 404 and `/api/mcp-status` reports `catalog:false`; the pages
 keep working and say "not enabled yet". No data migration is involved, so
 nothing needs undoing. Image rollback is the previous tag if the page itself
