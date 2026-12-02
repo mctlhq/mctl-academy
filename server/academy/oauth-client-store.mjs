@@ -192,8 +192,9 @@ const COUNTS_SQL = `
     (SELECT count(*) FROM "oauthAccessToken" WHERE "clientId" = $1)::int AS access,
     (SELECT count(*) FROM "oauthRefreshToken" WHERE "clientId" = $1)::int AS refresh,
     (SELECT count(*) FROM verification
-      WHERE starts_with(value, '{"type":"authorization_code",')
-        AND (value::jsonb -> 'query' ->> 'client_id') = $1)::int AS codes`;
+      WHERE CASE WHEN starts_with(value, '{"type":"authorization_code",')
+                 THEN (value::jsonb -> 'query' ->> 'client_id') = $1
+                 ELSE false END)::int AS codes`;
 
 /**
  * Mark first, then sweep every pair with the learner's own revocation, then verify.

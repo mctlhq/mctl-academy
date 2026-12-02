@@ -166,6 +166,31 @@ test("T5 refusals and --dry-run write nothing", opt, async () => {
   assert.equal(JSON.parse(re.stdout).result, "refused_disabled");
 });
 
+test("T6b disable counts codes without parsing unrelated verification rows", opt, async () => {
+  // Sign-in state and e-mail tokens share the table and are not JSON. The count
+  // must never cast one of them. This is a smoke test only: today's planner runs
+  // starts_with first anyway, so it cannot fail on the old operand order; the
+  // guarantee comes from the CASE in COUNTS_SQL, not from this test.
+  for (const value of ["not json at all", "plain-token-value"]) {
+    await authPool.query(
+      `insert into verification (id, identifier, value, "expiresAt") values (gen_random_uuid()::text, $1, $2, now() + interval '1 hour')`,
+      [`signin-${value.length}`, value],
+    );
+  }
+  assert.equal((await cli(createArgs("syn-nonjson"))).code, 0);
+  const r = await cli([
+    "disable",
+    "--client-id",
+    "syn-nonjson",
+    "--actor",
+    "operator-1",
+    "--reason",
+    "synthetic",
+  ]);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).result, "disabled");
+});
+
 test("T6 disable cuts off every learner and leaves other clients alone", opt, async () => {
   assert.equal((await cli(createArgs("syn-victim"))).code, 0);
   assert.equal((await cli(createArgs("syn-other"))).code, 0);
