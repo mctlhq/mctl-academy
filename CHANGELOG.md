@@ -10,9 +10,9 @@
 
 ### Bug Fixes
 
-* **db:** build the attempts index in a plain transaction ([aae869f](https://github.com/mctlhq/mctl-academy/commit/aae869fb460adce08414a9f4389d624b224afed3)), closes [#634](https://github.com/mctlhq/mctl-academy/issues/634)
-* **db:** plain CREATE INDEX, so a name collision fails instead of passing ([85710a2](https://github.com/mctlhq/mctl-academy/commit/85710a257c59ac045f36626d2a6af6c6931653ae)), closes [#634](https://github.com/mctlhq/mctl-academy/issues/634)
-* **db:** skip the index build when a valid one exists, check its definition ([720adc4](https://github.com/mctlhq/mctl-academy/commit/720adc4e4a946090f187df7ad75292fbdfa5aede)), closes [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+* **db:** build the attempts index in a plain transaction ([aae869f](https://github.com/mctlhq/mctl-academy/commit/aae869fb460adce08414a9f4389d624b224afed3)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+* **db:** plain CREATE INDEX, so a name collision fails instead of passing ([85710a2](https://github.com/mctlhq/mctl-academy/commit/85710a257c59ac045f36626d2a6af6c6931653ae)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+* **db:** skip the index build when a valid one exists, check its definition ([720adc4](https://github.com/mctlhq/mctl-academy/commit/720adc4e4a946090f187df7ad75292fbdfa5aede)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
 
 ## [0.1.108](https://github.com/mctlhq/mctl-academy/compare/0.1.107...0.1.108) (2026-12-01)
 
