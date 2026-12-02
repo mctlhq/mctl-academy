@@ -31,9 +31,10 @@ try {
       )} access=${await count(`SELECT count(*) n FROM "oauthAccessToken" WHERE "expiresAt" < now() - $1::interval`, [grace])} refresh=${await count(
         `SELECT count(*) n FROM "oauthRefreshToken" WHERE "expiresAt" < now() - $1::interval`,
         [grace],
-      )} grants=${await count(`SELECT count(*) n FROM academy_oauth_grant WHERE "createdAt" < now() - $1::interval`, [
-        `${SWEEP_LIMITS.GRANT_MIN_AGE_S} seconds`,
-      ])}`,
+      )} grants=${await count(
+        `SELECT count(*) n FROM academy_oauth_grant WHERE "createdAt" < now() - $1::interval`,
+        [`${SWEEP_LIMITS.GRANT_MIN_AGE_S} seconds`],
+      )}`,
     );
   }
 } finally {

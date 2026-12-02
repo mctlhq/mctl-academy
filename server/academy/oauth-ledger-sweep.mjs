@@ -47,7 +47,13 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
         const r = (
           await client.query(
             `SELECT * FROM academy_oauth_sweep_pair($1, $2, $3::interval, $4::interval, $5)`,
-            [p.user_id, p.client_id, `${l.GRANT_MIN_AGE_S} seconds`, `${l.TOKEN_GRACE_S} seconds`, l.ROWS_PER_PAIR],
+            [
+              p.user_id,
+              p.client_id,
+              `${l.GRANT_MIN_AGE_S} seconds`,
+              `${l.TOKEN_GRACE_S} seconds`,
+              l.ROWS_PER_PAIR,
+            ],
           )
         ).rows[0];
         await client.query("COMMIT");
@@ -69,7 +75,11 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
   } finally {
     if (leased) await client.query("SELECT pg_advisory_unlock($1, $2)", LEASE_KEY).catch(() => {});
     client.release();
-    log(`[oauth-sweep] ${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+    log(
+      `[oauth-sweep] ${Object.entries(counts)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(" ")}`,
+    );
   }
 }
 

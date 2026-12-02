@@ -158,7 +158,9 @@ test("T3 chain: rotated rows go once expired, the head and ledger row stay", opt
   assert.equal(await ledgerCount(s), 1);
   // The head expires as well: everything goes in one sweep.
   await c.query(`update "oauthRefreshToken" set "expiresAt" = ${at(-2 * 3600)} where id = $1`, [head]);
-  await c.query(`update "oauthAccessToken" set "expiresAt" = ${at(-2 * 3600)} where "refreshId" = $1`, [head]);
+  await c.query(`update "oauthAccessToken" set "expiresAt" = ${at(-2 * 3600)} where "refreshId" = $1`, [
+    head,
+  ]);
   const r2 = await sweepPair(s);
   assert.equal(r2.refresh_deleted, 1);
   assert.equal(await count('"oauthRefreshToken"', s), 0);
@@ -176,21 +178,25 @@ test("T4 replay-invalidated family: orphan ledger rows go past the min age", opt
   assert.equal(r.grants_deleted, 2);
 });
 
-test("T5 bounds: one run touches at most ROWS_PER_PAIR rows per table per pair, runs converge", opt, async () => {
-  const s = await pairRow();
-  await raw(async () => {
-    await c.query(
-      `insert into "oauthAccessToken" (id, token, "clientId", "userId", scopes, "expiresAt", "createdAt")
+test(
+  "T5 bounds: one run touches at most ROWS_PER_PAIR rows per table per pair, runs converge",
+  opt,
+  async () => {
+    const s = await pairRow();
+    await raw(async () => {
+      await c.query(
+        `insert into "oauthAccessToken" (id, token, "clientId", "userId", scopes, "expiresAt", "createdAt")
        select 'bulk-' || $1::text || g, 'bulk-' || $1::text || g, $2::text, $1::text, '[]'::jsonb, now() - interval '3 hours', now() from generate_series(1, 1200) g`,
-      [s.userId, s.clientId],
-    );
-  });
-  const r = await sweepPair(s);
-  assert.equal(r.access_deleted, 500);
-  await sweepPair(s);
-  await sweepPair(s);
-  assert.equal(await count('"oauthAccessToken"', s), 0);
-});
+        [s.userId, s.clientId],
+      );
+    });
+    const r = await sweepPair(s);
+    assert.equal(r.access_deleted, 500);
+    await sweepPair(s);
+    await sweepPair(s);
+    assert.equal(await count('"oauthAccessToken"', s), 0);
+  },
+);
 
 test("consent and pair fence rows are untouched", opt, async () => {
   const before = (await c.query(`select count(*) n from academy_oauth_pair_fence`)).rows[0].n;
@@ -226,19 +232,23 @@ test("runner: a held lease skips the run", opt, async () => {
   }
 });
 
-test("pair key: a pair lock taken through academy_oauth_lock_pair makes the sweep report busy", opt, async () => {
-  const s = await pairRow();
-  const holder = await pool.connect();
-  try {
-    await holder.query("BEGIN");
-    await holder.query("select academy_oauth_lock_pair($1, $2, false)", [s.userId, s.clientId]);
-    const r = await sweepPair(s);
-    assert.equal(r.outcome, "busy");
-  } finally {
-    await holder.query("ROLLBACK");
-    holder.release();
-  }
-});
+test(
+  "pair key: a pair lock taken through academy_oauth_lock_pair makes the sweep report busy",
+  opt,
+  async () => {
+    const s = await pairRow();
+    const holder = await pool.connect();
+    try {
+      await holder.query("BEGIN");
+      await holder.query("select academy_oauth_lock_pair($1, $2, false)", [s.userId, s.clientId]);
+      const r = await sweepPair(s);
+      assert.equal(r.outcome, "busy");
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+    }
+  },
+);
 
 test("never waits: rows locked by another transaction are skipped, not awaited", opt, async () => {
   const s = await pairRow();
@@ -282,9 +292,8 @@ test("argument guard raises and deletes nothing", opt, async () => {
 test("migration: up, down, up; functions are not executable by public", opt, async () => {
   const fnAcl = `select count(*) n from pg_proc where proname like 'academy_oauth_sweep_%'`;
   assert.equal(Number((await c.query(fnAcl)).rows[0].n), 2);
-  const acl = (
-    await c.query(`select proacl::text a from pg_proc where proname like 'academy_oauth_sweep_%'`)
-  ).rows;
+  const acl = (await c.query(`select proacl::text a from pg_proc where proname like 'academy_oauth_sweep_%'`))
+    .rows;
   for (const r of acl) assert.ok(!/(^|[{,])=X/.test(r.a ?? ""));
   c.release();
   c = null;

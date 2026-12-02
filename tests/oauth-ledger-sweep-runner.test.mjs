@@ -10,7 +10,8 @@ function stubPool({ pairs = [], lease = true, failWith = {} } = {}) {
     async query(text) {
       log.push(text);
       if (text.includes("pg_try_advisory_lock")) return { rows: [{ ok: lease }] };
-      if (text.includes("sweep_candidates")) return { rows: pairs.map((p) => ({ user_id: p, client_id: "c" })) };
+      if (text.includes("sweep_candidates"))
+        return { rows: pairs.map((p) => ({ user_id: p, client_id: "c" })) };
       if (text.includes("sweep_pair")) {
         const code = failWith[pairs[log.filter((l) => l.includes("sweep_pair")).length - 1]];
         if (code) throw Object.assign(new Error("x"), { code });
