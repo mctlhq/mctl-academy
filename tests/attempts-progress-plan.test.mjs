@@ -111,3 +111,42 @@ test("T6 the read returns at most one row per scope question and reads at most t
     await admin.query("ANALYZE attempts");
   }
 });
+
+test("T6 equal-timestamp ties resolve to the greatest id with and without the index", opt, async () => {
+  await seed();
+  const user = "plan-tie";
+  await admin.query(
+    `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+     values ($1, 'n', $1 || '@x.test', true, now(), now())`,
+    [user],
+  );
+  // Five questions of 20 rows sharing one instant. The row with the greatest id
+  // is the only correct one; heap order is ascending id for even questions and
+  // descending for odd ones, so an unspecified tie-break is wrong for half.
+  for (let q = 0; q < 5; q++) {
+    const { rows } = await admin.query(
+      `select gen_random_uuid() id from generate_series(1, 20) order by 1 ${q % 2 === 0 ? "asc" : "desc"}`,
+    );
+    const max = rows.map((r) => r.id).reduce((m, id) => (id > m ? id : m));
+    for (const { id } of rows) {
+      await admin.query(
+        `insert into attempts (id, user_id, question_id, domain, correct, attempted_at)
+         values ($1, $2, $3, 'd0', $4, timestamptz '2026-03-01')`,
+        [id, user, `tie-${q}`, id === max],
+      );
+    }
+  }
+  const ids = [0, 1, 2, 3, 4].map((q) => `tie-${q}`);
+  const read = async () => (await getUserLatestAttemptsIn(user, ids)).map((r) => [r.questionId, r.correct]);
+  const expected = ids.map((id) => [id, true]);
+  assert.deepEqual(await read(), expected, "with the index");
+  await admin.query(`drop index ${INDEX}`);
+  try {
+    assert.deepEqual(await read(), expected, "without the index");
+  } finally {
+    await admin.query(
+      `create index ${INDEX} on attempts (user_id, question_id, attempted_at desc, id desc) include (correct, domain)`,
+    );
+    await admin.query("ANALYZE attempts");
+  }
+});
