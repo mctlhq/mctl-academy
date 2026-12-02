@@ -1,9 +1,8 @@
 import { Hono } from "hono";
 import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
-import { emitLog } from "../academy/runtime-report.mjs";
-
 import { revokePairWithRetry } from "../academy/oauth-revoke.mjs";
+import { emitLog } from "../academy/runtime-report.mjs";
 
 const CLIENT_ID_RE = /^[A-Za-z0-9._~-]{1,255}$/;
 
@@ -82,37 +81,10 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
       if (!session?.user?.id) return c.json({ error: "Authentication required" }, 401);
       const clientId = c.req.param("clientId");
       if (!CLIENT_ID_RE.test(clientId)) return c.json({ error: "invalid_client_id" }, 400);
-      for (let attempt = 0; ; attempt++) {
-        try {
-          await revokeOnce(pool, session.user.id, clientId);
-          return c.body(null, 204);
-        } catch (err) {
-          const retryable = RETRYABLE.has(err?.code);
-          if (retryable && attempt < revokeRetries) {
-            emitLog({
-              level: "warn",
-              msg: "oauth_db_conflict",
-              op: "revoke",
-              code: err.code,
-              outcome: "retried",
-            });
-            continue;
-          }
-          if (retryable) {
-            emitLog({
-              level: "warn",
-              msg: "oauth_db_conflict",
-              op: "revoke",
-              code: err.code,
-              outcome: "failed",
-            });
-          }
-          console.error("[connections] revocation failed:", err?.code || err?.message);
-          return c.json({ error: "revocation_failed" }, 500);
-        }
-
       try {
-        await revokePairWithRetry(pool, session.user.id, clientId, revokeRetries);
+        await revokePairWithRetry(pool, session.user.id, clientId, revokeRetries, ({ code, outcome }) =>
+          emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code, outcome }),
+        );
         return c.body(null, 204);
       } catch (err) {
         console.error("[connections] revocation failed:", err?.code || err?.message);

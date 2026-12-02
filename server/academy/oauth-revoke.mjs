@@ -32,13 +32,18 @@ export async function revokePair(pool, userId, clientId) {
 }
 
 /** Retries on deadlock or serialization failure, `retries` times. */
-export async function revokePairWithRetry(pool, userId, clientId, retries = 1) {
+export async function revokePairWithRetry(pool, userId, clientId, retries = 1, onConflict) {
   for (let attempt = 0; ; attempt++) {
     try {
       await revokePair(pool, userId, clientId);
       return;
     } catch (err) {
-      if (RETRYABLE.has(err?.code) && attempt < retries) continue;
+      const retryable = RETRYABLE.has(err?.code);
+      if (retryable && attempt < retries) {
+        onConflict?.({ code: err.code, outcome: "retried" });
+        continue;
+      }
+      if (retryable) onConflict?.({ code: err.code, outcome: "failed" });
       throw err;
     }
   }
