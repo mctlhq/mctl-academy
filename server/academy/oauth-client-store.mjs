@@ -193,7 +193,9 @@ const COUNTS_SQL = `
  * @returns {Promise<{ status: "not_found" } | { status: "disabled" | "incomplete", pairs: number, counts: object, alreadyDisabled: boolean, disabledAt: string }>}
  */
 export async function disableClient(pool, { clientId, actor, reason, now = new Date(), retries = 1 }) {
-  const audit = JSON.stringify({ academy: { disabledBy: actor, disabledAt: now.toISOString(), disableReason: reason } });
+  const audit = JSON.stringify({
+    academy: { disabledBy: actor, disabledAt: now.toISOString(), disableReason: reason },
+  });
   const marked = await pool.query(
     `WITH prev AS (SELECT disabled FROM "oauthClient" WHERE "clientId" = $1 FOR UPDATE)
      UPDATE "oauthClient" c
@@ -244,7 +246,7 @@ export async function listClients(pool) {
            (SELECT count(*) FROM "oauthRefreshToken" r WHERE r."clientId" = c."clientId"
               AND r."revoked" IS NULL AND r."expiresAt" > now())::int AS "liveRefresh"
       FROM "oauthClient" c ORDER BY c."createdAt", c."clientId"`);
-  const iso = (d) => (d instanceof Date ? d.toISOString() : d ?? null);
+  const iso = (d) => (d instanceof Date ? d.toISOString() : (d ?? null));
   return rows.map((r) => ({
     clientId: r.clientId,
     name: r.name,

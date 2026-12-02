@@ -68,7 +68,13 @@ const mcpMe = (token) =>
   });
 const snapshot = async () => {
   const out = {};
-  for (const t of ["oauthClient", "oauthClientResource", "oauthResource", "oauthConsent", "academy_oauth_pair_fence"]) {
+  for (const t of [
+    "oauthClient",
+    "oauthClientResource",
+    "oauthResource",
+    "oauthConsent",
+    "academy_oauth_pair_fence",
+  ]) {
     out[t] = (await authPool.query(`SELECT count(*)::int AS n FROM "${t}"`)).rows[0].n;
   }
   return out;
@@ -85,8 +91,13 @@ test("T2 a script-created client runs the full flow", opt, async () => {
   assert.equal(rows[0].clientSecret, null);
   assert.equal(rows[0].contacts, null);
   assert.deepEqual(rows[0].scopes, ["academy:progress.read", "offline_access"]);
-  const links = await authPool.query(`SELECT "resourceId" FROM "oauthClientResource" WHERE "clientId" = 'syn-loopback'`);
-  assert.deepEqual(links.rows.map((x) => x.resourceId), [RESOURCE]);
+  const links = await authPool.query(
+    `SELECT "resourceId" FROM "oauthClientResource" WHERE "clientId" = 'syn-loopback'`,
+  );
+  assert.deepEqual(
+    links.rows.map((x) => x.resourceId),
+    [RESOURCE],
+  );
 
   const u = await authedUser({ githubLogin: "ocs-t2" });
   const t = await flow.fullFlow(u.cookie, "syn-loopback", OFFLINE_SCOPE);
@@ -97,11 +108,13 @@ test("T2 a script-created client runs the full flow", opt, async () => {
 test("T4 create is idempotent and refuses a different spec", opt, async () => {
   const first = await cli(createArgs("syn-idem"));
   assert.equal(first.code, 0, first.stderr);
-  const before = (await authPool.query(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId" = 'syn-idem'`)).rows[0];
+  const before = (await authPool.query(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId" = 'syn-idem'`))
+    .rows[0];
   const again = await cli(createArgs("syn-idem"));
   assert.equal(again.code, 0);
   assert.equal(JSON.parse(again.stdout).result, "unchanged");
-  const after1 = (await authPool.query(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId" = 'syn-idem'`)).rows[0];
+  const after1 = (await authPool.query(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId" = 'syn-idem'`))
+    .rows[0];
   assert.deepEqual(after1, before);
   const other = await cli(createArgs("syn-idem", { name: "Another name" }));
   assert.equal(other.code, 2);
@@ -109,11 +122,14 @@ test("T4 create is idempotent and refuses a different spec", opt, async () => {
 
   const [a, b] = await Promise.all([cli(createArgs("syn-race")), cli(createArgs("syn-race"))]);
   assert.deepEqual([a.code, b.code], [0, 0], a.stderr + b.stderr);
-  assert.deepEqual(
-    [JSON.parse(a.stdout).result, JSON.parse(b.stdout).result].sort(),
-    ["created", "unchanged"],
+  assert.deepEqual([JSON.parse(a.stdout).result, JSON.parse(b.stdout).result].sort(), [
+    "created",
+    "unchanged",
+  ]);
+  assert.equal(
+    (await authPool.query(`SELECT 1 FROM "oauthClient" WHERE "clientId" = 'syn-race'`)).rowCount,
+    1,
   );
-  assert.equal((await authPool.query(`SELECT 1 FROM "oauthClient" WHERE "clientId" = 'syn-race'`)).rowCount, 1);
 });
 
 test("T5 refusals and --dry-run write nothing", opt, async () => {
@@ -130,7 +146,10 @@ test("T5 refusals and --dry-run write nothing", opt, async () => {
   }
   // An id with leftover fence rows but no client is never reused.
   const u = await authedUser({ githubLogin: "ocs-t5" });
-  await authPool.query(`INSERT INTO academy_oauth_pair_fence ("userId", "clientId") VALUES ($1, 'syn-ghost')`, [u.userId]);
+  await authPool.query(
+    `INSERT INTO academy_oauth_pair_fence ("userId", "clientId") VALUES ($1, 'syn-ghost')`,
+    [u.userId],
+  );
   const snap2 = await snapshot();
   const ghost = await cli(createArgs("syn-ghost"));
   assert.equal(ghost.code, 2);
@@ -138,7 +157,10 @@ test("T5 refusals and --dry-run write nothing", opt, async () => {
   assert.deepEqual(await snapshot(), snap2);
   assert.equal(snap2.oauthClient, snap.oauthClient);
   // A disabled id is never re-enabled.
-  assert.equal((await cli(["disable", "--client-id", "syn-idem", "--actor", "operator-1", "--reason", "test"])).code, 0);
+  assert.equal(
+    (await cli(["disable", "--client-id", "syn-idem", "--actor", "operator-1", "--reason", "test"])).code,
+    0,
+  );
   const re = await cli(createArgs("syn-idem"));
   assert.equal(re.code, 2);
   assert.equal(JSON.parse(re.stdout).result, "refused_disabled");
@@ -154,7 +176,15 @@ test("T6 disable cuts off every learner and leaves other clients alone", opt, as
   const keep = await flow.fullFlow(a.cookie, "syn-other");
   assert.equal((await mcpMe(ta.access_token)).status, 200);
 
-  const r = await cli(["disable", "--client-id", "syn-victim", "--actor", "operator-1", "--reason", "synthetic retirement"]);
+  const r = await cli([
+    "disable",
+    "--client-id",
+    "syn-victim",
+    "--actor",
+    "operator-1",
+    "--reason",
+    "synthetic retirement",
+  ]);
   assert.equal(r.code, 0, r.stderr);
   const receipt = JSON.parse(r.stdout);
   assert.equal(receipt.result, "disabled");
@@ -166,18 +196,41 @@ test("T6 disable cuts off every learner and leaves other clients alone", opt, as
     assert.equal(res.status, 401);
     assert.ok(res.headers.get("www-authenticate"));
   }
-  const refresh = await flow.token({ grant_type: "refresh_token", refresh_token: ta.refresh_token, client_id: "syn-victim", resource: RESOURCE });
+  const refresh = await flow.token({
+    grant_type: "refresh_token",
+    refresh_token: ta.refresh_token,
+    client_id: "syn-victim",
+    resource: RESOURCE,
+  });
   assert.notEqual(refresh.status, 200);
-  const next = await flow.authorize(a.cookie, "syn-victim", { code_challenge: "x".repeat(43), code_challenge_method: "S256" });
+  const next = await flow.authorize(a.cookie, "syn-victim", {
+    code_challenge: "x".repeat(43),
+    code_challenge_method: "S256",
+  });
   assert.equal(next.params.get("code"), null);
   assert.equal((await mcpMe(keep.access_token)).status, 200);
 
-  const again = await cli(["disable", "--client-id", "syn-victim", "--actor", "operator-1", "--reason", "re-run"]);
+  const again = await cli([
+    "disable",
+    "--client-id",
+    "syn-victim",
+    "--actor",
+    "operator-1",
+    "--reason",
+    "re-run",
+  ]);
   assert.equal(again.code, 0);
-  const row = (await authPool.query(`SELECT metadata FROM "oauthClient" WHERE "clientId" = 'syn-victim'`)).rows[0];
+  const row = (await authPool.query(`SELECT metadata FROM "oauthClient" WHERE "clientId" = 'syn-victim'`))
+    .rows[0];
   assert.equal(row.metadata.academy.disableReason, "synthetic retirement");
-  assert.equal((await cli(["disable", "--client-id", "syn-nope", "--actor", "operator-1", "--reason", "x"])).code, 2);
-  assert.equal((await authPool.query(`SELECT 1 FROM "oauthClient" WHERE "clientId" = 'syn-victim'`)).rowCount, 1);
+  assert.equal(
+    (await cli(["disable", "--client-id", "syn-nope", "--actor", "operator-1", "--reason", "x"])).code,
+    2,
+  );
+  assert.equal(
+    (await authPool.query(`SELECT 1 FROM "oauthClient" WHERE "clientId" = 'syn-victim'`)).rowCount,
+    1,
+  );
 });
 
 test("T9 list and public client endpoints expose no audit or learner data", opt, async () => {
@@ -186,10 +239,25 @@ test("T9 list and public client endpoints expose no audit or learner data", opt,
   const { clients } = JSON.parse(r.stdout);
   assert.ok(clients.some((c) => c.clientId === "syn-loopback"));
   for (const c of clients) {
-    assert.deepEqual(Object.keys(c).sort(), [
-      "clientId", "consentingLearners", "createdAt", "createdBy", "disabledAt", "disabledBy", "disabled",
-      "liveAccess", "liveRefresh", "name", "redirectUris", "scopes", "updatedAt", "uri",
-    ].sort());
+    assert.deepEqual(
+      Object.keys(c).sort(),
+      [
+        "clientId",
+        "consentingLearners",
+        "createdAt",
+        "createdBy",
+        "disabledAt",
+        "disabledBy",
+        "disabled",
+        "liveAccess",
+        "liveRefresh",
+        "name",
+        "redirectUris",
+        "scopes",
+        "updatedAt",
+        "uri",
+      ].sort(),
+    );
   }
   const u = await authedUser({ githubLogin: "ocs-t9" });
   const q = new URLSearchParams({ client_id: "syn-loopback" });

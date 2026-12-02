@@ -39,7 +39,12 @@ const OPTIONS = {
 
 /** Strict, so an unknown option is an error. */
 function parseCli(argv) {
-  const { values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: OPTIONS,
+    allowPositionals: true,
+    strict: true,
+  });
   const [command, ...rest] = positionals;
   if (rest.length > 0) throw new Error("unexpected positional argument");
   if (!["create", "disable", "list"].includes(command ?? "")) {
@@ -99,28 +104,64 @@ try {
         process.stderr.write(`${JSON.stringify({ error: "invalid_spec", detail: spec.problem })}\n`);
         code = 1;
       } else if (values["dry-run"]) {
-        out({ action: "create", clientId: spec.row.clientId, result: "dry_run", actor: spec.actor, script: SCRIPT, row: spec.row, link: spec.link });
+        out({
+          action: "create",
+          clientId: spec.row.clientId,
+          result: "dry_run",
+          actor: spec.actor,
+          script: SCRIPT,
+          row: spec.row,
+          link: spec.link,
+        });
       } else {
         const at = new Date();
         const r = await createClient(pool, { ...spec, script: SCRIPT, now: at });
-        out({ action: "create", clientId: spec.row.clientId, result: r.result, actor: spec.actor, at: at.toISOString(), script: SCRIPT });
+        out({
+          action: "create",
+          clientId: spec.row.clientId,
+          result: r.result,
+          actor: spec.actor,
+          at: at.toISOString(),
+          script: SCRIPT,
+        });
         code = r.result === "created" || r.result === "unchanged" ? 0 : 2;
       }
     }
   } else if (command === "disable") {
     const clientId = values["client-id"];
     const reason = values.reason;
-    if (typeof clientId !== "string" || !CLIENT_ID_RE.test(clientId) || typeof values.actor !== "string" || !ACTOR_RE.test(values.actor)) {
-      process.stderr.write(`${JSON.stringify({ error: "invalid_spec", detail: "client id and actor are required and must be well-formed" })}\n`);
+    if (
+      typeof clientId !== "string" ||
+      !CLIENT_ID_RE.test(clientId) ||
+      typeof values.actor !== "string" ||
+      !ACTOR_RE.test(values.actor)
+    ) {
+      process.stderr.write(
+        `${JSON.stringify({ error: "invalid_spec", detail: "client id and actor are required and must be well-formed" })}\n`,
+      );
       code = 1;
-    } else if (typeof reason !== "string" || reason.length < 1 || reason.length > 200 || /[\u0000-\u001f\u007f]/.test(reason)) {
-      process.stderr.write(`${JSON.stringify({ error: "invalid_spec", detail: "reason is required: one line, at most 200 characters" })}\n`);
+    } else if (
+      typeof reason !== "string" ||
+      reason.length < 1 ||
+      reason.length > 200 ||
+      [...reason].some((ch) => ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f)
+    ) {
+      process.stderr.write(
+        `${JSON.stringify({ error: "invalid_spec", detail: "reason is required: one line, at most 200 characters" })}\n`,
+      );
       code = 1;
     } else {
       const at = new Date();
       const r = await disableClient(pool, { clientId, actor: values.actor, reason, now: at });
       if (r.status === "not_found") {
-        out({ action: "disable", clientId, result: "not_found", actor: values.actor, at: at.toISOString(), script: SCRIPT });
+        out({
+          action: "disable",
+          clientId,
+          result: "not_found",
+          actor: values.actor,
+          at: at.toISOString(),
+          script: SCRIPT,
+        });
         code = 2;
       } else {
         out({

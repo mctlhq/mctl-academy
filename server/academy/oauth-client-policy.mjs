@@ -52,7 +52,8 @@ function normalisedHttpsUri(uri) {
   if (typeof uri !== "string" || uri.length > MAX_URI_LENGTH) return null;
   try {
     const url = new URL(uri);
-    if (url.protocol !== "https:" || url.username || url.password || url.hash || url.href !== uri) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.hash || url.href !== uri)
+      return null;
     return uri;
   } catch {
     return null;
