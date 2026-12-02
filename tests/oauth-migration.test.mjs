@@ -45,6 +45,11 @@ const PG_TYPE = {
   "string[]": "jsonb",
 };
 
+const LEDGER_INDEXES = {
+  oauthAccessToken: ["oauthAccessToken_expiresAt_idx"],
+  oauthRefreshToken: ["oauthRefreshToken_expiresAt_idx"],
+};
+
 /** Maps the installed model to the shape the 1.7.29 generator produces. */
 function expectedFromModel() {
   const out = {};
@@ -62,6 +67,9 @@ function expectedFromModel() {
     for (const idx of model.indexes ?? []) {
       indexes.push(`${table}_${idx.fields.join("_")}_${idx.unique ? "uidx" : "idx"}`);
     }
+    // Indexes the ledger lifecycle migration (#669, 1755600000000) adds on top of the
+    // generated schema, for the bounded expiry sweep.
+    indexes.push(...(LEDGER_INDEXES[table] ?? []));
     out[table] = { columns, uniques: uniques.sort(), indexes: indexes.sort() };
   }
   return out;
@@ -113,9 +121,11 @@ describe("OAuth provider migration", async () => {
     assert.ok((await names()).includes(REVOCATION));
     const withMigration = await names();
 
-    // The attempts index migration (#667) is the newest and touches no OAuth
-    // table; it goes first. The revocation migration sits on top of the
-    // provider schema: one down each, in reverse order.
+    // The ledger lifecycle migration (#669) is the newest, then the attempts
+    // index migration (#667, no OAuth table); they go first. The revocation
+    // migration sits on top of the provider schema: one down each, in reverse order.
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
@@ -131,6 +141,7 @@ describe("OAuth provider migration", async () => {
           n !== MIGRATION &&
           n !== REVOCATION &&
           !n.endsWith("oauth-request-fence") &&
+          !n.endsWith("oauth-ledger-lifecycle") &&
           !n.endsWith("attempts-user-question-latest-index"),
       ),
     );

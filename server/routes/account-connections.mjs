@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
+import { revokePairWithRetry } from "../academy/oauth-revoke.mjs";
+import { emitLog } from "../academy/runtime-report.mjs";
 
 const CLIENT_ID_RE = /^[A-Za-z0-9._~-]{1,255}$/;
-const RETRYABLE = new Set(["40P01", "40001"]);
 
 // One row per client: the union of the scopes of the learner's consents for it
 // and the earliest consent time. oauthConsent has no unique (user, client)
@@ -29,34 +30,6 @@ function toItem(row) {
     scopes,
     consentedAt: at.toISOString(),
   };
-}
-
-async function revokeOnce(pool, userId, clientId) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    // Holds off a first-time consent insert of this pair until the commit.
-    await client.query("SELECT academy_oauth_lock_pair($1, $2)", [userId, clientId]);
-    // The consent trigger deletes the pair's grants, codes and tokens.
-    await client.query('DELETE FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2', [
-      userId,
-      clientId,
-    ]);
-    // Sweeps orphaned tokens of a pair that has no consent row.
-    await client.query("SELECT academy_oauth_revoke_pair($1, $2)", [userId, clientId]);
-    // Also fences requests in flight when there was no consent row to delete.
-    await client.query("SELECT academy_oauth_fence_bump($1, $2)", [userId, clientId]);
-    await client.query("COMMIT");
-  } catch (err) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {
-      // The connection is broken; releasing with the error destroys it.
-    }
-    client.release(err);
-    throw err;
-  }
-  client.release();
 }
 
 /**
@@ -108,15 +81,14 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
       if (!session?.user?.id) return c.json({ error: "Authentication required" }, 401);
       const clientId = c.req.param("clientId");
       if (!CLIENT_ID_RE.test(clientId)) return c.json({ error: "invalid_client_id" }, 400);
-      for (let attempt = 0; ; attempt++) {
-        try {
-          await revokeOnce(pool, session.user.id, clientId);
-          return c.body(null, 204);
-        } catch (err) {
-          if (RETRYABLE.has(err?.code) && attempt < revokeRetries) continue;
-          console.error("[connections] revocation failed:", err?.code || err?.message);
-          return c.json({ error: "revocation_failed" }, 500);
-        }
+      try {
+        await revokePairWithRetry(pool, session.user.id, clientId, revokeRetries, ({ code, outcome }) =>
+          emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code, outcome }),
+        );
+        return c.body(null, 204);
+      } catch (err) {
+        console.error("[connections] revocation failed:", err?.code || err?.message);
+        return c.json({ error: "revocation_failed" }, 500);
       }
     },
   );

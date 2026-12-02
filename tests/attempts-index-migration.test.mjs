@@ -19,7 +19,12 @@ const DEFINITION =
   `(user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`;
 
 const up = (url) => migrateMain(url, "up");
-const down = (url) => migrateMain(url, "down");
+// The ledger lifecycle migration (#669, 1755600000000) sits on top of this one:
+// it goes down first, then the attempts index migration.
+const down = async (url) => {
+  await migrateMain(url, "down");
+  await migrateMain(url, "down");
+};
 
 /** A database at the new schema; `fn` gets a client and helpers. */
 async function withDb(t, fn) {

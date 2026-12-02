@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Boots a built academy image twice (ACADEMY_MCP off, then on) against an
-# already-running Postgres and asserts the route surface. Synthetic secrets
+# Boots a built academy image three times (ACADEMY_MCP off, on, and on with
+# ACADEMY_MCP_AUTH=on) against an already-running Postgres and asserts the
+# route surface. Synthetic secrets
 # only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
 
@@ -18,6 +19,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The public URLs default to http://localhost:<port>; boot C overrides both
+# (a later -e wins).
 boot() { # port, extra docker args...
   local port="$1"; shift
   docker run -d --network host \
@@ -73,5 +76,98 @@ if [ "$names" != '["academy_catalog","academy_course"]' ]; then
 else
   echo "ok   tools/list -> $names"
 fi
+
+check() { # label, status (0 = ok)
+  if [ "$2" -ne 0 ]; then
+    echo "FAIL $1" >&2
+    fail=1
+  else
+    echo "ok   $1"
+  fi
+}
+
+runtime_line() { # container id
+  docker logs "$1" 2>&1 | grep '"msg":"academy_runtime"' | head -1 || true
+}
+
+# Boot A's heartbeat: both flags at 0, request fence present.
+line=$(runtime_line "$a")
+case "$line" in
+  *'"mcp_on":0,"mcp_auth_on":0,"fence":1'*) echo "ok   boot A runtime line" ;;
+  *) echo "FAIL boot A runtime line: $line" >&2; fail=1 ;;
+esac
+
+# Boot C: ACADEMY_MCP=on and ACADEMY_MCP_AUTH=on. Production mode needs https
+# URLs; the reserved .invalid TLD resolves nowhere and curl still talks to
+# localhost, so the URLs are configuration only.
+ORIGIN=https://academy.ci.invalid
+c=$(boot 8082 -e ACADEMY_MCP=on -e ACADEMY_MCP_AUTH=on \
+  -e BETTER_AUTH_URL="$ORIGIN" -e PUBLIC_BASE_URL="$ORIGIN"); cids+=("$c")
+wait_up 8082
+C=http://localhost:8082
+
+# 1. Protected resource metadata.
+rc=0
+curl -s "$C/.well-known/oauth-protected-resource/mcp/me" | jq -e --arg o "$ORIGIN" \
+  '.resource == ($o + "/mcp/me") and (.authorization_servers | index($o + "/api/auth") != null)' >/dev/null || rc=1
+check "PRM names the resource and the authorization server" "$rc"
+
+# 2. Authorization server metadata: no dynamic client registration.
+rc=0
+curl -s "$C/.well-known/oauth-authorization-server/api/auth" | jq -e --arg o "$ORIGIN" \
+  '.issuer == ($o + "/api/auth") and ((.token_endpoint // "") != "") and .code_challenge_methods_supported == ["S256"] and .registration_endpoint == null' >/dev/null || rc=1
+check "AS metadata: issuer, token endpoint, S256 only, no registration_endpoint" "$rc"
+
+# 3. Anonymous and garbage-bearer calls get the 401 challenge, never 5xx.
+for auth in "" "Bearer ci-garbage-token-0000000000000000000000000000"; do
+  label="no token"
+  [ -n "$auth" ] && label="garbage bearer"
+  hdrs=$(curl -s -D - -o /dev/null -X POST "$C/mcp/me" -H 'content-type: application/json' \
+    ${auth:+-H "Authorization: $auth"} -d '{}' | tr -d '\r' || true)
+  status=$(echo "$hdrs" | head -1 | awk '{print $2}')
+  rc=0
+  [ "$status" = 401 ] || rc=1
+  echo "$hdrs" | grep -i '^www-authenticate:' \
+    | grep -q "resource_metadata=\"$ORIGIN/.well-known/oauth-protected-resource/mcp/me\"" || rc=1
+  check "POST /mcp/me ($label) -> 401 with challenge (got $status)" "$rc"
+done
+
+# 4. Token endpoint: a 4xx JSON error, not 404 (unmounted) and not 5xx.
+tok=$(curl -s -w '\n%{http_code}' -X POST "$C/api/auth/oauth2/token" \
+  -H 'content-type: application/x-www-form-urlencoded' \
+  --data 'grant_type=authorization_code&code=ci-bogus&client_id=ci-none&code_verifier=ci-verifier-0000000000000000000000000000000000000000' || true)
+tok_status=$(echo "$tok" | tail -1)
+rc=0
+{ [ "$tok_status" = 400 ] || [ "$tok_status" = 401 ]; } || rc=1
+echo "$tok" | sed '$d' | jq -e '.error != null' >/dev/null || rc=1
+check "token endpoint -> 400/401 JSON error (got $tok_status)" "$rc"
+
+# 5. Client registration is refused exactly like an unknown path.
+reg=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$C/api/auth/oauth2/register" -H 'content-type: application/json' -d '{}')
+ctl=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$C/api/auth/oauth2/__control__" -H 'content-type: application/json' -d '{}')
+rc=0
+[ "$reg" = "$ctl" ] || rc=1
+check "register refused like the control path (register $reg, control $ctl)" "$rc"
+
+# 6. None of the above created a client row.
+clients=$(docker run --rm --network host postgres:16-alpine psql "$DB_URL" -tAc 'select count(*) from "oauthClient"' | tr -d '[:space:]' || true)
+rc=0
+[ "$clients" = 0 ] || rc=1
+check "oauthClient rows: ${clients:-unreadable} (expected 0)" "$rc"
+
+# 7. Anonymous /mcp is unchanged.
+names=$(curl -fsS -X POST "$C/mcp" \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq -c '[.result.tools[].name] | sort' || echo "request failed")
+rc=0
+[ "$names" = '["academy_catalog","academy_course"]' ] || rc=1
+check "boot C anonymous tools/list: $names" "$rc"
+
+# 8. Heartbeat with both flags on and the fence.
+line=$(runtime_line "$c")
+case "$line" in
+  *'"mcp_on":1,"mcp_auth_on":1,"fence":1'*) echo "ok   boot C runtime line" ;;
+  *) echo "FAIL boot C runtime line: $line" >&2; fail=1 ;;
+esac
 
 exit "$fail"
