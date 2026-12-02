@@ -69,7 +69,11 @@ test("logFenceOutcome: refusals logged, success silent, response untouched", asy
   });
   logFenceOutcome("/oauth2/authorize", refused, w);
   logFenceOutcome("/oauth2/consent", Response.json({ error: "x" }, { status: 503 }), w);
-  logFenceOutcome("/oauth2/authorize", new Response(null, { status: 302, headers: { location: "https://c.invalid/cb?code=abc&state=s" } }), w);
+  logFenceOutcome(
+    "/oauth2/authorize",
+    new Response(null, { status: 302, headers: { location: "https://c.invalid/cb?code=abc&state=s" } }),
+    w,
+  );
   logFenceOutcome("/oauth2/token", Response.json({ ok: true }), w);
   assert.deepEqual(lines, [
     { level: "warn", msg: "oauth_fence_outcome", path: "/oauth2/authorize", outcome: "refused", status: 302 },
@@ -78,7 +82,11 @@ test("logFenceOutcome: refusals logged, success silent, response untouched", asy
   assert.doesNotMatch(JSON.stringify(lines), /SECRET|client\.invalid/);
   assert.equal(refused.bodyUsed, false);
   assert.equal(refused.headers.get("location")?.includes("state=SECRET"), true);
-  assert.doesNotThrow(() => logFenceOutcome("/x", Response.json({}, { status: 500 }), () => { throw new Error("boom"); }));
+  assert.doesNotThrow(() =>
+    logFenceOutcome("/x", Response.json({}, { status: 500 }), () => {
+      throw new Error("boom");
+    }),
+  );
 });
 
 test("oauth_db_conflict: retried once, then failed, response unchanged", async () => {
@@ -100,7 +108,10 @@ test("oauth_db_conflict: retried once, then failed, response unchanged", async (
   const run = async (failures) => {
     const router = new Hono().route(
       "/",
-      createConnectionsRouter({ pool: flaky(failures), getSession: async () => ({ user: { id: "user-1" } }) }),
+      createConnectionsRouter({
+        pool: flaky(failures),
+        getSession: async () => ({ user: { id: "user-1" } }),
+      }),
     );
     const lines = [];
     const origLog = console.log;

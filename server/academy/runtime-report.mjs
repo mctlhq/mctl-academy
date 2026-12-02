@@ -92,10 +92,14 @@ export function logFenceOutcome(rel, res, write) {
     if (!refused && res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       refused =
-        location != null && new URL(location, "http://x.invalid").searchParams.get("error") === "server_error";
+        location != null &&
+        new URL(location, "http://x.invalid").searchParams.get("error") === "server_error";
     }
     if (refused) {
-      emitLog({ level: "warn", msg: "oauth_fence_outcome", path: rel, outcome: "refused", status: res.status }, write);
+      emitLog(
+        { level: "warn", msg: "oauth_fence_outcome", path: rel, outcome: "refused", status: res.status },
+        write,
+      );
     }
   } catch {
     // Observability only.

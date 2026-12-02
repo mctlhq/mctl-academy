@@ -116,11 +116,23 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
         } catch (err) {
           const retryable = RETRYABLE.has(err?.code);
           if (retryable && attempt < revokeRetries) {
-            emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code: err.code, outcome: "retried" });
+            emitLog({
+              level: "warn",
+              msg: "oauth_db_conflict",
+              op: "revoke",
+              code: err.code,
+              outcome: "retried",
+            });
             continue;
           }
           if (retryable) {
-            emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code: err.code, outcome: "failed" });
+            emitLog({
+              level: "warn",
+              msg: "oauth_db_conflict",
+              op: "revoke",
+              code: err.code,
+              outcome: "failed",
+            });
           }
           console.error("[connections] revocation failed:", err?.code || err?.message);
           return c.json({ error: "revocation_failed" }, 500);
