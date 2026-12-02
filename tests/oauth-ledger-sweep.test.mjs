@@ -214,7 +214,7 @@ test("runner: a full run deletes dead rows, logs counts only and releases the le
   const r = await runLedgerSweep({ pool, log: (l) => lines.push(l) });
   assert.ok(r.grants >= 1 && r.access >= 1);
   assert.equal(r.errors, 0);
-  assert.match(lines[0], /^\[oauth-sweep\] (\w+=\d+ ?)+$/);
+  assert.match(lines[0], /^\[oauth-sweep\] \w+=\d+( \w+=\d+)*$/);
   assert.ok(!lines[0].includes(s.userId));
   const again = await runLedgerSweep({ pool, log: () => {} });
   assert.equal(again.skipped, undefined);

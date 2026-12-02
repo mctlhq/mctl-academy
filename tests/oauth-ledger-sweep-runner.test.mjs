@@ -39,7 +39,7 @@ test("T13 error mapping: 55P03 busy, 40P01 error and continue, others end the ru
   assert.equal(r.busy, 1);
   assert.equal(r.errors, 1);
   assert.equal(r.grants, 3);
-  assert.match(lines[0], /^\[oauth-sweep\] (\w+=\d+ ?)+$/);
+  assert.match(lines[0], /^\[oauth-sweep\] \w+=\d+( \w+=\d+)*$/);
   assert.equal(s.released(), 1);
 
   const bad = stubPool({ pairs: ["a"], failWith: { a: "XX000" } });
