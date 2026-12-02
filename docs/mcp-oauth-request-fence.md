@@ -191,3 +191,49 @@ both answers of a refused submission: the redirect back to the consent page and
 `npm run test:server` includes `tests/oauth-fence*.test.mjs`: behaviour, flag off,
 migration, and a pairwise interleaving matrix. `tests/stress/oauth-fence-stress.mjs`
 is a manual stress run; its header says how to use it.
+
+## OAuth clients
+
+Clients are created only by `scripts/oauth-client.mjs`. No HTTP route writes a
+client, and the script adds none. It imports neither `server/auth.mjs` nor
+`server/app.mjs`, so it needs only `DATABASE_URL`.
+
+Run it inside the application container, where `DATABASE_URL` already exists.
+There is no option for a connection string, secret or contact; an unknown option
+is an error.
+
+```
+node scripts/oauth-client.mjs create  --client-id <id> --name <text> --redirect-uri <uri> [--redirect-uri <uri> ...] [--uri <https>] --actor <handle> [--dry-run]
+node scripts/oauth-client.mjs disable --client-id <id> --actor <handle> --reason <text>
+node scripts/oauth-client.mjs list
+```
+
+- **Preflight.** Every command first checks the provider tables, the ledger and
+  fence tables, the three `academy_oauth_*` functions and `EXECUTE` on
+  `pg_control_system()`. On any gap it exits 4 and writes nothing, so an older
+  schema (rolled-back image, restore) is refused.
+- **Receipts.** `create` and `disable` print one JSON line: action, client id,
+  result, actor, time and script version. It holds no credential, so it may be
+  pasted into an issue. Errors print a fixed code plus SQLSTATE and constraint
+  name only. Exit codes: 0 done, 1 usage or validation, 2 `not_found`,
+  `conflict` or `refused_*`, 3 incomplete sweep, 4 preflight or database error.
+- **create** is idempotent: the same spec gives `unchanged`. Another spec for the
+  same id, a disabled id, or an id that only has fence rows (known case 4) is
+  refused. `--dry-run` validates and prints the row without writing. It never
+  writes `oauthResource`; that row is seeded by the provider at boot.
+- **disable** marks the client disabled first, then runs the manual-removal
+  transaction above for every learner with a trace of the client, and verifies
+  that no consent, grant, access, refresh or code row is left (up to three
+  passes). A client is never deleted, so its id cannot be reused. A consent query
+  signed before the mark stays valid for 600 s (D1), so **run `disable` again
+  after the `rerun_after` time in the receipt**. The bearer refuses a disabled
+  client's tokens meanwhile.
+- **Redirect policy.** One client takes one class of URI, at most eight, each
+  exact and normalised (`new URL(u).href === u`), with no query, fragment,
+  userinfo or wildcard: either `http` loopback (`127.0.0.1`, `[::1]` or
+  `localhost`) with an explicit port and a path, or an `https` URI listed in
+  `HTTPS_REDIRECT_ALLOWLIST` in `server/academy/oauth-client-policy.mjs`. An
+  https entry is added by a reviewed PR. Scopes, auth method and PKCE come from
+  `MCP_AUTH_INVARIANTS`.
+- Whether the provider's consent endpoint checks `disabled` is not pinned by a
+  test yet; the re-run after `rerun_after` covers it either way.
