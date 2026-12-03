@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.113](https://github.com/mctlhq/mctl-academy/compare/0.1.112...0.1.113) (2026-12-03)
+
+
+### Features
+
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([1a38e61](https://github.com/mctlhq/mctl-academy/commit/1a38e613b8135aa4d810e409dfa686553e2c4d63))
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([0e608e7](https://github.com/mctlhq/mctl-academy/commit/0e608e71bc83fe859481cd2484779ae8c5ed79e2))
+
 ## [0.1.112](https://github.com/mctlhq/mctl-academy/compare/0.1.111...0.1.112) (2026-12-03)
 
 
