@@ -10,6 +10,7 @@
 // pass and not "closed".
 
 const PROGRESS_TOOL = "academy_get_progress";
+const PERSONAL_TOOLS = ["academy_catalog", "academy_course", PROGRESS_TOOL].sort().join();
 const REFRESH_SKEW_MS = 60_000;
 
 /** @typedef {typeof fetch} Fetch */
@@ -187,16 +188,20 @@ export async function checkAuthenticated({ base, fetch: f = globalThis.fetch, to
   const list = await rpc({ base, fetch: f, token, method: "tools/list" });
   const tools = list.json?.result?.tools ?? [];
   out.push({
-    name: "tools/list is exactly academy_get_progress",
-    ok: list.status === 200 && tools.map((t) => t.name).join() === PROGRESS_TOOL,
+    name: "tools/list is exactly the catalogue tools and academy_get_progress",
+    ok:
+      list.status === 200 &&
+      tools
+        .map((t) => t.name)
+        .sort()
+        .join() === PERSONAL_TOOLS,
     detail: tools.map((t) => t.name).join() || String(list.status),
   });
   out.push({
-    name: "the tool is read-only and not destructive",
+    name: "every tool is read-only and not destructive",
     ok:
-      tools.length === 1 &&
-      tools[0].annotations?.readOnlyHint === true &&
-      tools[0].annotations?.destructiveHint === false,
+      tools.length > 0 &&
+      tools.every((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false),
   });
   const call = await rpc({
     base,

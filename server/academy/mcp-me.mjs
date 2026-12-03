@@ -9,9 +9,10 @@
  * Authorization header is stripped from the request handed to the SDK and
  * `authInfo.token` is a placeholder, so no tool can read the bearer.
  *
- * Production code registers exactly `academy_get_progress`
+ * Production code registers the two public catalogue tools of /mcp
+ * (server/academy/mcp.mjs) and `academy_get_progress`
  * (server/academy/progress-tool.mjs); `registerTools` is a test override that
- * replaces it.
+ * replaces all three. Every tool here needs the bearer, the catalogue ones too.
  *
  * Logging is apiErrorLog (method, path, status, error code) only.
  */
@@ -24,6 +25,7 @@ import { apiErrorLog } from "../middleware/request-log.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
+import { registerCatalogTools } from "./mcp.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 
 /**
@@ -207,13 +209,15 @@ export function mountPersonalMcp(app, deps) {
   const indexWarnThrottle = createIndexWarnThrottle(deps.now);
   const registerTools =
     deps.registerTools ??
-    ((server) =>
+    ((server) => {
+      registerCatalogTools(server, catalog);
       registerProgressTool(server, {
         catalog,
         getUserLatestAttemptsIn,
         attemptsIndexState: deps.attemptsIndexState,
         indexWarnThrottle,
-      }));
+      });
+    });
   const json = (c, doc) => {
     c.header("Cache-Control", "public, max-age=300");
     return c.json(doc);

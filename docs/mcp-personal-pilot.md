@@ -9,7 +9,9 @@ The public anonymous MCP (`/mcp`, issue #683) is unrelated and stays as it is.
 
 ## What the endpoint is
 
-One read-only tool, `academy_get_progress` (`courseId` -> counts, accuracy,
+Three read-only tools. `academy_catalog` and `academy_course` are the same two the
+public `/mcp` serves, here behind the same token as everything else on this
+endpoint. `academy_get_progress` (`courseId` -> counts, accuracy,
 coverage, per-domain progress, `scope: "server_recorded_attempts"`). It returns the
 same numbers as the website's server projection for that learner and course, with no
 identity, token or question id in the answer. The identity comes only from the
