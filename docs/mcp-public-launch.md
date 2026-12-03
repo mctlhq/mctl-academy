@@ -15,13 +15,13 @@ client name, version, date and what was observed. Until then a host is
 | Official MCP TypeScript SDK client (pinned 1.32.2) | verified in CI | `tests/academy-mcp.test.mjs`: initialize, tools/list, tools/call |
 | Claude Code CLI 2.1.335 | verified (live) | verified: claude-code. 2026-12-03, `claude -p` with a temporary `--strict-mcp-config` entry (`type: http`, no credentials): called `academy_catalog` and `academy_course`, returned `agentic-ai-builder`, 91 published questions, 4 domains; matches a direct curl call |
 | Codex CLI 0.172.0 | verified (live) | verified: codex-cli. 2026-12-03, `codex exec` with `-c mcp_servers.academy.url=...` (no credentials): both tools completed, returned `agentic-ai-builder`, 91 |
-| ChatGPT (web connector) | unverified | not run: needs the account owner to add a custom connector in the web UI |
+| ChatGPT (custom MCP server, "Add custom MCP server" dialog) | verified (live) | verified: chatgpt. 2026-12-03, operator-observed (client version not shown in the UI; screenshots kept by the owner): server URL `https://academy.mctl.ai/mcp`, **Authentication: No authentication**. A chat called `academy_catalog` (7 courses, 315 published questions) and `academy_course` for `ai-infrastructure-engineer` (4 domains, mock exam 30 questions / 60 minutes); both match a direct call. Caveat: the dialog defaults to OAuth and then shows "Couldn't discover OAuth settings"; switching to No authentication is required |
 | Claude (claude.ai custom connector) | unverified | not run: needs the account owner to add a custom connector in the web UI. The Claude Code CLI result above does not cover it |
 | Cursor | unverified | not run: Cursor 3.32.10 is installed on the verifying machine but is a GUI-only app (no headless agent CLI), and adding the server edits the owner's `~/.cursor/mcp.json`. Needs an operator-observed run |
 
 The two CLI rows prove the endpoint speaks Streamable HTTP to real third-party
 clients without any credentials. They say nothing about the web connectors, so
-the website cards for ChatGPT, Claude and Cursor stay "Not yet verified".
+the website cards for Claude and Cursor stay "Not yet verified".
 
 ## Edge evidence recorded at launch (2026-12-03)
 
