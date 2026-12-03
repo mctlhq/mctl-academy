@@ -26,7 +26,7 @@ restriction.
 | Public MCP | `/mcp` 200, exactly `academy_catalog` and `academy_course`; refuses an Authorization header (400) |
 | Flag off | `smoke --expect off` 8/8; `/mcp/me`, both well-known documents, token, jwks and consent paths all 404 |
 | Heartbeat (Loki) | `version 0.1.116, mcp_on 1, mcp_auth_on 0, fence 1`, every minute; no error lines in the last two hours |
-| Not observed | database preflight (index validity, empty OAuth tables, `academy_runtime_attempts_index_code`), Alertmanager state, the Deployment rollout strategy, the live interaction of `update-config` with gitops env |
+| Not observed | database preflight (index validity, empty OAuth tables, migration `1755600000000`; observed read-only on 2026-12-03, all passed), Alertmanager state, the Deployment rollout strategy, the live interaction of `update-config` with gitops env |
 
 The unobserved items need the owner (a read-only SQL session) or a tool this pipeline lacks. They
 are part of the GO, not a formality: the heartbeat shows `attempts_index: off` while auth is off.
