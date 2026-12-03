@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.116](https://github.com/mctlhq/mctl-academy/compare/0.1.115...0.1.116) (2026-12-03)
+
+
+### Features
+
+* **mcp:** operator script in the image, PKCE login helper, pilot runbook ([ccf0825](https://github.com/mctlhq/mctl-academy/commit/ccf08252e365bf21b0ab6a824a667c182b3b5997))
+* **mcp:** operator script in the image, PKCE login helper, pilot runbook ([f15dc8c](https://github.com/mctlhq/mctl-academy/commit/f15dc8cee3b149595378b34d2d1bf3ef2165d8bd))
+
+
+### Bug Fixes
+
+* **mcp:** run the pilot tests in CI, refuse an open token dir, count persist failures ([0edc408](https://github.com/mctlhq/mctl-academy/commit/0edc40838d8889ba24ba603b28e2e5eec89fb8d7))
+
 ## [0.1.115](https://github.com/mctlhq/mctl-academy/compare/0.1.114...0.1.115) (2026-12-03)
 
 
