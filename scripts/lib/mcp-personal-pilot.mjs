@@ -49,7 +49,18 @@ export async function rpc({
   });
   if ("unreachable" in res)
     return { status: 0, unreachable: res.unreachable, json: null, headers: new Headers() };
-  const text = await res.text();
+  let text;
+  try {
+    text = await res.text();
+  } catch (err) {
+    // The connection dropped after the headers: could not observe, a failure.
+    return {
+      status: 0,
+      unreachable: String(err?.message ?? err).slice(0, 120),
+      json: null,
+      headers: new Headers(),
+    };
+  }
   let json = null;
   try {
     const line = text.startsWith("{")

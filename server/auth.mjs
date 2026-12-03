@@ -12,6 +12,7 @@ import {
   oauthFencePlugin,
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
+import { withConflictRetry } from "./academy/conflict-retry.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import {
@@ -423,8 +424,32 @@ export function handleAuthRequest(request) {
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.
-  const handle = () => githubSignInScope.run({}, () => auth.handler(request));
   const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  const run = (req) => githubSignInScope.run({}, () => auth.handler(req));
+  // better-auth's sign-out swallows a failed session delete (a deadlock, #666):
+  // it answers 200 and clears the cookies while the row, and so every access
+  // token bound to it, lives on. Read the session first, then make sure the
+  // row is gone with an idempotent delete, repeated once on a deadlock. The
+  // database triggers revoke the session's access tokens on that delete.
+  const handle =
+    request.method === "POST" && rel === "/sign-out"
+      ? async () => {
+          const before = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+          const res = await run(request);
+          const id = before?.session?.id;
+          if (!id || !res.ok) return res;
+          try {
+            await withConflictRetry("sign-out", () =>
+              authPool.query('DELETE FROM "session" WHERE id = $1', [id]),
+            );
+          } catch (err) {
+            console.error("[auth] sign-out cleanup failed:", err?.code || err?.message);
+            // No cookie change: the session still exists, so the caller can sign out again.
+            return Response.json({ error: "sign_out_failed" }, { status: 500 });
+          }
+          return res;
+        }
+      : () => run(request);
   if (mcpAuth.config && needsFence(rel)) {
     // Request fence (#661): captured before better-auth reads the session or the
     // consent, so a grant change committed after this point makes the request's
