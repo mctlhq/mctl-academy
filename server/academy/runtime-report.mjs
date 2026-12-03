@@ -19,6 +19,8 @@ const ALLOWED_KEYS = new Set([
   "outcome",
   "path",
   "status",
+  "state",
+  "attempts_index",
 ]);
 
 /** @param {Record<string, unknown>} entry */
@@ -69,10 +71,30 @@ export function runtimeReport(env) {
 
 /**
  * One line now, then one every intervalMs on an unref()'d timer.
- * @param {{ env?: Record<string, string | undefined>, intervalMs?: number, write?: (line: string) => void }} [options]
+ * @param {{ env?: Record<string, string | undefined>, intervalMs?: number, write?: (line: string) => void, attemptsIndexState?: () => Promise<string> }} [options]
  */
-export function startRuntimeReport({ env = process.env, intervalMs = 60_000, write } = {}) {
-  const tick = () => emitLog(runtimeReport(env), write);
+export function startRuntimeReport({
+  env = process.env,
+  intervalMs = 60_000,
+  write,
+  attemptsIndexState,
+} = {}) {
+  const tick = async () => {
+    const entry = runtimeReport(env);
+    // #674: the state is read here, not only when the tool is called, so a dropped
+    // index shows up while nobody is using the tool. "off" = no query was issued.
+    if (entry.mcp_auth_on === 1 && attemptsIndexState) {
+      let state;
+      try {
+        state = await attemptsIndexState();
+      } catch {
+        state = "unknown";
+      }
+      emitLog({ ...entry, attempts_index: state }, write);
+    } else {
+      emitLog({ ...entry, attempts_index: "off" }, write);
+    }
+  };
   tick();
   const timer = setInterval(tick, intervalMs);
   timer.unref?.();

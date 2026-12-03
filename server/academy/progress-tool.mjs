@@ -14,6 +14,7 @@ import * as z from "zod";
 import { calculateProgressStats } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { emitLog } from "./runtime-report.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
@@ -34,6 +35,8 @@ function validLog(log) {
   );
 }
 
+const INDEX_WARN_EVERY_MS = 60_000;
+
 function unavailable() {
   // Fixed line: no argument, identity or error text.
   console.error("[mcp] academy_get_progress: progress_unavailable");
@@ -45,9 +48,15 @@ function unavailable() {
  * @param {{
  *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
  *   getUserLatestAttemptsIn: (userId: string, questionIds: string[]) => Promise<any>,
+ *   attemptsIndexState?: () => Promise<string>,
+ *   now?: () => number,
  * }} deps
  */
-export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn }) {
+export function registerProgressTool(
+  server,
+  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now },
+) {
+  let lastIndexWarn = -Infinity;
   server.registerTool(
     "academy_get_progress",
     {
@@ -63,6 +72,25 @@ export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn 
 
       const scope = catalog.progressScope(courseId);
       if (!scope) return typedError("not_found");
+
+      // #674: without its index the read degrades to a table scan per question.
+      // Anything but a known-valid index refuses before the heavy statement.
+      if (attemptsIndexState) {
+        let state;
+        try {
+          state = await attemptsIndexState();
+        } catch {
+          state = "unknown";
+        }
+        if (state !== "valid") {
+          const t = now();
+          if (t - lastIndexWarn >= INDEX_WARN_EVERY_MS) {
+            lastIndexWarn = t;
+            emitLog({ level: "warn", msg: "attempts_index_not_valid", state });
+          }
+          return unavailable();
+        }
+      }
 
       let log;
       try {

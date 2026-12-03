@@ -36,7 +36,7 @@ Every row names the merged change and the test that fails if it is reverted.
 | Observability, app side | closed | #677 | 0.1.110 | `tests/release-readiness-log.test.mjs`, `tests/oauth-fence-refusal-log.test.mjs` |
 | Observability, **platform side** (log-derived counters, probes, alert rules) | **in review** | mctl-gitops#3197 (Promtail gauges and counters, five alerts, rule tests); probes and `[mcp-me]` counters are a follow-up | - | rule tests red when an expression is broken; nothing deployed until it merges |
 | #666 sign-out / account deletion deadlock | fix in review | #693 | - | `tests/deadlock-retry*.test.mjs` (red without the fix) |
-| #674 missing or INVALID attempts index after boot | research done, no code | comment on #674 | - | measured on PG 17; recommends a small guard PR, owner GO needed |
+| #674 missing or INVALID attempts index after boot | guard in draft PR | comment on #674, draft PR | - | `academy_get_progress` refuses with `progress_unavailable` unless the index is valid and correctly defined; heartbeat field `attempts_index`; alert is a gitops follow-up; owner GO to merge |
 | #675 cost of `GET /api/attempts` | technical debt (owner) | - | - | not a G1b blocker |
 | #682 `/login` flag gate | draft, up to date with main | #682 | - | 341 client tests; owner decides merge |
 

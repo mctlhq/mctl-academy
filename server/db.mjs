@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runner } from "node-pg-migrate";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { readAttemptsIndexState } from "./academy/attempts-index.mjs";
 
 const { Pool, Client } = pg;
 const migrationsDir = `${dirname(fileURLToPath(import.meta.url))}/../migrations`;
@@ -300,6 +301,16 @@ export async function getUserLatestAttemptsIn(userId, questionIds) {
 
   const scope = new Set(questionIds);
   return (await getUserAttempts(userId)).filter((a) => scope.has(a.questionId));
+}
+
+/**
+ * State of attempts_user_question_latest_idx (#674). Without a pool the attempts
+ * live in memory and there is no index to be missing, so that mode is "valid".
+ * @returns {Promise<import("./academy/attempts-index.mjs").AttemptsIndexState>}
+ */
+export async function getAttemptsIndexState() {
+  if (!pool) return "valid";
+  return readAttemptsIndexState((sql) => pool.query(sql));
 }
 
 /** Deletes every attempt row this learner has — used by "Clear history". */
