@@ -17,11 +17,27 @@ client name, version, date and what was observed. Until then a host is
 | Codex CLI 0.172.0 | verified (live) | verified: codex-cli. 2026-12-03, `codex exec` with `-c mcp_servers.academy.url=...` (no credentials): both tools completed, returned `agentic-ai-builder`, 91 |
 | ChatGPT (web connector) | unverified | not run: needs the account owner to add a custom connector in the web UI |
 | Claude (claude.ai custom connector) | unverified | not run: needs the account owner to add a custom connector in the web UI. The Claude Code CLI result above does not cover it |
-| Cursor | unverified | not run: Cursor is not installed on the verifying machine |
+| Cursor | unverified | not run: Cursor 3.32.10 is installed on the verifying machine but is a GUI-only app (no headless agent CLI), and adding the server edits the owner's `~/.cursor/mcp.json`. Needs an operator-observed run |
 
 The two CLI rows prove the endpoint speaks Streamable HTTP to real third-party
 clients without any credentials. They say nothing about the web connectors, so
 the website cards for ChatGPT, Claude and Cursor stay "Not yet verified".
+
+## Edge evidence recorded at launch (2026-12-03)
+
+- A request carrying any client-supplied `CF-Connecting-IP` (public, private,
+  IPv6, `unknown`) is answered by Cloudflare itself: `403`, `text/plain`,
+  `error code: 1000`, with none of the app's security headers. Control: the
+  same header gets the same answer on other Cloudflare-proxied hosts, and the
+  same request without the header returns `200`. So a forged value never
+  reaches the app through the edge.
+- The genuine header does reach the app: the limiter logged
+  `rejected POST /mcp: a per-IP bucket exceeded 60 requests per 60000ms` (a
+  per-IP bucket, not the shared `no-ip` one) and never logged
+  `no cf-connecting-ip header`.
+- Direct HTTPS to the origin load balancer fails the TLS handshake
+  (Authenticated Origin Pulls); plain HTTP only redirects. Known residual: a
+  pod inside the cluster can present its own PROXY header (gitops#1138).
 
 ## What this change does
 
