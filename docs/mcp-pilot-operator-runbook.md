@@ -25,6 +25,16 @@ Rules that hold at every step:
 | Smoke, soak, parity | `scripts/mcp-personal-smoke.mjs`, `-soak.mjs`, `-progress.mjs` | Accept `--token-file` |
 | CI proof | `scripts/ci-image-operator-smoke.sh` | Runs the script from the built image with the Job's hardening |
 
+How a flag starts a Job: the Jobs are PostSync hooks, which run only inside an Argo CD sync,
+and a change confined to hook resources leaves the app Synced (observed on gitops#3210, which
+merged with no sync and no Job). A plain ConfigMap `labs-mctl-academy-oauth-ops-trigger` records
+the four flag values (gitops#3211), so a flip is a real diff, auto-sync fires and the hooks run.
+Nothing mounts it. A hook also runs after **every** sync while its flag is `"true"`, and only when
+the app is Healthy: an unhealthy app (for example a refused `AUTH=on` boot) runs no Job at all.
+First verified run: `list` on 2026-12-03 17:27Z on the 0.1.116 image printed
+`{"action":"list","script":"oauth-client@0.1.116","clients":[]}` (restricted PodSecurity admitted
+the pod, the role could read the tables, the read-only session held).
+
 Why a Job and not `kubectl exec`: no MCTL operation runs a command with the app image, and
 production writes by `kubectl exec` are not allowed. A Job is reviewed in git, its arguments
 and actor are in history, and it needs no shell on a live pod.
@@ -55,8 +65,11 @@ data, but it is not restricted to the planned account. The controls are therefor
 2. Redirects are loopback only (`127.0.0.1` and `localhost` on port 8765): a stranger can
    complete the flow only on their own machine.
 3. Detector: the `list` Job shows per client `consentingLearners`, `liveAccess` and
-   `liveRefresh`. During the pilot `consentingLearners` must be exactly 1. Anything else:
-   stop, run the `disable` Job, flip the flag off (step 10).
+   `liveRefresh`. During the pilot window the count must equal the number of synthetic accounts
+   the owner has logged in so far (1 for the single-account run, 0/1/2/1/0 across Appendix A).
+   A higher count is an **unplanned consent**: the product has no allow-list, so it is not by
+   itself an attack, but it is outside the planned window. Stop the run and go to step 10; the
+   owner decides afterwards whether the pilot is widened on purpose.
 4. A hard gate (an allow-list of user ids checked at authorize or at the token endpoint) is
    not implemented. If the pilot is ever opened beyond the synthetic account it must be
    designed and reviewed first.
@@ -78,7 +91,12 @@ data, but it is not restricted to the planned account. The controls are therefor
 Each step: do, verify, and what to do if it fails.
 
 **Step 1. Baseline.** `node scripts/mcp-personal-smoke.mjs https://academy.mctl.ai --expect off`
-passes (8/8). Save the public `tools/list` response hash.
+passes (8/8). Save the public `tools/list` response hash (step 2 and step 7 compare against it).
+The owner runs the read-only database preflight of `docs/mcp-release-runbook.md` (`BEGIN READ
+ONLY`): `attempts_user_question_latest_idx` valid, zero rows in the OAuth tables,
+`academy_runtime_attempts_index_code` present. The heartbeat reports `attempts_index` as `off`
+while auth is off, so it cannot prove the index: this check is not optional. Also check that no
+Academy alert fires (Alertmanager or Grafana).
 
 **Step 2. Flag on.** Gitops PR: `env.ACADEMY_MCP_AUTH: "on"` (quoted: an unquoted `on` is a YAML
 boolean and leaves the app off). Verify: every pod new,
@@ -93,6 +111,13 @@ PRs, each flipping one flag in `oauthOps` and removing it after the run:
    (redirects `http://127.0.0.1:8765/callback` and `http://localhost:8765/callback`, actor
    `gitops-oauth-ops`). Then back to `"false"`.
 3. `create: "true"`: expect `"result":"created"`; a second sync gives `"unchanged"`. Then `"false"`.
+
+Each flag PR merges through the queue and then Argo syncs (ConfigMap diff); confirm an
+`OperationStarted` event on `labs-mctl-academy` and exactly one Job pod per run. Because a hook
+reruns on every sync while its flag is `"true"`, the revert PR follows immediately.
+`createDryRun` also proves the `oauthResource` row exists: a Healthy app does not (the seed
+failure is logged and retried on first use), and `create` refuses with `resource_refused`
+otherwise, so the dry run is mandatory before `create`.
 
 Read the Job log from Loki (`{namespace="labs", pod=~"labs-mctl-academy-oauth-ops-.*"}`) or
 `argocd_get_application_workload_logs` for the Job pod; confirm the access path on the first
@@ -143,19 +168,61 @@ preflight, `BEGIN READ ONLY`): no row for that user in `user`, `attempts`, `oaut
 `oauthAccessToken`, `oauthRefreshToken`, `academy_oauth_grant`.
 
 **Step 10. Cleanup and rollback (also the path for any earlier failure).**
+0. Flag off is **not** revocation. With the flag off the routes are unmounted, but unexpired
+   token rows stay (access 900 s, refresh 30 days) and come back if the flag is turned on
+   again, and a learner cannot revoke in the GUI meanwhile. Revocation is the `disable` Job.
+   If the incident concerns tokens or isolation, run `disable` first (the app must be Healthy);
+   if the app does not boot, revert the flag first, wait for Healthy, then `disable`.
 1. `disable` Job (PR: `disable: "true"`): expect `"result":"disabled"`, note `rerun_after`.
-   Run it again after that time (a consent query signed before the mark stays valid for 600 s),
-   expect `"disabled"` again. Then `disable: "false"`. A disabled id is never reused.
-2. Gitops PR: `env.ACADEMY_MCP_AUTH: "off"` (quoted). Verify every pod new, `mcp_auth_on=0`,
+   A consent query signed before the mark stays valid for 600 s, so the Job must run a second
+   time after `rerun_after`. A flag-only change cannot do that (the flag is already `"true"`, so
+   there is no diff and no sync). Use the next sync instead: step 2's `AUTH=off` PR, merged
+   with `disable` still `"true"`, restarts the pod, the app turns Healthy and the hook reruns
+   `disable` (it works with the app off: it needs only `DATABASE_URL`). Read the second
+   `"disabled"` receipt, then merge `disable: "false"`. A disabled id is never reused.
+2. Gitops PR: `env.ACADEMY_MCP_AUTH: "off"` (quoted), merged only after `rerun_after` has
+   passed and with `disable` still `"true"` (see 1). Verify every pod new, `mcp_auth_on=0`,
    `POST /mcp/me` 404, `smoke --expect off` 8/8, public `/mcp` hash equals step 1.
 3. Delete the token file and any shell history that held a token. Ask the owner to delete the
    synthetic GitHub account or revoke its Academy authorization.
-4. Never run a migration `down`. If the flag cannot be reverted by PR in time, use
-   `mctl_deploy_service action=update-config` with `ACADEMY_MCP_AUTH=off` (check afterwards that
-   the value in gitops is the quoted string), per `docs/mcp-release-runbook.md`. Target under 30 minutes.
+4. Never run a migration `down`. The flags live in the `env:` block of the gitops values
+   (`ACADEMY_MCP: "on"`, `ACADEMY_MCP_AUTH: "off"`), so the normal path is a gitops PR. If that
+   cannot land in time, `mctl_deploy_service action=update-config` with `ACADEMY_MCP_AUTH=off`
+   is the emergency override; afterwards confirm that gitops holds the quoted string `"off"`
+   so the next sync does not undo it. How `update-config` and a gitops-held env block interact
+   has not been observed on this service. Target under 30 minutes.
 
 ## 5. Stop conditions
 
 Stop and go to step 10 on: any red smoke or soak check, a parity or isolation mismatch, a
-consenting learner count other than 1, a call that succeeds after revoke, an Academy alert that
+consenting learner count other than the planned one (see section 2, point 3), a call that succeeds after revoke, an Academy alert that
 fires, a change in the public `/mcp` `tools/list`, or a `5xx` from `/mcp/me`.
+
+## Appendix A. Two-account isolation run
+
+The goal requires two independent synthetic accounts A and B with different progress. One
+client (`academy-pilot-synthetic`) serves both: no second client is registered. Each account has
+its own refresh-token family and its own token file (mode 0600, named `tokenA`, `tokenB`).
+Logins run one after the other on port 8765, never at once. Still one refresher per family, and
+every receipt reported back is pass or fail, never a token, a user id or an email.
+
+Preparation: two dedicated synthetic GitHub accounts in two browser profiles. A answers 5
+Practice questions (3 correct), B answers 2 (2 correct), and B has a course with zero attempts.
+Record each account's expected attempted, correct and unseen counts from its own Progress page.
+Steps 1 to 3 of section 4 run unchanged.
+
+| Step | Action | Expect |
+|---|---|---|
+| L1 | Step 4 login for A; `list` Job. Then login for B; `list` Job | `consentingLearners` 1, then 2; `liveAccess` and `liveRefresh` at least 2 each |
+| L2 | `mcp-personal-progress` and authenticated smoke with each token file | each equals its own Progress page; the two outputs differ |
+| L3 | With `tokenA`: `tools/call` with extra `userId`, `email`, `accountId` set to B's real identifiers (read from B's own session; never printed); A's token modified or truncated; `tokenB`'s refresh token sent as an access token; a token in the query string; `tokenA` against public `/mcp` | refused (tool error or 401 `invalid_token`), no counts, nothing issued. A wrong `resource` at the token endpoint issues nothing |
+| L4 | Without a token: `smoke --expect on`, raw `POST /mcp/me` with no header, a bare `Bearer ` and a `Basic` header | 401 with a Bearer challenge; public `/mcp` hash equals step 1 |
+| L5 | Step 7 soak for A (for example 20 minutes, at least one refresh), then the same for B, one after the other; rerun `mcp-personal-progress` on each refreshed file | counts still equal that account's own Progress page (a swapped binding would show, the data differ by construction) |
+| L6 | Owner revokes the client in A's connected apps. Then `tokenA` smoke, A's refresh, then `tokenB` progress and smoke, then `list` | A: 401 and `invalid_grant`. B: still green with B's counts. `consentingLearners` 1, `liveAccess` and `liveRefresh` fall by A's share only. Then revoke B: all 0 (step 8) |
+| L7 | Step 9 for both accounts, then step 10 for the flag and the token files | no row left for either user |
+
+A failed B call after A's revocation, or any cross-account count, is a blocker: step 10.
+Known automation gap, not a blocker for the live run: no CI test compares the output of a
+*refreshed* token for two users with different progress (T8 and R23 cover refresh and the grant
+binding, T10 covers two users before refresh); L5 is the first proof of it. Follow-up: a T10-style
+test with offline_access and a refresh for both users.
