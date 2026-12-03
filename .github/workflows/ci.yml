@@ -328,6 +328,12 @@ jobs:
       - name: Boot and probe (flag off, MCP on, MCP+AUTH on)
         run: scripts/ci-image-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci"
 
+      # The one-shot operator Job runs this script from this image (docs/mcp-pilot-operator-runbook.md).
+      # Same hardening as the Job: image user, read-only root fs, no capabilities. The database
+      # already holds the oauthResource row that boot C above seeded.
+      - name: Operator script in the image (create, disable, read-only session, no secrets in output)
+        run: scripts/ci-image-operator-smoke.sh mctl-academy:ci "postgresql://postgres:postgres@localhost:5432/ci" https://academy.ci.invalid
+
       - name: Record image size
         run: |
           size=$(docker image inspect -f '{{.Size}}' mctl-academy:ci)

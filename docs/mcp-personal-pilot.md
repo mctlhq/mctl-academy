@@ -60,9 +60,11 @@ talks to a real client, user or token.
 
 ## Registering the test OAuth client (needs the owner's GO)
 
-Run inside the application container (it needs only `DATABASE_URL`). Use a synthetic
-client id, not a person's name. A loopback redirect URI needs an explicit port and a
-path.
+In production the script runs as a one-shot Kubernetes Job, not by a shell on a pod:
+see `docs/mcp-pilot-operator-runbook.md` (the Jobs live in mctl-gitops, one reviewed PR per
+operation). The commands below are what the Job runs; use them as written in a local or CI
+environment. Use a synthetic client id, not a person's name. A loopback redirect URI needs an
+explicit port and a path.
 
 ```
 node scripts/oauth-client.mjs create --client-id academy-pilot-cli --name "Academy pilot (Claude Code CLI)" \
@@ -88,7 +90,9 @@ valid for 600 s). A disabled id is never reused.
 ## Synthetic smoke and 40-minute soak (after the GO, with a synthetic learner)
 
 Use a **synthetic** GitHub account created for the pilot, never a real learner. Authorize the test
-client once in a browser (consent page), keep the access and refresh tokens in the environment only.
+client once with `scripts/mcp-personal-login.mjs` (consent page in the owner's own browser) and keep the
+access and refresh tokens in its 0600 token file (`--token-file`); the full procedure, with the
+verification after each step, is `docs/mcp-pilot-operator-runbook.md`.
 
 ```
 # 1. flag on, no credentials: challenge, metadata, public surface unchanged
