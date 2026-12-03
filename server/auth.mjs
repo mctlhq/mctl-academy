@@ -5,6 +5,7 @@ import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { DB_POOL } from "./db-pool.mjs";
 import { academyMcpResourcePlugin } from "./academy/mcp-resource.mjs";
 import {
   isAuthorizationCodeRow,
@@ -46,6 +47,8 @@ const isProduction = process.env.NODE_ENV === "production";
 export const authPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: dbSslConfig(isProduction),
+  max: DB_POOL.auth,
+  connectionTimeoutMillis: DB_POOL.connectionTimeoutMillis,
 });
 
 // Same reason as db.mjs's pool.on("error"): an idle client whose backend

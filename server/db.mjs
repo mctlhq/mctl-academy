@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runner } from "node-pg-migrate";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { DB_POOL } from "./db-pool.mjs";
 import { readAttemptsIndexState } from "./academy/attempts-index.mjs";
 
 const { Pool, Client } = pg;
@@ -52,7 +53,8 @@ export async function initDb() {
   pool = new Pool({
     connectionString: dbUrl,
     ssl: sslConfig,
-    connectionTimeoutMillis: 5000,
+    max: DB_POOL.app,
+    connectionTimeoutMillis: DB_POOL.connectionTimeoutMillis,
   });
 
   // pg.Pool emits 'error' when an already-idle client's connection drops
