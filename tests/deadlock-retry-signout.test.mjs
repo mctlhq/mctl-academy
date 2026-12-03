@@ -84,9 +84,11 @@ test("a deadlock in the cleanup delete itself is repeated once and succeeds", as
 
 test("a cleanup that fails twice answers 500, keeps the cookie and leaves the session retryable", async () => {
   const cookie = await authedCookie({ githubLogin: `dl-sf-${Date.now()}` });
+  /** @type {Response | undefined} */
   let res;
   const tripped = await withDeadlocks(3, async () => (res = await signOut(cookie)));
   assert.equal(tripped, 3);
+  assert.ok(res);
   assert.equal(res.status, 500);
   assert.deepEqual(await res.json(), { error: "sign_out_failed" });
   assert.equal(res.headers.get("set-cookie"), null, "the cookie is not cleared while the session exists");
