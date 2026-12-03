@@ -81,7 +81,7 @@ data, but it is not restricted to the planned account. The controls are therefor
    Job fails at once with a missing-script error on an older image and changes nothing.
 2. Final read-only preflight on the deployed image (as in `docs/mcp-release-runbook.md`):
    image digest equals the registry digest on every pod, `attempts_user_question_latest_idx`
-   valid, zero rows in the OAuth tables, `academy_runtime_attempts_index_code` present, no
+   valid, zero rows in the OAuth tables, the migration `1755600000000` applied, no
    Academy alert firing, public `/mcp` `tools/list` unchanged, `smoke --expect off` passes.
 3. The owner has a **dedicated synthetic GitHub account** (not a person's own, no real name or
    data, two-factor held by the owner) and a machine with Node 22 or later and this repository.
@@ -94,7 +94,7 @@ Each step: do, verify, and what to do if it fails.
 passes (8/8). Save the public `tools/list` response hash (step 2 and step 7 compare against it).
 The owner runs the read-only database preflight of `docs/mcp-release-runbook.md` (`BEGIN READ
 ONLY`): `attempts_user_question_latest_idx` valid, zero rows in the OAuth tables,
-`academy_runtime_attempts_index_code` present. The heartbeat reports `attempts_index` as `off`
+the migration `1755600000000` applied (read-only, 2026-12-03: all passed). The heartbeat reports `attempts_index` as `off`
 while auth is off, so it cannot prove the index: this check is not optional. Also check that no
 Academy alert fires (Alertmanager or Grafana).
 
@@ -226,3 +226,30 @@ Known automation gap, not a blocker for the live run: no CI test compares the ou
 *refreshed* token for two users with different progress (T8 and R23 cover refresh and the grant
 binding, T10 covers two users before refresh); L5 is the first proof of it. Follow-up: a T10-style
 test with offline_access and a refresh for both users.
+
+## Appendix B. Login instructions for accounts A and B (owner)
+
+Do this only after the operator side is done: `AUTH` is on, `create` returned `created`, and the
+agent has said so. Nothing below is ever pasted into a chat: the chat gets only the one-line
+receipts named here.
+
+Once per account, in its own browser profile (so the two sessions never mix):
+
+1. Sign in to `https://academy.mctl.ai` with the synthetic GitHub account. In Practice mode
+   answer the planned questions: A 5 questions (3 correct), B 2 questions (2 correct).
+   Note the Progress page counts of that account for the check in L2.
+2. In a terminal, in this repository, with Node 22 or later, run the login **with that
+   account's own token file** (the default path is shared, so always pass `--token-file`):
+   `node scripts/mcp-personal-login.mjs https://academy.mctl.ai --client-id academy-pilot-synthetic --port 8765 --token-file ~/.config/academy-pilot/tokenA.json`
+   (B: `tokenB.json`). Run them one after the other, never together: both use port 8765.
+3. Open the printed URL **in that account's browser profile**. Check the consent page: client
+   "Academy synthetic pilot"; shared: progress counts for one course; not shared: answers,
+   question text, identity. Accept.
+4. The helper prints one line `{"ok":true,"tokenFile":"...","refreshToken":true,"expiresInS":900}`.
+   Report back only that line (or its error code: `authorization_refused`, `login_timeout`,
+   `token_exchange_failed_<status>`; nothing is written then). Never open or print the file.
+5. Say "A logged in" or "B logged in". The agent then runs the matching `list` Job step and the
+   smoke, parity, isolation and soak steps of Appendix A with `--token-file`.
+
+If the page asks you to sign in as a different person, or shows a client name other than
+"Academy synthetic pilot", stop and report it: that is a stop condition, not a retry.
