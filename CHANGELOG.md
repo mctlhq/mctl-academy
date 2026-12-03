@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.112](https://github.com/mctlhq/mctl-academy/compare/0.1.111...0.1.112) (2026-12-03)
+
+
+### Bug Fixes
+
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([9212106](https://github.com/mctlhq/mctl-academy/commit/921210693aafe205403e657c615a30566f8a7127))
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([7e3de0d](https://github.com/mctlhq/mctl-academy/commit/7e3de0dd0f6b1937063e035ec4c72e686bf37f88))
+
 ## [0.1.111](https://github.com/mctlhq/mctl-academy/compare/0.1.110...0.1.111) (2026-12-03)
 
 
