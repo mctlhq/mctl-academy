@@ -24,7 +24,7 @@ import { apiErrorLog } from "../middleware/request-log.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
-import { registerProgressTool } from "./progress-tool.mjs";
+import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
@@ -191,6 +191,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} [deps.catalog]
  * @param {(userId: string, questionIds: string[]) => Promise<any>} [deps.getUserLatestAttemptsIn]
  * @param {() => Promise<string>} [deps.attemptsIndexState] guard for the attempts index (#674); omitted means no guard
+ * @param {() => number} [deps.now] clock for the warning throttle; test seam
  * @param {(server: McpServer) => void} [deps.registerTools] test override
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @returns {boolean} whether anything was mounted
@@ -202,6 +203,8 @@ export function mountPersonalMcp(app, deps) {
   if (!deps.registerTools && (!catalog || typeof getUserLatestAttemptsIn !== "function")) {
     throw new Error("mountPersonalMcp: a catalogue and an attempt reader are required");
   }
+  // One throttle for the life of the mount: registerTools runs once per request.
+  const indexWarnThrottle = createIndexWarnThrottle(deps.now);
   const registerTools =
     deps.registerTools ??
     ((server) =>
@@ -209,6 +212,7 @@ export function mountPersonalMcp(app, deps) {
         catalog,
         getUserLatestAttemptsIn,
         attemptsIndexState: deps.attemptsIndexState,
+        indexWarnThrottle,
       }));
   const json = (c, doc) => {
     c.header("Cache-Control", "public, max-age=300");

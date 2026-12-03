@@ -44,19 +44,38 @@ function unavailable() {
 }
 
 /**
+ * Rate limit for the attempts_index_not_valid warning. The personal router builds
+ * a fresh McpServer (and calls registerProgressTool) per request, so this state
+ * must live in the long-lived mount, not in the registration closure.
+ *
+ * @param {() => number} [now]
+ * @returns {() => boolean} true when a warning may be emitted now
+ */
+export function createIndexWarnThrottle(now = Date.now) {
+  let last = -Infinity;
+  return () => {
+    const t = now();
+    if (t - last < INDEX_WARN_EVERY_MS) return false;
+    last = t;
+    return true;
+  };
+}
+
+/**
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {{
  *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
  *   getUserLatestAttemptsIn: (userId: string, questionIds: string[]) => Promise<any>,
  *   attemptsIndexState?: () => Promise<string>,
  *   now?: () => number,
+ *   indexWarnThrottle?: () => boolean,
  * }} deps
  */
 export function registerProgressTool(
   server,
-  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now },
+  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now, indexWarnThrottle },
 ) {
-  let lastIndexWarn = -Infinity;
+  const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
   server.registerTool(
     "academy_get_progress",
     {
@@ -83,9 +102,7 @@ export function registerProgressTool(
           state = "unknown";
         }
         if (state !== "valid") {
-          const t = now();
-          if (t - lastIndexWarn >= INDEX_WARN_EVERY_MS) {
-            lastIndexWarn = t;
+          if (mayWarn()) {
             emitLog({ level: "warn", msg: "attempts_index_not_valid", state });
           }
           return unavailable();
