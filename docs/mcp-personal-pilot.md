@@ -34,7 +34,7 @@ Every row names the merged change and the test that fails if it is reverted.
 | T5 operator client script | closed | #676 | 0.1.110 | `tests/oauth-client-script.test.mjs` |
 | T6/T12 consent page, `/login`, privacy | closed (owner approved the copy) | #678 | 0.1.110 | `tests/oauth-pages*.test.mjs`, client tests |
 | Observability, app side | closed | #677 | 0.1.110 | `tests/release-readiness-log.test.mjs`, `tests/oauth-fence-refusal-log.test.mjs` |
-| Observability, **platform side** (log-derived counters, probes, alert rules) | **OPEN** | not built; designed in the #672 proposal, section C | - | no `mctl-academy-mcp-alerts` rules in mctl-gitops (checked 2026-12-03) |
+| Observability, **platform side** (log-derived counters, probes, alert rules) | **in review** | mctl-gitops#3197 (Promtail gauges and counters, five alerts, rule tests); probes and `[mcp-me]` counters are a follow-up | - | rule tests red when an expression is broken; nothing deployed until it merges |
 | #666 sign-out / account deletion deadlock | fix in review | #693 | - | `tests/deadlock-retry*.test.mjs` (red without the fix) |
 | #674 missing or INVALID attempts index after boot | research done, no code | comment on #674 | - | measured on PG 17; recommends a small guard PR, owner GO needed |
 | #675 cost of `GET /api/attempts` | technical debt (owner) | - | - | not a G1b blocker |
@@ -82,7 +82,7 @@ valid for 600 s). A disabled id is never reused.
    personal surface is absent, the public tools are exactly two). Last run 2026-12-03: 8/8 PASS.
 3. Database, read-only: `attempts_user_question_latest_idx` valid (`indisvalid`), migration
    `1755600000000` applied, zero rows in the OAuth tables, no waiting locks.
-4. The platform-side signals above exist and fire in a rule test. **Open today.**
+4. mctl-gitops#3197 is merged and `academy_runtime_*` series exist for every running pod (read-only check). **Open until it merges.**
 5. A clean `claude-review` and green CI on the head that is deployed.
 
 ## Synthetic smoke and 40-minute soak (after the GO, with a synthetic learner)
@@ -112,9 +112,10 @@ smoke `--authed` to turn red; delete the synthetic account and expect zero rows 
 
 In the application (merged, #677): the `academy_runtime` heartbeat (`version`, `mcp_on`, `mcp_auth_on`, `fence`),
 `oauth_fence_outcome`, `oauth_db_conflict` (`op`: `revoke`, `sign-out`, `account-delete`) and the `[mcp-me]` refusal lines.
-In the platform (mctl-gitops, **not built yet**): the Promtail counters, the blackbox probes for `/mcp/me` and its
-metadata, and the alert rules from the #672 design (section C) including `AcademyMcpAuthOnWithoutFence` (critical)
-and `AcademyRuntimeReportMissing`. Until they exist, the pilot is watched by hand: the smoke every 15 minutes, and
+In the platform (mctl-gitops#3197, in review): Promtail gauges and counters and five alerts
+(`AcademyMcpAuthOnWithoutFence`, `AcademyRuntimeReportMissing`, `AcademyMcpAuthFlagMixed`, `AcademyOauthDeadlockFailed`,
+`AcademyFenceRefusals`), all warning/info, no Telegram route. Still not built: the blackbox probes for `/mcp/me` and its
+metadata, and counters for the `[mcp-me]` refusal lines. Until that merges, and for what it does not cover, the pilot is watched by hand: the smoke every 15 minutes, and
 `mctl_get_service_logs` for the lines above. That is a documented gap, not a monitoring system.
 
 ## Rollback
