@@ -6,8 +6,10 @@
  *   node scripts/mcp-personal-smoke.mjs <base-url> --expect off     # baseline, no credentials
  *   node scripts/mcp-personal-smoke.mjs <base-url> --expect on      # challenge + metadata
  *   ACADEMY_ME_TOKEN=... node scripts/mcp-personal-smoke.mjs <base-url> --expect on --authed
+ *   node scripts/mcp-personal-smoke.mjs <base-url> --expect on --authed --token-file <path>
  *
- * The access token comes from the environment only (never argv, never printed).
+ * The access token comes from the environment or a 0600 token file written by
+ * scripts/mcp-personal-login.mjs (never argv, never printed).
  * Use a synthetic account's token. Exit 0 only when every check passes.
  * See docs/mcp-personal-pilot.md.
  */
@@ -17,6 +19,7 @@ import {
   discoverCourse,
   report,
 } from "./lib/mcp-personal-pilot.mjs";
+import { readTokenFile } from "./lib/mcp-personal-login.mjs";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => /^https?:\/\//.test(a));
@@ -28,9 +31,18 @@ if (!base || !["on", "off"].includes(expect)) {
 }
 const checks = await checkUnauthenticated({ base, expect: /** @type {"on" | "off"} */ (expect) });
 if (authed) {
-  const token = process.env.ACADEMY_ME_TOKEN;
+  const fileFlag = args.indexOf("--token-file");
+  let token = process.env.ACADEMY_ME_TOKEN;
+  if (fileFlag !== -1) {
+    try {
+      token = readTokenFile(args[fileFlag + 1]).accessToken;
+    } catch (err) {
+      console.error(`FAIL token file: ${err instanceof Error ? err.message : "unreadable"}`);
+      process.exit(1);
+    }
+  }
   if (expect !== "on" || !token) {
-    console.error("--authed needs --expect on and ACADEMY_ME_TOKEN in the environment");
+    console.error("--authed needs --expect on and ACADEMY_ME_TOKEN in the environment or --token-file");
     process.exit(1);
   }
   const courseId = await discoverCourse({ base });

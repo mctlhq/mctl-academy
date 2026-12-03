@@ -283,7 +283,8 @@ const pct = (sorted, p) =>
  * longer than one token lifetime, and p95 under `p95BudgetMs`.
  * @param {{ base: string, fetch?: Fetch, clientId: string, refreshToken: string, accessToken?: string,
  *   accessExpiresInMs?: number, courseId: string, durationMs?: number, intervalMs?: number,
- *   p95BudgetMs?: number, now?: () => number, sleep?: (ms: number) => Promise<void> }} o
+ *   p95BudgetMs?: number, now?: () => number, sleep?: (ms: number) => Promise<void>,
+ *   onRotate?: (t: { accessToken: string, refreshToken: string, expiresInMs: number }) => void }} o
  */
 export async function soak({
   base,
@@ -296,6 +297,7 @@ export async function soak({
   durationMs = 40 * 60_000,
   intervalMs = 10_000,
   p95BudgetMs = 1500,
+  onRotate,
   now = () => Date.now(),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
 }) {
@@ -327,6 +329,12 @@ export async function soak({
     expiresAt = now() + r.expiresInMs;
     stats.refreshes += 1;
     if (!bootstrap) stats.inRunRefreshes += 1;
+    // The old refresh token is dead now: the caller can persist the new pair.
+    try {
+      onRotate?.({ accessToken: access, refreshToken: refresh, expiresInMs: r.expiresInMs });
+    } catch {
+      // persisting is best effort; the run does not depend on it
+    }
     return true;
   };
 

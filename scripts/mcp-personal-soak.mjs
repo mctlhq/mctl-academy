@@ -6,11 +6,15 @@
  *
  *   ACADEMY_ME_CLIENT_ID=... ACADEMY_ME_REFRESH_TOKEN=... \
  *     node scripts/mcp-personal-soak.mjs <base-url> [--minutes 40] [--interval-s 10]
+ *   node scripts/mcp-personal-soak.mjs <base-url> --token-file <path> [--minutes 40]
  *
- * Credentials come from the environment only and are never printed. Exit 0 only
+ * Credentials come from the environment or a 0600 token file written by
+ * scripts/mcp-personal-login.mjs, and are never printed. With --token-file the rotated
+ * refresh token is written back after every refresh (one live copy, never two). Exit 0 only
  * on a pass (see `soak` in scripts/lib/mcp-personal-pilot.mjs).
  */
 import { discoverCourse, soak } from "./lib/mcp-personal-pilot.mjs";
+import { readTokenFile, writeTokenFile } from "./lib/mcp-personal-login.mjs";
 
 const args = process.argv.slice(2);
 const base = args.find((a) => /^https?:\/\//.test(a));
@@ -20,8 +24,19 @@ const num = (flag, dflt) => {
 };
 const minutes = num("--minutes", 40);
 const intervalS = num("--interval-s", 10);
-const clientId = process.env.ACADEMY_ME_CLIENT_ID;
-const refreshToken = process.env.ACADEMY_ME_REFRESH_TOKEN;
+const tokenFileFlag = args.indexOf("--token-file");
+const tokenFile = tokenFileFlag === -1 ? undefined : args[tokenFileFlag + 1];
+let stored;
+if (tokenFile) {
+  try {
+    stored = readTokenFile(tokenFile);
+  } catch (err) {
+    console.error(`FAIL token file: ${err instanceof Error ? err.message : "unreadable"}`);
+    process.exit(1);
+  }
+}
+const clientId = stored?.clientId ?? process.env.ACADEMY_ME_CLIENT_ID;
+const refreshToken = stored?.refreshToken ?? process.env.ACADEMY_ME_REFRESH_TOKEN;
 if (!base || !clientId || !refreshToken || !(minutes > 0) || !(intervalS > 0)) {
   console.error(
     "usage: mcp-personal-soak.mjs <base-url> [--minutes N] [--interval-s N]; needs ACADEMY_ME_CLIENT_ID and ACADEMY_ME_REFRESH_TOKEN",
@@ -37,9 +52,22 @@ const result = await soak({
   base,
   clientId,
   refreshToken,
+  ...(stored && stored.expiresAt > Date.now()
+    ? { accessToken: stored.accessToken, accessExpiresInMs: stored.expiresAt - Date.now() }
+    : {}),
   courseId,
   durationMs: minutes * 60_000,
   intervalMs: intervalS * 1000,
+  onRotate: tokenFile
+    ? (t) =>
+        writeTokenFile(tokenFile, {
+          base,
+          clientId,
+          accessToken: t.accessToken,
+          refreshToken: t.refreshToken,
+          expiresAt: Date.now() + t.expiresInMs,
+        })
+    : undefined,
 });
 console.log(JSON.stringify({ minutes, intervalS, ...result }));
 console.log(result.pass ? "PASS soak" : "FAIL soak");
