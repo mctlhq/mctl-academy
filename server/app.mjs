@@ -107,6 +107,9 @@ try {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
 }
+// What mountAcademyMcp actually did, for GET /api/mcp-status: the status must
+// follow the route table, not re-read the environment.
+let catalogMcpMounted = false;
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
@@ -134,7 +137,7 @@ try {
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
   }
-  mountAcademyMcp(app, () => academyCatalog);
+  catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
@@ -157,6 +160,19 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
 app.get("/api/sign-in-options", (c) =>
   c.json(mcpAuthConfig ? { zitadel: zitadelSignIn(), connectedApps: true } : { zitadel: zitadelSignIn() }),
 );
+
+/**
+ * GET /api/mcp-status - whether the anonymous catalog MCP is mounted.
+ *
+ * Read from the same flag that mounts it, so the home page can say "live" or
+ * "not enabled" without probing /mcp (which would spend the caller's quota).
+ * Carries no learner data and no request-derived value. The personal
+ * transport is reported separately and stays false until its own GO.
+ */
+app.get("/api/mcp-status", (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
+});
 
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);

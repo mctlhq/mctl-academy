@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.1.113](https://github.com/mctlhq/mctl-academy/compare/0.1.112...0.1.113) (2026-12-03)
+
+
+### Features
+
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([1a38e61](https://github.com/mctlhq/mctl-academy/commit/1a38e613b8135aa4d810e409dfa686553e2c4d63))
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([0e608e7](https://github.com/mctlhq/mctl-academy/commit/0e608e71bc83fe859481cd2484779ae8c5ed79e2))
+
+## [0.1.112](https://github.com/mctlhq/mctl-academy/compare/0.1.111...0.1.112) (2026-12-03)
+
+
+### Bug Fixes
+
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([9212106](https://github.com/mctlhq/mctl-academy/commit/921210693aafe205403e657c615a30566f8a7127))
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([7e3de0d](https://github.com/mctlhq/mctl-academy/commit/7e3de0dd0f6b1937063e035ec4c72e686bf37f88))
+
+## [0.1.111](https://github.com/mctlhq/mctl-academy/compare/0.1.110...0.1.111) (2026-12-03)
+
+
+### Features
+
+* public homepage and open read-only MCP launch readiness ([86f4315](https://github.com/mctlhq/mctl-academy/commit/86f43158be3cbef63c2cd03506e9035c845471dc))
+* public homepage sections and open MCP launch readiness ([ed26b40](https://github.com/mctlhq/mctl-academy/commit/ed26b4082133289245f98e0f2cc0561bef948418)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
+
+### Bug Fixes
+
+* mcp-status follows the mount result; drop hardcoded personal claim ([acea7dc](https://github.com/mctlhq/mctl-academy/commit/acea7dcd23b900d0b64afee575540896e1f2cab8)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+* smoke checks keys not text and covers more closed paths ([e758e99](https://github.com/mctlhq/mctl-academy/commit/e758e99e5554b206a2944f2a9638b2dea854ca25)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
+## [0.1.110](https://github.com/mctlhq/mctl-academy/compare/0.1.109...0.1.110) (2026-12-02)
+
+
+### Features
+
+* **agents:** issue-669-w1b-g1b-b6-bounded-oauth-grant-ledger-li ([5afb930](https://github.com/mctlhq/mctl-academy/commit/5afb9303d39e8a8e9f843397a8ed7d302cc0fbef))
+* **agents:** issue-670-w1b-task-5-operator-script-for-oauth-cli ([12097bd](https://github.com/mctlhq/mctl-academy/commit/12097bdcd6e07528ac46aae7a0b63ad08e62c75d))
+* **agents:** issue-671-w1b-tasks-6-12-consent-page-and-privacy ([f7f94cb](https://github.com/mctlhq/mctl-academy/commit/f7f94cb4082f980bb748669ff145a5c4c4cec350))
+* **agents:** issue-672-w1b-release-readiness-observability-cana ([aade65b](https://github.com/mctlhq/mctl-academy/commit/aade65bf1bc8f457cba992bf9a8ec350434da864))
+
+
+### Bug Fixes
+
+* merge the revoke retry hook with the shared revokePairWithRetry ([fb44e28](https://github.com/mctlhq/mctl-academy/commit/fb44e28f6dcfe7a01607620dec61101ed45a7b27))
+
 ## [0.1.109](https://github.com/mctlhq/mctl-academy/compare/0.1.108...0.1.109) (2026-12-02)
 
 
