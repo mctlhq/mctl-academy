@@ -80,6 +80,13 @@ export function startRuntimeReport({
   attemptsIndexState,
 } = {}) {
   const tick = async () => {
+    try {
+      await tickOnce();
+    } catch {
+      // a failed log write must not become an unhandled rejection
+    }
+  };
+  const tickOnce = async () => {
     const entry = runtimeReport(env);
     // #674: the state is read here, not only when the tool is called, so a dropped
     // index shows up while nobody is using the tool. "off" = no query was issued.

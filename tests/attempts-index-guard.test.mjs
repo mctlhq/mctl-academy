@@ -199,3 +199,46 @@ test(
     }
   },
 );
+
+test("readAttemptsIndexState: a hung read is unknown after the deadline", async () => {
+  const hung = () => new Promise(() => {});
+  assert.equal(await readAttemptsIndexState(hung, 20), "unknown");
+});
+
+test("ATTEMPTS_INDEX_STATE_SQL: a NULL index definition cannot fall through to valid", () => {
+  // NULL <> text is NULL and would reach ELSE 'valid'; IS DISTINCT FROM maps it to mismatch.
+  assert.match(ATTEMPTS_INDEX_STATE_SQL, /pg_get_indexdef\(i\.indexrelid\) IS DISTINCT FROM format\(/);
+  assert.doesNotMatch(ATTEMPTS_INDEX_STATE_SQL, /pg_get_indexdef\(i\.indexrelid\) <> /);
+});
+
+test("guard: concurrent cache misses share one read", async () => {
+  let calls = 0;
+  const guard = createAttemptsIndexGuard({
+    read: async () => {
+      calls += 1;
+      await new Promise((r) => setTimeout(r, 10));
+      return "valid";
+    },
+  });
+  const out = await Promise.all([guard(), guard(), guard()]);
+  assert.deepEqual(out, ["valid", "valid", "valid"]);
+  assert.equal(calls, 1);
+});
+
+test("heartbeat: a throwing log writer does not become an unhandled rejection", async () => {
+  const seen = [];
+  const onRej = (e) => seen.push(e);
+  process.on("unhandledRejection", onRej);
+  const timer = startRuntimeReport({
+    env: { ACADEMY_MCP_AUTH: "on" },
+    intervalMs: 3_600_000,
+    write: () => {
+      throw new Error("boom");
+    },
+    attemptsIndexState: async () => "valid",
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  clearInterval(timer);
+  process.off("unhandledRejection", onRej);
+  assert.deepEqual(seen, []);
+});

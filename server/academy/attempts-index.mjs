@@ -21,7 +21,7 @@ export const ATTEMPTS_INDEX_NAME = "attempts_user_question_latest_idx";
 export const ATTEMPTS_INDEX_STATE_SQL = `SELECT
     CASE
       WHEN NOT i.indisvalid OR NOT i.indisready THEN 'invalid'
-      WHEN pg_get_indexdef(i.indexrelid) <> format(
+      WHEN pg_get_indexdef(i.indexrelid) IS DISTINCT FROM format(
         'CREATE INDEX ${ATTEMPTS_INDEX_NAME} ON %I.%I USING btree (user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)',
         n.nspname, t.relname)
         THEN 'mismatch'
@@ -33,15 +33,25 @@ export const ATTEMPTS_INDEX_STATE_SQL = `SELECT
   JOIN pg_namespace n ON n.oid = t.relnamespace
  WHERE c.relname = '${ATTEMPTS_INDEX_NAME}' AND i.indrelid = 'attempts'::regclass`;
 
+const READ_TIMEOUT_MS = 5000;
+
 const KNOWN = new Set(["valid", "invalid", "mismatch"]);
 
 /**
  * @param {(sql: string) => Promise<{ rows: Array<Record<string, unknown>> }>} query
+ * @param {number} [timeoutMs]
  * @returns {Promise<AttemptsIndexState>}
  */
-export async function readAttemptsIndexState(query) {
+export async function readAttemptsIndexState(query, timeoutMs = READ_TIMEOUT_MS) {
+  let timer;
   try {
-    const res = await query(ATTEMPTS_INDEX_STATE_SQL);
+    // A hung pool must not stall the tool call: past the deadline the read is unknown.
+    const res = await Promise.race([
+      query(ATTEMPTS_INDEX_STATE_SQL),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("attempts index read timed out")), timeoutMs);
+      }),
+    ]);
     if (!res || !Array.isArray(res.rows)) return "unknown";
     if (res.rows.length === 0) return "absent";
     if (res.rows.length !== 1) return "unknown";
@@ -51,6 +61,8 @@ export async function readAttemptsIndexState(query) {
       : "unknown";
   } catch {
     return "unknown";
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -61,10 +73,19 @@ export async function readAttemptsIndexState(query) {
  */
 export function createAttemptsIndexGuard({ read, ttlMs = 30_000, now = Date.now }) {
   let validUntil = 0;
+  /** @type {Promise<AttemptsIndexState> | null} */
+  let inflight = null;
   return async () => {
     if (now() < validUntil) return "valid";
-    const state = await read();
-    if (state === "valid") validUntil = now() + ttlMs;
-    return state;
+    // Concurrent misses share one catalog read.
+    inflight ??= read()
+      .then((state) => {
+        if (state === "valid") validUntil = now() + ttlMs;
+        return state;
+      })
+      .finally(() => {
+        inflight = null;
+      });
+    return inflight;
   };
 }
