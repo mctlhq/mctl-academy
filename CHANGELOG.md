@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.117](https://github.com/mctlhq/mctl-academy/compare/0.1.116...0.1.117) (2026-12-03)
+
+
+### Bug Fixes
+
+* **db:** bound both pools below the role connection limit ([c15b662](https://github.com/mctlhq/mctl-academy/commit/c15b662f8c419ed8deafd11459bc884155598459))
+* **db:** bound both pools below the role connection limit ([52064ad](https://github.com/mctlhq/mctl-academy/commit/52064ad52a3098891a50af15dc43c93eb78b95df))
+
 ## [0.1.116](https://github.com/mctlhq/mctl-academy/compare/0.1.115...0.1.116) (2026-12-03)
 
 
