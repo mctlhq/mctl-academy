@@ -41,6 +41,31 @@ describe("LoginView", () => {
     expect(body.oauth_query).toBe(`${QUERY}&return=https%3A%2F%2Fevil.example`);
   });
 
+  it("with connected apps off it offers no sign-in and no continue", async () => {
+    mocks.session.value = { isPending: false, data: { user: { id: "u1" } } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ zitadel: null, connectedApps: false }) })),
+    );
+    const w = mount(LoginView, { attachTo: document.body });
+    await flushPromises();
+    expect(w.text()).toContain("not accepting app connections");
+    expect(w.findAll("button")).toHaveLength(0);
+  });
+
+  it("an unreadable flag is unavailable, not on", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network");
+      }),
+    );
+    const w = mount(LoginView, { attachTo: document.body });
+    await flushPromises();
+    expect(w.text()).toContain("not accepting app connections");
+    expect(w.findAll("button")).toHaveLength(0);
+  });
+
   it("without a signed query it offers no sign-in", async () => {
     window.history.replaceState(null, "", "/login?next=https%3A%2F%2Fevil.example");
     const w = mount(LoginView, { attachTo: document.body });

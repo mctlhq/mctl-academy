@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { MButton } from "@mctlhq/ui";
 import { authClient } from "../authClient";
 import OAuthSignIn from "../components/OAuthSignIn.vue";
@@ -18,6 +18,20 @@ const session = authClient.useSession();
 const signedIn = computed(() => Boolean(session.value?.data?.user));
 const checking = computed(() => session.value?.isPending ?? true);
 
+// With ACADEMY_MCP_AUTH off the server answers /login with the SPA shell (404),
+// which boots this view: offer no sign-in then, like /oauth/consent. A failed
+// read of the flag is "unavailable", never "on".
+const flagOn = ref<boolean | null>(null);
+onMounted(async () => {
+  try {
+    const res = await fetch("/api/sign-in-options");
+    const body = res.ok ? ((await res.json()) as { connectedApps?: unknown }) : null;
+    flagOn.value = body?.connectedApps === true;
+  } catch {
+    flagOn.value = false;
+  }
+});
+
 function continueToApp() {
   if (continueUrl) window.location.assign(continueUrl);
 }
@@ -26,7 +40,9 @@ function continueToApp() {
 <template>
   <section class="page-shell oauth-page" data-testid="oauth-login">
     <h1>Sign in to connect an app</h1>
-    <p v-if="!continueUrl" role="alert">
+    <p v-if="flagOn === null" role="status">Checking your request…</p>
+    <p v-else-if="!flagOn" role="status">Academy is not accepting app connections right now.</p>
+    <p v-else-if="!continueUrl" role="alert">
       This request is no longer valid. Return to your app and start again.
     </p>
     <p v-else-if="checking" role="status">Checking your session…</p>
