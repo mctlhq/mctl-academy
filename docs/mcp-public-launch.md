@@ -1,7 +1,8 @@
 # Public anonymous MCP launch (issue #683)
 
-Status: READY_FOR_OWNER_GO once the implementation PR is green and reviewed.
-Nothing here changes production by itself: no flag is flipped by this PR.
+Status: LIVE since 2026-12-03 (release 0.1.111, `ACADEMY_MCP="on"`, `ACADEMY_MCP_AUTH="off"`).
+Write both flag values quoted in YAML: unquoted `on` is read as boolean `true`, the app
+requires the exact string `on`, and stays off (fail closed) otherwise.
 
 ## Host compatibility matrix
 
@@ -12,9 +13,15 @@ client name, version, date and what was observed. Until then a host is
 | Host | Status | Evidence |
 | --- | --- | --- |
 | Official MCP TypeScript SDK client (pinned 1.32.2) | verified in CI | `tests/academy-mcp.test.mjs`: initialize, tools/list, tools/call |
-| ChatGPT | unverified | needs an operator-observed run against the live URL |
-| Claude | unverified | needs an operator-observed run against the live URL |
-| Cursor | unverified | needs an operator-observed run against the live URL |
+| Claude Code CLI 2.1.335 | verified (live) | verified: claude-code. 2026-12-03, `claude -p` with a temporary `--strict-mcp-config` entry (`type: http`, no credentials): called `academy_catalog` and `academy_course`, returned `agentic-ai-builder`, 91 published questions, 4 domains; matches a direct curl call |
+| Codex CLI 0.172.0 | verified (live) | verified: codex-cli. 2026-12-03, `codex exec` with `-c mcp_servers.academy.url=...` (no credentials): both tools completed, returned `agentic-ai-builder`, 91 |
+| ChatGPT (web connector) | unverified | not run: needs the account owner to add a custom connector in the web UI |
+| Claude (claude.ai custom connector) | unverified | not run: needs the account owner to add a custom connector in the web UI. The Claude Code CLI result above does not cover it |
+| Cursor | unverified | not run: Cursor is not installed on the verifying machine |
+
+The two CLI rows prove the endpoint speaks Streamable HTTP to real third-party
+clients without any credentials. They say nothing about the web connectors, so
+the website cards for ChatGPT, Claude and Cursor stay "Not yet verified".
 
 ## What this change does
 
