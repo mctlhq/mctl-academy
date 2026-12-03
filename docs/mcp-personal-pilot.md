@@ -1,0 +1,147 @@
+# Personal MCP (`/mcp/me`): private-beta pilot kit
+
+Refs epic #634, stage W1b. This page is the operator's kit for a **private beta of
+the personal endpoint** `https://academy.mctl.ai/mcp/me`. It prepares; it does not
+activate. Nothing here turns `ACADEMY_MCP_AUTH` on, registers a real client or
+connects a real account. Each of those needs its own owner GO.
+
+The public anonymous MCP (`/mcp`, issue #683) is unrelated and stays as it is.
+
+## What the endpoint is
+
+One read-only tool, `academy_get_progress` (`courseId` -> counts, accuracy,
+coverage, per-domain progress, `scope: "server_recorded_attempts"`). It returns the
+same numbers as the website's server projection for that learner and course, with no
+identity, token or question id in the answer. The identity comes only from the
+access-token row; an argument cannot choose a user. OAuth 2.1 authorization-code
+with PKCE, public clients only, no dynamic registration, scopes
+`academy:progress.read` and `offline_access`, resource `https://academy.mctl.ai/mcp/me`,
+access token 900 s, refresh token rotated on use.
+
+## G1b blockers: reconciled with the code (main `0.1.113`)
+
+Every row names the merged change and the test that fails if it is reverted.
+"Released" is the production tag that carries it.
+
+| Blocker | State | Change | Released | Evidence |
+|---|---|---|---|---|
+| B1 index on attempts | closed | #673 | 0.1.109 | `tests/attempts-index-migration.test.mjs`, `tests/concurrent-boot.test.mjs` |
+| B2 bounded progress read, same result as the web | closed | #673 | 0.1.109 | `tests/attempts-progress-plan.test.mjs`, `tests/academy-mcp-progress.test.mjs` T12-T14 |
+| B3 consent delete revokes refresh | closed | #656 | 0.1.107/108 | `tests/oauth-revocation-*.test.mjs`, `tests/account-connections.test.mjs` |
+| B4 session delete ends the access token | closed | #656, #663 | 0.1.108 | `tests/account-connections.test.mjs` R8b |
+| B5 in-flight authorize/consent fence | closed, owner risk decisions D1-D3 | #661, #663 | 0.1.108 | `tests/oauth-fence*.test.mjs`, `tests/oauth-revocation-held.test.mjs` |
+| B6 bounded grant ledger lifecycle | closed | #680 | 0.1.110 | `tests/oauth-ledger-sweep*.test.mjs` |
+| T5 operator client script | closed | #676 | 0.1.110 | `tests/oauth-client-script.test.mjs` |
+| T6/T12 consent page, `/login`, privacy | closed (owner approved the copy) | #678 | 0.1.110 | `tests/oauth-pages*.test.mjs`, client tests |
+| Observability, app side | closed | #677 | 0.1.110 | `tests/release-readiness-log.test.mjs`, `tests/oauth-fence-refusal-log.test.mjs` |
+| Observability, **platform side** (log-derived counters, probes, alert rules) | **in review** | mctl-gitops#3197 (Promtail gauges and counters, five alerts, rule tests); probes and `[mcp-me]` counters are a follow-up | - | rule tests red when an expression is broken; nothing deployed until it merges |
+| #666 sign-out / account deletion deadlock | fix in review | #693 | - | `tests/deadlock-retry*.test.mjs` (red without the fix) |
+| #674 missing or INVALID attempts index after boot | research done, no code | comment on #674 | - | measured on PG 17; recommends a small guard PR, owner GO needed |
+| #675 cost of `GET /api/attempts` | technical debt (owner) | - | - | not a G1b blocker |
+| #682 `/login` flag gate | draft, up to date with main | #682 | - | 341 client tests; owner decides merge |
+
+The deployed schema, the zero OAuth rows and the closed OAuth paths were verified
+read-only after 0.1.110 (`output/academy-pilot-readiness/RELEASE-READINESS-2026-12-02.md`).
+
+## Integration test map (what proves what)
+
+All of these run in CI against PostgreSQL 16 and 17 with the real provider; none
+talks to a real client, user or token.
+
+| Requirement | Tests |
+|---|---|
+| OAuth flow: authorize, consent, code, token, resource binding, challenges, limits | `academy-mcp-auth-me`, `academy-mcp-auth-bearer`, `academy-mcp-auth-provider`, `oauth-pages` |
+| One learner cannot read another's data; arguments cannot select a user | `academy-mcp-auth-me` T10, `academy-mcp-progress` T10 (zitadel and github accounts), `account-connections` R14 |
+| Web / MCP progress parity | `academy-mcp-progress` T12 (ties, 100 runs), T13 (retired ids), T14 (same fixture as the client test), `progress-shared` |
+| Consent (first time, again, narrowing, replay, race) | `oauth-fence`, `oauth-revocation-held`, `oauth-pages`, client `OAuthConsentView` tests |
+| Refresh (rotation, resource, old token dead) | `academy-mcp-auth-me` TR, `oauth-fence` F13, **`mcp-personal-pilot-kit`** soak |
+| Revoke (consent delete, route, client disable, session delete, account delete) | `account-connections`, `oauth-revocation-*`, `oauth-client-script` T6, `academy-mcp-progress` T-e2e |
+| Pilot kit goes red on faults | `mcp-personal-pilot-kit` (revoked grant, wrong token, unreachable), `mcp-personal-pilot-kit-off` |
+
+## Registering the test OAuth client (needs the owner's GO)
+
+Run inside the application container (it needs only `DATABASE_URL`). Use a synthetic
+client id, not a person's name. A loopback redirect URI needs an explicit port and a
+path.
+
+```
+node scripts/oauth-client.mjs create --client-id academy-pilot-cli --name "Academy pilot (Claude Code CLI)" \
+  --redirect-uri http://localhost:8765/callback --actor <operator-handle> --dry-run
+# then the same without --dry-run; the receipt is one JSON line without a credential
+node scripts/oauth-client.mjs list
+```
+
+Rollback of the client: `node scripts/oauth-client.mjs disable --client-id academy-pilot-cli --actor <handle> --reason <text>`,
+and run it again after the `rerun_after` time in the receipt (a consent query signed before the mark stays
+valid for 600 s). A disabled id is never reused.
+
+## Preflight before the activation GO (all read-only)
+
+1. Image digest equals the registry digest; every pod runs it (`docs/mcp-release-runbook.md`, "Rollout check").
+2. `node scripts/mcp-personal-smoke.mjs https://academy.mctl.ai --expect off` passes (the baseline: the
+   personal surface is absent, the public tools are exactly two). Last run 2026-12-03: 8/8 PASS.
+3. Database, read-only: `attempts_user_question_latest_idx` valid (`indisvalid`), migration
+   `1755600000000` applied, zero rows in the OAuth tables, no waiting locks.
+4. mctl-gitops#3197 is merged and `academy_runtime_*` series exist for every running pod (read-only check). **Open until it merges.**
+5. A clean `claude-review` and green CI on the head that is deployed.
+
+## Synthetic smoke and 40-minute soak (after the GO, with a synthetic learner)
+
+Use a **synthetic** GitHub account created for the pilot, never a real learner. Authorize the test
+client once in a browser (consent page), keep the access and refresh tokens in the environment only.
+
+```
+# 1. flag on, no credentials: challenge, metadata, public surface unchanged
+node scripts/mcp-personal-smoke.mjs https://academy.mctl.ai --expect on
+# 2. with the synthetic learner's access token (env only, never argv)
+ACADEMY_ME_TOKEN=... node scripts/mcp-personal-smoke.mjs https://academy.mctl.ai --expect on --authed
+# 3. 40 minutes, one call per 10 s, refresh with rotation before expiry
+ACADEMY_ME_CLIENT_ID=academy-pilot-cli ACADEMY_ME_REFRESH_TOKEN=... \
+  node scripts/mcp-personal-soak.mjs https://academy.mctl.ai --minutes 40 --interval-s 10
+```
+
+Soak pass criteria: zero failed calls, zero failed refreshes, at least one refresh during the run, after the start-up one (the run is longer than the 900 s
+token), p95 latency at most 1500 ms. The result line holds counts and latencies only, never a token. The run is
+about 240 requests, far below the per-token and per-IP limits.
+
+Then the closing checks: revoke the grant from the connected-apps page, expect the next call to be 401 and the
+smoke `--authed` to turn red; delete the synthetic account and expect zero rows for it in the OAuth tables and in
+`attempts`.
+
+## Monitoring
+
+In the application (merged, #677): the `academy_runtime` heartbeat (`version`, `mcp_on`, `mcp_auth_on`, `fence`),
+`oauth_fence_outcome`, `oauth_db_conflict` (`op`: `revoke`, `sign-out`, `account-delete`) and the `[mcp-me]` refusal lines.
+In the platform (mctl-gitops#3197, in review): Promtail gauges and counters and five alerts
+(`AcademyMcpAuthOnWithoutFence`, `AcademyRuntimeReportMissing`, `AcademyMcpAuthFlagMixed`, `AcademyOauthDeadlockFailed`,
+`AcademyFenceRefusals`), all warning/info, no Telegram route. Still not built: the blackbox probes for `/mcp/me` and its
+metadata, and counters for the `[mcp-me]` refusal lines. Until that merges, and for what it does not cover, the pilot is watched by hand: the smoke every 15 minutes, and
+`mctl_get_service_logs` for the lines above. That is a documented gap, not a monitoring system.
+
+## Rollback
+
+`docs/mcp-release-runbook.md`: flag off first, observe it off on every pod, then the earlier image only after that;
+never a migration `down`. Target under 30 minutes. The client can be cut off alone with `oauth-client.mjs disable`.
+
+## Connecting a client (for pilot users, once the owner opens the pilot)
+
+The endpoint is `https://academy.mctl.ai/mcp/me`. There is no dynamic client registration: an operator gives each
+pilot user a client id (pre-registered, above). The first call opens a browser: sign in to Academy, read the consent
+screen (what is shared: your server-recorded progress counts for one course at a time; what is not: answers,
+question text, identity), accept. Revoke any time under Account, connected apps.
+
+**Claude Code CLI** (first recommended client; documented behaviour, not yet observed against this server):
+
+```
+claude mcp add --transport http --client-id academy-pilot-cli --callback-port 8765 academy-me https://academy.mctl.ai/mcp/me
+```
+
+then `/mcp` inside Claude Code and authenticate `academy-me`. Open upstream issues on loopback and pre-registered
+clients (anthropics/claude-code #68853, #60260) mean an operator-observed run is required before this is promised.
+
+**Other hosts** (claude.ai connectors, ChatGPT, Cursor, Codex): unverified for the personal endpoint. claude.ai would
+need `https://claude.ai/api/mcp/auth_callback` on the client (already on the allow-list) and a client id entered
+in its connector settings. Record a host only after an observed run, as in `docs/mcp-public-launch.md`.
+
+Troubleshooting: 401 `invalid_token` after a while means the access token expired and the host did not refresh
+(reconnect); 403 `insufficient_scope` means consent was narrowed; "unavailable" on the consent page means the flag is off.
