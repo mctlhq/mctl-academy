@@ -57,11 +57,12 @@ export const MCP_HOSTS = Object.freeze([
   {
     id: "chatgpt",
     name: "ChatGPT",
-    status: "unverified",
+    status: "verified",
     steps: [
       "Open Settings, then Apps (or Connectors), and enable developer mode if your plan requires it.",
-      "Create a custom app or connector and paste the server URL below.",
-      'Choose "No authentication" and save. Ask: "List the MCTL Academy courses."',
+      "Choose Add custom MCP server (or create a custom app) and paste the server URL below.",
+      'Set Authentication to "No authentication". The default is OAuth and fails with "Couldn\'t discover OAuth settings" because this server has no sign-in.',
+      'Tick the risk acknowledgement, create it, then ask: "List the MCTL Academy courses."',
     ],
   },
   {
