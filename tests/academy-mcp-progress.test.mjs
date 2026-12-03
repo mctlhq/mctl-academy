@@ -11,6 +11,7 @@ import { runInNewContext } from "node:vm";
 import { loadAcademyCatalog } from "../server/academy/catalog.mjs";
 import { registerProgressTool, PROGRESS_SCOPE } from "../server/academy/progress-tool.mjs";
 import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
+import { createAttemptsIndexGuard, readAttemptsIndexState } from "../server/academy/attempts-index.mjs";
 import { Hono } from "hono";
 import { calculateProgressStats } from "../shared/progress.mjs";
 import {
@@ -654,6 +655,74 @@ test("T-fault: a renamed attempts table is progress_unavailable with the fixed l
   );
   assert.ok(!lines.some((l) => /relation|does not exist/.test(l)), lines.join("\n"));
 });
+
+const INDEX_NAME = "attempts_user_question_latest_idx";
+const INDEX_DDL = `create index ${INDEX_NAME} on attempts using btree (user_id, question_id, attempted_at desc, id desc) include (correct, domain)`;
+
+test(
+  "T-index: /mcp/me refuses without the attempts index, reads nothing, warns once per window across requests, recovers",
+  opt,
+  async () => {
+    const u = await tokenFor("tindex");
+    await seed(u.userId, [at("q-1", true)]);
+    const reads = [];
+    let clock = 1_000_000;
+    const { config } = readMcpAuthConfig(process.env, { isProduction: false });
+    const mount = new Hono();
+    mountPersonalMcp(mount, {
+      config,
+      verifier: createBearerVerifier({ pool: authPool, resource: RESOURCE }),
+      asServerMetadata: async () => ({ issuer: BASE }),
+      catalog: dbCat,
+      getUserLatestAttemptsIn: (userId, questionIds) => {
+        reads.push(userId);
+        return getUserLatestAttemptsIn(userId, questionIds);
+      },
+      attemptsIndexState: createAttemptsIndexGuard({
+        read: () => readAttemptsIndexState((sql) => authPool.query(sql)),
+        ttlMs: 0,
+      }),
+      now: () => clock,
+    });
+    const warns = [];
+    const realLog = console.log;
+    console.log = (...a) => {
+      const line = a.map(String).join(" ");
+      if (line.includes("attempts_index_not_valid")) warns.push(line);
+      else realLog(...a);
+    };
+    const refused = async () => {
+      const res = await callTool(mount, u.token, { courseId: "course-one" });
+      assert.equal(res.status, 200);
+      const { result } = await res.json();
+      assert.equal(result.isError, true);
+      assert.equal(result.structuredContent.error.code, "progress_unavailable");
+    };
+    try {
+      await stats(u.token, "course-one", mount);
+      assert.equal(reads.length, 1);
+
+      await authPool.query(`drop index ${INDEX_NAME}`);
+      // Several separate requests = several McpServer instances: one warning, no read.
+      await refused();
+      await refused();
+      await refused();
+      assert.equal(reads.length, 1, "a refusal never reaches the attempts reader");
+      assert.equal(warns.length, 1, "the warning throttle outlives a single request");
+      clock += 61_000;
+      await refused();
+      assert.equal(warns.length, 2);
+      assert.ok(warns.every((l) => l.includes("absent")));
+    } finally {
+      console.log = realLog;
+      await authPool.query(`drop index if exists ${INDEX_NAME}`);
+      await authPool.query(INDEX_DDL);
+    }
+    // Repaired: the next request reads again.
+    await stats(u.token, "course-one", mount);
+    assert.equal(reads.length, 2);
+  },
+);
 
 test("T-flag-off: with the flags unset the catalogue is never loaded", opt, () => {
   const boot = (flag) =>

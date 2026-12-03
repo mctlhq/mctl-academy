@@ -14,6 +14,7 @@ import * as z from "zod";
 import { calculateProgressStats } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { emitLog } from "./runtime-report.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
@@ -34,6 +35,8 @@ function validLog(log) {
   );
 }
 
+const INDEX_WARN_EVERY_MS = 60_000;
+
 function unavailable() {
   // Fixed line: no argument, identity or error text.
   console.error("[mcp] academy_get_progress: progress_unavailable");
@@ -41,13 +44,38 @@ function unavailable() {
 }
 
 /**
+ * Rate limit for the attempts_index_not_valid warning. The personal router builds
+ * a fresh McpServer (and calls registerProgressTool) per request, so this state
+ * must live in the long-lived mount, not in the registration closure.
+ *
+ * @param {() => number} [now]
+ * @returns {() => boolean} true when a warning may be emitted now
+ */
+export function createIndexWarnThrottle(now = Date.now) {
+  let last = -Infinity;
+  return () => {
+    const t = now();
+    if (t - last < INDEX_WARN_EVERY_MS) return false;
+    last = t;
+    return true;
+  };
+}
+
+/**
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {{
  *   catalog: ReturnType<import("./catalog.mjs").loadAcademyCatalog>,
  *   getUserLatestAttemptsIn: (userId: string, questionIds: string[]) => Promise<any>,
+ *   attemptsIndexState?: () => Promise<string>,
+ *   now?: () => number,
+ *   indexWarnThrottle?: () => boolean,
  * }} deps
  */
-export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn }) {
+export function registerProgressTool(
+  server,
+  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now, indexWarnThrottle },
+) {
+  const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
   server.registerTool(
     "academy_get_progress",
     {
@@ -63,6 +91,23 @@ export function registerProgressTool(server, { catalog, getUserLatestAttemptsIn 
 
       const scope = catalog.progressScope(courseId);
       if (!scope) return typedError("not_found");
+
+      // #674: without its index the read degrades to a table scan per question.
+      // Anything but a known-valid index refuses before the heavy statement.
+      if (attemptsIndexState) {
+        let state;
+        try {
+          state = await attemptsIndexState();
+        } catch {
+          state = "unknown";
+        }
+        if (state !== "valid") {
+          if (mayWarn()) {
+            emitLog({ level: "warn", msg: "attempts_index_not_valid", state });
+          }
+          return unavailable();
+        }
+      }
 
       let log;
       try {

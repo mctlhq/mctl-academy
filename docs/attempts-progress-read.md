@@ -58,3 +58,15 @@ the index present.
 
 `GET /api/attempts` is unchanged. It still reads one row per question the learner ever answered, so
 its row count grows with the learner's attempts, now served by the index without a sort.
+
+## Runtime guard (#674)
+
+After boot the index can still disappear (DROP INDEX, a migration down, a restore
+that lost it). `server/academy/attempts-index.mjs` reads the catalog in one
+statement and answers `valid`, `invalid`, `absent`, `mismatch` or `unknown`. Only a
+successful read that returns no row is `absent`; a failed, timed-out or malformed
+read is `unknown`. `academy_get_progress` answers `progress_unavailable` without
+running the heavy statement unless the state is `valid` (only `valid` is cached, for
+30 s), and writes one `attempts_index_not_valid` warn line per minute per pod. The
+60 s heartbeat carries `attempts_index` (`off` while `ACADEMY_MCP_AUTH` is off, when
+no query is issued). Readiness, the public `/mcp` and the web paths are unaffected.

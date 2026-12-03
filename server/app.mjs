@@ -23,7 +23,9 @@ import {
   listRecentQuestionReports,
   getAdminStats,
   getUserLatestAttemptsIn,
+  getAttemptsIndexState,
 } from "./db.mjs";
+import { createAttemptsIndexGuard } from "./academy/attempts-index.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
 import { rateLimit } from "./middleware/rate-limit.mjs";
 import { requireSameOrigin } from "./middleware/csrf.mjs";
@@ -127,6 +129,7 @@ try {
       asServerMetadata,
       catalog: academyCatalog,
       getUserLatestAttemptsIn,
+      attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
     })
   ) {
     // The provider's token and revoke endpoints take unauthenticated POSTs.
