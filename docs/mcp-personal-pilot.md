@@ -100,7 +100,7 @@ ACADEMY_ME_CLIENT_ID=academy-pilot-cli ACADEMY_ME_REFRESH_TOKEN=... \
   node scripts/mcp-personal-soak.mjs https://academy.mctl.ai --minutes 40 --interval-s 10
 ```
 
-Soak pass criteria: zero failed calls, zero failed refreshes, at least one refresh (the run is longer than the 900 s
+Soak pass criteria: zero failed calls, zero failed refreshes, at least one refresh during the run, after the start-up one (the run is longer than the 900 s
 token), p95 latency at most 1500 ms. The result line holds counts and latencies only, never a token. The run is
 about 240 requests, far below the per-token and per-IP limits.
 

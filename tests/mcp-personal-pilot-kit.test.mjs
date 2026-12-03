@@ -21,7 +21,7 @@ if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
-const { BASE, SCOPE, OFFLINE_SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
+const { BASE, OFFLINE_SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
 const kit = await import("../scripts/lib/mcp-personal-pilot.mjs");
 
 after(async () => {
@@ -127,7 +127,7 @@ test("soak with refresh and rotation passes; the old refresh token dies", opt, a
     sleep: async (ms) => void (clock += ms),
   });
   assert.equal(r.pass, true, JSON.stringify(r));
-  assert.ok(r.refreshes >= 1 && r.calls === 5 && r.ok === 5);
+  assert.ok(r.inRunRefreshes >= 1 && r.refreshes >= 2 && r.calls === 5 && r.ok === 5);
   assert.ok(!JSON.stringify(r).includes(u.refresh), "no secret in the result");
   const old = await kit.refreshAccess({
     base: BASE,
@@ -177,4 +177,3 @@ test("soak with no calls or an unreachable server is a fail, not a pass", async 
   });
   assert.equal(r.pass, false);
 });
-void SCOPE;

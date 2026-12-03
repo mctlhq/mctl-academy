@@ -268,7 +268,7 @@ const pct = (sorted, p) =>
  * the access token (with rotation) before it expires, and reports counts and
  * latency percentiles. Never returns or logs a token.
  *
- * Pass = zero failed calls, at least one successful refresh whenever the run is
+ * Pass = zero failed calls, at least one successful in-run refresh (after the bootstrap one) whenever the run is
  * longer than one token lifetime, and p95 under `p95BudgetMs`.
  * @param {{ base: string, fetch?: Fetch, clientId: string, refreshToken: string, accessToken?: string,
  *   accessExpiresInMs?: number, courseId: string, durationMs?: number, intervalMs?: number,
@@ -295,6 +295,7 @@ export async function soak({
     calls: 0,
     ok: 0,
     refreshes: 0,
+    inRunRefreshes: 0,
     refreshFailures: 0,
     failures: /** @type {Record<string, number>} */ ({}),
   };
@@ -303,7 +304,7 @@ export async function soak({
   const end = now() + durationMs;
   let lifetimeMs = accessExpiresInMs;
 
-  const refreshNow = async () => {
+  const refreshNow = async (bootstrap = false) => {
     const r = await refreshAccess({ base, fetch: f, clientId, refreshToken: refresh });
     if (!r.ok) {
       stats.refreshFailures += 1;
@@ -314,11 +315,13 @@ export async function soak({
     lifetimeMs = r.expiresInMs;
     expiresAt = now() + r.expiresInMs;
     stats.refreshes += 1;
+    if (!bootstrap) stats.inRunRefreshes += 1;
     return true;
   };
 
   while (now() < end) {
-    if (!access || now() > expiresAt - REFRESH_SKEW_MS) await refreshNow();
+    if (!access) await refreshNow(true);
+    else if (now() > expiresAt - REFRESH_SKEW_MS) await refreshNow();
     const t0 = now();
     const r = await rpc({
       base,
@@ -341,7 +344,7 @@ export async function soak({
     stats.calls > 0 &&
     failed === 0 &&
     stats.refreshFailures === 0 &&
-    (!needsRefresh || stats.refreshes > 0) &&
+    (!needsRefresh || stats.inRunRefreshes > 0) &&
     p95 <= p95BudgetMs;
   return {
     pass,
