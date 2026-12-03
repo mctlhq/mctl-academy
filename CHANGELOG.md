@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.115](https://github.com/mctlhq/mctl-academy/compare/0.1.114...0.1.115) (2026-12-03)
+
+
+### Features
+
+* **mcp:** fail-closed guard for the attempts index ([#674](https://github.com/mctlhq/mctl-academy/issues/674)) ([ace7d5e](https://github.com/mctlhq/mctl-academy/commit/ace7d5eae36c1cfaa2c68d6519b7d3d5e6e7326b))
+
+
+### Bug Fixes
+
+* **client:** gate /login on connectedApps like /oauth/consent ([d5cfa00](https://github.com/mctlhq/mctl-academy/commit/d5cfa007315095509d5749a0c6956c6555465668))
+* **mcp:** harden the attempts index guard after review ([1197782](https://github.com/mctlhq/mctl-academy/commit/119778240b3af6058d910e7a8c68fd66b008bee1))
+* **mcp:** keep the index warning throttle for the life of the mount ([2d5e41d](https://github.com/mctlhq/mctl-academy/commit/2d5e41d8468d679bb405ffdc150c2cd8b0867f86))
+
 ## [0.1.114](https://github.com/mctlhq/mctl-academy/compare/0.1.113...0.1.114) (2026-12-03)
 
 
