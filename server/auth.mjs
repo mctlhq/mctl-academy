@@ -437,14 +437,15 @@ export function handleAuthRequest(request) {
           const before = await auth.api.getSession({ headers: request.headers }).catch(() => null);
           const res = await run(request);
           const id = before?.session?.id;
-          if (!id) return res;
+          if (!id || !res.ok) return res;
           try {
             await withConflictRetry("sign-out", () =>
               authPool.query('DELETE FROM "session" WHERE id = $1', [id]),
             );
           } catch (err) {
             console.error("[auth] sign-out cleanup failed:", err?.code || err?.message);
-            return Response.json({ error: "sign_out_failed" }, { status: 500, headers: res.headers });
+            // No cookie change: the session still exists, so the caller can sign out again.
+            return Response.json({ error: "sign_out_failed" }, { status: 500 });
           }
           return res;
         }

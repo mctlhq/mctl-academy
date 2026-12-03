@@ -27,7 +27,18 @@ async function withDeadlocks(n, fn) {
   };
   const wrap = (c) => {
     const q = c.query.bind(c);
-    c.query = async (sql, ...rest) => (trip(sql), q(sql, ...rest));
+    // pg-pool's own pool.query calls the client in callback style: deliver the
+    // fault the way pg would (callback), not as a synchronous throw.
+    c.query = (sql, ...rest) => {
+      try {
+        trip(sql);
+      } catch (err) {
+        const cb = rest.at(-1);
+        if (typeof cb === "function") return void cb(err);
+        return Promise.reject(err);
+      }
+      return q(sql, ...rest);
+    };
     return c;
   };
   // @ts-ignore: both pg call styles are forwarded
@@ -60,4 +71,37 @@ test("a sign-out answers 200 and leaves no row in the ordinary case", async () =
 
 test("sign-out without a session changes nothing and does not fail", async () => {
   assert.equal((await signOut("better-auth.session_token=nope")).status, 200);
+});
+
+test("a deadlock in the cleanup delete itself is repeated once and succeeds", async () => {
+  const cookie = await authedCookie({ githubLogin: `dl-sc-${Date.now()}` });
+  let status;
+  const tripped = await withDeadlocks(2, async () => (status = (await signOut(cookie)).status));
+  assert.equal(tripped, 2, "better-auth's delete and the first cleanup attempt");
+  assert.equal(status, 200);
+  assert.equal(await sessionOf(cookie), null);
+});
+
+test("a cleanup that fails twice answers 500, keeps the cookie and leaves the session retryable", async () => {
+  const cookie = await authedCookie({ githubLogin: `dl-sf-${Date.now()}` });
+  let res;
+  const tripped = await withDeadlocks(3, async () => (res = await signOut(cookie)));
+  assert.equal(tripped, 3);
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: "sign_out_failed" });
+  assert.equal(res.headers.get("set-cookie"), null, "the cookie is not cleared while the session exists");
+  assert.notEqual(await sessionOf(cookie), null);
+  assert.equal((await signOut(cookie)).status, 200, "a later sign-out succeeds");
+  assert.equal(await sessionOf(cookie), null);
+});
+
+test("a rejected sign-out (cross-origin) deletes nothing", async () => {
+  const cookie = await authedCookie({ githubLogin: `dl-sx-${Date.now()}` });
+  const res = await app.request("/api/auth/sign-out", {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: "https://attacker.example", "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.ok(!res.ok);
+  assert.notEqual(await sessionOf(cookie), null);
 });
