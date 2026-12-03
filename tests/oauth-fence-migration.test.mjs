@@ -160,6 +160,11 @@ test("M2 down restores the previous schema exactly, with rows present, and up ap
     // top of the fence one and change the schema snapshot: they go down first.
     await migrate(db.url, NEW, {
       direction: "down",
+      file: "1755700000000_oauth-cimd-contacts",
+      count: 1,
+    });
+    await migrate(db.url, NEW, {
+      direction: "down",
       file: "1755600000000_oauth-ledger-lifecycle",
       count: 1,
     });

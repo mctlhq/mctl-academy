@@ -19,9 +19,10 @@ const DEFINITION =
   `(user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`;
 
 const up = (url) => migrateMain(url, "up");
-// The ledger lifecycle migration (#669, 1755600000000) sits on top of this one:
-// it goes down first, then the attempts index migration.
+// The CIMD constraint migration (1755700000000) and the ledger lifecycle one (#669,
+// 1755600000000) sit on top of this one: they go down first, then the index.
 const down = async (url) => {
+  await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");
 };
@@ -357,7 +358,7 @@ test("T1 the lock_timeout of the build does not leak into later migrations or th
   try {
     cpSync(path.join(root, "migrations"), dir, { recursive: true });
     writeFileSync(
-      path.join(dir, "1755600000000_probe-lock-timeout.mjs"),
+      path.join(dir, "1755800000000_probe-lock-timeout.mjs"),
       `export const shorthands = undefined;
 export function up(pgm) {
   pgm.sql("DO $$ BEGIN IF current_setting('lock_timeout') <> '0' THEN RAISE EXCEPTION 'lock_timeout leaked: %', current_setting('lock_timeout'); END IF; END $$;");

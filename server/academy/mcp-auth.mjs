@@ -9,6 +9,8 @@
  */
 export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
+/** Second switch, only meaningful with ACADEMY_MCP_AUTH=on: let trusted clients register by CIMD. */
+export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
 
 function deepFreeze(value) {
   if (value && typeof value === "object") {
@@ -22,7 +24,11 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   accessTokenFormat: "opaque",
   disableJwtPlugin: true,
   allowDynamicClientRegistration: false,
-  cimd: false,
+  // Origins whose Client ID Metadata Documents are accepted when
+  // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR. The owner chose Claude and
+  // ChatGPT (2026-12-04); chatgpt.com authenticates with private_key_jwt, which
+  // this schema and these invariants do not allow yet, so it follows separately.
+  cimdTrustedOrigins: ["https://claude.ai"],
   codeChallengeMethods: ["S256"],
   // 1.7.29 issues a refresh token only when offline_access is granted. It adds
   // no identity claim; openid, profile and email stay absent.
@@ -116,7 +122,7 @@ function readUrl(env, name, isProduction) {
 }
 
 /**
- * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string }> }}
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean }> }}
  *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
  */
 export function readMcpAuthConfig(env, { isProduction }) {
@@ -153,6 +159,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
       authBaseUrl: auth.value,
       issuerOrigin: pub.url.origin,
       resource,
+      ...(env[MCP_CIMD_FLAG] === "on" ? { cimd: true } : {}),
     }),
   };
 }
@@ -162,7 +169,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
  * validated config. Refresh rotation on every use is the plugin's behaviour
  * (it has no option for it); storeTokens is stated explicitly.
  */
-/** @param {{ resource: string }} config */
+/** @param {{ resource: string, cimd?: boolean }} config */
 export function mcpAuthProviderOptions(config) {
   const inv = MCP_AUTH_INVARIANTS;
   return Object.freeze({
@@ -171,6 +178,8 @@ export function mcpAuthProviderOptions(config) {
     storeTokens: inv.storeTokens,
     scopes: [...inv.scopes],
     resources: [config.resource],
+    // A discovered client is linked to the one resource, like an operator-created one.
+    ...(config.cimd ? { clientRegistrationDefaultResources: [config.resource] } : {}),
     accessTokenExpiresIn: inv.accessTokenTtlSeconds,
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
@@ -192,12 +201,17 @@ export function mcpAuthProviderOptions(config) {
  * @template R
  * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
  * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P,
- *           resourcePlugin?: (config: { resource: string }) => R }} [deps]
+ *           resourcePlugin?: (config: { resource: string }) => R,
+ *           cimdPlugin?: () => any }} [deps]
  * @returns {(P | R)[]}
  */
-export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin } = {}) {
+export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin, cimdPlugin } = {}) {
   if (mcpAuthConfig === undefined) return [];
   if (!oauthProvider) throw new Error("mcpAuthPlugins: oauthProvider factory is required when configured");
   if (!resourcePlugin) throw new Error("mcpAuthPlugins: resourcePlugin factory is required when configured");
-  return [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
+  const plugins = [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
+  if (!mcpAuthConfig.cimd) return plugins;
+  if (!cimdPlugin) throw new Error("mcpAuthPlugins: cimdPlugin factory is required with CIMD on");
+  // It extends the provider, so it follows it.
+  return [...plugins, cimdPlugin()];
 }

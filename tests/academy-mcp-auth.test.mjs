@@ -86,7 +86,7 @@ describe("T2 invariants and the seam", () => {
       accessTokenFormat: "opaque",
       disableJwtPlugin: true,
       allowDynamicClientRegistration: false,
-      cimd: false,
+      cimdTrustedOrigins: ["https://claude.ai"],
       codeChallengeMethods: ["S256"],
       scopes: ["academy:progress.read", "offline_access"],
       requiredScope: "academy:progress.read",
@@ -157,7 +157,7 @@ describe("T2 invariants and the seam", () => {
 });
 
 describe("T19 narrowed provider import", () => {
-  test("only server/auth.mjs imports the OAuth provider; no server file imports CIMD", () => {
+  test("only server/auth.mjs imports the OAuth provider; CIMD stays in auth.mjs and academy/cimd.mjs", () => {
     const root = fileURLToPath(new URL("../server", import.meta.url));
     const files = [];
     const walk = (dir) => {
@@ -171,8 +171,11 @@ describe("T19 narrowed provider import", () => {
     assert.ok(files.length > 5);
     for (const f of files) {
       const text = readFileSync(f, "utf8");
-      assert.doesNotMatch(text, /@better-auth\/cimd/, f);
-      if (!f.endsWith(`${sep}auth.mjs`) || dirname(f) !== root) {
+      const isRootAuth = f.endsWith(`${sep}auth.mjs`) && dirname(f) === root;
+      if (!isRootAuth && !f.endsWith(`${sep}academy${sep}cimd.mjs`)) {
+        assert.doesNotMatch(text, /@better-auth\/cimd/, f);
+      }
+      if (!isRootAuth) {
         assert.doesNotMatch(text, /@better-auth\/oauth-provider/, f);
       }
     }

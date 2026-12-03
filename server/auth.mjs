@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { cimd } from "@better-auth/cimd";
+import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { DB_POOL } from "./db-pool.mjs";
@@ -390,7 +392,11 @@ export const auth = betterAuth({
           }),
         ]
       : []),
-    ...mcpAuthPlugins(mcpAuth.config, { oauthProvider, resourcePlugin: academyMcpResourcePlugin }),
+    ...mcpAuthPlugins(mcpAuth.config, {
+      oauthProvider,
+      resourcePlugin: academyMcpResourcePlugin,
+      cimdPlugin: () => cimd(academyCimdOptions()),
+    }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
   ],
 });
