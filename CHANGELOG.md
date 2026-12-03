@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.114](https://github.com/mctlhq/mctl-academy/compare/0.1.113...0.1.114) (2026-12-03)
+
+
+### Features
+
+* **mcp:** personal MCP pilot kit (smoke, soak, runbook, G1b map) ([122bb38](https://github.com/mctlhq/mctl-academy/commit/122bb385ca541c0ce502ef22a220a8d9a365c3d8))
+* **mcp:** personal MCP pilot kit (smoke, soak, runbook, G1b map) ([b3445cd](https://github.com/mctlhq/mctl-academy/commit/b3445cd77babe7b8efb1cb32f7c9e904009e980f))
+
+
+### Bug Fixes
+
+* **auth:** keep the cookie when sign-out cleanup fails; test the cleanup retry ([949303c](https://github.com/mctlhq/mctl-academy/commit/949303c8f66d3071f4fca8701e5d71154122c16c))
+* **auth:** make sign-out and account deletion survive a deadlock ([#666](https://github.com/mctlhq/mctl-academy/issues/666)) ([f1e7098](https://github.com/mctlhq/mctl-academy/commit/f1e709801d06b383554ed99f4b9154cefba7ce66))
+* **auth:** make sign-out and account deletion survive a deadlock ([#666](https://github.com/mctlhq/mctl-academy/issues/666)) ([06f02de](https://github.com/mctlhq/mctl-academy/commit/06f02deab7c7969a49734c8210fd979bd15bc043))
+* **mcp:** soak requires an in-run refresh, not only the start-up one ([2da370e](https://github.com/mctlhq/mctl-academy/commit/2da370e07bbdfb027d70b2e0c2f14abd27cd1835))
+
 ## [0.1.113](https://github.com/mctlhq/mctl-academy/compare/0.1.112...0.1.113) (2026-12-03)
 
 
