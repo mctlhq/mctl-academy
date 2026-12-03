@@ -1,7 +1,16 @@
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
@@ -91,6 +100,53 @@ test("token file: 0600 in a 0700 directory, refuses open permissions and symlink
   writeFileSync(join(dir, "bad.json"), "{}", { mode: 0o600 });
   assert.throws(() => login.readTokenFile(join(dir, "bad.json")), /malformed/);
   assert.ok(!existsSync(`${file}.${process.pid}.tmp`));
+});
+
+test("token file: a directory that others can access is refused, nothing is written", () => {
+  const open = join(tmp, "open-dir");
+  mkdirSync(open, { mode: 0o755 });
+  chmodSync(open, 0o755);
+  const t = { base: "http://x", clientId: "c", accessToken: "a", refreshToken: "r", expiresAt: 1 };
+  assert.throws(() => login.writeTokenFile(join(open, "t.json"), t), /token_dir_permissions_too_open/);
+  assert.ok(!existsSync(join(open, "t.json")));
+});
+
+test("soak: a failing token persist is counted, not hidden, and does not fail the run", async () => {
+  const refreshes = [];
+  const f = /** @type {typeof fetch} */ (
+    async (url) => {
+      if (String(url).endsWith("/api/auth/oauth2/token")) {
+        refreshes.push(1);
+        return new Response(JSON.stringify({ access_token: "a2", refresh_token: "r2", expires_in: 900 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { ok: true } } }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    }
+  );
+  const r = await kit.soak({
+    base: "http://x",
+    fetch: f,
+    clientId: "c",
+    refreshToken: "r1",
+    courseId: "course-one",
+    durationMs: 1,
+    intervalMs: 1,
+    sleep: async () => {},
+    onRotate: () => {
+      throw new Error("disk full");
+    },
+  });
+  assert.equal(refreshes.length, 1);
+  assert.equal(r.persistFailures, 1);
+  assert.equal(r.refreshFailures, 0);
 });
 
 test(

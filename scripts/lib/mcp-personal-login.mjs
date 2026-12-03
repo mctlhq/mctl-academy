@@ -14,6 +14,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname } from "node:path";
@@ -145,13 +146,15 @@ export async function exchangeCode({
 }
 
 /**
- * Atomic 0600 write into a 0700 directory. Refuses a symlink target.
+ * Atomic 0600 write into a private directory (created 0700; an existing one that group or
+ * others can access is refused). Refuses a symlink target.
  * @param {string} file
  * @param {{ base: string, clientId: string, accessToken: string, refreshToken: string | null, expiresAt: number }} t
  */
 export function writeTokenFile(file, t) {
   const dir = dirname(file);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if ((statSync(dir).mode & 0o077) !== 0) throw new Error("token_dir_permissions_too_open");
   if (existsSync(file) && lstatSync(file).isSymbolicLink()) throw new Error("token_file_is_symlink");
   const tmp = `${file}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(t)}\n`, { mode: 0o600, flag: "wx" });

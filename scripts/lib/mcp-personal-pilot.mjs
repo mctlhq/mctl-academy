@@ -310,6 +310,7 @@ export async function soak({
     refreshes: 0,
     inRunRefreshes: 0,
     refreshFailures: 0,
+    persistFailures: 0,
     failures: /** @type {Record<string, number>} */ ({}),
   };
   const latencies = [];
@@ -333,7 +334,9 @@ export async function soak({
     try {
       onRotate?.({ accessToken: access, refreshToken: refresh, expiresInMs: r.expiresInMs });
     } catch {
-      // persisting is best effort; the run does not depend on it
+      // The run does not depend on persisting, but the stored refresh token is now stale:
+      // count it so the result shows it.
+      stats.persistFailures += 1;
     }
     return true;
   };

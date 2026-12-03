@@ -82,12 +82,13 @@ want "a disabled id is never reused" 2
 
 # Nothing secret in any output, including a failed connection.
 PW=$(echo "$DB_URL" | sed -E 's#^[a-z]+://[^:]+:([^@]*)@.*#\1#')
-BAD_URL=$(echo "$DB_URL" | sed -E 's#^([a-z]+://[^:]+:)[^@]*@#\1ci-wrong-password-9f3a@#')
+# A role that does not exist fails whatever pg_hba says (a loopback `trust` rule accepts any password).
+BAD_URL=$(echo "$DB_URL" | sed -E 's#^([a-z]+://)[^:]+:[^@]*@#\1ci_no_such_role:ci-wrong-password-9f3a@#')
 # shellcheck disable=SC2086
 out=$(docker run --rm $NET --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e DATABASE_URL="$BAD_URL" -e PUBLIC_BASE_URL="$ORIGIN" "$IMAGE" bun scripts/oauth-client.mjs list 2>&1); rc=$?
 ALL_OUT+="$out"$'\n'
-want "list with a wrong password fails closed" 4
+want "list with unusable credentials fails closed" 4
 for needle in "$DB_URL" "$PW" "ci-wrong-password-9f3a"; do
   [ -n "$needle" ] || continue
   if printf '%s' "$ALL_OUT" | grep -qF -- "$needle"; then bad "output contains a connection secret"; else ok "output free of a connection secret"; fi
