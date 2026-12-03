@@ -91,6 +91,8 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
 <style scoped>
 .mcp-guide {
   display: grid;
+  /* minmax(0, 1fr): a <pre> must scroll inside its card, not widen the track */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   max-width: 62rem;
 }
