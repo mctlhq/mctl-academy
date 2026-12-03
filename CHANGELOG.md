@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.111](https://github.com/mctlhq/mctl-academy/compare/0.1.110...0.1.111) (2026-12-03)
+
+
+### Features
+
+* public homepage and open read-only MCP launch readiness ([86f4315](https://github.com/mctlhq/mctl-academy/commit/86f43158be3cbef63c2cd03506e9035c845471dc))
+* public homepage sections and open MCP launch readiness ([ed26b40](https://github.com/mctlhq/mctl-academy/commit/ed26b4082133289245f98e0f2cc0561bef948418)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
+
+### Bug Fixes
+
+* mcp-status follows the mount result; drop hardcoded personal claim ([acea7dc](https://github.com/mctlhq/mctl-academy/commit/acea7dcd23b900d0b64afee575540896e1f2cab8)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+* smoke checks keys not text and covers more closed paths ([e758e99](https://github.com/mctlhq/mctl-academy/commit/e758e99e5554b206a2944f2a9638b2dea854ca25)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
 ## [0.1.110](https://github.com/mctlhq/mctl-academy/compare/0.1.109...0.1.110) (2026-12-02)
 
 
