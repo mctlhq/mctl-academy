@@ -13,12 +13,14 @@ no line means "unknown", which is not "off".
 
 ## Where the flags are set
 
-`ACADEMY_MCP` and `ACADEMY_MCP_AUTH` are not in the plain `env:` block of the
-service values, which holds only `APP_ENV` and `MCTL_ACADEMY_STATS_ADMINS`.
-They are changed only through `mctl_deploy_service action=update-config`. Both
-values are colon-free, so `env_vars` is safe. An `action=deploy` tag bump has
-erased a populated `env:` block before, so after every tag bump run the
-per-pod flag check below before assuming the flags held.
+`ACADEMY_MCP` and `ACADEMY_MCP_AUTH` are in the `env:` block of the service values in
+mctl-gitops (`ACADEMY_MCP: "on"`, `ACADEMY_MCP_AUTH: "off"`, always quoted: an unquoted `on`
+renders as `"true"`, which the app reads as off). The normal change is a gitops PR. The
+emergency path used below is `mctl_deploy_service action=update-config`; afterwards confirm
+that gitops holds the same quoted value, because a gitops sync would otherwise undo it (their
+interaction has not been observed on this service). An `action=deploy` tag bump has erased a
+populated `env:` block before, so after every tag bump run the per-pod flag check below
+before assuming the flags held.
 
 ## Steps (target: under 30 minutes from decision to the earlier image serving)
 
