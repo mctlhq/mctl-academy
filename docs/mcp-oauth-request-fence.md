@@ -144,11 +144,19 @@ below can lead there.
    with a consent row and the manual removal above. The route's retry helps only
    when the revocation lost; an account deletion is not retried and has to be
    repeated. Nothing stale passes.
-2. **Sign-out against a token sweep** (older than this change). Where the
+2. **Sign-out against a token sweep** (older than this change; #666). Where the
    database's internal foreign-key triggers fire in an unfavourable order, a
    sign-out can deadlock with an account deletion, a client deletion, or anything
    that deletes a pair's refresh rows and then its access rows (revocation, consent
-   deletion, narrowing). The order in a deployed database has not been read.
+   deletion, narrowing). Read-only check of the deployed database (2026-12-02):
+   no inverted trigger order. Observed behaviour: better-auth's sign-out
+   **swallows** a failed session delete and answers 200 with the cookies cleared
+   while the row stays. The handler (`handleAuthRequest`) now reads the session
+   first and then runs an idempotent `DELETE FROM "session"` once more, repeated
+   once on `40P01`/`40001`; a second failure answers 500 `sign_out_failed`. Account
+   deletion repeats its `DELETE FROM "user"` once the same way
+   (`server/academy/conflict-retry.mjs`, log line `oauth_db_conflict` with `op`
+   `sign-out` or `account-delete`). Tests: `tests/deadlock-retry*.test.mjs`.
 3. **Bare multi-row statements** on `oauthConsent` without the pair lock, on a
    pair with duplicate rows, can deadlock with a parent deletion.
 4. A client deleted and recreated under the same id during a first-time request of
