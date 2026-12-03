@@ -68,7 +68,7 @@ export const MCP_HOSTS = Object.freeze([
   {
     id: "claude",
     name: "Claude",
-    status: "unverified",
+    status: "verified",
     steps: [
       "Open Settings, then Connectors, and choose Add custom connector.",
       "Paste the server URL below and add it. No sign-in step is needed.",
@@ -78,7 +78,7 @@ export const MCP_HOSTS = Object.freeze([
   {
     id: "cursor",
     name: "Cursor",
-    status: "unverified",
+    status: "verified",
     steps: [
       "Open Settings, then MCP, and choose Add new MCP server (this edits mcp.json).",
       "Add the JSON below, save, and confirm the server shows two tools.",

@@ -16,12 +16,14 @@ client name, version, date and what was observed. Until then a host is
 | Claude Code CLI 2.1.335 | verified (live) | verified: claude-code. 2026-12-03, `claude -p` with a temporary `--strict-mcp-config` entry (`type: http`, no credentials): called `academy_catalog` and `academy_course`, returned `agentic-ai-builder`, 91 published questions, 4 domains; matches a direct curl call |
 | Codex CLI 0.172.0 | verified (live) | verified: codex-cli. 2026-12-03, `codex exec` with `-c mcp_servers.academy.url=...` (no credentials): both tools completed, returned `agentic-ai-builder`, 91 |
 | ChatGPT (custom MCP server, "Add custom MCP server" dialog) | verified (live) | verified: chatgpt. 2026-12-03, operator-observed (client version not shown in the UI; screenshots kept by the owner): server URL `https://academy.mctl.ai/mcp`, **Authentication: No authentication**. A chat called `academy_catalog` (7 courses, 315 published questions) and `academy_course` for `ai-infrastructure-engineer` (4 domains, mock exam 30 questions / 60 minutes); both match a direct call. Caveat: the dialog defaults to OAuth and then shows "Couldn't discover OAuth settings"; switching to No authentication is required |
-| Claude (claude.ai custom connector) | unverified | not run: needs the account owner to add a custom connector in the web UI. The Claude Code CLI result above does not cover it |
-| Cursor | unverified | not run: Cursor 3.32.10 is installed on the verifying machine but is a GUI-only app (no headless agent CLI), and adding the server edits the owner's `~/.cursor/mcp.json`. Needs an operator-observed run |
+| Claude (claude.ai chat) | verified (live) | verified: claude. 2026-12-03, operator-observed (client version not shown; owner's screenshot): a claude.ai chat showed "Used academy" and answered from both tools: all 7 courses with counts 91/53/45/39/37/28/22 and, for `agentic-ai-builder`, 4 domains weighted 20/35/20/25 and a 30 question / 60 minute mock exam; all match a direct call. Caveat: the model itself said the server does not appear in the claude.ai plugin list although its tools worked in that session, so the run proves the endpoint works in a claude.ai session, not which exact connector UI path was used |
+| Cursor 3.32.10 | verified (live) | verified: cursor. 2026-12-03, operator-observed (owner's screenshot): the Cursor chat reported one tool call and then two, and answered with all 7 courses and their exact published counts and the two-tool description, matching a direct call. Caveat: the tool-call detail panel was not expanded in the screenshot, and the same turns also did web searches/fetches, so the per-tool evidence is the matching data rather than a visible request log |
 
-The two CLI rows prove the endpoint speaks Streamable HTTP to real third-party
-clients without any credentials. They say nothing about the web connectors, so
-the website cards for Claude and Cursor stay "Not yet verified".
+The two CLI rows were run by the agent against the live URL and are
+reproducible with the commands shown. The ChatGPT, Claude and Cursor rows are
+operator-observed in each product's UI (screenshots kept by the owner); CI cannot
+reproduce them, so a future client version may behave differently and the row
+should then be re-run and re-dated.
 
 ## Edge evidence recorded at launch (2026-12-03)
 
