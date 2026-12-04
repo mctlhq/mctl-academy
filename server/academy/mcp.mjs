@@ -3,8 +3,9 @@
  *
  * Mounted by server/app.mjs only when ACADEMY_MCP=on; with the flag unset the
  * app behaves exactly as before. Stateless Streamable HTTP via the official
- * SDK (no sessions, no SSE, enableJsonResponse), one fresh server and
- * transport per request.
+ * SDKs (no sessions, no SSE, JSON responses), one fresh server and transport
+ * per request. Both protocol eras are served (server/academy/mcp-protocol.mjs):
+ * 2025-11-25 and older by the v1 SDK, 2026-07-28 by the v2 SDK.
  *
  * Exactly two tools, academy_catalog and academy_course, both read-only and
  * both served from the in-memory projection of server/academy/catalog.mjs.
@@ -25,6 +26,7 @@ import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
+import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
 
@@ -74,9 +76,10 @@ export function registerCatalogTools(server, catalog) {
 
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
+ * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} [Server] the SDK class of the request's era
  */
-export function createAcademyMcpServer(catalog) {
-  const server = new McpServer({ name: "mctl-academy", version: "0.1.0" });
+export function createAcademyMcpServer(catalog, Server = McpServer) {
+  const server = new Server({ name: "mctl-academy", version: "0.1.0" });
   registerCatalogTools(server, catalog);
   return server;
 }
@@ -91,6 +94,7 @@ function reject(c, status, code, headers = {}) {
  * @param {{ rateMax?: number, rateWindowMs?: number, expectedOrigin?: () => string | undefined }} [options]
  */
 export function createMcpRouter(catalog, options = {}) {
+  const modern = createModernMcp((Server) => createAcademyMcpServer(catalog, Server));
   const router = new Hono();
   const limiter = rateLimit({
     windowMs: options.rateWindowMs ?? RATE_WINDOW_MS,
@@ -142,6 +146,8 @@ export function createMcpRouter(catalog, options = {}) {
     } catch {
       return reject(c, 400, "invalid_json");
     }
+
+    if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
 
     const server = createAcademyMcpServer(catalog);
     const transport = new WebStandardStreamableHTTPServerTransport({

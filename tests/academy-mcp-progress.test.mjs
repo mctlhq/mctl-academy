@@ -210,6 +210,8 @@ const { app } = await import("../server/app.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { createBearerVerifier, hashBearer } = await import("../server/academy/bearer.mjs");
 const { createPersonalMcpRouter } = await import("../server/academy/mcp-me.mjs");
+const { Client: V2Client, StreamableHTTPClientTransport: V2Transport } =
+  await import("@modelcontextprotocol/client");
 const { readMcpAuthConfig } = await import("../server/academy/mcp-auth.mjs");
 const { BASE, RESOURCE, SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
 
@@ -617,6 +619,39 @@ test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () 
   const refused = await callTool(app, t.access_token, { courseId: "course-one" });
   assert.equal(refused.status, 401);
   assert.match(refused.headers.get("www-authenticate"), /^Bearer .*error="invalid_token"/);
+});
+
+test("T-e2e 2026-07-28: the v2 client reads real progress, and revocation ends it", opt, async () => {
+  const u = await authedUser({ githubLogin: "temodern" });
+  await flow.createClient("temodern-client");
+  const t = await flow.fullFlow(u.cookie, "temodern-client", SCOPE);
+  private_.add(u.userId);
+  await seed(u.userId, [at("q-fixture0000001", true), at("q-fixture0000002", false)]);
+  const client = new V2Client(
+    { name: "v2-synthetic", version: "0.0.0" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+  const ip = freshIp();
+  await client.connect(
+    new V2Transport(new URL(`${BASE}/mcp/me`), {
+      requestInit: { headers: { authorization: `Bearer ${t.access_token}`, "cf-connecting-ip": ip } },
+      fetch: async (url, init) => app.request(String(url), init),
+    }),
+  );
+  assert.equal(client.getProtocolEra(), "modern");
+  const progress = () =>
+    client.callTool({ name: "academy_get_progress", arguments: { courseId: "course-one" } });
+  const s = /** @type {any} */ ((await progress()).structuredContent);
+  assert.deepEqual([s.totalAttempted, s.totalCorrect, s.totalUnseen], [2, 1, 1]);
+  assert.deepEqual(s, await stats(t.access_token));
+  const revoke = await app.request("/api/auth/oauth2/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": flow.nextIp() },
+    body: new URLSearchParams({ token: t.access_token, client_id: "temodern-client" }),
+  });
+  assert.equal(revoke.status, 200);
+  await assert.rejects(progress());
+  await client.close();
 });
 
 test("T-bounds: the response does not grow with history; measurement for the PR", opt, async (t) => {

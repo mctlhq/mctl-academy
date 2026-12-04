@@ -16,6 +16,10 @@
  * override that replaces all of it. Everything here needs the bearer, the
  * catalogue tools too.
  *
+ * Both protocol eras are served (server/academy/mcp-protocol.mjs). Every check
+ * above runs before the era is looked at, and both SDKs receive the same
+ * stripped request and the same `authInfo`.
+ *
  * Logging is apiErrorLog (method, path, status, error code) only.
  */
 import { Hono } from "hono";
@@ -25,6 +29,7 @@ import { originAllowed } from "../middleware/origin.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
+import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
 import { registerCatalogTools } from "./mcp.mjs";
@@ -85,6 +90,17 @@ function stripped(request) {
  * @param {() => string | undefined} [deps.expectedOrigin]
  */
 export function createPersonalMcpRouter({ verifier, config, registerTools, limits = {}, expectedOrigin }) {
+  /** @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server */
+  const buildServer = (Server) => {
+    const server = new Server(
+      { name: "mctl-academy-personal", version: "0.1.0" },
+      { capabilities: { tools: {} } },
+    );
+    registerTools?.(server);
+    return server;
+  };
+  const modern = createModernMcp(buildServer);
+
   const inv = MCP_AUTH_INVARIANTS;
   /** @type {Hono<{ Variables: { mcpTokenRowId: string } }>} */
   const router = new Hono();
@@ -160,18 +176,21 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
     });
     if (!passed) return tokenVerdict;
 
-    const server = new McpServer(
-      { name: "mctl-academy-personal", version: "0.1.0" },
-      { capabilities: { tools: {} } },
-    );
-    registerTools?.(server);
+    // The classification reads the headers of the stripped request and the
+    // parsed body, so the bearer reaches neither SDK.
+    const forwarded = stripped(c.req.raw);
+    if (await isModernRequest(forwarded, body)) {
+      return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
+    }
+
+    const server = buildServer(McpServer);
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
       maxRequestBodySize: MAX_BODY_BYTES,
     });
     await server.connect(transport);
     try {
-      return await transport.handleRequest(stripped(c.req.raw), {
+      return await transport.handleRequest(forwarded, {
         parsedBody: body,
         authInfo: result.authInfo,
       });
