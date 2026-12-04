@@ -3,6 +3,7 @@ import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { revokePairWithRetry } from "../academy/oauth-revoke.mjs";
 import { emitLog } from "../academy/runtime-report.mjs";
+import { isUrlClientId } from "../academy/oauth-client-policy.mjs";
 
 const CLIENT_ID_RE = /^[A-Za-z0-9._~-]{1,255}$/;
 
@@ -80,7 +81,8 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
       const session = await getSession(c.req.raw.headers);
       if (!session?.user?.id) return c.json({ error: "Authentication required" }, 401);
       const clientId = c.req.param("clientId");
-      if (!CLIENT_ID_RE.test(clientId)) return c.json({ error: "invalid_client_id" }, 400);
+      if (!CLIENT_ID_RE.test(clientId) && !isUrlClientId(clientId))
+        return c.json({ error: "invalid_client_id" }, 400);
       try {
         await revokePairWithRetry(pool, session.user.id, clientId, revokeRetries, ({ code, outcome }) =>
           emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code, outcome }),

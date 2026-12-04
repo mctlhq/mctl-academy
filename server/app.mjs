@@ -125,7 +125,13 @@ try {
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
-      verifier: mcpAuthConfig && createBearerVerifier({ pool: authPool, resource: mcpAuthConfig.resource }),
+      verifier:
+        mcpAuthConfig &&
+        createBearerVerifier({
+          pool: authPool,
+          resource: mcpAuthConfig.resource,
+          allowDiscovered: mcpAuthConfig.cimd === true,
+        }),
       asServerMetadata,
       catalog: academyCatalog,
       getUserLatestAttemptsIn,

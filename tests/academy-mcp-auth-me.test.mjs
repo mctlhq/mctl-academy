@@ -646,3 +646,33 @@ test("T11 no outbound request and no secret in any log line, across the suite", 
   assert.doesNotMatch(text, /Bearer [A-Za-z0-9]/);
   void OFFLINE_SCOPE;
 });
+
+test("with the CIMD flag off, a stored discovered client is cut off at once", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-off" });
+  const clientId = "stored-discovered-client";
+  await flow.createClient(clientId);
+  const t = await flow.fullFlow(u.cookie, clientId, OFFLINE_SCOPE);
+  assert.equal((await call(app, { token: t.access_token })).status, 200);
+  // What the same rows look like after CIMD was on and has been turned off.
+  await authPool.query(`update "oauthClient" set "clientDiscoveryId" = 'cimd' where "clientId" = $1`, [
+    clientId,
+  ]);
+
+  assert.equal((await call(app, { token: t.access_token })).status, 401);
+  const on = createBearerVerifier({ pool: authPool, resource: RESOURCE, allowDiscovered: true });
+  assert.equal((await on.verify(t.access_token)).ok, true, "the flag is what refuses it");
+
+  const refreshed = await flow.token({
+    grant_type: "refresh_token",
+    client_id: clientId,
+    refresh_token: t.refresh_token,
+    resource: RESOURCE,
+  });
+  assert.notEqual(refreshed.status, 200);
+  assert.equal(refreshed.json.access_token, undefined);
+  const again = await flow.authorize(u.cookie, clientId, {
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  assert.equal(again.params.get("code"), null);
+});

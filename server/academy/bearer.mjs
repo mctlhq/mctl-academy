@@ -57,6 +57,7 @@ const VERIFY_SQL = `
 SELECT t.id, t."userId", t."clientId", t.scopes
 FROM "oauthAccessToken" t
 JOIN "oauthClient" c ON c."clientId" = t."clientId" AND c.disabled IS NOT TRUE
+  AND ($4::boolean OR c."clientDiscoveryId" IS NULL)
 JOIN "user" u ON u.id = t."userId"
 LEFT JOIN "oauthRefreshToken" r ON r.id = t."refreshId"
 LEFT JOIN "session" s ON s.id = t."sessionId"
@@ -74,9 +75,14 @@ WHERE t.token = $1
   )`;
 
 /**
- * @param {{ pool: { query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> }, resource: string }} deps
+ * `allowDiscovered`: whether tokens of a CIMD-discovered client are accepted.
+ * False unless the CIMD flag is on, so turning the flag off cuts those clients
+ * off at once, not only when their access tokens expire.
+ *
+ * @param {{ pool: { query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> },
+ *   resource: string, allowDiscovered?: boolean }} deps
  */
-export function createBearerVerifier({ pool, resource }) {
+export function createBearerVerifier({ pool, resource, allowDiscovered = false }) {
   const requiredScope = MCP_AUTH_INVARIANTS.requiredScope;
   /**
    * @param {string} token a syntactically valid bearer
@@ -86,7 +92,12 @@ export function createBearerVerifier({ pool, resource }) {
    */
   return {
     async verify(token) {
-      const { rows } = await pool.query(VERIFY_SQL, [hashBearer(token), resource, requiredScope]);
+      const { rows } = await pool.query(VERIFY_SQL, [
+        hashBearer(token),
+        resource,
+        requiredScope,
+        allowDiscovered,
+      ]);
       if (rows.length === 0) return { ok: false, status: 401, error: "invalid_token" };
       const row = rows[0];
       const scopes = Array.isArray(row.scopes) ? row.scopes : [];

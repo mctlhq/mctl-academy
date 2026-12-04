@@ -12,6 +12,7 @@ import { dbSslConfig } from "../server/db-ssl.mjs";
 import {
   ACTOR_RE,
   CLIENT_ID_RE,
+  isUrlClientId,
   dbErrorSummary,
   validateCreateSpec,
 } from "../server/academy/oauth-client-policy.mjs";
@@ -153,7 +154,7 @@ try {
     const reason = values.reason;
     if (
       typeof clientId !== "string" ||
-      !CLIENT_ID_RE.test(clientId) ||
+      !(CLIENT_ID_RE.test(clientId) || isUrlClientId(clientId)) ||
       typeof values.actor !== "string" ||
       !ACTOR_RE.test(values.actor)
     ) {

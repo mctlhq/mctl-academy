@@ -7,6 +7,23 @@ import { createHash } from "node:crypto";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 
 export const CLIENT_ID_RE = /^[a-z0-9][a-z0-9-]{2,62}$/;
+/**
+ * The client id of a CIMD client is the https URL of its metadata document. Used
+ * where a stored client is named (revoke, disable), never to register one: which
+ * URLs may register is `isTrustedClientIdUrl` in cimd.mjs. Deliberately not
+ * limited to the trusted origins, so a client of an origin removed from that list
+ * can still be revoked and disabled.
+ */
+export function isUrlClientId(value) {
+  if (typeof value !== "string" || value.length > MAX_URI_LENGTH) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.href === value && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export const ACTOR_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** An entry is added only by a reviewed PR. */
 export const HTTPS_REDIRECT_ALLOWLIST = Object.freeze(["https://claude.ai/api/mcp/auth_callback"]);
