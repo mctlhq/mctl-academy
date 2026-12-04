@@ -122,7 +122,8 @@ otherwise, so the dry run is mandatory before `create`.
 Read the Job log from Loki (`{namespace="labs", pod=~"labs-mctl-academy-oauth-ops-.*"}`) or
 `argocd_get_application_workload_logs` for the Job pod; confirm the access path on the first
 run. Exit 0 is success; 1 usage, 2 refused (`conflict`, `refused_disabled`, `refused_reused_id`,
-`resource_refused`), 4 preflight or database error. A refusal changes nothing.
+`resource_refused`), 4 preflight or database error. A refusal changes nothing. A refused connection is retried for about 20 s before
+it counts as a database error: a Job pod can start before the network policy admits it.
 
 **Step 4. Login (owner, own machine).**
 1. In a normal browser sign in to `https://academy.mctl.ai` with the synthetic GitHub account
@@ -175,14 +176,20 @@ preflight, `BEGIN READ ONLY`): no row for that user in `user`, `attempts`, `oaut
    if the app does not boot, revert the flag first, wait for Healthy, then `disable`.
 1. `disable` Job (PR: `disable: "true"`): expect `"result":"disabled"`, note `rerun_after`.
    A consent query signed before the mark stays valid for 600 s, so the Job must run a second
-   time after `rerun_after`. A flag-only change cannot do that (the flag is already `"true"`, so
-   there is no diff and no sync). Use the next sync instead: step 2's `AUTH=off` PR, merged
-   with `disable` still `"true"`, restarts the pod, the app turns Healthy and the hook reruns
-   `disable` (it works with the app off: it needs only `DATABASE_URL`). Read the second
-   `"disabled"` receipt, then merge `disable: "false"`. A disabled id is never reused.
-2. Gitops PR: `env.ACADEMY_MCP_AUTH: "off"` (quoted), merged only after `rerun_after` has
-   passed and with `disable` still `"true"` (see 1). Verify every pod new, `mcp_auth_on=0`,
-   `POST /mcp/me` 404, `smoke --expect off` 8/8, public `/mcp` hash equals step 1.
+   time after `rerun_after`. A hook reruns at every sync while its flag is `"true"`, but a sync
+   needs a diff: after `rerun_after`, merge a second PR that keeps `disable: "true"` and sets
+   `list: "true"`. The trigger ConfigMap changes, Argo syncs, `disable` runs again and `list`
+   shows the result: expect a second `"disabled"` receipt and, for the client, `liveAccess: 0`,
+   `liveRefresh: 0`, `consentingLearners: 0`. Hooks of one sync are not ordered, so a non-zero
+   count means running `list` once more, not that `disable` failed. Then one PR sets both flags
+   to `"false"`. Any other sync while the flag is `"true"`, a release deploy included, also
+   reruns `disable`; a rerun before `rerun_after` does not count. A disabled id is never reused.
+2. Only for a rollback, not for routine cleanup while the personal endpoint stays public: a
+   gitops PR with `env.ACADEMY_MCP_AUTH: "off"` (quoted), merged after the second receipt. If it
+   has to go first (the app does not boot, step 10.0), merge it, wait for Healthy and run 1: the
+   Job works with the app off, it needs only `DATABASE_URL`. Verify every pod new,
+   `mcp_auth_on=0`, `POST /mcp/me` 404, `smoke --expect off` 8/8, public `/mcp` hash equals
+   step 1.
 3. Delete the token file and any shell history that held a token. Ask the owner to delete the
    synthetic GitHub account or revoke its Academy authorization.
 4. Never run a migration `down`. The flags live in the `env:` block of the gitops values

@@ -23,6 +23,7 @@ import {
   listClients,
   preflight,
   resolveResource,
+  waitForConnection,
 } from "../server/academy/oauth-client-store.mjs";
 
 const SCRIPT = `oauth-client@${JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version}`;
@@ -99,6 +100,7 @@ const pool = new pg.Pool({ connectionString: databaseUrl, ssl: dbSslConfig(), ma
 pool.on("error", () => {});
 let code = 0;
 try {
+  await waitForConnection(pool);
   const pre = await preflight(pool);
   if (!pre.ok) {
     process.stderr.write(`${JSON.stringify({ error: "preflight_failed", missing: pre.missing })}\n`);

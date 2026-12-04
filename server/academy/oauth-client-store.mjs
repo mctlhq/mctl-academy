@@ -27,6 +27,25 @@ export const MAX_SWEEP_PASSES = 3;
 /** Seconds a consent query signed before a disable stays valid (D1). */
 export const SIGNED_QUERY_WINDOW_SECONDS = 600;
 
+/**
+ * A Job pod can be refused for a few seconds after it starts, before the network
+ * policy admits its address. Only that refusal is retried, and only here, before
+ * the first statement of a command: nothing that writes is ever repeated.
+ * @param {any} pool
+ * @param {{ attempts?: number, delayMs?: number }} [opts]
+ */
+export async function waitForConnection(pool, { attempts = 11, delayMs = 2000 } = {}) {
+  for (let i = 1; ; i += 1) {
+    try {
+      await pool.query("SELECT 1");
+      return;
+    } catch (err) {
+      if (err?.code !== "ECONNREFUSED" || i >= attempts) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 /** @returns {Promise<{ ok: boolean, missing: string[] }>} */
 export async function preflight(pool) {
   const missing = [];
