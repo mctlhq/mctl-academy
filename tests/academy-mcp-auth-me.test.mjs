@@ -365,20 +365,29 @@ test("T15 per-token limit is keyed by the token row, not the address", opt, asyn
 });
 
 test("T15 /oauth2/token and /oauth2/revoke are rate limited per IP", opt, async () => {
-  for (const path of ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"]) {
-    const ip = freshIp();
-    let status;
-    for (let i = 0; i <= MCP_AUTH_INVARIANTS.tokenEndpointRateMax; i += 1) {
-      status = (
-        await app.request(path, {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip },
-          body: new URLSearchParams({ token: "x", client_id: "nobody" }),
-        })
-      ).status;
-      if (i < MCP_AUTH_INVARIANTS.tokenEndpointRateMax) assert.notEqual(status, 429, `${path} #${i}`);
+  // The provider has its own limiter, on in production only: switch it on so
+  // both layers are held to the same bound.
+  const ctx = await auth.$context;
+  const was = ctx.rateLimit.enabled;
+  ctx.rateLimit.enabled = true;
+  try {
+    for (const path of ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"]) {
+      const ip = freshIp();
+      let status;
+      for (let i = 0; i <= MCP_AUTH_INVARIANTS.tokenEndpointRateMax; i += 1) {
+        status = (
+          await app.request(path, {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip },
+            body: new URLSearchParams({ token: "x", client_id: "nobody" }),
+          })
+        ).status;
+        if (i < MCP_AUTH_INVARIANTS.tokenEndpointRateMax) assert.notEqual(status, 429, `${path} #${i}`);
+      }
+      assert.equal(status, 429, path);
     }
-    assert.equal(status, 429, path);
+  } finally {
+    ctx.rateLimit.enabled = was;
   }
 });
 
