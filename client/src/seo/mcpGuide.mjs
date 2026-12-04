@@ -65,11 +65,11 @@ export const MCP_PERSONAL_HOSTS = Object.freeze([
   {
     id: "chatgpt",
     name: "ChatGPT",
-    status: "unverified",
+    status: "verified",
     steps: [
-      "Open Settings, then Apps (or Connectors), and enable developer mode if your plan requires it.",
-      "Choose Add custom MCP server, paste the personal server URL and keep Authentication set to OAuth. Do not enter a client ID or secret.",
-      "Sign in to Academy with the account whose progress you want, and approve the app.",
+      "Open Plugins (or Settings, then Apps), and enable developer mode if your plan requires it.",
+      "Add a custom MCP server, paste the personal server URL and keep Authentication set to OAuth. Do not enter a client ID or secret.",
+      "Choose Connect, sign in to Academy with the account whose progress you want, then choose Allow at the bottom of the Academy page.",
       'In a chat ask: "Show my progress in AI CloudOps Engineer."',
     ],
   },
