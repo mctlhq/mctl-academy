@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.119](https://github.com/mctlhq/mctl-academy/compare/0.1.118...0.1.119) (2026-12-04)
+
+
+### Features
+
+* **mcp:** let Claude connect to /mcp/me by CIMD, off by default ([a8bc461](https://github.com/mctlhq/mctl-academy/commit/a8bc461f729993e12729d74a8bc00c19992ed678))
+
+
+### Bug Fixes
+
+* **mcp:** turning CIMD off cuts discovered clients off at once ([49d97a0](https://github.com/mctlhq/mctl-academy/commit/49d97a0585a1ff766b447754592fd950835a69bf))
+
 ## [0.1.118](https://github.com/mctlhq/mctl-academy/compare/0.1.117...0.1.118) (2026-12-04)
 
 
