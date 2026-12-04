@@ -114,6 +114,22 @@ Then the closing checks: revoke the grant from the connected-apps page, expect t
 smoke `--authed` to turn red; delete the synthetic account and expect zero rows for it in the OAuth tables and in
 `attempts`.
 
+## Rate limits
+
+Per minute, in memory, per pod. "Address" is `CF-Connecting-IP`, for the app's limiter and for
+the auth library's own.
+
+| What | Key | Limit |
+|---|---|---|
+| `POST /mcp/me`, before the bearer is read | address | 600 |
+| `POST /mcp/me`, after verification | access token | 60 |
+| `/api/auth/oauth2/token` and `/revoke` | address | 300 |
+| `/api/auth/oauth2/authorize` | address (library default) | 30 |
+
+A hosted client such as claude.ai or ChatGPT calls `/mcp/me` and the token endpoint from its
+vendor's addresses, so all of that vendor's users share the address buckets. The per-token limit
+is the per-user one.
+
 ## Monitoring
 
 In the application (merged, #677): the `academy_runtime` heartbeat (`version`, `mcp_on`, `mcp_auth_on`, `fence`),

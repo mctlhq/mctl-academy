@@ -6,6 +6,7 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
 import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
+import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { DB_POOL } from "./db-pool.mjs";
 import { academyMcpResourcePlugin } from "./academy/mcp-resource.mjs";
@@ -217,6 +218,11 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
   trustedOrigins: [process.env.PUBLIC_BASE_URL].filter(Boolean),
+  // The library's own rate limits are keyed by client address, by default from
+  // X-Forwarded-For. Behind Traefik that header holds the Cloudflare edge, so
+  // unrelated users shared one bucket. Use the header our own limiter trusts
+  // (see middleware/rate-limit.mjs).
+  advanced: { ipAddress: { ipAddressHeaders: [TRUSTED_IP_HEADER] } },
   user: {
     additionalFields: {
       githubLogin: {

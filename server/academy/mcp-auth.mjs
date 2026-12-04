@@ -44,9 +44,14 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // path, and the issuer is ${BETTER_AUTH_URL}/api/auth.
   asMetadataPath: "/.well-known/oauth-authorization-server/api/auth",
   rateWindowMs: 60 * 1000,
-  meRateMax: 60,
+  // Per client address. A hosted MCP client calls from its vendor's few egress
+  // addresses, so all of that vendor's users share one bucket: these two are a
+  // flood bound, not a per-user quota. The per-user quota is meTokenRateMax.
+  meRateMax: 600,
   meTokenRateMax: 60,
-  tokenEndpointRateMax: 20,
+  // Token and revoke. Each connected user refreshes once per access lifetime,
+  // so 300 a minute covers some thousands of active users behind one address.
+  tokenEndpointRateMax: 300,
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",
@@ -212,6 +217,13 @@ export function mcpAuthProviderOptions(config) {
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
     consentPage: inv.consentPage,
+    // The provider's own defaults (20 and 30 a minute per address) would sit
+    // below the app's bound and be just as shared behind a hosted client.
+    // Authorize stays at the default: it comes from each user's own browser.
+    rateLimit: {
+      token: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+      revoke: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+    },
     // Without these hooks 1.7.29 lets any session manage clients and resources.
     clientPrivileges: async () => inv.sessionClientManagement,
     resourcePrivileges: async () => inv.sessionResourceManagement,
