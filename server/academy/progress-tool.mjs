@@ -15,6 +15,7 @@ import { calculateProgressStats } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
+import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
@@ -84,6 +85,7 @@ export function registerProgressTool(
         "Your progress in one course: attempted, correct and unseen questions overall and per domain. Counts cover only attempts recorded on the server.",
       inputSchema: progressInput,
       annotations: READ_ONLY,
+      _meta: { ui: { resourceUri: PROGRESS_WIDGET_URI } },
     },
     async ({ courseId }, extra) => {
       const userId = extra?.authInfo?.extra?.userId;
@@ -121,7 +123,12 @@ export function registerProgressTool(
       if (!validLog(log)) return unavailable();
 
       const stats = calculateProgressStats(scope.questions, log, scope.domainTitles);
-      return ok({ ...stats, scope: PROGRESS_SCOPE });
+      // The course name is for the view only; the payload the model reads is unchanged.
+      const title = catalog.getCourse(courseId)?.title;
+      return {
+        ...ok({ ...stats, scope: PROGRESS_SCOPE }),
+        _meta: { "ai.mctl.academy/course": { id: courseId, title } },
+      };
     },
   );
 }

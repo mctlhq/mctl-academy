@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { MButton } from "@mctlhq/ui";
+import { mcpPersonalAvailability } from "../services/mcpStatus";
 import { RouterLink } from "vue-router";
 import McpConnect from "../components/McpConnect.vue";
 import {
   MCP_HOSTS,
+  MCP_ME_URL,
   MCP_NEVER,
+  MCP_PERSONAL_FACTS,
+  MCP_PERSONAL_HOSTS,
+  MCP_PERSONAL_TOOL,
   MCP_SAMPLE_CALL,
   MCP_SDK_EVIDENCE,
   MCP_URL,
@@ -21,39 +27,86 @@ onUnmounted(() => {
   if (typeof document !== "undefined") restoreHeadMeta(saved);
 });
 
+const personalState = computed(
+  () =>
+    ({
+      live: "Live: the personal endpoint is enabled.",
+      off: "Not enabled on this deployment. The URL below will not respond until it is.",
+      unknown: "Availability could not be read right now.",
+      loading: "Checking availability…",
+    })[mcpPersonalAvailability.value],
+);
+
+const copied = ref("");
+async function copyPersonalUrl() {
+  try {
+    await navigator.clipboard.writeText(MCP_ME_URL);
+    copied.value = "Copied";
+  } catch {
+    copied.value = "Copy failed, select the URL by hand";
+  }
+}
+
 const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet verified");
 </script>
 
 <template>
   <section class="mcp-guide page-shell">
     <header>
-      <p class="mcp-marker">MCP · read-only · no sign-in</p>
+      <p class="mcp-marker">MCP · read-only</p>
       <h1>Connect MCTL Academy to your AI assistant</h1>
       <p class="mcp-intro">
-        MCP is one way to use the Academy. The public endpoint lets an assistant read the free course catalog.
-        Practice, mock exams and your progress stay on the website.
+        MCP is one way to use the Academy. The public endpoint lets an assistant read the free course catalog
+        with no sign-in. The <a href="#mcp-personal">personal endpoint</a> also reads your own progress, after
+        you sign in and approve the app. Practice and mock exams stay on the website.
       </p>
     </header>
 
     <section aria-labelledby="mcp-url-title">
-      <h2 id="mcp-url-title">Server URL</h2>
+      <h2 id="mcp-url-title">Public server URL</h2>
       <McpConnect :guide-link="false" />
     </section>
 
     <section aria-labelledby="mcp-scope-title">
-      <h2 id="mcp-scope-title">What it never returns</h2>
+      <h2 id="mcp-scope-title">What the public endpoint never returns</h2>
       <ul>
         <li v-for="n in MCP_NEVER" :key="n">{{ n }}</li>
       </ul>
       <p>
         Requests that carry an <code>Authorization</code> header or cookies are refused, not ignored, and
-        browser requests from other sites are rejected. Requests are rate limited per client. A separate
-        personal endpoint for learner progress is not part of this public endpoint.
+        browser requests from other sites are rejected. Requests are rate limited per client.
       </p>
     </section>
 
+    <section id="mcp-personal" aria-labelledby="mcp-personal-title">
+      <h2 id="mcp-personal-title">Your progress in the assistant</h2>
+      <p class="mcp-personal-state" role="status" :data-state="mcpPersonalAvailability">
+        {{ personalState }}
+      </p>
+      <div class="mcp-me-url">
+        <code data-testid="mcp-me-url">{{ MCP_ME_URL }}</code>
+        <MButton variant="ghost" size="sm" type="button" @click="copyPersonalUrl">Copy URL</MButton>
+        <span role="status">{{ copied }}</span>
+      </div>
+      <p>
+        It offers the two public tools plus <code>{{ MCP_PERSONAL_TOOL.name }}</code
+        >. {{ MCP_PERSONAL_TOOL.returns }}
+      </p>
+      <ul>
+        <li v-for="f in MCP_PERSONAL_FACTS" :key="f">{{ f }}</li>
+      </ul>
+      <article v-for="h in MCP_PERSONAL_HOSTS" :key="h.id" class="mcp-host" :data-personal-host="h.id">
+        <h3>
+          {{ h.name }} <span class="mcp-chip" :data-status="h.status">{{ statusLabel(h.status) }}</span>
+        </h3>
+        <ol>
+          <li v-for="s in h.steps" :key="s">{{ s }}</li>
+        </ol>
+      </article>
+    </section>
+
     <section aria-labelledby="mcp-hosts-title">
-      <h2 id="mcp-hosts-title">Host setup</h2>
+      <h2 id="mcp-hosts-title">Public endpoint: host setup</h2>
       <p>
         {{ MCP_SDK_EVIDENCE }} The steps below follow each host's generic "add a custom MCP server by URL"
         flow; menu names change between versions. A host is marked verified only after an observed run.
@@ -113,6 +166,19 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
   margin-top: 1.25rem;
   padding-top: 1rem;
   border-top: 1px solid var(--surface-line);
+}
+.mcp-me-url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mcp-me-url code {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--surface-line);
+  border-radius: var(--mctl-radius-lg);
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 .mcp-chip {
   margin-left: 0.5rem;

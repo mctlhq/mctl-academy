@@ -11,8 +11,10 @@
  *
  * Production code registers the two public catalogue tools of /mcp
  * (server/academy/mcp.mjs) and `academy_get_progress`
- * (server/academy/progress-tool.mjs); `registerTools` is a test override that
- * replaces all three. Every tool here needs the bearer, the catalogue ones too.
+ * (server/academy/progress-tool.mjs), plus the one static view resource of the
+ * latter (server/academy/progress-widget.mjs); `registerTools` is a test
+ * override that replaces all of it. Everything here needs the bearer, the
+ * catalogue tools too.
  *
  * Logging is apiErrorLog (method, path, status, error code) only.
  */
@@ -27,6 +29,7 @@ import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
 import { registerCatalogTools } from "./mcp.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
+import { registerProgressWidget } from "./progress-widget.mjs";
 
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
@@ -211,6 +214,7 @@ export function mountPersonalMcp(app, deps) {
     deps.registerTools ??
     ((server) => {
       registerCatalogTools(server, catalog);
+      registerProgressWidget(server);
       registerProgressTool(server, {
         catalog,
         getUserLatestAttemptsIn,

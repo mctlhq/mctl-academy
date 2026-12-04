@@ -10,17 +10,23 @@ export type McpAvailability = "loading" | "live" | "off" | "unknown";
 
 export const mcpAvailability = ref<McpAvailability>("loading");
 
+/** The same reading for the personal endpoint /mcp/me. */
+export const mcpPersonalAvailability = ref<McpAvailability>("loading");
+
+const read = (flag: unknown): McpAvailability =>
+  typeof flag !== "boolean" ? "unknown" : flag ? "live" : "off";
+
 export async function loadMcpStatus(fetchImpl: typeof fetch = fetch): Promise<McpAvailability> {
+  let body: { catalog?: unknown; personal?: unknown } = {};
   try {
     const res = await fetchImpl(MCP_STATUS_PATH, {
       credentials: "omit",
       headers: { accept: "application/json" },
     });
-    if (!res.ok) return (mcpAvailability.value = "unknown");
-    const body = (await res.json()) as { catalog?: unknown };
-    if (typeof body.catalog !== "boolean") return (mcpAvailability.value = "unknown");
-    return (mcpAvailability.value = body.catalog ? "live" : "off");
+    if (res.ok) body = (await res.json()) as typeof body;
   } catch {
-    return (mcpAvailability.value = "unknown");
+    body = {};
   }
+  mcpPersonalAvailability.value = read(body?.personal);
+  return (mcpAvailability.value = read(body?.catalog));
 }

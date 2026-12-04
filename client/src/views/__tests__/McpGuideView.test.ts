@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import McpGuideView from "../McpGuideView.vue";
 import McpConnect from "../../components/McpConnect.vue";
 import { loadMcpStatus, mcpAvailability } from "../../services/mcpStatus";
-import { MCP_HOSTS, MCP_TOOLS, MCP_URL } from "../../seo/mcpGuide.mjs";
+import { MCP_HOSTS, MCP_ME_URL, MCP_PERSONAL_HOSTS, MCP_TOOLS, MCP_URL } from "../../seo/mcpGuide.mjs";
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: {} }] });
 const statusFetch = (body: unknown, ok = true) =>
@@ -52,6 +52,24 @@ describe("McpConnect", () => {
 });
 
 describe("McpGuideView", () => {
+  it("explains the personal endpoint and reads its availability separately", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: false }));
+    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.get("[data-testid=mcp-me-url]").text()).toBe(MCP_ME_URL);
+    expect(w.get(".mcp-personal-state").attributes("data-state")).toBe("off");
+    for (const h of MCP_PERSONAL_HOSTS) {
+      expect(w.get(`[data-personal-host=${h.id}]`).text()).toContain(
+        h.status === "verified" ? "Verified" : "Not yet verified",
+      );
+    }
+  });
+  it("never reads a missing personal flag as off", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true }));
+    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.get(".mcp-personal-state").attributes("data-state")).toBe("unknown");
+  });
   it("covers ChatGPT, Claude and Cursor and labels unverified hosts honestly", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true }));
     const w = mount(McpGuideView, { global: { plugins: [router] } });
