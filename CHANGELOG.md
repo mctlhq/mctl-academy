@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.120](https://github.com/mctlhq/mctl-academy/compare/0.1.119...0.1.120) (2026-12-04)
+
+
+### Features
+
+* **mcp:** let ChatGPT connect to /mcp/me with private_key_jwt ([0711204](https://github.com/mctlhq/mctl-academy/commit/0711204ca78809bb725fab169532a2b267bd83e1))
+* **mcp:** let ChatGPT connect to /mcp/me with private_key_jwt ([3b414b1](https://github.com/mctlhq/mctl-academy/commit/3b414b195534358a6a3e75efec0a4691bcaebc63))
+
 ## [0.1.119](https://github.com/mctlhq/mctl-academy/compare/0.1.118...0.1.119) (2026-12-04)
 
 
