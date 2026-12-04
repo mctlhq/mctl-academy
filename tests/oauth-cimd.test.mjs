@@ -1,6 +1,7 @@
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import { createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 
@@ -37,13 +38,34 @@ const CLAUDE_CODE = {
   response_types: ["code"],
   token_endpoint_auth_method: "none",
 };
-const documents = new Map([CLAUDE, CLAUDE_CODE].map((d) => [d.client_id, d]));
+const CHATGPT = {
+  client_id: "https://chatgpt.com/oauth/client.json",
+  client_uri: "https://chatgpt.com/",
+  redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"],
+  token_endpoint_auth_method: "private_key_jwt",
+  token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+  grant_types: ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:jwt-bearer"],
+  response_types: ["code"],
+  client_name: "ChatGPT",
+  logo_uri: "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+  token_endpoint_auth_signing_alg: "RS256",
+  jwks_uri: "https://chatgpt.com/oauth/jwks.json",
+};
+const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
+const vendorKey = rsa();
+const JWKS = {
+  keys: [{ ...vendorKey.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }],
+};
+const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT].map((d) => [d.client_id, d]));
+documents.set(CHATGPT.jwks_uri, /** @type {any} */ (JWKS));
 /** @type {string[]} */
 const fetched = [];
 
 const { app } = await import("../server/app.mjs");
 const { authPool } = await import("../server/auth.mjs");
 const { cimdTransport, isTrustedClientIdUrl } = await import("../server/academy/cimd.mjs");
+const { advertisedAuthMetadata } = await import("../server/academy/mcp-auth.mjs");
+const { runLedgerSweep } = await import("../server/academy/oauth-ledger-sweep.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { BASE, OFFLINE_SCOPE, RESOURCE, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
 
@@ -98,12 +120,15 @@ const tools = (token) =>
   });
 
 test("only trusted vendor metadata URLs are accepted", () => {
-  for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id]) {
+  for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id, CHATGPT.client_id]) {
     assert.equal(isTrustedClientIdUrl(ok), true, ok);
   }
   for (const bad of [
     "https://evil.example/oauth/x",
-    "https://chatgpt.com/oauth/client.json",
+    "https://chatgpt.com/oauth/abc123/client.json",
+    "https://chatgpt.com/oauth/jwks.json",
+    "https://chatgpt.com/oauth/x-client-metadata",
+    "https://claude.ai/oauth/client.json",
     "https://claude.ai.evil.example/oauth/x",
     "https://evil.claude.ai/oauth/x",
     "http://claude.ai/oauth/x",
@@ -209,4 +234,137 @@ test("the operator script can disable a discovered client", opt, async () => {
     CLAUDE_CODE.client_id,
   ]);
   assert.equal(rows[0].disabled, true);
+});
+
+const ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+/** A client assertion as ChatGPT signs it; `claims` and `key` break it for the negatives. */
+function assertion(claims = {}, key = vendorKey.privateKey) {
+  const now = Math.floor(Date.now() / 1000);
+  const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const body = `${b64({ alg: "RS256", kid: "k1", typ: "JWT" })}.${b64({
+    iss: CHATGPT.client_id,
+    sub: CHATGPT.client_id,
+    aud: `${BASE}/api/auth/oauth2/token`,
+    iat: now,
+    exp: now + 60,
+    jti: randomUUID(),
+    ...claims,
+  })}`;
+  return `${body}.${createSign("RSA-SHA256").update(body).sign(key).toString("base64url")}`;
+}
+const signed = (jwt) => ({ client_assertion_type: ASSERTION_TYPE, client_assertion: jwt });
+
+test("ChatGPT connects with private_key_jwt; a bad assertion gets nothing", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-chatgpt" });
+  const redirectUri = CHATGPT.redirect_uris[0];
+  const { verifier, challenge } = pkce();
+  const a = await flow.authorizeWithConsent(u.cookie, CHATGPT.client_id, {
+    redirect_uri: redirectUri,
+    scope: OFFLINE_SCOPE,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  // RFC 9207: without `iss` ChatGPT would not use its stable client id.
+  assert.equal(a.params.get("iss"), `${BASE}/api/auth`);
+  const exchange = {
+    grant_type: "authorization_code",
+    code: a.params.get("code"),
+    redirect_uri: redirectUri,
+    client_id: CHATGPT.client_id,
+    code_verifier: verifier,
+    resource: RESOURCE,
+  };
+  // PKCE alone is not enough for a client registered with private_key_jwt.
+  const bare = await flow.token(exchange);
+  assert.notEqual(bare.status, 200);
+  assert.equal(bare.json.access_token, undefined);
+  const t = await flow.token({ ...exchange, ...signed(assertion()) });
+  assert.equal(t.status, 200, JSON.stringify(t.json));
+  assert.equal((await tools(t.json.access_token)).status, 200);
+  assert.ok(fetched.includes(CHATGPT.jwks_uri));
+
+  const refresh = (token, extra) =>
+    flow.token({
+      grant_type: "refresh_token",
+      client_id: CHATGPT.client_id,
+      refresh_token: token,
+      resource: RESOURCE,
+      ...extra,
+    });
+  const now = Math.floor(Date.now() / 1000);
+  for (const [name, extra] of Object.entries({
+    none: {},
+    "wrong key": signed(assertion({}, rsa().privateKey)),
+    expired: signed(assertion({ iat: now - 120, exp: now - 60 })),
+    "too long lived": signed(assertion({ exp: now + 3600 })),
+    "wrong audience": signed(assertion({ aud: "https://evil.example/token" })),
+    "another client": signed(assertion({ iss: CLAUDE.client_id, sub: CLAUDE.client_id })),
+    "no jti": signed(assertion({ jti: undefined })),
+  })) {
+    const r = await refresh(t.json.refresh_token, extra);
+    assert.notEqual(r.status, 200, name);
+    assert.equal(r.json.access_token, undefined, name);
+  }
+  const once = assertion();
+  const second = await refresh(t.json.refresh_token, signed(once));
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  const replay = await refresh(second.json.refresh_token, signed(once));
+  assert.notEqual(replay.status, 200);
+  assert.match(replay.json.error_description ?? "", /jti/);
+
+  const row = (
+    await authPool.query(
+      `select "tokenEndpointAuthMethod" m, "clientSecret" k, "jwksUri" j from "oauthClient" where "clientId" = $1`,
+      [CHATGPT.client_id],
+    )
+  ).rows[0];
+  assert.deepEqual([row.m, row.k, row.j], ["private_key_jwt", null, CHATGPT.jwks_uri]);
+
+  // Expired replay tombstones are swept; live ones stay.
+  await authPool.query(
+    `insert into "oauthClientAssertion" (id, "expiresAt") values ('old', now() - interval '2 hours')`,
+  );
+  const counts = await runLedgerSweep({ pool: authPool, log: () => {} });
+  assert.equal(/** @type {any} */ (counts).assertions, 1);
+  const left = await authPool.query(`select count(*)::int n from "oauthClientAssertion"`);
+  assert.ok(left.rows[0].n >= 1);
+});
+
+test("only a discovered client may be an assertion client, and never with a secret", opt, async () => {
+  const insert = (id, discovery, jwksUri, secret = null) =>
+    authPool.query(
+      `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod",
+         "clientDiscoveryId", "jwksUri", "clientSecret") values ($1, $1, '[]', 'private_key_jwt', $2, $3, $4)`,
+      [id, discovery, jwksUri, secret],
+    );
+  await assert.rejects(insert("pk-operator", null, "https://x.example/jwks"), /oauthClient_public_only/);
+  await assert.rejects(insert("pk-nokeys", "cimd", null), /oauthClient_public_only/);
+  await assert.rejects(insert("pk-http", "cimd", "http://x.example/jwks"), /oauthClient_public_only/);
+  await assert.rejects(insert("pk-secret", "cimd", "https://x.example/jwks", "s"), /oauthClient_no_secret/);
+});
+
+test("a metadata document pointing its keys at another origin is refused", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-xorigin" });
+  const other = "https://claude.ai/oauth/other-client-metadata";
+  documents.set(other, { ...CHATGPT, client_id: other, jwks_uri: "https://evil.example/jwks.json" });
+  const a = await flow.authorize(u.cookie, other, {
+    redirect_uri: CHATGPT.redirect_uris[0],
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  assert.equal(a.params.get("code"), null);
+  assert.equal(
+    (await authPool.query(`select 1 from "oauthClient" where "clientId" = $1`, [other])).rowCount,
+    0,
+  );
+});
+
+test("the metadata advertises only the methods this server accepts", opt, async () => {
+  const m = await (await app.request("/.well-known/oauth-authorization-server/api/auth")).json();
+  assert.deepEqual(m.token_endpoint_auth_methods_supported, ["none", "private_key_jwt"]);
+  assert.deepEqual(m.revocation_endpoint_auth_methods_supported, ["none", "private_key_jwt"]);
+  assert.ok(m.token_endpoint_auth_signing_alg_values_supported.includes("RS256"));
+  const off = advertisedAuthMetadata(m, {});
+  assert.deepEqual(off.token_endpoint_auth_methods_supported, ["none"]);
+  assert.equal(off.token_endpoint_auth_signing_alg_values_supported, undefined);
 });

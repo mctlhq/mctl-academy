@@ -17,7 +17,12 @@ import {
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
-import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import {
+  readMcpAuthConfig,
+  mcpAuthPlugins,
+  advertisedAuthMetadata,
+  MCP_AUTH_INVARIANTS,
+} from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
   ZITADEL_PROVIDER_ID,
@@ -122,12 +127,8 @@ export const mcpAuthConfig = mcpAuth.config;
  * Undefined while the flag is off.
  */
 export const asServerMetadata = mcpAuth.config
-  ? async () => {
-      const meta = await auth.api.getOAuthServerConfig({ asResponse: false });
-      return Object.fromEntries(
-        Object.entries(meta).filter(([k]) => !k.startsWith("introspection_endpoint")),
-      );
-    }
+  ? async () =>
+      advertisedAuthMetadata(await auth.api.getOAuthServerConfig({ asResponse: false }), mcpAuth.config)
   : undefined;
 
 /** What the client needs to decide which sign-in buttons to show. */

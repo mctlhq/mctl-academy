@@ -11,6 +11,8 @@ export const SWEEP_LIMITS = Object.freeze({
   TOKEN_GRACE_S: 3600,
   PAIRS_PER_RUN: 100,
   ROWS_PER_PAIR: 500,
+  // Replay tombstones of private_key_jwt assertions; useless once expired.
+  ASSERTIONS_PER_RUN: 5000,
   SWEEP_INTERVAL_MS: 15 * 60 * SECOND,
   JITTER: 0.2,
   STATEMENT_TIMEOUT_MS: 5 * SECOND,
@@ -30,7 +32,7 @@ const ERRORS = new Set(["40P01", "40001", "57014"]);
 export async function runLedgerSweep({ pool, limits = {}, log = console.log } = {}) {
   const l = { ...SWEEP_LIMITS, ...limits };
   const client = await pool.connect();
-  const counts = { pairs: 0, access: 0, refresh: 0, grants: 0, busy: 0, gone: 0, errors: 0 };
+  const counts = { pairs: 0, access: 0, refresh: 0, grants: 0, busy: 0, gone: 0, errors: 0, assertions: 0 };
   let leased = false;
   let skippedLease = false;
   try {
@@ -59,6 +61,23 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
         return counts;
       }
       throw err;
+    }
+    try {
+      await client.query("BEGIN");
+      await client.query(`SET LOCAL statement_timeout = '${Math.trunc(l.STATEMENT_TIMEOUT_MS)}ms'`);
+      const gone = await client.query(
+        `DELETE FROM "oauthClientAssertion" WHERE "id" IN (
+           SELECT "id" FROM "oauthClientAssertion" WHERE "expiresAt" < now() - interval '1 hour'
+           LIMIT $1 FOR UPDATE SKIP LOCKED)`,
+        [l.ASSERTIONS_PER_RUN],
+      );
+      await client.query("COMMIT");
+      counts.assertions = gone.rowCount ?? 0;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (BUSY.has(err.code)) counts.busy++;
+      else if (ERRORS.has(err.code)) counts.errors++;
+      else throw err;
     }
     for (const p of pairs) {
       counts.pairs++;

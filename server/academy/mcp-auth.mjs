@@ -25,10 +25,13 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   disableJwtPlugin: true,
   allowDynamicClientRegistration: false,
   // Origins whose Client ID Metadata Documents are accepted when
-  // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR. The owner chose Claude and
-  // ChatGPT (2026-12-04); chatgpt.com authenticates with private_key_jwt, which
-  // this schema and these invariants do not allow yet, so it follows separately.
-  cimdTrustedOrigins: ["https://claude.ai"],
+  // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR; the owner chose Claude and
+  // ChatGPT (2026-12-04).
+  cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com"],
+  // What a discovered client may use at the token endpoint. private_key_jwt is
+  // ChatGPT's preference; its keys come from a jwks_uri on the document's own
+  // origin. Shared secrets are never accepted.
+  cimdTokenEndpointAuthMethods: ["none", "private_key_jwt"],
   codeChallengeMethods: ["S256"],
   // 1.7.29 issues a refresh token only when offline_access is granted. It adds
   // no identity claim; openid, profile and email stay absent.
@@ -90,6 +93,31 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // Every plugin admin endpoint (client and resource writes) is blocked.
   blockedAuthPrefixes: ["/admin/oauth2/"],
 });
+
+/**
+ * The provider's authorization server metadata, cut down to what this server
+ * accepts: the library advertises shared-secret methods the schema refuses, and
+ * a client picks its method from this list. Introspection is blocked, so it is
+ * not advertised at all.
+ * @param {object} meta
+ * @param {{ cimd?: boolean }} config
+ */
+export function advertisedAuthMetadata(meta, config) {
+  const methods = config.cimd
+    ? MCP_AUTH_INVARIANTS.cimdTokenEndpointAuthMethods
+    : MCP_AUTH_INVARIANTS.tokenEndpointAuthMethods;
+  /** @type {Record<string, unknown>} */
+  const out = Object.fromEntries(
+    Object.entries(meta).filter(
+      ([k]) =>
+        !k.startsWith("introspection_endpoint") &&
+        (config.cimd || !k.endsWith("_endpoint_auth_signing_alg_values_supported")),
+    ),
+  );
+  out.token_endpoint_auth_methods_supported = [...methods];
+  out.revocation_endpoint_auth_methods_supported = [...methods];
+  return out;
+}
 
 /** Exactly the string "on": no trimming, no case folding. */
 export function isMcpAuthEnabled(env) {

@@ -15,10 +15,17 @@ import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 /** Test seam: production never reassigns it. */
 export const cimdTransport = { fetch: fetchClientMetadataResource };
 
-/** The vendors' metadata documents; keeps a request from probing other paths. */
-const METADATA_PATH_RE = /^\/oauth\/[a-z0-9-]+-client-metadata$/;
+/**
+ * Where each vendor publishes its documents; keeps a request from probing other
+ * paths. ChatGPT sends the stable URL to a server that returns `iss`
+ * (RFC 9207), as this one does; the per-callback form is not accepted.
+ */
+const METADATA_PATHS = Object.freeze({
+  "https://claude.ai": /^\/oauth\/[a-z0-9-]+-client-metadata$/,
+  "https://chatgpt.com": /^\/oauth\/client\.json$/,
+});
 
-/** Exact origin from the list and a metadata document path, nothing else. */
+/** Exact origin from the list and that vendor's document path, nothing else. */
 export function isTrustedClientIdUrl(clientIdUrl) {
   let url;
   try {
@@ -33,7 +40,7 @@ export function isTrustedClientIdUrl(clientIdUrl) {
     // The raw string: a bare "?" or "#" leaves url.search and url.hash empty.
     !/[?#]/.test(clientIdUrl) &&
     MCP_AUTH_INVARIANTS.cimdTrustedOrigins.includes(url.origin) &&
-    METADATA_PATH_RE.test(url.pathname)
+    METADATA_PATHS[url.origin]?.test(url.pathname) === true
   );
 }
 
