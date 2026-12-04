@@ -145,9 +145,11 @@ claude mcp add --transport http --client-id academy-pilot-cli --callback-port 87
 then `/mcp` inside Claude Code and authenticate `academy-me`. Open upstream issues on loopback and pre-registered
 clients (anthropics/claude-code #68853, #60260) mean an operator-observed run is required before this is promised.
 
-**Other hosts** (claude.ai connectors, ChatGPT, Cursor, Codex): unverified for the personal endpoint. claude.ai would
-need `https://claude.ai/api/mcp/auth_callback` on the client (already on the allow-list) and a client id entered
-in its connector settings. Record a host only after an observed run, as in `docs/mcp-public-launch.md`.
+**claude.ai and ChatGPT**: observed on the personal endpoint with client metadata discovery (no client id to
+enter), see `docs/mcp-cimd.md` and the matrix in `docs/mcp-public-launch.md`.
+
+**Other hosts** (Cursor, Codex): unverified for the personal endpoint. Record a host only after an observed run,
+as in `docs/mcp-public-launch.md`.
 
 Troubleshooting: 401 `invalid_token` after a while means the access token expired and the host did not refresh
 (reconnect); 403 `insufficient_scope` means consent was narrowed; "unavailable" on the consent page means the flag is off.
