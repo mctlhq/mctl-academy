@@ -366,7 +366,8 @@ test("migration: up, down, up; functions are not executable by public", opt, asy
   for (const r of acl) assert.ok(!/(^|[{,])=X/.test(r.a ?? ""));
   c.release();
   c = null;
-  // The CIMD constraint migration (1755700000000) sits on top of the ledger one.
+  // The CIMD constraint migrations (1755700000000, 1755800000000) sit on top of the ledger one.
+  await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   c = await pool.connect();
