@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.124](https://github.com/mctlhq/mctl-academy/compare/0.1.123...0.1.124) (2026-12-04)
+
+
+### Features
+
+* **mcp:** serve protocol revision 2026-07-28 on both endpoints ([d491e64](https://github.com/mctlhq/mctl-academy/commit/d491e64796e20f41ee1ce0b689877a9f06c58dff))
+* **mcp:** serve protocol revision 2026-07-28 on both endpoints ([da2bae8](https://github.com/mctlhq/mctl-academy/commit/da2bae811013b81b6e9c629700d4e6ec82ec0da0))
+
 ## [0.1.123](https://github.com/mctlhq/mctl-academy/compare/0.1.122...0.1.123) (2026-12-04)
 
 
