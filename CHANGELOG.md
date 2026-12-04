@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.122](https://github.com/mctlhq/mctl-academy/compare/0.1.121...0.1.122) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mcp:** show ChatGPT as verified for the personal endpoint ([89191fe](https://github.com/mctlhq/mctl-academy/commit/89191feb3f057afe25ea1eb323d07ee840fb25a6))
+* **mcp:** show ChatGPT as verified for the personal endpoint ([d7e6cc9](https://github.com/mctlhq/mctl-academy/commit/d7e6cc9a9317a3d9cf90879d13a715e12f686e37))
+
 ## [0.1.121](https://github.com/mctlhq/mctl-academy/compare/0.1.120...0.1.121) (2026-12-04)
 
 
