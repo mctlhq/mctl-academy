@@ -15,6 +15,7 @@ import { calculateProgressStats } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
+import { authInfoOf } from "./mcp-protocol.mjs";
 import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
@@ -88,7 +89,7 @@ export function registerProgressTool(
       _meta: { ui: { resourceUri: PROGRESS_WIDGET_URI } },
     },
     async ({ courseId }, extra) => {
-      const userId = extra?.authInfo?.extra?.userId;
+      const userId = authInfoOf(extra)?.extra?.userId;
       if (typeof userId !== "string" || userId.length === 0) return typedError("unauthorized");
 
       const scope = catalog.progressScope(courseId);
