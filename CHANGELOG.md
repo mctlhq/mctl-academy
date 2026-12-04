@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.121](https://github.com/mctlhq/mctl-academy/compare/0.1.120...0.1.121) (2026-12-04)
+
+
+### Features
+
+* **mcp:** show progress as a card in the chat and document /mcp/me ([2e1a167](https://github.com/mctlhq/mctl-academy/commit/2e1a1673778acc797240fc0eddbd0a22d0462c5c))
+* **mcp:** show progress as a card in the chat and document /mcp/me ([feec1ca](https://github.com/mctlhq/mctl-academy/commit/feec1cad6c957e31cc69e1d54965d7a749084a16))
+
 ## [0.1.120](https://github.com/mctlhq/mctl-academy/compare/0.1.119...0.1.120) (2026-12-04)
 
 
