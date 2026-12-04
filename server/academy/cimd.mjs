@@ -15,7 +15,10 @@ import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 /** Test seam: production never reassigns it. */
 export const cimdTransport = { fetch: fetchClientMetadataResource };
 
-/** Exact origin from the list, under its /oauth/ path, nothing else. */
+/** The vendors' metadata documents; keeps a request from probing other paths. */
+const METADATA_PATH_RE = /^\/oauth\/[a-z0-9-]+-client-metadata$/;
+
+/** Exact origin from the list and a metadata document path, nothing else. */
 export function isTrustedClientIdUrl(clientIdUrl) {
   let url;
   try {
@@ -27,10 +30,10 @@ export function isTrustedClientIdUrl(clientIdUrl) {
     url.href === clientIdUrl &&
     !url.username &&
     !url.password &&
-    !url.search &&
-    !url.hash &&
+    // The raw string: a bare "?" or "#" leaves url.search and url.hash empty.
+    !/[?#]/.test(clientIdUrl) &&
     MCP_AUTH_INVARIANTS.cimdTrustedOrigins.includes(url.origin) &&
-    url.pathname.startsWith("/oauth/")
+    METADATA_PATH_RE.test(url.pathname)
   );
 }
 

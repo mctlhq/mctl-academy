@@ -8,8 +8,8 @@ id is typed and no operator registers anything. Off by default.
 ## Who may register
 
 - **Users:** anyone. There is no allow-list of learners.
-- **Clients:** only `client_id` URLs under `/oauth/` of an origin in
-  `MCP_AUTH_INVARIANTS.cimdTrustedOrigins`. Today: `https://claude.ai` (Claude,
+- **Clients:** only `client_id` URLs of the form `/oauth/<name>-client-metadata`
+  on an origin in `MCP_AUTH_INVARIANTS.cimdTrustedOrigins`. Today: `https://claude.ai` (Claude,
   Claude Code). Any other URL is refused before it is fetched.
 - `chatgpt.com` is chosen but not enabled: its document authenticates with
   `private_key_jwt`, and the schema allows public clients only. Separate change.
@@ -29,6 +29,7 @@ against the host name. Repeat that check before moving to another runtime.
 
 ## Rollback
 
-Set `ACADEMY_MCP_CIMD` off. Discovered clients stay stored and can no longer
-authorize. Migration `1755700000000` only widens one CHECK constraint and fails
+Set `ACADEMY_MCP_CIMD` off. Discovered clients stay stored but are refused: the
+bearer check rejects their access tokens at once, and the provider, with no
+discovery registered, resolves them for neither authorize nor refresh. Migration `1755700000000` only widens one CHECK constraint and fails
 its `down` while a discovered client is stored.

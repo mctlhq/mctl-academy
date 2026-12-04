@@ -112,6 +112,10 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://claude.ai/oauth/../public/x",
     "https://u:p@claude.ai/oauth/x",
     "https://claude.ai/oauth/x?y=1",
+    "https://claude.ai/oauth/mcp-oauth-client-metadata?",
+    "https://claude.ai/oauth/mcp-oauth-client-metadata#",
+    "https://claude.ai/oauth/anything-else",
+    "https://claude.ai/oauth/a/b-client-metadata",
     "not a url",
   ]) {
     assert.equal(isTrustedClientIdUrl(bad), false, bad);
