@@ -14,7 +14,15 @@
  */
 
 import { PRACTICE_DESCRIPTION } from "./courseMeta.mjs";
-import { MCP_GUIDE_DESCRIPTION, MCP_NEVER, MCP_TOOLS, MCP_URL } from "./mcpGuide.mjs";
+import {
+  MCP_GUIDE_DESCRIPTION,
+  MCP_ME_URL,
+  MCP_NEVER,
+  MCP_PERSONAL_FACTS,
+  MCP_PERSONAL_TOOL,
+  MCP_TOOLS,
+  MCP_URL,
+} from "./mcpGuide.mjs";
 
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
@@ -78,10 +86,14 @@ export function noscriptBody(page, catalog) {
           "",
         );
         const never = MCP_NEVER.map((n) => `<li>${esc(n)}</li>`).join("");
+        const facts = MCP_PERSONAL_FACTS.map((f) => `<li>${esc(f)}</li>`).join("");
         return (
           `<h1>Connect MCTL Academy over MCP</h1><p>${esc(MCP_GUIDE_DESCRIPTION)}</p>` +
           `<p>Server URL: <code>${esc(MCP_URL)}</code></p><h2>Tools</h2><ul>${tools}</ul>` +
-          `<h2>Never returned</h2><ul>${never}</ul><p><a href="/">mctl academy home</a></p>`
+          `<h2>Never returned by the public endpoint</h2><ul>${never}</ul>` +
+          `<h2>Your progress</h2><p>Personal server URL: <code>${esc(MCP_ME_URL)}</code>. ` +
+          `It adds <code>${esc(MCP_PERSONAL_TOOL.name)}</code> after you sign in.</p><ul>${facts}</ul>` +
+          `<p><a href="/">mctl academy home</a></p>`
         );
       }
       return "";

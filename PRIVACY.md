@@ -49,9 +49,9 @@ other users — it exists in the database as an account field, nothing more.
 
 ## Connected apps (MCP)
 
-Status: connecting apps is not yet available. This section describes how it
-works once it is switched on, and the same sentences appear on the page where
-you approve an app.
+You can connect an app to `https://academy.mctl.ai/mcp/me`. This section
+describes how that works, and the same sentences appear on the page where you
+approve an app.
 
 When an app that supports the Model Context Protocol asks to read your progress,
 Academy shows you a page naming the app and what it asks for, and you allow or

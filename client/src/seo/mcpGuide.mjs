@@ -13,9 +13,10 @@ import { SITE_ORIGIN, pageTitle } from "./courseMeta.mjs";
 export const MCP_GUIDE_PATH = "/mcp-guide";
 export const MCP_URL = `${SITE_ORIGIN}/mcp`;
 export const MCP_STATUS_PATH = "/api/mcp-status";
+export const MCP_ME_URL = `${SITE_ORIGIN}/mcp/me`;
 
 export const MCP_GUIDE_DESCRIPTION =
-  "Read the free course catalog of MCTL Academy from an AI assistant over MCP. No sign-in, no API key; two read-only tools.";
+  "Connect MCTL Academy to an AI assistant over MCP: the course catalog with no sign-in, or your own progress after you sign in and approve the app.";
 
 export function mcpGuideHeadMeta() {
   return {
@@ -38,6 +39,47 @@ export const MCP_TOOLS = Object.freeze([
     returns:
       "One course: its domains with weights and published question counts, and the mock exam size and time limit.",
   },
+]);
+
+/** The tool /mcp/me adds to the two public ones (server/academy/progress-tool.mjs). */
+export const MCP_PERSONAL_TOOL = Object.freeze({
+  name: "academy_get_progress",
+  args: '{ "courseId": "<id from academy_catalog>" }',
+  returns:
+    "Your counts in one course, overall and per domain: attempted, correct, open mistakes and unseen. Assistants that support MCP Apps also draw them as a card in the chat.",
+});
+
+/** Same status rule as MCP_HOSTS; the evidence line is `verified: personal-<id>`. */
+export const MCP_PERSONAL_HOSTS = Object.freeze([
+  {
+    id: "claude",
+    name: "Claude",
+    status: "verified",
+    steps: [
+      "Open Settings, then Connectors, and choose Add custom connector.",
+      "Paste the personal server URL and leave the OAuth Client ID and secret fields empty.",
+      "Choose Connect, sign in to Academy with the account whose progress you want, and approve the app.",
+      'In a chat ask: "Show my progress in AI CloudOps Engineer."',
+    ],
+  },
+  {
+    id: "chatgpt",
+    name: "ChatGPT",
+    status: "unverified",
+    steps: [
+      "Open Settings, then Apps (or Connectors), and enable developer mode if your plan requires it.",
+      "Choose Add custom MCP server, paste the personal server URL and keep Authentication set to OAuth. Do not enter a client ID or secret.",
+      "Sign in to Academy with the account whose progress you want, and approve the app.",
+      'In a chat ask: "Show my progress in AI CloudOps Engineer."',
+    ],
+  },
+]);
+
+/** What the personal endpoint can and cannot do, in the words of PRIVACY.md. */
+export const MCP_PERSONAL_FACTS = Object.freeze([
+  "Read-only counts of your own progress, for one course at a time. Only attempts saved to your account are counted.",
+  "It cannot read your answers, the questions, your e-mail address, your name or any account id.",
+  "Each app needs your approval. Disconnect it at any time under Connected apps in your account menu.",
 ]);
 
 /** What the public endpoint never returns or accepts. */
