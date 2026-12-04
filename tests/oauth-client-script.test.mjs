@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import net from "node:net";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 
@@ -20,6 +21,7 @@ process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
+const { waitForConnection } = await import("../server/academy/oauth-client-store.mjs");
 const { app } = await import("../server/app.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { REDIRECT, OFFLINE_SCOPE, RESOURCE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
@@ -353,4 +355,64 @@ test("T12 no server file imports the store; the script imports no auth or app", 
   }
   const script = readFileSync(SCRIPT, "utf8");
   assert.ok(!/server\/(auth|app)\.mjs/.test(script.replace(/^\/\/.*$/gm, "")));
+});
+
+/** A port nothing listens on yet. */
+async function freePort() {
+  const probe = net.createServer();
+  await new Promise((r) => probe.listen(0, "127.0.0.1", () => r(null)));
+  const { port } = /** @type {import("node:net").AddressInfo} */ (probe.address());
+  await new Promise((r) => probe.close(r));
+  return port;
+}
+
+test("a connection refused at start is retried until the database admits it", opt, async () => {
+  const target = new URL(/** @type {string} */ (db.url));
+  const port = await freePort();
+  const sockets = new Set();
+  const proxy = net.createServer((client) => {
+    const upstream = net.connect(Number(target.port || 5432), target.hostname);
+    for (const s of [client, upstream]) {
+      sockets.add(s);
+      s.on("error", () => {});
+    }
+    client.pipe(upstream).pipe(client);
+  });
+  const url = new URL(target);
+  url.hostname = "127.0.0.1";
+  url.port = String(port);
+  const timer = setTimeout(() => proxy.listen(port, "127.0.0.1"), 3000);
+  try {
+    const r = await cli(["list"], { DATABASE_URL: url.href });
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(JSON.parse(r.stdout).action, "list");
+  } finally {
+    clearTimeout(timer);
+    for (const s of sockets) s.destroy();
+    proxy.close();
+  }
+});
+
+test("waitForConnection retries only a refusal, and gives up", async () => {
+  const fail = (code) => Object.assign(new Error(code), { code });
+  const pool = (errors) => {
+    const calls = { n: 0 };
+    return {
+      calls,
+      query: async () => {
+        const code = errors[calls.n++];
+        if (code) throw fail(code);
+      },
+    };
+  };
+  const opts = { attempts: 3, delayMs: 1 };
+  const late = pool(["ECONNREFUSED", "ECONNREFUSED"]);
+  await waitForConnection(late, opts);
+  assert.equal(late.calls.n, 3);
+  const never = pool(["ECONNREFUSED", "ECONNREFUSED", "ECONNREFUSED"]);
+  await assert.rejects(waitForConnection(never, opts), { code: "ECONNREFUSED" });
+  assert.equal(never.calls.n, 3);
+  const other = pool(["28P01"]);
+  await assert.rejects(waitForConnection(other, opts), { code: "28P01" });
+  assert.equal(other.calls.n, 1);
 });

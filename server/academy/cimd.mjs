@@ -11,6 +11,7 @@
  */
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import { MAX_URI_LENGTH } from "./oauth-client-policy.mjs";
 
 /** Test seam: production never reassigns it. */
 export const cimdTransport = { fetch: fetchClientMetadataResource };
@@ -27,6 +28,9 @@ const METADATA_PATHS = Object.freeze({
 
 /** Exact origin from the list and that vendor's document path, nothing else. */
 export function isTrustedClientIdUrl(clientIdUrl) {
+  // The same cap as isUrlClientId, so every client that can register can also
+  // be revoked and disabled.
+  if (typeof clientIdUrl !== "string" || clientIdUrl.length > MAX_URI_LENGTH) return false;
   let url;
   try {
     url = new URL(clientIdUrl);

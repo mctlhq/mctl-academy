@@ -120,6 +120,9 @@ const tools = (token) =>
   });
 
 test("only trusted vendor metadata URLs are accepted", () => {
+  const head = "https://claude.ai/oauth/";
+  const tail = "-client-metadata";
+  const ofLength = (n) => head + "a".repeat(n - head.length - tail.length) + tail;
   for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id, CHATGPT.client_id]) {
     assert.equal(isTrustedClientIdUrl(ok), true, ok);
   }
@@ -142,9 +145,11 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://claude.ai/oauth/anything-else",
     "https://claude.ai/oauth/a/b-client-metadata",
     "not a url",
+    ofLength(513),
   ]) {
     assert.equal(isTrustedClientIdUrl(bad), false, bad);
   }
+  assert.equal(isTrustedClientIdUrl(ofLength(512)), true);
 });
 
 test("the AS metadata advertises CIMD and no registration endpoint", opt, async () => {

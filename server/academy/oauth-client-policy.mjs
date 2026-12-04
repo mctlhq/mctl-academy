@@ -28,7 +28,7 @@ export const ACTOR_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** An entry is added only by a reviewed PR. */
 export const HTTPS_REDIRECT_ALLOWLIST = Object.freeze(["https://claude.ai/api/mcp/auth_callback"]);
 export const MAX_REDIRECT_URIS = 8;
-const MAX_URI_LENGTH = 512;
+export const MAX_URI_LENGTH = 512;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
