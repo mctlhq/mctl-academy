@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.118](https://github.com/mctlhq/mctl-academy/compare/0.1.117...0.1.118) (2026-12-04)
+
+
+### Features
+
+* **mcp:** serve the public catalogue tools on /mcp/me too ([7341cef](https://github.com/mctlhq/mctl-academy/commit/7341cef2545a97ef43fd6c2b126198f7d0084a73))
+* **mcp:** serve the public catalogue tools on /mcp/me too ([7c7462c](https://github.com/mctlhq/mctl-academy/commit/7c7462c856c57bfa4ce777d3bb795f96ba928c94))
+
 ## [0.1.117](https://github.com/mctlhq/mctl-academy/compare/0.1.116...0.1.117) (2026-12-03)
 
 
