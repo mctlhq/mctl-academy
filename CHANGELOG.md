@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.123](https://github.com/mctlhq/mctl-academy/compare/0.1.122...0.1.123) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mcp:** cap client id length and retry a refused operator connection ([ee61973](https://github.com/mctlhq/mctl-academy/commit/ee61973ed6c06a68ebfb5f07364bcc8a65d480de))
+* **mcp:** cap client id length and retry a refused operator connection ([8de854f](https://github.com/mctlhq/mctl-academy/commit/8de854fc458d88635fb140141ce244ad5bfee98f))
+* **mcp:** key auth rate limits by the real client and widen shared ones ([b09cb2d](https://github.com/mctlhq/mctl-academy/commit/b09cb2dcc1349c4bfe3295ed5e3f08eb572d9d25))
+* **mcp:** key auth rate limits by the real client and widen shared ones ([7748ee9](https://github.com/mctlhq/mctl-academy/commit/7748ee92cd797ef03e7e8993e0aaeb82e8df3758))
+
 ## [0.1.122](https://github.com/mctlhq/mctl-academy/compare/0.1.121...0.1.122) (2026-12-04)
 
 
