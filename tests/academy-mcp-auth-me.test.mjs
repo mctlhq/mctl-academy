@@ -185,7 +185,7 @@ test("T2 /mcp/me without a token: exact challenge, no database read, no tool", o
 });
 
 test(
-  "T2 /mcp/me with a valid token lists only academy_get_progress in production and only the injected one in tests",
+  "T2 /mcp/me with a valid token lists the catalogue tools and academy_get_progress in production and only the injected one in tests",
   opt,
   async () => {
     const u = await minted("t2tool");
@@ -193,7 +193,7 @@ test(
     assert.equal(res.status, 200, await res.clone().text());
     assert.deepEqual(
       (await textOf(res)).result.tools.map((t) => t.name),
-      ["academy_get_progress"],
+      ["academy_catalog", "academy_course", "academy_get_progress"],
     );
 
     const local = localRouter({ registerTools: registerWhoami });

@@ -326,14 +326,42 @@ function spied(over = {}) {
 const getAttempts = async (cookie) =>
   (await (await app.request("/api/attempts", { headers: { cookie } })).json()).attempts;
 
-test("T-list: one strict read-only tool on /mcp/me, the two catalogue tools on /mcp", opt, async () => {
+test("T-list: three strict read-only tools on /mcp/me, the two catalogue tools on /mcp", opt, async () => {
   const u = await tokenFor("tlist");
   const { result } = await (await rpc(app, u.token, "tools/list")).json();
   assert.deepEqual(
     result.tools.map((t) => t.name),
-    ["academy_get_progress"],
+    ["academy_catalog", "academy_course", "academy_get_progress"],
   );
-  const [tool] = result.tools;
+  for (const t of result.tools) {
+    assert.equal(t.annotations.readOnlyHint, true, t.name);
+    assert.equal(t.annotations.destructiveHint, false, t.name);
+    assert.equal(t.inputSchema.additionalProperties, false, t.name);
+  }
+  // The catalogue tools answer exactly what the anonymous endpoint answers.
+  const anonymous = async (params) =>
+    (
+      await (
+        await app.request("/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "cf-connecting-ip": freshIp(),
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params }),
+        })
+      ).json()
+    ).result;
+  for (const params of [
+    { name: "academy_catalog", arguments: {} },
+    { name: "academy_course", arguments: { courseId: "course-one" } },
+  ]) {
+    const mine = (await (await rpc(app, u.token, "tools/call", params)).json()).result;
+    assert.equal(mine.isError, undefined, JSON.stringify(mine));
+    assert.deepEqual(mine, await anonymous(params), params.name);
+  }
+  const tool = result.tools.find((t) => t.name === "academy_get_progress");
   assert.deepEqual(tool.annotations, {
     readOnlyHint: true,
     destructiveHint: false,
@@ -576,7 +604,7 @@ test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () 
   const listed = await (await rpc(app, t.access_token, "tools/list")).json();
   assert.deepEqual(
     listed.result.tools.map((x) => x.name),
-    ["academy_get_progress"],
+    ["academy_catalog", "academy_course", "academy_get_progress"],
   );
   const s = await stats(t.access_token);
   assert.deepEqual([s.totalAttempted, s.totalCorrect, s.totalUnseen], [2, 1, 1]);

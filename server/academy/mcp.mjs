@@ -38,10 +38,14 @@ const catalogInput = z.object({}).strict();
 const courseInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_ID_PATTERN) }).strict();
 
 /**
+ * The two public catalogue tools, shared by both transports: the anonymous /mcp
+ * server below and the personal one (server/academy/mcp-me.mjs), which serves a
+ * superset of it.
+ *
+ * @param {McpServer} server
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
  */
-export function createAcademyMcpServer(catalog) {
-  const server = new McpServer({ name: "mctl-academy", version: "0.1.0" });
+export function registerCatalogTools(server, catalog) {
   server.registerTool(
     "academy_catalog",
     {
@@ -66,6 +70,14 @@ export function createAcademyMcpServer(catalog) {
       return course ? ok(course) : typedError("not_found");
     },
   );
+}
+
+/**
+ * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
+ */
+export function createAcademyMcpServer(catalog) {
+  const server = new McpServer({ name: "mctl-academy", version: "0.1.0" });
+  registerCatalogTools(server, catalog);
   return server;
 }
 
