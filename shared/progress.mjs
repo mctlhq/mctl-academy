@@ -139,6 +139,31 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
 }
 
 /**
+ * Whether a domain still has a question that is not solved.
+ *
+ * @param {DomainProgress} d
+ * @returns {boolean}
+ */
+function hasOpenQuestion(d) {
+  return d.correctQuestions < d.totalQuestions;
+}
+
+/**
+ * The one order of the domains that still have an open question: the lowest
+ * solved ratio first, then the heaviest mock weight (none counts as zero),
+ * then the domain id.
+ *
+ * @param {ReadonlyMap<string, number>} weights mock weight by domain id
+ * @returns {(a: DomainProgress, b: DomainProgress) => number}
+ */
+function byNeed(weights) {
+  return (a, b) =>
+    a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
+    (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
+    a.domainId.localeCompare(b.domainId);
+}
+
+/**
  * The "Recommended next" domain of one course, for the web Progress page and
  * the personal MCP dashboard: among the domains with a question not yet solved,
  * the lowest solved ratio, then the heaviest mock weight, then the domain id.
@@ -149,14 +174,5 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
  * @returns {DomainProgress | null}
  */
 export function recommendDomain(domainProgress, weights) {
-  return (
-    domainProgress
-      .filter((d) => d.correctQuestions < d.totalQuestions)
-      .sort(
-        (a, b) =>
-          a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
-          (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
-          a.domainId.localeCompare(b.domainId),
-      )[0] ?? null
-  );
+  return domainProgress.filter(hasOpenQuestion).sort(byNeed(weights))[0] ?? null;
 }
