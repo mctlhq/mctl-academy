@@ -11,7 +11,7 @@ import {
   courseHeadMeta,
   practiceHeadMeta,
 } from "../client/src/seo/courseMeta.mjs";
-import { mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
+import { MCP_GUIDE_PATH, mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
 import { homeRootSummary, noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
 import { COURSE_PATH_PREFIX, STATIC_SPA_PATHS, isNoindexRoute } from "../client/src/seo/spaRoutes.mjs";
 
@@ -174,24 +174,25 @@ export function renderSpaPage(template, page, catalog = []) {
   };
 }
 
+/**
+ * The fixed pages with head tags of their own, and the builder each page's
+ * view also applies on the client, so the two cannot differ.
+ */
+const PAGE_HEAD_META = new Map([
+  ["/practice", practiceHeadMeta],
+  [MCP_GUIDE_PATH, mcpGuideHeadMeta],
+]);
+
 function renderHead(template, page) {
   switch (page.kind) {
     case "page": {
-      if (page.path === "/practice") {
+      const headMeta = PAGE_HEAD_META.get(page.path);
+      if (headMeta) {
         // keepDefault: the home page's values survive in data-default, which
-        // is what PracticeView and CourseView restore on leaving. Without it a
+        // is what the page's view restores on leaving. Without it a
         // server-rendered /practice would hand its own description and social
         // tags to every page navigated to in-app afterwards.
-        const meta = practiceHeadMeta();
-        let html = setTitle(template, meta.title);
-        for (const spec of COURSE_HEAD_TAGS) {
-          html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });
-        }
-        return { status: 200, html };
-      }
-      if (page.path === "/mcp-guide") {
-        // Same mechanism as /practice: own head tags, defaults kept for the client.
-        const meta = mcpGuideHeadMeta();
+        const meta = headMeta();
         let html = setTitle(template, meta.title);
         for (const spec of COURSE_HEAD_TAGS) {
           html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });
