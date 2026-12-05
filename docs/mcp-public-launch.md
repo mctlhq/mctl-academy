@@ -34,8 +34,8 @@ The rows above are the text path. The card is a separate observation; see
 
 | Host / surface | Renders card | In-card tool call | Back | Text answer with the flag on |
 | --- | --- | --- | --- | --- |
-| ChatGPT (web, Chat mode) | NOT_RUN (not observed, see below) | NOT_RUN | NOT_RUN | PASS |
-| Claude (claude.ai) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| ChatGPT (web, Chat mode) | PASS | PASS | PASS | PASS |
+| Claude (claude.ai) | PASS | PASS | PASS | PASS |
 | Claude Code CLI 2.1.337 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI 0.172.0 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
@@ -66,6 +66,20 @@ The rows above are the text path. The card is a separate observation; see
   course `isError`), `resources/list` and `resources/read`. Nothing rendered.
 - Cursor: `cursor-agent` is not installed and the IDE needs the user's profile.
   Grok CLI: none found; Grok surfaces need a signed-in account.
+
+After the owner reconnected both products later the same day (release 0.1.127,
+read-only, the owner's browser, driven by the agent, client versions not shown):
+
+- ChatGPT web: one Academy plugin (`mctl academy`, anonymous: two tools) drew
+  the catalogue card; "View course" opened a course inside the card and "All
+  courses" returned to the list. This replaces the first ChatGPT observation
+  above.
+- claude.ai: the anonymous connector, displayed as "Mctl MCP" (its URL was not
+  visible to the agent), drew the card; "View course" and "All courses" worked,
+  and the text answer listed the 7 courses.
+- Remount, "Open in Academy", transport errors in a host and screen readers were
+  not run. ChatGPT had no personal (`/mcp/me`) plugin at this time, so the
+  dashboard row for ChatGPT stays `NOT_RUN`.
 
 #### Synthetic and local evidence
 

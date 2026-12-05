@@ -158,5 +158,6 @@ nothing automatic.
 - Remount: in-card navigation is not restored. The agreed amendment restores it
   only where a host supplies a stable per-card namespace; MCP Apps 2026-01-26
   defines no such field, so the originating result is rendered.
-- Whether 60/min suffices behind shared egress is not yet measured: no host has
-  been observed making in-card calls.
+- Whether 60/min suffices behind shared egress is not yet measured: single-user
+  in-card calls in ChatGPT and claude.ai (2026-12-05) hit no limit, which says
+  nothing about concurrent users.
