@@ -2,15 +2,15 @@ schema_version: 1
 id: src-nb-audit-logs-use-cases
 url: https://docs.nebius.com/audit-logs/use-cases.md
 title: When to use Audit Logs
-retrieved_at: 2026-11-22T15:57:36Z
-sha256: 07ab28a0dc1a83b7e4c1813062616df8b4b6dfb3813851ec83023cdb357fd751
+retrieved_at: 2026-11-30T19:37:39Z
+sha256: 36b47f5f256abddad2ea22723875ecf6388c8041548f2b792f2fa194ce71e69a
 objectives:
   - domain-1/ie-compliance-residency
   - domain-2/sa-observability-scope
   - domain-4/sa-data-lifecycle-investigation
 snapshot:
   bucket: academy-source-snapshots
-  key: 07ab28a0dc1a83b7e4c1813062616df8b4b6dfb3813851ec83023cdb357fd751
+  key: 36b47f5f256abddad2ea22723875ecf6388c8041548f2b792f2fa194ce71e69a
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -21,3 +21,4 @@ coverage:
     objective: domain-4/sa-data-lifecycle-investigation
 versions:
   - e0004fee953e301086a58d3540755b44b02ee02c5d54ec826b90e15b97660fdb
+  - 07ab28a0dc1a83b7e4c1813062616df8b4b6dfb3813851ec83023cdb357fd751

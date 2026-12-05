@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-signup-billing-usage-export
 url: https://docs.nebius.com/signup-billing/usage/export.md
 title: Exporting usage data as CSV in Nebius AI Cloud
-retrieved_at: 2026-11-22T15:57:55Z
-sha256: ce2a57200ec6ce501cab1f421b2f9b9f5bc4709a1f90816e110eddb511acd27b
+retrieved_at: 2026-11-30T19:38:21Z
+sha256: f8678200b621f959bfd7b82f3e7444d2fb14237e3f358cd50c55c0c262fbe81b
 objectives:
   - domain-3/sa-finops
 snapshot:
   bucket: academy-source-snapshots
-  key: ce2a57200ec6ce501cab1f421b2f9b9f5bc4709a1f90816e110eddb511acd27b
+  key: f8678200b621f959bfd7b82f3e7444d2fb14237e3f358cd50c55c0c262fbe81b
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-finops
 versions:
   - 4c9d0e7d09fd055b16b313f20c5fcec31be25c1ead69f7535e66d6c04b78e224
+  - ce2a57200ec6ce501cab1f421b2f9b9f5bc4709a1f90816e110eddb511acd27b

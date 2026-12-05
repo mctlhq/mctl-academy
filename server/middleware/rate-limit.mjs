@@ -38,7 +38,7 @@ const MAX_REQUESTS = Number(process.env.RATE_LIMIT_MAX) || 10;
 // process (it is only ever cleaned up lazily, per key, on that key's own
 // next request).
 const MAX_ENTRIES = Number(process.env.RATE_LIMIT_MAX_ENTRIES) || 5000;
-const TRUSTED_IP_HEADER = "cf-connecting-ip";
+export const TRUSTED_IP_HEADER = "cf-connecting-ip";
 // Shortest gap between two log lines of the same kind. The conditions worth
 // logging here are exactly the ones that can repeat at request rate (a
 // missing header affects every request; a client past its quota keeps

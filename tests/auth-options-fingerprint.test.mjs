@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { REDACTED, fingerprintAuthOptions } from "./helpers/auth-options-fingerprint.mjs";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const fixture = readFileSync(path.join(repoRoot, "tests/fixtures/auth-options-fingerprint.json"), "utf8");
@@ -33,6 +34,24 @@ test("T7 the committed fixture holds no secret-looking value", () => {
   assert.doesNotMatch(fixture, /synthetic-fixture-value/);
 });
 
+test("T7 redaction hides strings under secret-looking keys, not settings", () => {
+  const print = (options) => JSON.parse(fingerprintAuthOptions(options));
+  assert.equal(print({ account: { encryptOAuthTokens: true } }).account.encryptOAuthTokens, true);
+  assert.equal(print({ account: { encryptOAuthTokens: false } }).account.encryptOAuthTokens, false);
+  assert.deepEqual(
+    print({
+      secret: "s",
+      secrets: [{ version: 1, value: "s" }],
+      emailAndPassword: { enabled: true, a: ["s"] },
+    }),
+    {
+      secret: REDACTED,
+      secrets: [{ value: REDACTED, version: 1 }],
+      emailAndPassword: { a: [REDACTED], enabled: true },
+    },
+  );
+});
+
 const cases = [
   ["unset", {}],
   ["On", { ACADEMY_MCP_AUTH: "On" }],
@@ -57,6 +76,37 @@ test("T12 valid on equals the flag-on fixture", () => {
 test("T12 flag-on fixture differs from base only by the appended oauth-provider and resource plugins", () => {
   const base = JSON.parse(fixture);
   const on = JSON.parse(onFixture);
-  assert.deepEqual(on.plugins, [...base.plugins, "plugin:oauth-provider", "plugin:academy-mcp-resource"]);
-  assert.deepEqual({ ...on, plugins: null }, { ...base, plugins: null });
+  assert.deepEqual(on.plugins, [
+    ...base.plugins,
+    "plugin:oauth-provider",
+    "plugin:academy-mcp-resource",
+    "plugin:academy-oauth-fence",
+  ]);
+  const { verification, ...hooks } = on.databaseHooks;
+  assert.deepEqual(verification, { create: { before: "fn:before" } });
+  assert.deepEqual({ ...on, plugins: null, databaseHooks: hooks }, { ...base, plugins: null });
+});
+
+const ZITADEL = {
+  ZITADEL_ISSUER: "https://zitadel.example",
+  ZITADEL_CLIENT_ID: "synthetic-client",
+  ZITADEL_CLIENT_SECRET: "synthetic-fixture-value-not-a-real-one",
+};
+
+test("T12 with ZITADEL configured the seam's plugins follow generic-oauth", () => {
+  const offText = fingerprint(ZITADEL);
+  const onText = fingerprint({ ...ZITADEL, ACADEMY_MCP_AUTH: "on", ACADEMY_MCP: "on" });
+  assert.doesNotMatch(offText + onText, /synthetic-fixture-value/);
+  const off = JSON.parse(offText);
+  const on = JSON.parse(onText);
+  assert.deepEqual(off.plugins, ["plugin:generic-oauth"]);
+  assert.deepEqual(on.plugins, [
+    "plugin:generic-oauth",
+    "plugin:oauth-provider",
+    "plugin:academy-mcp-resource",
+    "plugin:academy-oauth-fence",
+  ]);
+  const { verification, ...hooks } = on.databaseHooks;
+  assert.deepEqual(verification, { create: { before: "fn:before" } });
+  assert.deepEqual({ ...on, plugins: null, databaseHooks: hooks }, { ...off, plugins: null });
 });

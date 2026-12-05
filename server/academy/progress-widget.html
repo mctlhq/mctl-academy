@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCTL Academy progress</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: var(--color-text-primary, light-dark(#17181c, #f1eee6));
+        --muted: var(--color-text-secondary, light-dark(#5c5e66, #a9a69d));
+        --line: var(--color-border-primary, light-dark(#d9d6cc, #3a3a3f));
+        --accent: light-dark(#a94432, #e0796a);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--fg);
+        font:
+          14px/1.45 var(--font-sans, system-ui),
+          sans-serif;
+      }
+      main {
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      p {
+        margin: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .headline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px;
+      }
+      #percent {
+        font-size: 34px;
+        font-weight: 700;
+      }
+      dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      dd {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      li div:first-child {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .num {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .track {
+        height: 6px;
+        margin-top: 4px;
+        border-radius: 999px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        background: var(--accent);
+      }
+      button {
+        justify-self: start;
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="status" role="status" class="muted">Connecting…</p>
+      <section id="report" hidden></section>
+    </main>
+    <template id="body">
+      <div style="display: grid; gap: 14px">
+        <h1 id="title"></h1>
+        <div class="headline">
+          <span id="percent"></span>
+          <span id="solved" class="muted"></span>
+        </div>
+        <dl>
+          <div>
+            <dt>Not answered</dt>
+            <dd id="unseen"></dd>
+          </div>
+          <div>
+            <dt>Open mistakes</dt>
+            <dd id="mistakes"></dd>
+          </div>
+          <div>
+            <dt>Accuracy on latest attempts</dt>
+            <dd id="accuracy"></dd>
+          </div>
+        </dl>
+        <ul id="domains"></ul>
+        <p class="muted">Counts cover attempts recorded on the server. This is not exam readiness.</p>
+        <button id="open" type="button" hidden>Open Academy</button>
+      </div>
+    </template>
+    <script>
+      (function () {
+        "use strict";
+        const DASHBOARD = "https://academy.mctl.ai/dashboard";
+        const PROTOCOL = "2026-01-26";
+        const byId = (id) => document.getElementById(id);
+        const report = byId("report");
+        report.replaceChildren(byId("body").content.cloneNode(true));
+
+        let active = true;
+        let ready = false;
+        let courseId = "";
+        let nextId = 1;
+        const pending = new Map();
+
+        const send = (message) => window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*");
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            const id = nextId++;
+            pending.set(id, { resolve, reject });
+            send({ id, method, params });
+          });
+
+        const count = (value) => Number.isInteger(value) && value >= 0;
+        const TOTALS = [
+          "totalBankQuestions",
+          "totalAttempted",
+          "totalCorrect",
+          "totalMistakes",
+          "totalUnseen",
+          "solvedPercent",
+          "overallAccuracy",
+        ];
+
+        // Anything not exactly readable is shown as unreadable, never as zero.
+        function readable(data) {
+          return (
+            !!data &&
+            TOTALS.every((key) => count(data[key])) &&
+            Array.isArray(data.domainProgress) &&
+            data.domainProgress.every(
+              (d) =>
+                !!d &&
+                typeof d.domainTitle === "string" &&
+                [d.totalQuestions, d.correctQuestions, d.solvedPercent].every(count),
+            )
+          );
+        }
+
+        function fail(text) {
+          report.hidden = true;
+          byId("status").textContent = text;
+        }
+
+        function element(tag, text, className) {
+          const node = document.createElement(tag);
+          if (text !== null) node.textContent = text;
+          if (className) node.className = className;
+          return node;
+        }
+
+        function show(result) {
+          const data = result && result.structuredContent;
+          if (!result || result.isError) {
+            const code = data && data.error && data.error.code;
+            return fail(code === "not_found" ? "That course was not found." : "Progress could not be read.");
+          }
+          if (!readable(data)) return fail("Progress could not be read.");
+          const course = result._meta && result._meta["ai.mctl.academy/course"];
+          byId("title").textContent =
+            (course && typeof course.title === "string" && course.title) || courseId || "Course progress";
+          byId("percent").textContent = data.solvedPercent + "%";
+          byId("solved").textContent =
+            data.totalCorrect + " of " + data.totalBankQuestions + " questions solved correctly";
+          byId("unseen").textContent = String(data.totalUnseen);
+          byId("mistakes").textContent = String(data.totalMistakes);
+          byId("accuracy").textContent = data.totalAttempted
+            ? data.overallAccuracy + "% (" + data.totalCorrect + "/" + data.totalAttempted + ")"
+            : "—";
+          byId("domains").replaceChildren(
+            ...data.domainProgress.map((d) => {
+              const row = element("li", null);
+              const head = element("div", null);
+              head.append(
+                element("span", d.domainTitle),
+                element(
+                  "span",
+                  d.solvedPercent + "% · " + d.correctQuestions + "/" + d.totalQuestions + " solved",
+                  "num",
+                ),
+              );
+              const track = element("div", null, "track");
+              const fill = element("div", null, "fill");
+              fill.style.width = Math.min(d.solvedPercent, 100) + "%";
+              track.append(fill);
+              row.append(head, track);
+              return row;
+            }),
+          );
+          report.hidden = false;
+          byId("status").textContent = "";
+        }
+
+        function applyContext(context) {
+          if (!context) return;
+          if (context.theme === "dark" || context.theme === "light") {
+            document.documentElement.dataset.theme = context.theme;
+          }
+          const variables = context.styles && context.styles.variables;
+          for (const key of Object.keys(variables || {})) {
+            if (key.startsWith("--") && typeof variables[key] === "string") {
+              document.documentElement.style.setProperty(key, variables[key]);
+            }
+          }
+        }
+
+        let lastSize = "";
+        function reportSize() {
+          if (!ready || !active) return;
+          const width = document.documentElement.clientWidth;
+          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          if (width + ":" + height === lastSize) return;
+          lastSize = width + ":" + height;
+          send({ method: "ui/notifications/size-changed", params: { width, height } });
+        }
+        const resize = window.ResizeObserver ? new ResizeObserver(reportSize) : null;
+
+        function onMessage(event) {
+          if (event.source !== window.parent || !active) return;
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+          if (!message.method) {
+            const call = pending.get(message.id);
+            if (!call || !("result" in message || "error" in message)) return;
+            pending.delete(message.id);
+            if (message.error) call.reject(new Error("declined"));
+            else call.resolve(message.result);
+            return;
+          }
+          if (message.id !== undefined && message.id !== null) {
+            if (message.method === "ping") send({ id: message.id, result: {} });
+            else if (message.method === "ui/resource-teardown") {
+              send({ id: message.id, result: {} });
+              active = false;
+              if (resize) resize.disconnect();
+              window.removeEventListener("message", onMessage);
+            } else send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+            return;
+          }
+          if (message.method === "ui/notifications/tool-input") {
+            const id = message.params && message.params.arguments && message.params.arguments.courseId;
+            if (typeof id === "string") courseId = id;
+          } else if (message.method === "ui/notifications/tool-result") show(message.params);
+          else if (message.method === "ui/notifications/tool-cancelled") fail("The request was cancelled.");
+          else if (message.method === "ui/notifications/host-context-changed") applyContext(message.params);
+        }
+        window.addEventListener("message", onMessage);
+
+        request("ui/initialize", {
+          protocolVersion: PROTOCOL,
+          appInfo: { name: "mctl-academy-progress", version: "1.0.0" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+        }).then(
+          (result) => {
+            applyContext(result && result.hostContext);
+            if (result && result.hostCapabilities && result.hostCapabilities.openLinks) {
+              const open = byId("open");
+              open.hidden = false;
+              open.addEventListener("click", () => {
+                request("ui/open-link", { url: DASHBOARD }).catch(() => {
+                  open.textContent = "Open " + DASHBOARD;
+                });
+              });
+            }
+            if (report.hidden && byId("status").textContent === "Connecting…") {
+              byId("status").textContent = "Waiting for your progress…";
+            }
+            ready = true;
+            send({ method: "ui/notifications/initialized", params: {} });
+            if (resize) resize.observe(document.querySelector("main"));
+          },
+          () => fail("This view could not connect to the assistant."),
+        );
+      })();
+    </script>
+  </body>
+</html>

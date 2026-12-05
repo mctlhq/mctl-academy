@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-compute-storage-packer
 url: https://docs.nebius.com/compute/storage/packer.md
 title: Creating boot disk images with Packer
-retrieved_at: 2026-11-14T09:43:20Z
-sha256: a637cbfd2f0d8a7beb01ef41853060c4304c8bb328e48be4282e6d020576723b
+retrieved_at: 2026-11-30T19:37:46Z
+sha256: fe4d073be3657821434a1b29e178e4a5c4b2f3495351f2565950dd33fd0f8b2b
 objectives:
   - domain-3/sa-reuse-automation
 snapshot:
   bucket: academy-source-snapshots
-  key: a637cbfd2f0d8a7beb01ef41853060c4304c8bb328e48be4282e6d020576723b
+  key: fe4d073be3657821434a1b29e178e4a5c4b2f3495351f2565950dd33fd0f8b2b
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-reuse-automation
+versions:
+  - a637cbfd2f0d8a7beb01ef41853060c4304c8bb328e48be4282e6d020576723b

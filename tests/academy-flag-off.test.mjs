@@ -24,6 +24,11 @@ test("flag off: /mcp does not exist, for any method", async () => {
   }
 });
 
+test("flag off: /api/mcp-status reports everything off", async () => {
+  const res = await app.request("/api/mcp-status");
+  assert.deepEqual(await res.json(), { catalog: false, personal: false });
+});
+
 test("flag off: no protected-resource-metadata path is served", async () => {
   for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]) {
     const res = await app.request(path);

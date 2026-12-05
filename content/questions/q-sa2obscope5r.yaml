@@ -39,7 +39,7 @@ options:
       limited display capacity."
 evidence:
   - source_id: src-co-prometheus
-    source_sha256: ea826788771a702720050c5169a6b3b45ee564c37952386549b214f05165721d
+    source_sha256: 7dffcfbe49423481e60307d8798bcc8018554f919dd4f0a7be00b1a0b9b4f31d
     excerpt: "Prometheus can only show a limited amount of monitoring data. If you
       have a large infrastructure, consider connecting a data source in
       [Grafana®](https://docs.nebius.com/observability/metrics/grafana.md)
@@ -51,5 +51,5 @@ authored:
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T15:04:04Z
-  content_sha256: 24f8d29e1f6d5e83eb4517d8e2cf7c093f2719a1e964a211f023280527a30a9d
+  at: 2026-11-30T20:06:42Z
+  content_sha256: c05470d4577290991cd5875e144f8c09e27f82a32a56c7d3f84c7b23fcfd30fb

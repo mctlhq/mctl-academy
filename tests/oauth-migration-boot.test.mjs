@@ -53,7 +53,14 @@ describe("OAuth provider migration is part of the boot chain", () => {
         const m = await c.query(`select name from pgmigrations where name like '%oauth%' order by name`);
         assert.deepEqual(
           m.rows.map((x) => x.name),
-          ["1755200000000_oauth-provider-schema", "1755300000000_oauth-revocation"],
+          [
+            "1755200000000_oauth-provider-schema",
+            "1755300000000_oauth-revocation",
+            "1755400000000_oauth-request-fence",
+            "1755600000000_oauth-ledger-lifecycle",
+            "1755700000000_oauth-cimd-contacts",
+            "1755800000000_oauth-cimd-client-assertion",
+          ],
         );
       } finally {
         await c.end();
@@ -125,10 +132,20 @@ describe("OAuth provider migration is part of the boot chain", () => {
     try {
       await migrateMain(db.url);
       cpSync(path.join(root, "migrations"), dir, { recursive: true });
-      // Both OAuth migrations are removed: only trailing files may be missing.
-      const oauthFiles = readdirSync(dir).filter((f) => /oauth-(provider-schema|revocation)/.test(f));
-      assert.equal(oauthFiles.length, 2, "both OAuth migrations must exist in migrations/");
-      for (const f of oauthFiles) rmSync(path.join(dir, f));
+      // Every OAuth migration is removed, and with them the later attempts
+      // index migration (#667, no OAuth table): only trailing files may be missing.
+      const oauthFiles = readdirSync(dir).filter((f) =>
+        /oauth-(provider-schema|revocation|request-fence|ledger-lifecycle|cimd-contacts|cimd-client-assertion)/.test(
+          f,
+        ),
+      );
+      assert.equal(oauthFiles.length, 6, "all OAuth migrations must exist in migrations/");
+      const trailing = readdirSync(dir).filter((f) => f >= "1755200000000");
+      assert.deepEqual(
+        trailing.filter((f) => !oauthFiles.includes(f)),
+        ["1755500000000_attempts-user-question-latest-index.mjs"],
+      );
+      for (const f of trailing) rmSync(path.join(dir, f));
       const run = () =>
         runner({
           databaseUrl: db.url,

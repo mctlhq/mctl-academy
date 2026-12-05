@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-vpc-nebius-vpn-gateway
 url: https://docs.nebius.com/vpc/nebius-vpn-gateway.md
 title: Nebius VPN Gateway
-retrieved_at: 2026-11-14T10:09:35Z
-sha256: 978774a2093836468c1817e065af3d051c8753fb300bda94af6d4b3682717395
+retrieved_at: 2026-11-30T19:38:27Z
+sha256: da4edcb50faf85aa48c81fae160afddedbaa1b7757a11d8600a623a1d5057021
 objectives:
   - domain-4/ie-multicluster-networking
 snapshot:
   bucket: academy-source-snapshots
-  key: 978774a2093836468c1817e065af3d051c8753fb300bda94af6d4b3682717395
+  key: da4edcb50faf85aa48c81fae160afddedbaa1b7757a11d8600a623a1d5057021
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-multicluster-networking
+versions:
+  - 978774a2093836468c1817e065af3d051c8753fb300bda94af6d4b3682717395

@@ -3,31 +3,10 @@
   "reviewed_at": "2026-10-30T15:23:08Z",
   "questions": [
     {
-      "id": "q-4210b8e6c3a7",
-      "content_sha256": "1339939fa86b4ab5271323be489785d601479ada0b6fafe97ecc6274129cc7ee",
-      "approved": true,
-      "reason": "\"The VM or private network doesn't need to accept inbound connections from the internet for this traffic\", because \"The agent opens an outbound TLS connection to a regional Nebius edge endpoint.\"",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-5c8f2b0491ea",
-      "content_sha256": "fdfa5ebcd3d59ec0c0d193a130cf6d6dc70aa6522b6f1948411d269bf3980121",
-      "approved": true,
-      "reason": "\"If the object is less than 100 MB, it makes a single `GetObject` request to the source bucket and a single `PutObject` request to the destination bucket\"; multipart is documented only for larger objects.",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
       "id": "q-8b2e5f1a9c34",
       "content_sha256": "e60a97e80585c19d842555cc17c0803920f0c659fece94eb85a641a81c98494e",
       "approved": true,
       "reason": "Model card: \"**Quality** — MMLU score reported by the model provider\"; the distractors are the separate price and tokens-per-second fields.",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-9c3e7b1f4a86",
-      "content_sha256": "bc170e1627d3926415a08057f54b1a1b036f73c7c2ba7d49e94bf1b21c9c273b",
-      "approved": true,
-      "reason": "\"View them on the **Metrics** tab of your job or endpoint; the underlying VMs aren't shown in Compute.\"",
       "reviewed_at": "2026-10-30T15:23:08Z"
     },
     {
@@ -45,45 +24,10 @@
       "reviewed_at": "2026-10-30T15:23:08Z"
     },
     {
-      "id": "q-b2e6a4f9c175",
-      "content_sha256": "be2aa67d523f920c9edd22d90f439aeef58037cf15460a428eaada06a81e126d",
-      "approved": true,
-      "reason": "\"Nebius Tunnels secures the transport between the tunnel agent and Nebius edge, but it doesn't add user authentication or authorization to your application.\" The other options name documented benefits of tunnels.",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
       "id": "q-co524dc191c3",
       "content_sha256": "6c81e83550f703d7e61858e0b286a760331e2e8d9a250c872e6658fe80be7c59",
       "approved": true,
       "reason": "\"Compute has different quotas for GPU and non-GPU virtual machines.\"",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-co575c01880f",
-      "content_sha256": "2f17753c2c34ceacacd6ec28728a7c223e47ccca0d2eabbf73381a7660caef7a",
-      "approved": true,
-      "reason": "\"Every LogQL query starts with a stream selector inside curly braces.\"",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-co5875c6855b",
-      "content_sha256": "8a481268196f6ac126b42774e7098ad0a7f7f010b6fc3ebbe7bcfb9f0d18da34",
-      "approved": true,
-      "reason": "\"You must always include `__bucket__` in the stream selector ... Queries without it return no entries.\"",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-co59980cc53a",
-      "content_sha256": "6391fa97ba575dbfcd9dee69f36cb5a6ab252e89d892f1365e959a0899799d58",
-      "approved": true,
-      "reason": "Bucket labels list \"`sp_serial`: Compute virtual machines (serial logs)\", while `default` holds user-ingested logs.",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-co60d070417e",
-      "content_sha256": "98356fadac5c7ba7364d1c1b55d6d991393ce8cb491ab981e15298743c690cf4",
-      "approved": true,
-      "reason": "\"The `step` value (interval between points) must be smaller than the `range` value (the interval over which aggregation is performed).\"",
       "reviewed_at": "2026-10-30T15:23:08Z"
     },
     {
@@ -168,13 +112,6 @@
       "content_sha256": "c697920e43e5e523cfae58c8cde9c9ea865b5b9d57f6ce602c86cf736e4a1142",
       "approved": true,
       "reason": "\"Use the **Pretokenized** dataset format if you want to ... Have full control over **tokenization, packing, loss masking, and attention masking**.\"",
-      "reviewed_at": "2026-10-30T15:23:08Z"
-    },
-    {
-      "id": "q-f7c3a9e5d268",
-      "content_sha256": "542acdd1521584841245df3bffe815a58d235e5d362153d41af70a954859d282",
-      "approved": true,
-      "reason": "\"Usage data for endpoints and jobs becomes available 5–10 minutes after a resource is created\"; the 15-second figure is the refresh interval.",
       "reviewed_at": "2026-10-30T15:23:08Z"
     },
     {
@@ -1510,6 +1447,78 @@
       "reason": "\"By default, the data is refreshed every 15 seconds. You can configure this interval next to the time filters.\"",
       "reviewed_at": "2026-10-30T15:23:08Z",
       "superseded_at": "2026-11-22T17:45:14Z"
+    },
+    {
+      "id": "q-4210b8e6c3a7",
+      "content_sha256": "1339939fa86b4ab5271323be489785d601479ada0b6fafe97ecc6274129cc7ee",
+      "approved": true,
+      "reason": "\"The VM or private network doesn't need to accept inbound connections from the internet for this traffic\", because \"The agent opens an outbound TLS connection to a regional Nebius edge endpoint.\"",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-5c8f2b0491ea",
+      "content_sha256": "fdfa5ebcd3d59ec0c0d193a130cf6d6dc70aa6522b6f1948411d269bf3980121",
+      "approved": true,
+      "reason": "\"If the object is less than 100 MB, it makes a single `GetObject` request to the source bucket and a single `PutObject` request to the destination bucket\"; multipart is documented only for larger objects.",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-9c3e7b1f4a86",
+      "content_sha256": "bc170e1627d3926415a08057f54b1a1b036f73c7c2ba7d49e94bf1b21c9c273b",
+      "approved": true,
+      "reason": "\"View them on the **Metrics** tab of your job or endpoint; the underlying VMs aren't shown in Compute.\"",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b2e6a4f9c175",
+      "content_sha256": "be2aa67d523f920c9edd22d90f439aeef58037cf15460a428eaada06a81e126d",
+      "approved": true,
+      "reason": "\"Nebius Tunnels secures the transport between the tunnel agent and Nebius edge, but it doesn't add user authentication or authorization to your application.\" The other options name documented benefits of tunnels.",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co575c01880f",
+      "content_sha256": "2f17753c2c34ceacacd6ec28728a7c223e47ccca0d2eabbf73381a7660caef7a",
+      "approved": true,
+      "reason": "\"Every LogQL query starts with a stream selector inside curly braces.\"",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co5875c6855b",
+      "content_sha256": "8a481268196f6ac126b42774e7098ad0a7f7f010b6fc3ebbe7bcfb9f0d18da34",
+      "approved": true,
+      "reason": "\"You must always include `__bucket__` in the stream selector ... Queries without it return no entries.\"",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co59980cc53a",
+      "content_sha256": "6391fa97ba575dbfcd9dee69f36cb5a6ab252e89d892f1365e959a0899799d58",
+      "approved": true,
+      "reason": "Bucket labels list \"`sp_serial`: Compute virtual machines (serial logs)\", while `default` holds user-ingested logs.",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co60d070417e",
+      "content_sha256": "98356fadac5c7ba7364d1c1b55d6d991393ce8cb491ab981e15298743c690cf4",
+      "approved": true,
+      "reason": "\"The `step` value (interval between points) must be smaller than the `range` value (the interval over which aggregation is performed).\"",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-f7c3a9e5d268",
+      "content_sha256": "542acdd1521584841245df3bffe815a58d235e5d362153d41af70a954859d282",
+      "approved": true,
+      "reason": "\"Usage data for endpoints and jobs becomes available 5–10 minutes after a resource is created\"; the 15-second figure is the refresh interval.",
+      "reviewed_at": "2026-10-30T15:23:08Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
     }
   ]
 }

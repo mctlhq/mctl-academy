@@ -3,14 +3,16 @@ id: src-nb-3p-integrations-skypilot-mk8s
 url: https://docs.nebius.com/3p-integrations/skypilot-mk8s.md
 title: Managing AI workloads across Managed Service for Kubernetes clusters with
   SkyPilot
-retrieved_at: 2026-11-14T09:28:31Z
-sha256: 2ba4c6484ceba82c05c2ef209d579272d04df322f52de970c346b85ea8855d07
+retrieved_at: 2026-11-30T19:37:33Z
+sha256: 95044997407e586ef03a8c8b211b4d8fbad89a320c9daa537a120273c7877036
 objectives:
   - domain-1/sa-orchestration-overlays
 snapshot:
   bucket: academy-source-snapshots
-  key: 2ba4c6484ceba82c05c2ef209d579272d04df322f52de970c346b85ea8855d07
+  key: 95044997407e586ef03a8c8b211b4d8fbad89a320c9daa537a120273c7877036
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-orchestration-overlays
+versions:
+  - 2ba4c6484ceba82c05c2ef209d579272d04df322f52de970c346b85ea8855d07

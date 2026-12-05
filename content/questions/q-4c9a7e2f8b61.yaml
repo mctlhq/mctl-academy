@@ -41,19 +41,19 @@ options:
       workload's image is not what the plan preserves."
 evidence:
   - source_id: src-nb-compute-storage-import-image
-    source_sha256: 5aade2111a5e6adc58a796d8ea8fa0cc8dd7474fcc82349895c3066bf6fa1c68
+    source_sha256: d3383d45341d7268c868ca8f2fb0a9564a34ec866a0dc3c8e6ee37e890c95336
     excerpt: "To make an import, upload an image file to a bucket in Object Storage
       and create an image in Compute."
     locator: "Importing your own image into Compute"
   - source_id: src-nb-compute-storage-import-image
-    source_sha256: 5aade2111a5e6adc58a796d8ea8fa0cc8dd7474fcc82349895c3066bf6fa1c68
-    excerpt: "The bucket, image and VM should be in the same region."
-    locator: "Importing your own image into Compute, prerequisites"
+    source_sha256: d3383d45341d7268c868ca8f2fb0a9564a34ec866a0dc3c8e6ee37e890c95336
+    excerpt: "The bucket, image, and VM should be in the same region."
+    locator: "Importing your own image into Compute, Steps"
 authored:
   by: "agent:claude-author"
-  at: "2026-11-15T10:45:49Z"
+  at: "2026-11-30T19:34:59Z"
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T10:57:57Z
-  content_sha256: e05c12501c5e34a99bf59fb6d8a106a05c21d376a2be463e367a7907a2fb8bed
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 38a8b76c6d64f815ff368f1efa89a9f918a29f2b790f29670de74b0effbe5fb2

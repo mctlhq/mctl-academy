@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-kms-types-operations
 url: https://docs.nebius.com/kms/types-operations.md
 title: Key types and operations in Key Management Service
-retrieved_at: 2026-11-14T09:52:21Z
-sha256: da4c9928c5dcd43c0140c50ee532e2cfd1bd92449ba7912b478f743b6261a242
+retrieved_at: 2026-11-30T19:37:56Z
+sha256: f4cfcb5cb911a170fdd47b4e28337260b59f013048dfc3c137f40df004e506e3
 objectives:
   - domain-1/ie-encryption-secrets
 snapshot:
   bucket: academy-source-snapshots
-  key: da4c9928c5dcd43c0140c50ee532e2cfd1bd92449ba7912b478f743b6261a242
+  key: f4cfcb5cb911a170fdd47b4e28337260b59f013048dfc3c137f40df004e506e3
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-encryption-secrets
+versions:
+  - da4c9928c5dcd43c0140c50ee532e2cfd1bd92449ba7912b478f743b6261a242

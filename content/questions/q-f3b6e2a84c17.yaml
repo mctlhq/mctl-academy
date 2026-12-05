@@ -34,7 +34,7 @@ options:
       same way: neither recreates existing nodes."
 evidence:
   - source_id: src-co-k8s-node-groups
-    source_sha256: 4746022d6f30f8c78afd5741e173c0f1239ece442bf264884780220b6483bff4
+    source_sha256: 5932698d42b8ebf7bfea3b2d990d1e438fb1f9ec3ef8ea3373f2dfead7715666
     excerpt: "scales a node group up or down, Managed Kubernetes does not recreate
       any nodes."
     locator: "Deployment strategy and quotas"
@@ -44,5 +44,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 5fe3daf1e2387337b387209db77ac306ea85133a03d7be0234f83b606f1a2b16
+  at: 2026-11-30T20:06:42Z
+  content_sha256: da9ebe90f5dbac952f9f641459e1697df335dc71d6bfbf14d421165c7d702899

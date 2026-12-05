@@ -22,8 +22,10 @@ import {
   insertQuestionReport,
   listRecentQuestionReports,
   getAdminStats,
-  getUserAttemptLog,
+  getUserLatestAttemptsIn,
+  getAttemptsIndexState,
 } from "./db.mjs";
+import { createAttemptsIndexGuard } from "./academy/attempts-index.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
 import { rateLimit } from "./middleware/rate-limit.mjs";
 import { requireSameOrigin } from "./middleware/csrf.mjs";
@@ -33,12 +35,15 @@ import {
   applySecurityHeadersToResponse,
 } from "./middleware/security-headers.mjs";
 import { createSpaHandler, loadCourseCatalog } from "./spa.mjs";
+import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
+import { isDashboardEnabled } from "./academy/dashboard-widget.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
 
 export const app = new Hono();
 
@@ -99,10 +104,15 @@ try {
   assertAuthSecretConfigured();
   assertZitadelConfigValid();
   assertMcpAuthConfigValid();
+  // No timer and no query unless ACADEMY_MCP_AUTH is on (config is undefined).
+  startLedgerSweep({ pool: authPool, config: mcpAuthConfig });
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
 }
+// What mountAcademyMcp actually did, for GET /api/mcp-status: the status must
+// follow the route table, not re-read the environment.
+let catalogMcpMounted = false;
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
@@ -113,15 +123,26 @@ try {
   // Personal /mcp/me first, so it is matched before the anonymous /mcp router
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
+  const dashboard = isDashboardEnabled(process.env);
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
-      verifier: mcpAuthConfig && createBearerVerifier({ pool: authPool, resource: mcpAuthConfig.resource }),
+      verifier:
+        mcpAuthConfig &&
+        createBearerVerifier({
+          pool: authPool,
+          resource: mcpAuthConfig.resource,
+          allowDiscovered: mcpAuthConfig.cimd === true,
+        }),
       asServerMetadata,
       catalog: academyCatalog,
-      getUserAttemptLog,
+      getUserLatestAttemptsIn,
+      attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
+      dashboard,
     })
   ) {
+    // The only evidence of the flag in a deployed pod: /mcp/me needs a token.
+    if (dashboard) console.log("[mcp] dashboard view: on");
     // The provider's token and revoke endpoints take unauthenticated POSTs.
     const tokenLimiter = rateLimit({
       windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
@@ -129,8 +150,10 @@ try {
       store: new Map(),
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
+  } else if (dashboard) {
+    console.warn("[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted");
   }
-  mountAcademyMcp(app, () => academyCatalog);
+  catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
@@ -153,6 +176,19 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
 app.get("/api/sign-in-options", (c) =>
   c.json(mcpAuthConfig ? { zitadel: zitadelSignIn(), connectedApps: true } : { zitadel: zitadelSignIn() }),
 );
+
+/**
+ * GET /api/mcp-status - whether the anonymous catalog MCP is mounted.
+ *
+ * Read from the same flag that mounts it, so the home page can say "live" or
+ * "not enabled" without probing /mcp (which would spend the caller's quota).
+ * Carries no learner data and no request-derived value. The personal
+ * transport is reported separately and stays false until its own GO.
+ */
+app.get("/api/mcp-status", (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
+});
 
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);
@@ -364,4 +400,13 @@ export function servesSpaTemplate(path) {
   return path.endsWith("/") || path.toLowerCase().endsWith("/index.html");
 }
 app.use("/*", (c, next) => (servesSpaTemplate(c.req.path) ? next() : staticFiles(c, next)));
-app.get("/*", createSpaHandler({ indexPath: `${CLIENT_DIST}/index.html`, catalog: courseCatalog }));
+// /oauth/consent and /login exist only while ACADEMY_MCP_AUTH=on; with the flag
+// off they stay 404 as before.
+app.get(
+  "/*",
+  createSpaHandler({
+    indexPath: `${CLIENT_DIST}/index.html`,
+    catalog: courseCatalog,
+    extraPaths: mcpAuthConfig ? FLAG_GATED_SPA_PATHS : [],
+  }),
+);

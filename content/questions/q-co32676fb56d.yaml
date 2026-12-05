@@ -30,12 +30,12 @@ evidence:
   - source_id: src-co-storage-types
     excerpt: Sharing a filesystem across projects is not supported, even if the
       projects are in the same
-    source_sha256: b5f3a4a7e30c92f0bcc84439a13ab2e94ba0ad36ae4abb17a20765ddb5969def
+    source_sha256: e720b4a1a20c6b4f7867614af9b40e5ecc425d47a677236c345e89b5d9031518
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 9886ee95c89fba839d5b4b2b8bf6c43d887cd20142b44b99dbe018847cbded3c
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 86ed66d83ded4d85e32c3c8bf77e7de84cfaeb4b97b93e55dcdc6c7009e4eb1c

@@ -1,6 +1,13 @@
 {
   "account": {
-    "encryptOAuthTokens": "[redacted]"
+    "encryptOAuthTokens": true
+  },
+  "advanced": {
+    "ipAddress": {
+      "ipAddressHeaders": [
+        "cf-connecting-ip"
+      ]
+    }
   },
   "baseURL": "http://localhost:8080",
   "database": "obj:BoundPool",

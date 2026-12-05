@@ -29,12 +29,12 @@ evidence:
   - source_id: src-co-k8s-node-groups
     excerpt: scales a node group up or down, Managed Kubernetes does not recreate
       any nodes
-    source_sha256: 4746022d6f30f8c78afd5741e173c0f1239ece442bf264884780220b6483bff4
+    source_sha256: 5932698d42b8ebf7bfea3b2d990d1e438fb1f9ec3ef8ea3373f2dfead7715666
 authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: c436ce27f94036b5f073fcb409d2d7042be0e6a18164de351d6dffb63a28c5fa
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 226f3a2cb246d44b18f2d0c9dedddf34b368bf86434d229fa633965f6325132f

@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { MButton, MModal } from "@mctlhq/ui";
 import { fetchConnections, revokeConnection, type ConnectedApp } from "../services/connectedApps";
+import { scopeLabel } from "../services/oauthConsent";
 import ConfirmDialog from "./ConfirmDialog.vue";
 
 /**
@@ -12,20 +13,27 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
-const SCOPE_LABELS: Record<string, string> = {
-  "academy:progress.read": "Read your recorded progress",
-  offline_access: "Stay connected after you sign out",
-};
+const target = ref<ConnectedApp | null>(null);
+const pending = ref(false);
+const revokeError = ref<string | null>(null);
 
 const state = ref<"loading" | "error" | "ready">("loading");
 const apps = ref<ConnectedApp[]>([]);
 
+// Only the newest load applies its answer: an older one that lands last must
+// not overwrite it.
+let loadSeq = 0;
+
 async function load() {
+  const seq = ++loadSeq;
   state.value = "loading";
   try {
-    apps.value = await fetchConnections();
+    const result = await fetchConnections();
+    if (seq !== loadSeq) return;
+    apps.value = result;
     state.value = "ready";
   } catch {
+    if (seq !== loadSeq) return;
     apps.value = [];
     state.value = "error";
   }
@@ -34,7 +42,13 @@ async function load() {
 watch(
   () => props.open,
   (open) => {
-    if (open) void load();
+    if (open) {
+      void load();
+    } else if (!pending.value) {
+      // A pending disconnect confirmation must not reappear on the next open.
+      target.value = null;
+      revokeError.value = null;
+    }
   },
   { immediate: true },
 );
@@ -43,18 +57,10 @@ function displayName(app: ConnectedApp): string {
   return app.clientName ?? `Unnamed app ${app.clientId}`;
 }
 
-function scopeLabel(scope: string): string {
-  return SCOPE_LABELS[scope] ?? "Other access";
-}
-
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 function formatTime(iso: string): string {
   return dateFormat.format(new Date(iso));
 }
-
-const target = ref<ConnectedApp | null>(null);
-const pending = ref(false);
-const revokeError = ref<string | null>(null);
 
 function askDisconnect(app: ConnectedApp) {
   revokeError.value = null;

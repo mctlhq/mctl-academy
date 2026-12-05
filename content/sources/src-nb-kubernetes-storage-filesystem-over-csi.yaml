@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-kubernetes-storage-filesystem-over-csi
 url: https://docs.nebius.com/kubernetes/storage/filesystem-over-csi.md
 title: Mounting shared filesystems to Pods in a Managed Service for Kubernetes cluster
-retrieved_at: 2026-11-22T15:57:49Z
-sha256: e61758a82e6e2c25164c1e3bd416547c6dedb3d1fc85392660fd1899a8d8bdbc
+retrieved_at: 2026-11-30T19:38:02Z
+sha256: 45c27014ef83265163ea407cb84a60b81cb6a7a8b8bad74cf832d16f2619d2d6
 objectives:
   - domain-2/ie-storage-tiers
 snapshot:
   bucket: academy-source-snapshots
-  key: e61758a82e6e2c25164c1e3bd416547c6dedb3d1fc85392660fd1899a8d8bdbc
+  key: 45c27014ef83265163ea407cb84a60b81cb6a7a8b8bad74cf832d16f2619d2d6
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-storage-tiers
 versions:
   - 31628c9463746ee5a1efe0e1542b0aa8278e456c0fc63a9bf7f72f87332daf69
+  - e61758a82e6e2c25164c1e3bd416547c6dedb3d1fc85392660fd1899a8d8bdbc

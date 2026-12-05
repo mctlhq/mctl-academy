@@ -2,17 +2,19 @@ schema_version: 1
 id: src-nb-security-encryption
 url: https://docs.nebius.com/security/encryption.md
 title: Encryption in Nebius AI Cloud
-retrieved_at: 2026-11-14T10:04:19Z
-sha256: ef25a4bfe3943776def0eda664affe0d13f11a5683bcc43a48dbf5a9af315c5c
+retrieved_at: 2026-11-30T19:38:16Z
+sha256: d48ab408b99332c73a1290a26ab766caa903814c38b09f1127a2f79622154abb
 objectives:
   - domain-1/ie-encryption-secrets
   - domain-4/sa-data-lifecycle-investigation
 snapshot:
   bucket: academy-source-snapshots
-  key: ef25a4bfe3943776def0eda664affe0d13f11a5683bcc43a48dbf5a9af315c5c
+  key: d48ab408b99332c73a1290a26ab766caa903814c38b09f1127a2f79622154abb
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-encryption-secrets
   - course_id: ai-solutions-architect
     objective: domain-4/sa-data-lifecycle-investigation
+versions:
+  - ef25a4bfe3943776def0eda664affe0d13f11a5683bcc43a48dbf5a9af315c5c

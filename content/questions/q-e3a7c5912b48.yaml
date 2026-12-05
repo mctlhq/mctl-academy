@@ -37,7 +37,7 @@ options:
       prepared."
 evidence:
   - source_id: src-nb-3p-integrations-multi-cloud-skypilot
-    source_sha256: 34e004eb468f3eaf339013614f843684492f2bd69e31dbb7d4b3bb434931b142
+    source_sha256: ba6ea3809f3bd01e1fe72703402502a5411f42d39938ec923af4ce5bced9ce37
     excerpt: "Connecting third-party platforms restarts the server."
     locator: "Multi-platform orchestration in Managed Service for SkyPilot, How to
       connect third-party platforms when updating a Managed SkyPilot server"
@@ -47,5 +47,5 @@ authored:
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T16:38:21Z
-  content_sha256: cc9baf8e122ece1f16732a503b97b815af9e4ef8a1d42bd897cdc5cd4211df11
+  at: 2026-11-30T20:06:42Z
+  content_sha256: cbd1e6e97d57bf73fedc89dc772c376802408804cc204af34e8f3e46a863d9db

@@ -3,13 +3,13 @@ id: src-co-k8s-quickstart
 url: https://docs.nebius.com/kubernetes/quickstart.md
 title: "How to get started with Managed Service for Kubernetes: Create your
   first cluster"
-retrieved_at: 2026-11-14T13:03:16Z
-sha256: 222162af0e979d5bed3d18463b7b2f87b228cc7ed80365e45e270a737a9dad3e
+retrieved_at: 2026-11-30T19:37:22Z
+sha256: 4edf275d0375de971794c804c3f25db76c39ff45392c1f88fb247bb0b0e7fc60
 objectives:
   - domain-1/environment-deployment
 snapshot:
   bucket: academy-source-snapshots
-  key: 222162af0e979d5bed3d18463b7b2f87b228cc7ed80365e45e270a737a9dad3e
+  key: 4edf275d0375de971794c804c3f25db76c39ff45392c1f88fb247bb0b0e7fc60
 status: current
 versions:
   - ac878d2716a05e81e04a04be7c932c09fb75ab3b0c812a76686571361fc3a287
@@ -17,3 +17,4 @@ versions:
   - 55bd27075b95fd4cc83893f126dff004377da961d1e903afa923c1a6e91ebff3
   - f33ac1a2a093d8f50adad49512ce9f3b8d24c93283769ccfd94d44f96d14b4b9
   - d35068ada2b7fe070e4d251994516671bed1b43c99d7d8534c23fbc47f8fabd8
+  - 222162af0e979d5bed3d18463b7b2f87b228cc7ed80365e45e270a737a9dad3e

@@ -3,13 +3,16 @@
  *
  * Mounted by server/app.mjs only when ACADEMY_MCP=on; with the flag unset the
  * app behaves exactly as before. Stateless Streamable HTTP via the official
- * SDK (no sessions, no SSE, enableJsonResponse), one fresh server and
- * transport per request.
+ * SDKs (no sessions, no SSE, JSON responses), one fresh server and transport
+ * per request. Both protocol eras are served (server/academy/mcp-protocol.mjs):
+ * 2025-11-25 and older by the v1 SDK, 2026-07-28 by the v2 SDK.
  *
  * Exactly two tools, academy_catalog and academy_course, both read-only and
  * both served from the in-memory projection of server/academy/catalog.mjs.
- * No resources, no prompts, no UI metadata, no database access, no outbound
- * calls, no personal data. Annotations are hints, not authorization: the
+ * No prompts, no database access, no outbound calls, no personal data. With
+ * ACADEMY_MCP_APPS=on the two tools also point at one static MCP Apps view
+ * (server/academy/catalog-widget.mjs), the only resource; with the flag unset
+ * there is no resource and no UI metadata. Annotations are hints, not authorization: the
  * request guards below are what bound the endpoint.
  *
  * Guards, in order: method (POST only), credentials (any Authorization or
@@ -23,8 +26,10 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { CATALOG_APP_URI, registerCatalogWidget } from "./catalog-widget.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
+import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
 
@@ -38,10 +43,17 @@ const catalogInput = z.object({}).strict();
 const courseInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_ID_PATTERN) }).strict();
 
 /**
+ * The two public catalogue tools, shared by both transports: the anonymous /mcp
+ * server below and the personal one (server/academy/mcp-me.mjs), which serves a
+ * superset of it.
+ *
+ * @param {McpServer} server
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
+ * @param {{ appUri?: string }} [options] a view to link both tools to; the
+ *   personal transport passes none
  */
-export function createAcademyMcpServer(catalog) {
-  const server = new McpServer({ name: "mctl-academy", version: "0.1.0" });
+export function registerCatalogTools(server, catalog, { appUri } = {}) {
+  const view = appUri ? { _meta: { ui: { resourceUri: appUri } } } : {};
   server.registerTool(
     "academy_catalog",
     {
@@ -49,6 +61,7 @@ export function createAcademyMcpServer(catalog) {
       description: "List the available practice courses with their published question counts.",
       inputSchema: catalogInput,
       annotations: READ_ONLY,
+      ...view,
     },
     async () => ok(catalog.listCourses()),
   );
@@ -60,12 +73,24 @@ export function createAcademyMcpServer(catalog) {
         "Describe one course: its domains, their weights and published question counts, and mock exam size.",
       inputSchema: courseInput,
       annotations: READ_ONLY,
+      ...view,
     },
     async ({ courseId }) => {
       const course = catalog.getCourse(courseId);
       return course ? ok(course) : typedError("not_found");
     },
   );
+}
+
+/**
+ * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
+ * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} [Server] the SDK class of the request's era
+ * @param {{ apps?: boolean }} [options]
+ */
+export function createAcademyMcpServer(catalog, Server = McpServer, { apps = false } = {}) {
+  const server = new Server({ name: "mctl-academy", version: "0.1.0" });
+  if (apps) registerCatalogWidget(server);
+  registerCatalogTools(server, catalog, { appUri: apps ? CATALOG_APP_URI : undefined });
   return server;
 }
 
@@ -76,9 +101,12 @@ function reject(c, status, code, headers = {}) {
 
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
- * @param {{ rateMax?: number, rateWindowMs?: number, expectedOrigin?: () => string | undefined }} [options]
+ * @param {{ apps?: boolean, rateMax?: number, rateWindowMs?: number,
+ *   expectedOrigin?: () => string | undefined }} [options]
  */
 export function createMcpRouter(catalog, options = {}) {
+  const apps = options.apps === true;
+  const modern = createModernMcp((Server) => createAcademyMcpServer(catalog, Server, { apps }));
   const router = new Hono();
   const limiter = rateLimit({
     windowMs: options.rateWindowMs ?? RATE_WINDOW_MS,
@@ -89,6 +117,11 @@ export function createMcpRouter(catalog, options = {}) {
   router.use("*", apiErrorLog());
 
   router.all("*", async (c) => {
+    // Only the exact endpoint. The router is mounted at /mcp, so without this
+    // /mcp/me (the personal transport, off until its own GO) and any other
+    // sub-path would be answered by the anonymous catalog. With the personal
+    // router mounted first it never reaches here; with it off this is a 404.
+    if (c.req.path !== MCP_PATH && c.req.path !== `${MCP_PATH}/`) return reject(c, 404, "not_found");
     if (c.req.method !== "POST") return reject(c, 405, "method_not_allowed", { Allow: "POST" });
 
     // A bearer token or cookie is a claim to an identity this endpoint does
@@ -126,7 +159,9 @@ export function createMcpRouter(catalog, options = {}) {
       return reject(c, 400, "invalid_json");
     }
 
-    const server = createAcademyMcpServer(catalog);
+    if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
+
+    const server = createAcademyMcpServer(catalog, McpServer, { apps });
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
       maxRequestBodySize: MAX_BODY_BYTES,
@@ -151,7 +186,12 @@ export function createMcpRouter(catalog, options = {}) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function mountAcademyMcp(app, loadCatalog, env = process.env) {
-  if (env.ACADEMY_MCP !== "on") return false;
-  app.route(MCP_PATH, createMcpRouter(loadCatalog()));
+  const apps = env.ACADEMY_MCP_APPS === "on";
+  if (env.ACADEMY_MCP !== "on") {
+    // A view without its endpoint is a configuration mistake, not a no-op.
+    if (apps) throw new Error("ACADEMY_MCP_APPS=on requires ACADEMY_MCP=on");
+    return false;
+  }
+  app.route(MCP_PATH, createMcpRouter(loadCatalog(), { apps }));
   return true;
 }

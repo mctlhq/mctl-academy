@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-k8s-node-groups
 url: https://docs.nebius.com/kubernetes/node-groups/manage.md
 title: Creating and modifying Managed Service for Kubernetes node groups
-retrieved_at: 2026-11-22T15:57:24Z
-sha256: 4746022d6f30f8c78afd5741e173c0f1239ece442bf264884780220b6483bff4
+retrieved_at: 2026-11-30T19:37:22Z
+sha256: 5932698d42b8ebf7bfea3b2d990d1e438fb1f9ec3ef8ea3373f2dfead7715666
 objectives:
   - domain-3/node-recovery
 snapshot:
   bucket: academy-source-snapshots
-  key: 4746022d6f30f8c78afd5741e173c0f1239ece442bf264884780220b6483bff4
+  key: 5932698d42b8ebf7bfea3b2d990d1e438fb1f9ec3ef8ea3373f2dfead7715666
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -23,3 +23,4 @@ versions:
   - eda0a2471fc3a905fa2bcb66ded3fa1404863261a9f92bada2c857cc254cdf4a
   - 7cce7927834115889e261f7a155722d570d0fbbf889b7fe7f452e2264ac69820
   - 12d86a1eeeb4a084acc7f8203ec6a9874b0ab0d2cd19320b67b1fe3ec99867cb
+  - 4746022d6f30f8c78afd5741e173c0f1239ece442bf264884780220b6483bff4

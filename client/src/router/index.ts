@@ -5,10 +5,12 @@ import MockView from "../views/MockView.vue";
 import DashboardView from "../views/DashboardView.vue";
 import HomeView from "../views/HomeView.vue";
 import CourseView from "../views/CourseView.vue";
+import McpGuideView from "../views/McpGuideView.vue";
 import AdminStatsView from "../views/AdminStatsView.vue";
 import NotFoundView from "../views/NotFoundView.vue";
 import { useCourseStore } from "../services/courseStore";
 import { HOME_TITLE, pageTitle } from "../seo/courseMeta.mjs";
+import { CONSENT_PATH, LOGIN_PATH } from "../seo/spaRoutes.mjs";
 
 export { pageTitle };
 
@@ -23,12 +25,27 @@ export const router = createRouter({
       meta: { title: "Course" },
     },
     { path: "/practice", name: "practice", component: PracticeView, meta: { title: "Practice" } },
+    { path: "/mcp-guide", name: "mcp-guide", component: McpGuideView, meta: { title: "Connect via MCP" } },
     { path: "/mistakes", name: "mistakes", component: MistakesView, meta: { title: "Review mistakes" } },
     { path: "/mock", name: "mock", component: MockView, meta: { title: "Mock exam" } },
     { path: "/dashboard", name: "dashboard", component: DashboardView, meta: { title: "Progress" } },
     // Unlisted — no AppNav entry, same convention as the moderator-only
     // /api/reports route it reads from. Reachable by direct URL only.
     { path: "/admin/stats", name: "admin-stats", component: AdminStatsView, meta: { title: "Stats" } },
+    // Served only while ACADEMY_MCP_AUTH=on (FLAG_GATED_SPA_PATHS); lazy so the
+    // main bundle is unchanged.
+    {
+      path: LOGIN_PATH,
+      name: "oauth-login",
+      component: () => import("../views/LoginView.vue"),
+      meta: { title: "Sign in to connect an app" },
+    },
+    {
+      path: CONSENT_PATH,
+      name: "oauth-consent",
+      component: () => import("../views/OAuthConsentView.vue"),
+      meta: { title: "Connect an app" },
+    },
     {
       path: "/:pathMatch(.*)*",
       name: "not-found",

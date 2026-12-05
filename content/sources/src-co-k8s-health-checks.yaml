@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-k8s-health-checks
 url: https://docs.nebius.com/kubernetes/maintenance/health-checks.md
 title: Health checks and automatic recovery of Managed Service for Kubernetes nodes
-retrieved_at: 2026-11-14T13:03:14Z
-sha256: 8ceb7faebc4c2ccd3f84d38e2dd555b9c966911b8219c39abbe1be2503068666
+retrieved_at: 2026-11-30T19:37:21Z
+sha256: 49523733efab2863d827a89de983f64253cf578454ada72f8acf212d94a7fb99
 objectives:
   - domain-3/node-recovery
 snapshot:
   bucket: academy-source-snapshots
-  key: 8ceb7faebc4c2ccd3f84d38e2dd555b9c966911b8219c39abbe1be2503068666
+  key: 49523733efab2863d827a89de983f64253cf578454ada72f8acf212d94a7fb99
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,4 @@ versions:
   - 49a0244b277225ad4d733b709450d9c89d3e41c768523f80c81b3484955750b4
   - 47ef092b7d3832f4b6227993b6573ff878fd813a79d2bbff94af1d01201ca584
   - a2522bb1e57df92212fdaf132941e190b0deba8e64c1e6146a826e7405602a29
+  - 8ceb7faebc4c2ccd3f84d38e2dd555b9c966911b8219c39abbe1be2503068666

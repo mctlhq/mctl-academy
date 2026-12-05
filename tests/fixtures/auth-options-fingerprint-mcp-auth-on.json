@@ -1,6 +1,13 @@
 {
   "account": {
-    "encryptOAuthTokens": "[redacted]"
+    "encryptOAuthTokens": true
+  },
+  "advanced": {
+    "ipAddress": {
+      "ipAddressHeaders": [
+        "cf-connecting-ip"
+      ]
+    }
   },
   "baseURL": "http://localhost:8080",
   "database": "obj:BoundPool",
@@ -19,11 +26,17 @@
       "create": {
         "before": "fn:before"
       }
+    },
+    "verification": {
+      "create": {
+        "before": "fn:before"
+      }
     }
   },
   "plugins": [
     "plugin:oauth-provider",
-    "plugin:academy-mcp-resource"
+    "plugin:academy-mcp-resource",
+    "plugin:academy-oauth-fence"
   ],
   "secret": "[redacted]",
   "socialProviders": {},

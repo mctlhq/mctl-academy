@@ -16,6 +16,13 @@ options:
       resources, preventing idle GPUs and enabling GPU sharing across multiple
       workloads and users."
   - id: b
+    text: "The NVIDIA GPU Operator, since the same cluster setup installs it to
+      manage GPU scheduling across every workload"
+    correct: false
+    explanation: "The GPU Operator manages the GPU driver and Container Toolkit on
+      the node group; sharing idle GPU capacity across workloads and users is
+      the capability the guide attributes to Run:ai, not the GPU Operator."
+  - id: c
     text: "Managed Service for SkyPilot, since it schedules inference tasks across
       clusters by specifying the container image, GPU requirements and commands
       in a configuration file"
@@ -23,32 +30,26 @@ options:
     explanation: "SkyPilot focuses on launching and scheduling a task from a
       configuration file; sharing idle GPU capacity across workloads and users
       is the capability the guide attributes to Run:ai."
-  - id: c
-    text: "The Kubeflow Training Operator, since installing it lets several training
-      jobs share the same GPU node group without contention"
-    correct: false
-    explanation: "The Kubeflow Training Operator manages training job types on
-      Kubernetes; the guide installs it alongside Run:ai, not as a GPU-sharing
-      layer on its own."
   - id: d
-    text: "The MPI Operator, since it coordinates GPU allocation across workloads so
-      that no GPU remains idle between jobs"
+    text: "The Kubeflow Training Operator, since deploying its `MPIJob` resource
+      lets several workloads share the same GPU node group without contention"
     correct: false
-    explanation: "The MPI Operator runs MPI-based distributed jobs; the guide
-      installs it as a dependency for Run:ai, not as the component that prevents
-      idle GPUs."
+    explanation: "The Kubeflow Training Operator runs MPIJob-based distributed
+      training and test jobs on Kubernetes; preventing idle GPUs across multiple
+      inference workloads and users is the capability the guide attributes to
+      Run:ai, not this operator."
 evidence:
   - source_id: src-nb-3p-integrations-run-ai
-    source_sha256: 95f8ea4f180c6a49f2c11354ab32205b0f67a1a9b112bbb8e36a36aeccc49937
-    excerpt: "It dynamically allocates GPU resources, prevents idle GPUs and enables
-      GPU sharing across multiple workloads and users, so that all resources are
-      utilized."
+    source_sha256: 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4
+    excerpt: "It dynamically allocates GPU resources, prevents idle GPUs, and
+      enables GPU sharing across multiple workloads and users to make full use
+      of available resources."
     locator: "Overview"
 authored:
   by: "agent:claude-author"
-  at: "2026-11-15T10:14:50Z"
+  at: "2026-11-30T19:34:59Z"
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T10:36:46Z
-  content_sha256: 5f8dfe6ce5552ceb2c5c00e881bdfbf934af90ccd16323b8e2cde234075804f9
+  at: 2026-11-30T20:06:42Z
+  content_sha256: ebf8cccdac37a342d717c3a1c685a683ad11a8ebbdd55d356f84f7477a8aae36

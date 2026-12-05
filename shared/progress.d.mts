@@ -29,3 +29,8 @@ export function calculateProgressStats(
   attempts: Array<{ questionId: string; correct: boolean; attemptedAt: string | Date }>,
   domainTitles?: Record<string, string>,
 ): OverallProgress;
+
+export function recommendDomain(
+  domainProgress: ReadonlyArray<DomainProgress>,
+  weights: ReadonlyMap<string, number>,
+): DomainProgress | null;

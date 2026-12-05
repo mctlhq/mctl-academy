@@ -2,7 +2,7 @@
 import { describe } from "node:test";
 import { app } from "../server/app.mjs";
 import { authPool } from "../server/auth.mjs";
-import { getUserAttempts, getUserAttemptLog } from "../server/db.mjs";
+import { getUserAttempts, getUserAttemptLog, getUserLatestAttemptsIn } from "../server/db.mjs";
 import { authedUser } from "./helpers/auth-test-helper.mjs";
 import { attemptLogCases } from "./helpers/attempt-log-cases.mjs";
 
@@ -28,6 +28,7 @@ describe("attempt log (postgres)", () => {
     },
     getUserAttempts,
     getUserAttemptLog,
+    getUserLatestAttemptsIn,
     restAttempts: async (userId) => {
       const res = await app.request("/api/attempts", { headers: { Cookie: cookies.get(userId) } });
       return (await res.json()).attempts ?? [];

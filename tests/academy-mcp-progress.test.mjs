@@ -1,4 +1,5 @@
 // First, before server/app.mjs: it decides which dist the app serves.
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -10,6 +11,7 @@ import { runInNewContext } from "node:vm";
 import { loadAcademyCatalog } from "../server/academy/catalog.mjs";
 import { registerProgressTool, PROGRESS_SCOPE } from "../server/academy/progress-tool.mjs";
 import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
+import { createAttemptsIndexGuard, readAttemptsIndexState } from "../server/academy/attempts-index.mjs";
 import { Hono } from "hono";
 import { calculateProgressStats } from "../shared/progress.mjs";
 import {
@@ -21,7 +23,7 @@ import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 
 const catalog = loadAcademyCatalog(writeGeneratedFixture());
 
-function harness(getUserAttemptLog) {
+function harness(getUserLatestAttemptsIn) {
   /** @type {any} */
   let def;
   const server = /** @type {any} */ ({
@@ -29,7 +31,7 @@ function harness(getUserAttemptLog) {
       def = { name, config, handler };
     },
   });
-  registerProgressTool(server, { catalog, getUserAttemptLog });
+  registerProgressTool(server, { catalog, getUserLatestAttemptsIn });
   return def;
 }
 
@@ -151,7 +153,10 @@ test("mounting with auth config but no catalogue or registerTools throws", () =>
   };
   assert.throws(() => mountPersonalMcp(new Hono(), base), /catalogue/);
   assert.equal(mountPersonalMcp(new Hono(), { ...base, registerTools: () => {} }), true);
-  assert.equal(mountPersonalMcp(new Hono(), { ...base, catalog, getUserAttemptLog: async () => [] }), true);
+  assert.equal(
+    mountPersonalMcp(new Hono(), { ...base, catalog, getUserLatestAttemptsIn: async () => [] }),
+    true,
+  );
   assert.equal(mountPersonalMcp(new Hono(), /** @type {any} */ ({})), false);
 });
 
@@ -198,13 +203,15 @@ globalThis.fetch = /** @type {any} */ (
   }
 );
 
-const { initDb, getUserAttemptLog } = await import("../server/db.mjs");
+const { initDb, getUserAttemptLog, getUserLatestAttemptsIn } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { createBearerVerifier, hashBearer } = await import("../server/academy/bearer.mjs");
 const { createPersonalMcpRouter } = await import("../server/academy/mcp-me.mjs");
+const { Client: V2Client, StreamableHTTPClientTransport: V2Transport } =
+  await import("@modelcontextprotocol/client");
 const { readMcpAuthConfig } = await import("../server/academy/mcp-auth.mjs");
 const { BASE, RESOURCE, SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
 
@@ -252,8 +259,8 @@ async function tokenFor(label, over = {}) {
   await flow.createClient(clientId);
   const bearer = `syn${randomUUID().replace(/-/g, "")}`;
   await authPool.query(
-    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt")
-     values ($1, $2, $3, $4, now(), now())`,
+    `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
+     values ($1, $2, $3, $4, now(), now(), ${FENCE_SQL})`,
     [randomUUID(), clientId, u.userId, JSON.stringify([SCOPE])],
   );
   const codeId = await insertGrant(authPool, u.userId, clientId);
@@ -307,9 +314,9 @@ function spied(over = {}) {
       registerTools: (server) =>
         registerProgressTool(server, {
           catalog: dbCat,
-          getUserAttemptLog: (userId) => {
+          getUserLatestAttemptsIn: (userId, questionIds) => {
             reads.push(userId);
-            return getUserAttemptLog(userId);
+            return getUserLatestAttemptsIn(userId, questionIds);
           },
         }),
       ...over,
@@ -321,14 +328,42 @@ function spied(over = {}) {
 const getAttempts = async (cookie) =>
   (await (await app.request("/api/attempts", { headers: { cookie } })).json()).attempts;
 
-test("T-list: one strict read-only tool on /mcp/me, the two catalogue tools on /mcp", opt, async () => {
+test("T-list: three strict read-only tools on /mcp/me, the two catalogue tools on /mcp", opt, async () => {
   const u = await tokenFor("tlist");
   const { result } = await (await rpc(app, u.token, "tools/list")).json();
   assert.deepEqual(
     result.tools.map((t) => t.name),
-    ["academy_get_progress"],
+    ["academy_catalog", "academy_course", "academy_get_progress"],
   );
-  const [tool] = result.tools;
+  for (const t of result.tools) {
+    assert.equal(t.annotations.readOnlyHint, true, t.name);
+    assert.equal(t.annotations.destructiveHint, false, t.name);
+    assert.equal(t.inputSchema.additionalProperties, false, t.name);
+  }
+  // The catalogue tools answer exactly what the anonymous endpoint answers.
+  const anonymous = async (params) =>
+    (
+      await (
+        await app.request("/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "cf-connecting-ip": freshIp(),
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params }),
+        })
+      ).json()
+    ).result;
+  for (const params of [
+    { name: "academy_catalog", arguments: {} },
+    { name: "academy_course", arguments: { courseId: "course-one" } },
+  ]) {
+    const mine = (await (await rpc(app, u.token, "tools/call", params)).json()).result;
+    assert.equal(mine.isError, undefined, JSON.stringify(mine));
+    assert.deepEqual(mine, await anonymous(params), params.name);
+  }
+  const tool = result.tools.find((t) => t.name === "academy_get_progress");
   assert.deepEqual(tool.annotations, {
     readOnlyHint: true,
     destructiveHint: false,
@@ -527,7 +562,7 @@ test("T12: tied and microsecond-apart attempts resolve like GET /api/attempts, 1
   const def = /** @type {any} */ ({});
   registerProgressTool(/** @type {any} */ ({ registerTool: (_n, _c, handler) => (def.handler = handler) }), {
     catalog: dbCat,
-    getUserAttemptLog,
+    getUserLatestAttemptsIn,
   });
   for (let i = 0; i < 100; i += 1) {
     const res = await def.handler({ courseId: "course-one" }, auth(u.userId));
@@ -560,6 +595,53 @@ test("T14: GET /api/attempts and the tool match the fixture the client test repl
   const { scope: label, ...rest } = await stats(u.token, f.courseId);
   assert.equal(label, "server_recorded_attempts");
   assert.deepEqual(rest, f.expected);
+  const weights = Object.fromEntries(dbCat.getCourse(f.courseId).domains.map((d) => [d.id, d.weight]));
+  assert.deepEqual(weights, f.domainWeights);
+  await assertDashboard(u.token, dbCat, f.courseId, f.expectedRecommendation, f.expectedOpenMistakes);
+});
+
+/** The dashboard result of one token: the recommended domain and the open mistakes per domain. */
+async function assertDashboard(token, catalog_, courseId, recommended, openMistakes) {
+  const { router } = spied({
+    registerTools: (server) =>
+      registerProgressTool(server, { catalog: catalog_, getUserLatestAttemptsIn, dashboard: true }),
+  });
+  const { result } = await (await callTool(router, token, { courseId })).json();
+  assert.deepEqual(result._meta["ai.mctl.academy/recommendation"], { domainId: recommended });
+  assert.deepEqual(
+    Object.fromEntries(
+      result.structuredContent.domainProgress.map((d) => [
+        d.domainId,
+        d.attemptedQuestions - d.correctQuestions,
+      ]),
+    ),
+    openMistakes,
+  );
+  return result.structuredContent;
+}
+
+test("T14: a tied recommendation follows the weight, then the domain id", opt, async () => {
+  const f = JSON.parse(readFileSync(new URL("./fixtures/progress-parity.json", import.meta.url), "utf8")).tie;
+  const u = await tokenFor("ttierec");
+  await seed(u.userId, f.rows);
+  assert.deepEqual(await getAttempts(u.cookie), f.apiAttempts);
+  for (const { domainWeights, expectedRecommendation } of f.weightCases) {
+    // Same eligible questions as the fixture scope, with the case's weights.
+    const bundle = f.scope.map((q) => ({ ...FIXTURE_BUNDLE[0], ...q, course_id: f.courseId }));
+    const course = structuredClone(FIXTURE_CATALOG[0]);
+    course.publishedQuestionCount = bundle.length;
+    for (const d of course.mock.domains) d.weight = domainWeights[d.id];
+    const tied = loadAcademyCatalog(writeGeneratedFixture({ bundle, catalog: [course] }));
+    assert.deepEqual(tied.progressScope(f.courseId).questions, f.scope);
+    const { scope: _label, ...rest } = await assertDashboard(
+      u.token,
+      tied,
+      f.courseId,
+      expectedRecommendation,
+      f.expectedOpenMistakes,
+    );
+    assert.deepEqual(rest, f.expected);
+  }
 });
 
 test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () => {
@@ -571,7 +653,7 @@ test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () 
   const listed = await (await rpc(app, t.access_token, "tools/list")).json();
   assert.deepEqual(
     listed.result.tools.map((x) => x.name),
-    ["academy_get_progress"],
+    ["academy_catalog", "academy_course", "academy_get_progress"],
   );
   const s = await stats(t.access_token);
   assert.deepEqual([s.totalAttempted, s.totalCorrect, s.totalUnseen], [2, 1, 1]);
@@ -584,6 +666,39 @@ test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () 
   const refused = await callTool(app, t.access_token, { courseId: "course-one" });
   assert.equal(refused.status, 401);
   assert.match(refused.headers.get("www-authenticate"), /^Bearer .*error="invalid_token"/);
+});
+
+test("T-e2e 2026-07-28: the v2 client reads real progress, and revocation ends it", opt, async () => {
+  const u = await authedUser({ githubLogin: "temodern" });
+  await flow.createClient("temodern-client");
+  const t = await flow.fullFlow(u.cookie, "temodern-client", SCOPE);
+  private_.add(u.userId);
+  await seed(u.userId, [at("q-fixture0000001", true), at("q-fixture0000002", false)]);
+  const client = new V2Client(
+    { name: "v2-synthetic", version: "0.0.0" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+  const ip = freshIp();
+  await client.connect(
+    new V2Transport(new URL(`${BASE}/mcp/me`), {
+      requestInit: { headers: { authorization: `Bearer ${t.access_token}`, "cf-connecting-ip": ip } },
+      fetch: async (url, init) => app.request(String(url), init),
+    }),
+  );
+  assert.equal(client.getProtocolEra(), "modern");
+  const progress = () =>
+    client.callTool({ name: "academy_get_progress", arguments: { courseId: "course-one" } });
+  const s = /** @type {any} */ ((await progress()).structuredContent);
+  assert.deepEqual([s.totalAttempted, s.totalCorrect, s.totalUnseen], [2, 1, 1]);
+  assert.deepEqual(s, await stats(t.access_token));
+  const revoke = await app.request("/api/auth/oauth2/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": flow.nextIp() },
+    body: new URLSearchParams({ token: t.access_token, client_id: "temodern-client" }),
+  });
+  assert.equal(revoke.status, 200);
+  await assert.rejects(progress());
+  await client.close();
 });
 
 test("T-bounds: the response does not grow with history; measurement for the PR", opt, async (t) => {
@@ -612,6 +727,9 @@ test("T-bounds: the response does not grow with history; measurement for the PR"
   gc();
   const retained = process.memoryUsage().heapUsed - base;
   assert.equal(held.length, 10000);
+  // The bounded read the tool makes now: at most one row per question of the scope.
+  const scopeIds = dbCat.progressScope("course-one").questions.map((q) => q.id);
+  const bounded = await getUserLatestAttemptsIn(big.userId, scopeIds);
 
   const times = [];
   for (let i = 0; i < 20; i += 1) {
@@ -622,7 +740,7 @@ test("T-bounds: the response does not grow with history; measurement for the PR"
   }
   times.sort((x, y) => x - y);
   t.diagnostic(
-    `rows=${held.length} retained_heap_mib=${(retained / 1048576).toFixed(1)} median_ms=${((times[9] + times[10]) / 2).toFixed(1)} response_bytes=${await size(big)}`,
+    `rows=${held.length} tool_rows_returned=${bounded.length} scope=${scopeIds.length} retained_heap_mib=${(retained / 1048576).toFixed(1)} median_ms=${((times[9] + times[10]) / 2).toFixed(1)} response_bytes=${await size(big)}`,
   );
 });
 
@@ -647,6 +765,74 @@ test("T-fault: a renamed attempts table is progress_unavailable with the fixed l
   );
   assert.ok(!lines.some((l) => /relation|does not exist/.test(l)), lines.join("\n"));
 });
+
+const INDEX_NAME = "attempts_user_question_latest_idx";
+const INDEX_DDL = `create index ${INDEX_NAME} on attempts using btree (user_id, question_id, attempted_at desc, id desc) include (correct, domain)`;
+
+test(
+  "T-index: /mcp/me refuses without the attempts index, reads nothing, warns once per window across requests, recovers",
+  opt,
+  async () => {
+    const u = await tokenFor("tindex");
+    await seed(u.userId, [at("q-1", true)]);
+    const reads = [];
+    let clock = 1_000_000;
+    const { config } = readMcpAuthConfig(process.env, { isProduction: false });
+    const mount = new Hono();
+    mountPersonalMcp(mount, {
+      config,
+      verifier: createBearerVerifier({ pool: authPool, resource: RESOURCE }),
+      asServerMetadata: async () => ({ issuer: BASE }),
+      catalog: dbCat,
+      getUserLatestAttemptsIn: (userId, questionIds) => {
+        reads.push(userId);
+        return getUserLatestAttemptsIn(userId, questionIds);
+      },
+      attemptsIndexState: createAttemptsIndexGuard({
+        read: () => readAttemptsIndexState((sql) => authPool.query(sql)),
+        ttlMs: 0,
+      }),
+      now: () => clock,
+    });
+    const warns = [];
+    const realLog = console.log;
+    console.log = (...a) => {
+      const line = a.map(String).join(" ");
+      if (line.includes("attempts_index_not_valid")) warns.push(line);
+      else realLog(...a);
+    };
+    const refused = async () => {
+      const res = await callTool(mount, u.token, { courseId: "course-one" });
+      assert.equal(res.status, 200);
+      const { result } = await res.json();
+      assert.equal(result.isError, true);
+      assert.equal(result.structuredContent.error.code, "progress_unavailable");
+    };
+    try {
+      await stats(u.token, "course-one", mount);
+      assert.equal(reads.length, 1);
+
+      await authPool.query(`drop index ${INDEX_NAME}`);
+      // Several separate requests = several McpServer instances: one warning, no read.
+      await refused();
+      await refused();
+      await refused();
+      assert.equal(reads.length, 1, "a refusal never reaches the attempts reader");
+      assert.equal(warns.length, 1, "the warning throttle outlives a single request");
+      clock += 61_000;
+      await refused();
+      assert.equal(warns.length, 2);
+      assert.ok(warns.every((l) => l.includes("absent")));
+    } finally {
+      console.log = realLog;
+      await authPool.query(`drop index if exists ${INDEX_NAME}`);
+      await authPool.query(INDEX_DDL);
+    }
+    // Repaired: the next request reads again.
+    await stats(u.token, "course-one", mount);
+    assert.equal(reads.length, 2);
+  },
+);
 
 test("T-flag-off: with the flags unset the catalogue is never loaded", opt, () => {
   const boot = (flag) =>
