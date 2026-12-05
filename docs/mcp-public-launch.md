@@ -34,14 +34,54 @@ The rows above are the text path. The card is a separate observation; see
 
 | Host / surface | Renders card | In-card tool call | Back | Text answer with the flag on |
 | --- | --- | --- | --- | --- |
-| ChatGPT | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| ChatGPT (web, Chat mode) | NOT_RUN (not observed, see below) | NOT_RUN | NOT_RUN | PASS |
 | Claude (claude.ai) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Claude Code CLI 2.1.337 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Codex CLI 0.172.0 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Grok Chat Web | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Grok Bot | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | MCTL Workspace | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+
+#### Observations of 2026-12-05 (issue #705, release 0.1.126, flag on since 02:30Z)
+
+- Production smoke `--apps on --personal on`: 28 checks passed, none failed.
+- ChatGPT web, observed in the owner's browser, driven by the agent: two
+  connected Academy apps each answered a catalogue question with 7 courses and
+  315 published questions. What was drawn was a layout composed by ChatGPT
+  (paraphrased course texts, differing between the two chats), not this view.
+  Likely, not verified: the apps still hold tool metadata from before the flag.
+  Refreshing an app is an account setting and was left to the owner.
+- claude.ai: only the personal connector (`/mcp/me`, no view by design) was
+  available to the chat, so the anonymous card could not be observed. On that
+  connector a catalogue question was answered correctly in text and
+  `academy_get_progress` drew the progress card.
+- Claude Code 2.1.337, isolated config without credentials, local server:
+  `claude mcp list` connected (`server/discover`, `tools/list`); no MCP Apps
+  capability was advertised in that health check. No tool call (it needs a
+  model session).
+- Codex CLI 0.172.0, isolated config, local server, `app-server` client calls
+  without a model turn: protocol `2025-06-18`, `tools/list` with the view URI,
+  three tool calls with `structuredContent` matching the text block (unknown
+  course `isError`), `resources/list` and `resources/read`. Nothing rendered.
+- Cursor: `cursor-agent` is not installed and the IDE needs the user's profile.
+  Grok CLI: none found; Grok surfaces need a signed-in account.
+
+#### Synthetic and local evidence
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| SDK v1 1.32.2 (2025-11-25) and v2 2.4.0 (2026-07-28): list, calls, `resources/read`, identical results flag on and off | PASS | local server and read-only production probe; `tests/academy-mcp-apps.test.mjs` |
+| Official `AppBridge` 2.0.4: render, in-card call, back, teardown, remount, transport error, CSP | PASS | `docs/mcp-apps-conformance.md` |
+| Capability negotiation | none by design | `docs/mcp-apps-conformance.md` |
+| In-card navigation without a model turn | PASS in the reference host only | same |
+| Keyboard, headings, polite status, focus | PASS in jsdom only; no screen reader run | `client/src/__tests__/catalogWidget.test.ts` |
+| Revocation refuses the next call; every way a grant can end | PASS in CI | `tests/academy-mcp-auth-bearer.test.mjs` T6, T7 |
+| Refresh, refresh reuse, token for another resource | PASS in CI | same file T4, T8 |
+| Revoke then connect again: new grant works, old tokens stay refused | PASS in CI | `tests/account-connections.test.mjs` T7, `tests/oauth-fence.test.mjs` F1, F2 |
+| Read to write step-up and re-consent | NOT_RUN | no write scope exists and none was added; design in the A4 proposal (#707) |
+
+Related: mctlhq/.github#376 and #426.
 
 ## Edge evidence recorded at launch (2026-12-03)
 
