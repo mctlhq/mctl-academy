@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-73e88f2aac99
+status: review_ready
+domain: domain-1
+objective: domain-1/experiment-tracking
+stem: A team trains a robot policy with `lerobot-train` on a rented GPU machine
+  and already passes `--trackio.enable=true`. Teammates without access to that
+  machine need to view the run's training plots in a Hugging Face Space. What
+  should the team add to the command?
+options:
+  - id: a
+    text: "`--save_checkpoint_to_hub=true`"
+    correct: false
+    explanation: This flag pushes intermediate checkpoints to the Hub as they are
+      saved. It does not name a Space for the Trackio training plots.
+  - id: b
+    text: "`--job_name=<name>` with a name the teammates know"
+    correct: false
+    explanation: Naming the job identifies the run. It does not sync the Trackio
+      run to a Space.
+  - id: c
+    text: "`--trackio.space_id=<user>/<space>`"
+    correct: true
+    explanation: Correct. Passing `--trackio.space_id=<user>/<space>` syncs the
+      Trackio run to a Hugging Face Space, where it can be viewed without access
+      to the training machine.
+  - id: d
+    text: "`--policy.repo_id=<user>/<policy>`"
+    correct: false
+    explanation: This names the Hub repository for the trained model. It does not
+      send the training plots to a Space.
+evidence:
+  - source_id: src-pa-lerobot-il-robots
+    excerpt: We provided `trackio.enable=true` to use
+      [Trackio](https://huggingface.co/docs/trackio) for visualizing training plots.
+    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+  - source_id: src-pa-lerobot-il-robots
+    excerpt: or pass `--trackio.space_id=<user>/<space>` to sync the run to a
+      Hugging Face Space.
+    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+authored:
+  by: agent:claude-editor
+  at: 2026-12-05T16:56:36Z
+course_id: physical-ai

@@ -352,6 +352,7 @@ sources:
     title: "Imitation Learning on Real-World Robots"
     objectives:
       - domain-1/robot-policy-training
+      - domain-1/experiment-tracking
       - domain-2/data-collection
 
   - id: src-pa-lerobot-dataset-v3
