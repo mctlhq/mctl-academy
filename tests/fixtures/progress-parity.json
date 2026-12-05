@@ -129,6 +129,28 @@
     "domain-1": 1,
     "domain-2": 0
   },
+  "expectedPlan": [
+    {
+      "domainId": "domain-2",
+      "weight": 40,
+      "published": 1,
+      "solved": 0,
+      "openMistakes": 0,
+      "unseen": 1,
+      "state": "work",
+      "next": "practice_unseen"
+    },
+    {
+      "domainId": "domain-1",
+      "weight": 60,
+      "published": 2,
+      "solved": 1,
+      "openMistakes": 1,
+      "unseen": 0,
+      "state": "work",
+      "next": "review_mistakes"
+    }
+  ],
   "tie": {
     "description": "Two domains with the same solved ratio: the heavier mock weight wins, then the smaller domain id. A retired row would break the tie if it counted.",
     "courseId": "course-one",
@@ -278,14 +300,214 @@
           "domain-1": 40,
           "domain-2": 60
         },
-        "expectedRecommendation": "domain-2"
+        "expectedRecommendation": "domain-2",
+        "expectedPlan": [
+          {
+            "domainId": "domain-2",
+            "weight": 60,
+            "published": 2,
+            "solved": 1,
+            "openMistakes": 1,
+            "unseen": 0,
+            "state": "work",
+            "next": "review_mistakes"
+          },
+          {
+            "domainId": "domain-1",
+            "weight": 40,
+            "published": 2,
+            "solved": 1,
+            "openMistakes": 1,
+            "unseen": 0,
+            "state": "work",
+            "next": "review_mistakes"
+          }
+        ]
       },
       {
         "domainWeights": {
           "domain-1": 50,
           "domain-2": 50
         },
-        "expectedRecommendation": "domain-1"
+        "expectedRecommendation": "domain-1",
+        "expectedPlan": [
+          {
+            "domainId": "domain-1",
+            "weight": 50,
+            "published": 2,
+            "solved": 1,
+            "openMistakes": 1,
+            "unseen": 0,
+            "state": "work",
+            "next": "review_mistakes"
+          },
+          {
+            "domainId": "domain-2",
+            "weight": 50,
+            "published": 2,
+            "solved": 1,
+            "openMistakes": 1,
+            "unseen": 0,
+            "state": "work",
+            "next": "review_mistakes"
+          }
+        ]
+      }
+    ]
+  },
+  "emptyDomain": {
+    "description": "One step of each state: a domain to work on, a solved one and a course domain without an eligible question. The only attempt in that third domain is on a retired question: it makes the domain neither solved nor attempted. The course's domains are the keys of domainWeights.",
+    "courseId": "course-one",
+    "rows": [
+      {
+        "id": "dddddddd-0000-4000-8000-000000000001",
+        "questionId": "q-fixture0000001",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-03-01T10:00:00.000Z"
+      },
+      {
+        "id": "dddddddd-0000-4000-8000-000000000002",
+        "questionId": "q-fixture0000002",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-03-02T10:00:00.000Z"
+      },
+      {
+        "id": "dddddddd-0000-4000-8000-000000000003",
+        "questionId": "q-fixture0000003",
+        "domain": "domain-2",
+        "correct": false,
+        "attemptedAt": "2026-03-03T10:00:00.000Z"
+      },
+      {
+        "id": "dddddddd-0000-4000-8000-000000000004",
+        "questionId": "q-retired",
+        "domain": "domain-3",
+        "correct": true,
+        "attemptedAt": "2026-03-04T10:00:00.000Z"
+      }
+    ],
+    "apiAttempts": [
+      {
+        "questionId": "q-fixture0000001",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-03-01T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-fixture0000002",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-03-02T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-fixture0000003",
+        "domain": "domain-2",
+        "correct": false,
+        "attemptedAt": "2026-03-03T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-retired",
+        "domain": "domain-3",
+        "correct": true,
+        "attemptedAt": "2026-03-04T10:00:00.000Z"
+      }
+    ],
+    "scope": [
+      {
+        "id": "q-fixture0000001",
+        "domain": "domain-1"
+      },
+      {
+        "id": "q-fixture0000002",
+        "domain": "domain-1"
+      },
+      {
+        "id": "q-fixture0000003",
+        "domain": "domain-2"
+      },
+      {
+        "id": "q-fixture0000004",
+        "domain": "domain-2"
+      }
+    ],
+    "domainTitles": {
+      "domain-1": "First",
+      "domain-2": "Second",
+      "domain-3": "Third"
+    },
+    "expected": {
+      "totalBankQuestions": 4,
+      "totalAttempted": 3,
+      "totalCorrect": 2,
+      "overallAccuracy": 67,
+      "totalMistakes": 1,
+      "totalUnseen": 1,
+      "solvedPercent": 50,
+      "domainProgress": [
+        {
+          "domainId": "domain-1",
+          "domainTitle": "First",
+          "totalQuestions": 2,
+          "attemptedQuestions": 2,
+          "correctQuestions": 2,
+          "accuracy": 100,
+          "solvedPercent": 100,
+          "unseenQuestions": 0
+        },
+        {
+          "domainId": "domain-2",
+          "domainTitle": "Second",
+          "totalQuestions": 2,
+          "attemptedQuestions": 1,
+          "correctQuestions": 0,
+          "accuracy": 0,
+          "solvedPercent": 0,
+          "unseenQuestions": 1
+        }
+      ]
+    },
+    "domainWeights": {
+      "domain-1": 50,
+      "domain-2": 30,
+      "domain-3": 20
+    },
+    "expectedRecommendation": "domain-2",
+    "expectedOpenMistakes": {
+      "domain-1": 0,
+      "domain-2": 1
+    },
+    "expectedPlan": [
+      {
+        "domainId": "domain-2",
+        "weight": 30,
+        "published": 2,
+        "solved": 0,
+        "openMistakes": 1,
+        "unseen": 1,
+        "state": "work",
+        "next": "review_mistakes"
+      },
+      {
+        "domainId": "domain-1",
+        "weight": 50,
+        "published": 2,
+        "solved": 2,
+        "openMistakes": 0,
+        "unseen": 0,
+        "state": "solved",
+        "next": null
+      },
+      {
+        "domainId": "domain-3",
+        "weight": 20,
+        "published": 0,
+        "solved": 0,
+        "openMistakes": 0,
+        "unseen": 0,
+        "state": "no_published_questions",
+        "next": null
       }
     ]
   }
