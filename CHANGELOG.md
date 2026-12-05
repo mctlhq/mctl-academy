@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.127](https://github.com/mctlhq/mctl-academy/compare/0.1.126...0.1.127) (2026-12-05)
+
+
+### Features
+
+* **mcp:** add the personal progress dashboard view ([31a92a0](https://github.com/mctlhq/mctl-academy/commit/31a92a022c0fb97e6ef381dc12cd26e822d9ed44))
+* **mcp:** personal progress dashboard app behind a flag ([dddcd88](https://github.com/mctlhq/mctl-academy/commit/dddcd8807b3386cd259859809240444e59d5ceb1))
+
+
+### Bug Fixes
+
+* **mcp:** forget a dashboard call the card gave up on ([d7bf9c2](https://github.com/mctlhq/mctl-academy/commit/d7bf9c22bcdbc1f066c1236ecc745f6b8101df7c))
+
 ## [0.1.126](https://github.com/mctlhq/mctl-academy/compare/0.1.125...0.1.126) (2026-12-05)
 
 
