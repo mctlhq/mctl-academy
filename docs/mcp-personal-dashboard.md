@@ -1,0 +1,132 @@
+# Personal learning dashboard on `/mcp/me` (issue #706)
+
+Status: implemented behind `ACADEMY_MCP_DASHBOARD` (default off). Not activated.
+Merge and activation follow recorded A2 evidence (#705).
+
+## Flag
+
+Write the value quoted in YAML (`"on"`); anything else is off.
+
+| `ACADEMY_MCP_DASHBOARD` | `ACADEMY_MCP_AUTH` | Behaviour | Boot line |
+| --- | --- | --- | --- |
+| not `on` | any | Both endpoints answer as before, byte for byte | none |
+| `on` | `on` | Dashboard view served and linked | `[mcp] dashboard view: on` |
+| `on` | not `on` | Inert: the pod boots, `/mcp/me` is 404 | `[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted` |
+
+Unlike `ACADEMY_MCP_APPS`, the flag without its endpoint does not refuse to
+boot: switching AUTH off is step 1 of the emergency rollback
+([`mcp-release-runbook.md`](mcp-release-runbook.md)) and must not crash-loop the
+new pod while the old one keeps serving. The `academy_runtime` heartbeat is
+unchanged, so the boot line is the evidence of the flag in a deployed pod; a
+smoke without a token cannot see `/mcp/me`.
+
+## What changes with the flag on
+
+- `academy_get_progress` links `ui://academy/dashboard/1.0.0`. The three tools,
+  their input schemas and annotations are the same.
+- Its success result gains view-facing `_meta["ai.mctl.academy/recommendation"]`
+  = `{ domainId }` (`null` when every domain is solved). `content` and
+  `structuredContent` do not change.
+- `ui://mctl-academy/progress` stays listed and readable with unchanged bytes,
+  for hosts that cached its URI.
+- `/mcp` does not change.
+
+No new tool, scope, route, consent or PRIVACY text, migration or limit. The card
+shows counts only: per course and per domain, for one course at a time, no
+question, answer or explanation, and no total over courses. The learner is
+whoever the bearer of the call belongs to; no argument selects one.
+
+## The view
+
+| Item | Value |
+| --- | --- |
+| Resource | `ui://academy/dashboard/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Source | `server/academy/dashboard-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
+| CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
+| Size | 28.0 KB raw, 7.7 KB gzip -9; test budget 40,960 B / 12,288 B |
+| Tools it may call | `academy_catalog`, `academy_get_progress`, only on a learner's click, one at a time, no automatic retry |
+| Links (with `openLinks`) | `https://academy.mctl.ai/dashboard?course=<id>`, `/mistakes?course=<id>`, `/practice?course=<id>&domain=<domainId>` |
+
+- Mounting calls nothing. Without a delivered result for 10 s it offers only
+  "All courses".
+- "Read progress for all N available courses" (above 10: "for the first 10 of
+  N") clears every row read before, reads the courses in catalogue order and
+  stops at the first failure.
+- A course already read in the card opens without a call; "Refresh" drops its
+  numbers before asking again. Every row says when the card received it.
+- An error, a declined or timed-out (30 s) call, an unreadable or inconsistent
+  result or one about another course shows no number. `not_found` marks that
+  course only; any other failure drops every row read before.
+- Without `serverTools` the card shows the delivered course and no navigation.
+  A host that strips result `_meta` gets no recommendation; without a tool input
+  too, no course name, Refresh or links.
+
+## Load budget
+
+Requests per card, per access token (limit 60 a minute, unchanged):
+
+| Click | Tool calls | If the host opens a legacy session per call (x3) |
+| --- | --- | --- |
+| Mount or remount | 0 (1 `resources/read`) | up to 3 |
+| Open one course, or Refresh | 1 (0 for a course already read) | 3 |
+| All courses | 1 catalogue (0 if held) | 3 |
+| Load progress, 7 courses | 7 | 21 |
+| Load progress, cap | 10 | 30 |
+
+Per IP (600 a minute, shared by a vendor's egress): about 28 seven-course loads
+a minute in the x3 case, about 85 otherwise. Each call is one verify statement
+on the auth pool and one bounded read on the app pool.
+
+## Parity with the web
+
+Counts are `calculateProgressStats` and the recommendation is `recommendDomain`
+(`shared/progress.mjs`), both also used by the web Progress page;
+`tests/fixtures/progress-parity.json` is asserted on both sides. Parity means:
+equal to the web on a fresh browser profile after one successful sync, with the
+same bundle. A used device may differ: history cleared elsewhere, unsent or
+refused local rows, rows from before #208, clock skew, a stale cached SPA.
+
+## Verification
+
+| Layer | Where |
+| --- | --- |
+| Flag off byte for byte (pinned before the change), flag on, both eras, isolation, revoke, erasure, boot | `tests/academy-mcp-dashboard.test.mjs` |
+| Web and MCP parity | `tests/academy-mcp-progress.test.mjs` T14, `client/src/services/__tests__/progressParity.test.ts` |
+| View bridge and states against a simulated host | `client/src/__tests__/dashboardWidget.test.ts` |
+| Reference host in a headless browser | [`mcp-apps-conformance.md`](mcp-apps-conformance.md) |
+| Shipped image | `scripts/ci-image-smoke.sh` boots E and F |
+
+## Rollout
+
+1. A2 evidence recorded (#705). Merge, release, deploy with the flag unset; run
+   `node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <on|off as deployed> --personal on`.
+2. mctl-gitops PR: `ACADEMY_MCP_DASHBOARD: "on"`; confirm the boot line in every
+   pod.
+3. Read-only check in Claude and ChatGPT: render, open another course, load all,
+   compare with the web Progress page of the same account in a fresh browser
+   profile after its sync. Record the rows below and in
+   [`mcp-public-launch.md`](mcp-public-launch.md), without personal data.
+
+## Live matrix
+
+Only an observed run counts.
+
+| Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude (claude.ai) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| ChatGPT | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Grok | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+
+## Rollback
+
+mctl-gitops PR setting `ACADEMY_MCP_DASHBOARD: "off"` if: the card shows an
+error for a successful tool call, numbers differ from the web beyond the
+exceptions above, a text answer breaks, or new 429 or `progress_unavailable`
+appear. An isolation violation: roll back this flag and `ACADEMY_MCP_AUTH` and
+hold. A host that cached the new URI is expected to get resource-not-found and
+fall back to the text answer until its connector is refreshed (not observed in
+any host). There is no migration, so an image rollback is free; older images
+ignore the variable.
