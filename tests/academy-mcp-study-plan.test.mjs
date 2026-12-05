@@ -5,7 +5,7 @@ import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,7 @@ import {
   STUDY_PLAN_APP_URI,
 } from "../server/academy/dashboard-widget.mjs";
 import { PROGRESS_WIDGET_URI } from "../server/academy/progress-widget.mjs";
+import { judge, median, METHOD, nearestRankP95 } from "../scripts/bench/progress-plan-latency.mjs";
 import {
   writeGeneratedFixture,
   FIXTURE_BUNDLE,
@@ -366,6 +367,79 @@ describe("the plan in _meta", () => {
       assert.equal(def.config._meta.ui.resourceUri, PROGRESS_WIDGET_URI);
       const result = await def.run({ courseId: "course-one" }, as("u"));
       assert.deepEqual(Object.keys(result._meta), ["ai.mctl.academy/course"]);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The latency gate of task 6: the arithmetic of scripts/bench/progress-plan-latency.mjs.
+
+describe("the latency verdict", () => {
+  const five = (...values) => (values.length === 1 ? Array(5).fill(values[0]) : values);
+
+  test("the method is the one fixed before measuring", () => {
+    assert.deepEqual(METHOD, {
+      learners: 100,
+      attemptsPerQuestion: 3,
+      warmupCalls: 200,
+      measuredCalls: 2000,
+      runsPerState: 5,
+      limitMs: 200,
+      addedMs: 10,
+      spreadMs: 10,
+    });
+  });
+
+  test("p95 is by nearest rank and the compared value is the median", () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => 20 - i);
+    assert.equal(nearestRankP95(twenty), 19);
+    assert.equal(nearestRankP95(Array.from({ length: 2000 }, (_, i) => i + 1)), 1900);
+    assert.equal(nearestRankP95([7]), 7);
+    assert.equal(median([9, 1, 5, 100, 3]), 5);
+    assert.equal(median([1, 2, 3, 4]), 2.5);
+    assert.throws(() => nearestRankP95([]));
+    assert.throws(() => median([1, Number.NaN]));
+  });
+
+  test("met at both limits, not met above either, inconclusive with a noisy baseline", () => {
+    assert.equal(judge(five(190), five(200)).verdict, "met");
+    assert.equal(judge(five(20), five(30)).verdict, "met");
+    assert.equal(judge(five(20), five(30.001)).verdict, "not_met");
+    assert.equal(judge(five(195), five(200.001)).verdict, "not_met");
+    // One slow run of five does not move the median.
+    assert.equal(judge(five(20), five(21, 22, 21, 22, 400)).verdict, "met");
+    // The five values without the plan: 10 ms apart is still a result, more is not.
+    assert.equal(judge(five(20, 30, 20, 20, 20), five(20)).verdict, "met");
+    const noisy = judge(five(20, 30.001, 20, 20, 20), five(20));
+    assert.equal(noisy.verdict, "inconclusive");
+    assert.ok(noisy.spread > METHOD.spreadMs);
+    // Noise is not excused by a passing median, nor is a missing run a verdict.
+    assert.equal(judge(five(20, 60, 20, 20, 20), five(500)).verdict, "inconclusive");
+    assert.throws(() => judge([20, 20, 20, 20], five(20)));
+    assert.throws(() => judge(five(20), [20, 20, 20, 20]));
+    assert.throws(() => judge(five(20), five(20, 20, 20, 20, Number.NaN)));
+  });
+
+  test("a run that cannot create its database leaves no temporary catalogue", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "academy-bench-run-"));
+    try {
+      const script = join(repoRoot, "scripts", "bench", "progress-plan-latency.mjs");
+      const r = spawnSync(process.execPath, [script], {
+        env: {
+          ...process.env,
+          TMPDIR: tmp,
+          // Nothing listens on port 1.
+          DATABASE_URL: "postgresql://postgres@127.0.0.1:1/none",
+          BETTER_AUTH_SECRET: "synthetic-secret-of-a-test-run",
+        },
+        timeout: 60_000,
+        encoding: "utf8",
+      });
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /cannot CREATE DATABASE/);
+      assert.deepEqual(readdirSync(tmp), []);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
