@@ -99,8 +99,20 @@ Related: mctlhq/.github#376 and #426.
 
 ### Personal dashboard (`ACADEMY_MCP_DASHBOARD`, issue #706)
 
-Not activated; every cell is `NOT_RUN` in the matrix of
-`docs/mcp-personal-dashboard.md`.
+Activated on 2026-12-05 (#738, release 0.1.127, flag set on by
+mctlhq/mctl-gitops#3255). The canonical results are in the
+[live matrix](mcp-personal-dashboard.md#live-matrix). Observed on the personal
+endpoint `/mcp/me`, read-only, in the owner's browser, driven by the agent:
+
+- claude.ai (release 0.1.127, #740): the card rendered, "Read progress for all
+  7 available courses" ran from inside it, and one course matched the web
+  Progress page of the same account. Opening another course is `PARTIAL`.
+- ChatGPT web, Chat mode (release 0.1.128, #744): after the owner added a
+  personal plugin, the card rendered, switched to another course, loaded all 7
+  courses and ran "Refresh"; two courses were compared with web Progress. This
+  supersedes the observation above that ChatGPT had no personal plugin.
+- Text answer with the flag on, behaviour after flag off and the other hosts:
+  `NOT_RUN`.
 
 ## Edge evidence recorded at launch (2026-12-03)
 
