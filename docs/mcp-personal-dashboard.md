@@ -1,7 +1,8 @@
 # Personal learning dashboard on `/mcp/me` (issue #706)
 
-Status: implemented behind `ACADEMY_MCP_DASHBOARD` (default off). Not activated.
-Merge and activation follow recorded A2 evidence (#705).
+Status: implemented behind `ACADEMY_MCP_DASHBOARD` (default off). Activated in
+production on 2026-12-05: merged in #738, released in 0.1.127, flag set on by
+mctlhq/mctl-gitops#3255. Host results are in the [live matrix](#live-matrix).
 
 ## Flag
 
@@ -109,12 +110,14 @@ refused local rows, rows from before #208, clock skew, a stale cached SPA.
 
 ## Live matrix
 
-Only an observed run counts.
+Only an observed run counts. "Text answer with the flag on" is `NOT_RUN` for
+every host: the observations below record card data and in-card calls, not a
+text answer.
 
 | Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | PASS | NOT_RUN |
-| ChatGPT | PASS | PASS | PASS (7 of 7 courses) | PASS (two courses) | PASS | NOT_RUN |
+| Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | NOT_RUN | NOT_RUN |
+| ChatGPT | PASS | PASS | PASS (7 of 7 courses) | PASS (two courses) | NOT_RUN | NOT_RUN |
 | Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
