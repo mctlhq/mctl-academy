@@ -1,6 +1,6 @@
 {
   "account": {
-    "encryptOAuthTokens": "[redacted]"
+    "encryptOAuthTokens": true
   },
   "advanced": {
     "ipAddress": {
