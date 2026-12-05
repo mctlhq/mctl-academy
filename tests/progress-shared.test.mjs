@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateProgressStats, latestPerQuestion } from "../shared/progress.mjs";
+import { calculateProgressStats, latestPerQuestion, recommendDomain } from "../shared/progress.mjs";
 
 const at = (s) => `2026-01-01T00:00:${String(s).padStart(2, "0")}Z`;
 const att = (questionId, correct, s, domain = "d1") => ({ questionId, domain, correct, attemptedAt: at(s) });
@@ -98,4 +98,42 @@ test("Date and ISO-string logs give deep-equal stats, including a tie", () => {
   const iso = [att("q1", false, 5), att("q1", true, 5), att("q2", true, 3)];
   const dates = iso.map((a) => ({ ...a, attemptedAt: new Date(a.attemptedAt) }));
   assert.deepEqual(calculateProgressStats(bank, dates, {}), calculateProgressStats(bank, iso, {}));
+});
+
+const dom = (domainId, correctQuestions, totalQuestions) =>
+  /** @type {any} */ ({ domainId, correctQuestions, totalQuestions });
+const pick = (domains, weights = {}) =>
+  recommendDomain(domains, new Map(Object.entries(weights)))?.domainId ?? null;
+
+test("recommendDomain: the lowest solved ratio wins over a heavier weight", () => {
+  assert.equal(pick([dom("a", 3, 4), dom("b", 1, 4), dom("c", 2, 4)], { a: 90, b: 5, c: 5 }), "b");
+  // A ratio, not a count of solved or of open questions.
+  assert.equal(pick([dom("a", 2, 20), dom("b", 1, 2)]), "a");
+});
+
+test("recommendDomain: an equal ratio goes to the heavier weight", () => {
+  assert.equal(pick([dom("a", 1, 2), dom("b", 2, 4)], { a: 10, b: 60 }), "b");
+  assert.equal(pick([dom("a", 1, 2), dom("b", 2, 4)], { a: 60, b: 10 }), "a");
+  // A domain without a weight counts as zero.
+  assert.equal(pick([dom("a", 0, 2), dom("b", 0, 2)], { b: 1 }), "b");
+});
+
+test("recommendDomain: an equal ratio and weight goes to the smaller domain id", () => {
+  assert.equal(pick([dom("b", 0, 2), dom("a", 0, 3)], { a: 50, b: 50 }), "a");
+});
+
+test("recommendDomain: a solved domain is never picked; all solved or empty is null", () => {
+  assert.equal(pick([dom("a", 2, 2), dom("b", 3, 4)], { a: 99 }), "b");
+  assert.equal(pick([dom("a", 2, 2), dom("b", 4, 4)]), null);
+  assert.equal(pick([]), null);
+  assert.equal(recommendDomain(calculateProgressStats([], []).domainProgress, new Map()), null);
+});
+
+test("recommendDomain leaves its input in place", () => {
+  const domains = [dom("b", 1, 2), dom("a", 0, 2)];
+  pick(domains);
+  assert.deepEqual(
+    domains.map((d) => d.domainId),
+    ["b", "a"],
+  );
 });

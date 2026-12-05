@@ -5,6 +5,7 @@ import { MButton } from "@mctlhq/ui";
 import DomainBar from "../components/DomainBar.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import type { UserProfile } from "../types/user";
+import { recommendDomain } from "../../../shared/progress.mjs";
 import { calculateProgressStats, clearProgress } from "../services/progressStore";
 import { questionsForCourse } from "../services/contentBundle";
 import { domainTitlesFor, findCourse } from "../services/courseCatalog";
@@ -32,16 +33,7 @@ const stats = computed(() => {
 });
 const recommendedDomain = computed(() => {
   const weights = new Map(findCourse(currentCourseId.value)?.mock.domains.map((d) => [d.id, d.weight]));
-  return (
-    stats.value.domainProgress
-      .filter((d) => d.correctQuestions < d.totalQuestions)
-      .sort(
-        (a, b) =>
-          a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
-          (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
-          a.domainId.localeCompare(b.domainId),
-      )[0] ?? null
-  );
+  return recommendDomain(stats.value.domainProgress, weights);
 });
 
 // The attempt log is shared by every course (progressStore.ts keeps one log

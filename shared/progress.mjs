@@ -137,3 +137,26 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
     domainProgress: domainProgress.sort((a, b) => a.domainId.localeCompare(b.domainId)),
   };
 }
+
+/**
+ * The "Recommended next" domain of one course, for the web Progress page and
+ * the personal MCP dashboard: among the domains with a question not yet solved,
+ * the lowest solved ratio, then the heaviest mock weight, then the domain id.
+ * `null` when no domain has such a question.
+ *
+ * @param {ReadonlyArray<DomainProgress>} domainProgress
+ * @param {ReadonlyMap<string, number>} weights mock weight by domain id
+ * @returns {DomainProgress | null}
+ */
+export function recommendDomain(domainProgress, weights) {
+  return (
+    domainProgress
+      .filter((d) => d.correctQuestions < d.totalQuestions)
+      .sort(
+        (a, b) =>
+          a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
+          (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
+          a.domainId.localeCompare(b.domainId),
+      )[0] ?? null
+  );
+}

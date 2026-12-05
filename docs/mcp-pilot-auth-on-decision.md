@@ -1,8 +1,12 @@
 # Decision: turn on `ACADEMY_MCP_AUTH` for the personal MCP pilot
 
-Refs epic #634, stage W1b. Status 2026-12-03: **prepared, not decided.** Nothing below is
-activated: `ACADEMY_MCP=on`, `ACADEMY_MCP_AUTH=off`, no OAuth client exists. The procedure is
-`docs/mcp-pilot-operator-runbook.md` (single account, plus Appendix A for two accounts).
+Refs epic #634, stage W1b. Status 2026-12-05: **decided and activated.** Production runs
+0.1.124 with `ACADEMY_MCP="on"`, `ACADEMY_MCP_AUTH="on"` and `ACADEMY_MCP_CIMD="on"`
+(mctl-gitops main). The flag went on with mctl-gitops#3214, off with #3222 after a 5xx under
+concurrency, on again with #3225; CIMD followed with #3231 (`docs/mcp-cimd.md`). The rest of
+this page is the record as prepared on 2026-12-03, before activation, and is not updated. The
+procedure is `docs/mcp-pilot-operator-runbook.md` (single account, plus Appendix A for two
+accounts).
 
 ## What the owner decides
 

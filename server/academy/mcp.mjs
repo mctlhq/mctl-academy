@@ -9,8 +9,10 @@
  *
  * Exactly two tools, academy_catalog and academy_course, both read-only and
  * both served from the in-memory projection of server/academy/catalog.mjs.
- * No resources, no prompts, no UI metadata, no database access, no outbound
- * calls, no personal data. Annotations are hints, not authorization: the
+ * No prompts, no database access, no outbound calls, no personal data. With
+ * ACADEMY_MCP_APPS=on the two tools also point at one static MCP Apps view
+ * (server/academy/catalog-widget.mjs), the only resource; with the flag unset
+ * there is no resource and no UI metadata. Annotations are hints, not authorization: the
  * request guards below are what bound the endpoint.
  *
  * Guards, in order: method (POST only), credentials (any Authorization or
@@ -24,6 +26,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { CATALOG_APP_URI, registerCatalogWidget } from "./catalog-widget.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
@@ -46,8 +49,11 @@ const courseInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_
  *
  * @param {McpServer} server
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
+ * @param {{ appUri?: string }} [options] a view to link both tools to; the
+ *   personal transport passes none
  */
-export function registerCatalogTools(server, catalog) {
+export function registerCatalogTools(server, catalog, { appUri } = {}) {
+  const view = appUri ? { _meta: { ui: { resourceUri: appUri } } } : {};
   server.registerTool(
     "academy_catalog",
     {
@@ -55,6 +61,7 @@ export function registerCatalogTools(server, catalog) {
       description: "List the available practice courses with their published question counts.",
       inputSchema: catalogInput,
       annotations: READ_ONLY,
+      ...view,
     },
     async () => ok(catalog.listCourses()),
   );
@@ -66,6 +73,7 @@ export function registerCatalogTools(server, catalog) {
         "Describe one course: its domains, their weights and published question counts, and mock exam size.",
       inputSchema: courseInput,
       annotations: READ_ONLY,
+      ...view,
     },
     async ({ courseId }) => {
       const course = catalog.getCourse(courseId);
@@ -77,10 +85,12 @@ export function registerCatalogTools(server, catalog) {
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
  * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} [Server] the SDK class of the request's era
+ * @param {{ apps?: boolean }} [options]
  */
-export function createAcademyMcpServer(catalog, Server = McpServer) {
+export function createAcademyMcpServer(catalog, Server = McpServer, { apps = false } = {}) {
   const server = new Server({ name: "mctl-academy", version: "0.1.0" });
-  registerCatalogTools(server, catalog);
+  if (apps) registerCatalogWidget(server);
+  registerCatalogTools(server, catalog, { appUri: apps ? CATALOG_APP_URI : undefined });
   return server;
 }
 
@@ -91,10 +101,12 @@ function reject(c, status, code, headers = {}) {
 
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
- * @param {{ rateMax?: number, rateWindowMs?: number, expectedOrigin?: () => string | undefined }} [options]
+ * @param {{ apps?: boolean, rateMax?: number, rateWindowMs?: number,
+ *   expectedOrigin?: () => string | undefined }} [options]
  */
 export function createMcpRouter(catalog, options = {}) {
-  const modern = createModernMcp((Server) => createAcademyMcpServer(catalog, Server));
+  const apps = options.apps === true;
+  const modern = createModernMcp((Server) => createAcademyMcpServer(catalog, Server, { apps }));
   const router = new Hono();
   const limiter = rateLimit({
     windowMs: options.rateWindowMs ?? RATE_WINDOW_MS,
@@ -149,7 +161,7 @@ export function createMcpRouter(catalog, options = {}) {
 
     if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
 
-    const server = createAcademyMcpServer(catalog);
+    const server = createAcademyMcpServer(catalog, McpServer, { apps });
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
       maxRequestBodySize: MAX_BODY_BYTES,
@@ -174,7 +186,12 @@ export function createMcpRouter(catalog, options = {}) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function mountAcademyMcp(app, loadCatalog, env = process.env) {
-  if (env.ACADEMY_MCP !== "on") return false;
-  app.route(MCP_PATH, createMcpRouter(loadCatalog()));
+  const apps = env.ACADEMY_MCP_APPS === "on";
+  if (env.ACADEMY_MCP !== "on") {
+    // A view without its endpoint is a configuration mistake, not a no-op.
+    if (apps) throw new Error("ACADEMY_MCP_APPS=on requires ACADEMY_MCP=on");
+    return false;
+  }
+  app.route(MCP_PATH, createMcpRouter(loadCatalog(), { apps }));
   return true;
 }

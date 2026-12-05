@@ -11,8 +11,10 @@
  *
  * Production code registers the two public catalogue tools of /mcp
  * (server/academy/mcp.mjs) and `academy_get_progress`
- * (server/academy/progress-tool.mjs), plus the one static view resource of the
- * latter (server/academy/progress-widget.mjs); `registerTools` is a test
+ * (server/academy/progress-tool.mjs), plus the static view resource of the
+ * latter (server/academy/progress-widget.mjs) and, with
+ * ACADEMY_MCP_DASHBOARD=on, the dashboard view it then links
+ * (server/academy/dashboard-widget.mjs); `registerTools` is a test
  * override that replaces all of it. Everything here needs the bearer, the
  * catalogue tools too.
  *
@@ -35,6 +37,7 @@ import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
 import { registerCatalogTools } from "./mcp.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 import { registerProgressWidget } from "./progress-widget.mjs";
+import { registerDashboardWidget } from "./dashboard-widget.mjs";
 
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
@@ -217,6 +220,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {() => Promise<string>} [deps.attemptsIndexState] guard for the attempts index (#674); omitted means no guard
  * @param {() => number} [deps.now] clock for the warning throttle; test seam
  * @param {(server: McpServer) => void} [deps.registerTools] test override
+ * @param {boolean} [deps.dashboard] serve and link the dashboard view (ACADEMY_MCP_DASHBOARD)
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @returns {boolean} whether anything was mounted
  */
@@ -234,11 +238,13 @@ export function mountPersonalMcp(app, deps) {
     ((server) => {
       registerCatalogTools(server, catalog);
       registerProgressWidget(server);
+      if (deps.dashboard) registerDashboardWidget(server);
       registerProgressTool(server, {
         catalog,
         getUserLatestAttemptsIn,
         attemptsIndexState: deps.attemptsIndexState,
         indexWarnThrottle,
+        dashboard: deps.dashboard,
       });
     });
   const json = (c, doc) => {

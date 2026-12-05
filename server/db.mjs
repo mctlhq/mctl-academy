@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runner } from "node-pg-migrate";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { DB_POOL } from "./db-pool.mjs";
-import { readAttemptsIndexState } from "./academy/attempts-index.mjs";
+import { createAttemptsIndexGuard, readAttemptsIndexState } from "./academy/attempts-index.mjs";
 
 const { Pool, Client } = pg;
 const migrationsDir = `${dirname(fileURLToPath(import.meta.url))}/../migrations`;
@@ -169,6 +169,70 @@ function compareAttemptLogOrder(a, b) {
 }
 
 /**
+ * How many of a learner's rows GET /api/attempts reads in one ordered pass
+ * before it starts skipping from question to question (#675). A history up to
+ * this size costs what the plain DISTINCT ON read costs; see
+ * docs/attempts-progress-read.md for the measurements behind the number.
+ */
+export const LATEST_PER_QUESTION_HEAD_ROWS = 2000;
+
+/**
+ * The plain statement of the "latest attempt per question" read ($1 learner id):
+ * it reads every row of the learner. It defines the result, and it is what runs
+ * when attempts_user_question_latest_idx is not known to be valid.
+ */
+export const LATEST_PER_QUESTION_FULL_SQL = `SELECT DISTINCT ON (question_id) question_id, domain, correct, attempted_at
+       FROM attempts
+       WHERE user_id = $1
+       ORDER BY question_id, attempted_at DESC, id DESC;`;
+
+/**
+ * The same rows in the same order as LATEST_PER_QUESTION_FULL_SQL, reading at
+ * most LATEST_PER_QUESTION_HEAD_ROWS rows plus one row per further question.
+ *
+ * `head` is the first rows of the learner in index order, so the first row it
+ * holds of any question is that question's latest, including the question cut by
+ * the LIMIT. Only when `head` is full can questions be left: `rest` then walks
+ * them with a loose index scan, one descent of attempts_user_question_latest_idx
+ * to the latest row of the next greater question_id.
+ */
+export const LATEST_PER_QUESTION_SQL = `WITH RECURSIVE head AS MATERIALIZED (
+       SELECT question_id, domain, correct, attempted_at, id
+         FROM attempts
+        WHERE user_id = $1
+        ORDER BY question_id, attempted_at DESC, id DESC
+        LIMIT ${LATEST_PER_QUESTION_HEAD_ROWS}
+     ), rest AS (
+       (SELECT question_id, domain, correct, attempted_at
+          FROM attempts
+         WHERE user_id = $1
+           AND (SELECT count(*) FROM head) = ${LATEST_PER_QUESTION_HEAD_ROWS}
+           AND question_id > (SELECT max(question_id) FROM head)
+         ORDER BY question_id, attempted_at DESC, id DESC
+         LIMIT 1)
+       UNION ALL
+       SELECT n.question_id, n.domain, n.correct, n.attempted_at
+         FROM rest r
+        CROSS JOIN LATERAL (
+              SELECT question_id, domain, correct, attempted_at
+                FROM attempts
+               WHERE user_id = $1 AND question_id > r.question_id
+               ORDER BY question_id, attempted_at DESC, id DESC
+               LIMIT 1) n
+     )
+     SELECT question_id, domain, correct, attempted_at
+       FROM (
+             (SELECT DISTINCT ON (question_id) question_id, domain, correct, attempted_at
+                FROM head
+               ORDER BY question_id, attempted_at DESC, id DESC)
+             UNION ALL
+             SELECT question_id, domain, correct, attempted_at FROM rest
+            ) latest
+      ORDER BY question_id;`;
+
+const latestPerQuestionIndexState = createAttemptsIndexGuard({ read: getAttemptsIndexState });
+
+/**
  * Every attempt this learner has, latest per question.
  *
  * Not scoped by course, because an attempt has no course: which course a
@@ -176,16 +240,15 @@ function compareAttemptLogOrder(a, b) {
  * progress by intersecting these attempts with the active course's question
  * ids. Keeping the server out of that avoids storing content facts as personal
  * data and re-deriving them on every content change.
+ *
+ * LATEST_PER_QUESTION_SQL is only viable with the index: without it every skip
+ * is a table scan. So unless the index is known to be valid, the plain statement
+ * runs instead. The rows are the same either way; only the cost differs.
  */
 export async function getUserAttempts(userId) {
   if (pool) {
-    const res = await pool.query(
-      `SELECT DISTINCT ON (question_id) question_id, domain, correct, attempted_at
-       FROM attempts
-       WHERE user_id = $1
-       ORDER BY question_id, attempted_at DESC, id DESC;`,
-      [userId],
-    );
+    const indexed = (await latestPerQuestionIndexState()) === "valid";
+    const res = await pool.query(indexed ? LATEST_PER_QUESTION_SQL : LATEST_PER_QUESTION_FULL_SQL, [userId]);
     return res.rows.map((r) => ({
       questionId: r.question_id,
       domain: r.domain,

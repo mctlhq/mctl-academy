@@ -171,6 +171,13 @@ export function readMcpAuthConfig(env, { isProduction }) {
   if (auth.problem) return { problem: auth.problem };
 
   if (pub.url.origin !== pub.value) {
+    // A bare origin that URL parsing rewrites (explicit default port, upper-case
+    // host) has no path to remove; say what is actually wrong.
+    if (pub.url.pathname === "/") {
+      return {
+        problem: `PUBLIC_BASE_URL must be written in its normalised form (${JSON.stringify(pub.url.origin)}): ${JSON.stringify(pub.value)}`,
+      };
+    }
     return {
       problem: `PUBLIC_BASE_URL must be an origin with no path, so the resource is exactly \${PUBLIC_BASE_URL}${MCP_ME_PATH}: ${JSON.stringify(pub.value)}`,
     };
@@ -181,6 +188,9 @@ export function readMcpAuthConfig(env, { isProduction }) {
     };
   }
   const resource = `${pub.value}${MCP_ME_PATH}`;
+  // Defence in depth: unreachable while the origin check above holds, because a
+  // normalised origin plus MCP_ME_PATH round-trips unchanged. It stays so that
+  // loosening that check cannot publish a non-canonical resource.
   if (new URL(resource).href !== resource) {
     return {
       problem: `canonical resource ${JSON.stringify(resource)} does not survive URL normalisation (${JSON.stringify(new URL(resource).href)}); write PUBLIC_BASE_URL in its normalised form`,

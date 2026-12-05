@@ -53,12 +53,12 @@ describe("T1 readMcpAuthConfig", () => {
     [
       "default port",
       { PUBLIC_BASE_URL: "https://academy.example:443", BETTER_AUTH_URL: "https://academy.example:443" },
-      /origin with no path/,
+      /must be written in its normalised form \("https:\/\/academy\.example"\)/,
     ],
     [
       "upper-case host",
       { PUBLIC_BASE_URL: "https://Academy.Example", BETTER_AUTH_URL: "https://Academy.Example" },
-      /origin with no path/,
+      /must be written in its normalised form \("https:\/\/academy\.example"\)/,
     ],
   ];
   for (const [name, over, re] of bad) {

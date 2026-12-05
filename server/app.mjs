@@ -40,6 +40,7 @@ import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
+import { isDashboardEnabled } from "./academy/dashboard-widget.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
@@ -122,6 +123,7 @@ try {
   // Personal /mcp/me first, so it is matched before the anonymous /mcp router
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
+  const dashboard = isDashboardEnabled(process.env);
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
@@ -136,8 +138,11 @@ try {
       catalog: academyCatalog,
       getUserLatestAttemptsIn,
       attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
+      dashboard,
     })
   ) {
+    // The only evidence of the flag in a deployed pod: /mcp/me needs a token.
+    if (dashboard) console.log("[mcp] dashboard view: on");
     // The provider's token and revoke endpoints take unauthenticated POSTs.
     const tokenLimiter = rateLimit({
       windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
@@ -145,6 +150,8 @@ try {
       store: new Map(),
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
+  } else if (dashboard) {
+    console.warn("[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted");
   }
   catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {

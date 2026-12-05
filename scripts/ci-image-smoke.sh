@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Boots a built academy image three times (ACADEMY_MCP off, on, and on with
-# ACADEMY_MCP_AUTH=on) against an already-running Postgres and asserts the
-# route surface. Synthetic secrets
-# only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
+# Boots a built academy image six times (ACADEMY_MCP off, on, on with
+# ACADEMY_MCP_AUTH=on, on with ACADEMY_MCP_APPS=on, and ACADEMY_MCP_DASHBOARD=on
+# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres and
+# asserts the route surface. Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
 
 IMAGE="${1:?image}"
@@ -85,6 +85,23 @@ check() { # label, status (0 = ok)
     echo "ok   $1"
   fi
 }
+
+rpc() { # port method
+  curl -fsS -X POST "http://localhost:$1/mcp" \
+    -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$2\"}"
+}
+rc=0
+rpc 8081 tools/list | jq -e '[.result.tools[] | has("_meta")] | any | not' >/dev/null || rc=1
+check "boot B (ACADEMY_MCP_APPS unset): no view metadata" "$rc"
+
+# Boot D: the MCP Apps view of the catalogue is in the shipped image.
+d=$(boot 8083 -e ACADEMY_MCP=on -e ACADEMY_MCP_APPS=on); cids+=("$d")
+wait_up 8083
+rc=0
+rpc 8083 tools/list | jq -e '[.result.tools[]._meta.ui.resourceUri] | unique == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
+rpc 8083 resources/list | jq -e '[.result.resources[].uri] == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
+check "boot D (ACADEMY_MCP_APPS=on): tools link the shipped view" "$rc"
 
 runtime_line() { # container id
   docker logs "$1" 2>&1 | grep '"msg":"academy_runtime"' | head -1 || true
@@ -169,5 +186,33 @@ case "$line" in
   *'"mcp_on":1,"mcp_auth_on":1,"fence":1'*) echo "ok   boot C runtime line" ;;
   *) echo "FAIL boot C runtime line: $line" >&2; fail=1 ;;
 esac
+
+# Boots E and F: the personal dashboard flag. /mcp/me needs a token, so the
+# boot line is the evidence of the flag; with AUTH off the flag is inert and
+# the pod still boots (the emergency rollback).
+ON_LINE='[mcp] dashboard view: on'
+IGNORED_LINE='[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted'
+lines() { # container id, exact line
+  docker logs "$1" 2>&1 | grep -cxF "$2" || true
+}
+
+rc=0
+{ [ "$(lines "$c" "$ON_LINE")" = 0 ] && [ "$(lines "$c" "$IGNORED_LINE")" = 0 ]; } || rc=1
+check "boot C (ACADEMY_MCP_DASHBOARD unset): no dashboard line" "$rc"
+
+e=$(boot 8084 -e ACADEMY_MCP=on -e ACADEMY_MCP_AUTH=on -e ACADEMY_MCP_DASHBOARD=on \
+  -e BETTER_AUTH_URL="$ORIGIN" -e PUBLIC_BASE_URL="$ORIGIN"); cids+=("$e")
+wait_up 8084
+expect 8084 POST /mcp/me 401
+rc=0
+{ [ "$(lines "$e" "$ON_LINE")" = 1 ] && [ "$(lines "$e" "$IGNORED_LINE")" = 0 ]; } || rc=1
+check "boot E (dashboard flag on, AUTH on): one 'dashboard view: on' line" "$rc"
+
+f=$(boot 8085 -e ACADEMY_MCP=on -e ACADEMY_MCP_DASHBOARD=on); cids+=("$f")
+wait_up 8085
+expect 8085 POST /mcp/me 404
+rc=0
+{ [ "$(lines "$f" "$ON_LINE")" = 0 ] && [ "$(lines "$f" "$IGNORED_LINE")" = 1 ]; } || rc=1
+check "boot F (dashboard flag on, AUTH off): boots, one 'ignored' line" "$rc"
 
 exit "$fail"

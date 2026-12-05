@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.1.128](https://github.com/mctlhq/mctl-academy/compare/0.1.127...0.1.128) (2026-12-05)
+
+
+### Bug Fixes
+
+* **content:** retire the last two questions of the 22.11 drift ([8335491](https://github.com/mctlhq/mctl-academy/commit/8335491a8dd77499b7755aa6b85fa546bdd6fb70))
+
+## [0.1.127](https://github.com/mctlhq/mctl-academy/compare/0.1.126...0.1.127) (2026-12-05)
+
+
+### Features
+
+* **mcp:** add the personal progress dashboard view ([31a92a0](https://github.com/mctlhq/mctl-academy/commit/31a92a022c0fb97e6ef381dc12cd26e822d9ed44))
+* **mcp:** personal progress dashboard app behind a flag ([dddcd88](https://github.com/mctlhq/mctl-academy/commit/dddcd8807b3386cd259859809240444e59d5ceb1))
+
+
+### Bug Fixes
+
+* **mcp:** forget a dashboard call the card gave up on ([d7bf9c2](https://github.com/mctlhq/mctl-academy/commit/d7bf9c22bcdbc1f066c1236ecc745f6b8101df7c))
+
+## [0.1.126](https://github.com/mctlhq/mctl-academy/compare/0.1.125...0.1.126) (2026-12-05)
+
+
+### Features
+
+* **mcp:** add an MCP Apps view of the public catalogue ([83fa7be](https://github.com/mctlhq/mctl-academy/commit/83fa7be427f1ccfad3596814ef1503d225a61b8e))
+
+
+### Bug Fixes
+
+* **auth:** close the ACADEMY_MCP_AUTH task 2 P3 remainder ([5e4d7af](https://github.com/mctlhq/mctl-academy/commit/5e4d7af2024d97c91d97ed1c3d5eb1e60928aa3d))
+* **mcp:** stop waiting when the host cannot load courses ([b8fd235](https://github.com/mctlhq/mctl-academy/commit/b8fd235366f24d165547e42bb89255b630bf5236)), closes [#704](https://github.com/mctlhq/mctl-academy/issues/704)
+* **smoke:** accept merged slashes at the production edge ([e8ebb97](https://github.com/mctlhq/mctl-academy/commit/e8ebb973d3d94c3976208e5534c243e78b59ce1c))
+* **smoke:** accept merged slashes at the production edge ([86746ca](https://github.com/mctlhq/mctl-academy/commit/86746cab886f22f22871aff2a927eeb4eafe4875)), closes [#704](https://github.com/mctlhq/mctl-academy/issues/704)
+
+## [0.1.125](https://github.com/mctlhq/mctl-academy/compare/0.1.124...0.1.125) (2026-12-05)
+
+
+### Bug Fixes
+
+* **attempts:** bound the rows GET /api/attempts reads ([5dc6c78](https://github.com/mctlhq/mctl-academy/commit/5dc6c7807bdae8be9054507ffdf09810a4816e06))
+* **attempts:** bound the rows GET /api/attempts reads ([45fed59](https://github.com/mctlhq/mctl-academy/commit/45fed59a828119119dee0f5d3cc35be418372faa))
+
 ## [0.1.124](https://github.com/mctlhq/mctl-academy/compare/0.1.123...0.1.124) (2026-12-04)
 
 
