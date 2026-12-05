@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.128](https://github.com/mctlhq/mctl-academy/compare/0.1.127...0.1.128) (2026-12-05)
+
+
+### Bug Fixes
+
+* **content:** retire the last two questions of the 22.11 drift ([8335491](https://github.com/mctlhq/mctl-academy/commit/8335491a8dd77499b7755aa6b85fa546bdd6fb70))
+
 ## [0.1.127](https://github.com/mctlhq/mctl-academy/compare/0.1.126...0.1.127) (2026-12-05)
 
 
