@@ -9,4 +9,11 @@ describe("AppFooter", () => {
     expect(text).toContain("not affiliated with, endorsed by, or sponsored by Nebius");
     expect(text).toContain("any other certification vendor");
   });
+
+  it("links Privacy to the site's own /privacy page", () => {
+    const privacy = mount(AppFooter)
+      .findAll("a")
+      .find((a) => a.text() === "Privacy");
+    expect(privacy?.attributes("href")).toBe("/privacy");
+  });
 });

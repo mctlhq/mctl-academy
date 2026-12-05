@@ -9,8 +9,8 @@
  * `<noscript>` content then), so SPA mounting and the visible UI are
  * unchanged. Plain .mjs and pure (no DOM, no Node APIs), like courseMeta.mjs.
  *
- * Every value comes from the course catalog or the constants below and is
- * HTML-escaped here.
+ * Every value comes from the course catalog, the constants below or the
+ * generated privacy policy, and is HTML-escaped here.
  */
 
 import { PRACTICE_DESCRIPTION } from "./courseMeta.mjs";
@@ -23,6 +23,8 @@ import {
   MCP_TOOLS,
   MCP_URL,
 } from "./mcpGuide.mjs";
+import { PRIVACY_POLICY } from "./privacyPage.mjs";
+import { PRIVACY_PATH } from "./spaRoutes.mjs";
 
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
@@ -65,6 +67,51 @@ function courseBody(course, catalog) {
   );
 }
 
+function policyText(spans) {
+  return spans
+    .map((span) => {
+      if (span.kind === "text") return esc(span.text);
+      if (span.kind === "strong" || span.kind === "code") {
+        return `<${span.kind}>${esc(span.text)}</${span.kind}>`;
+      }
+      throw new Error(`privacy policy: unknown inline kind "${span.kind}"`);
+    })
+    .join("");
+}
+
+/**
+ * The privacy policy as HTML, block for block in the order PRIVACY.md has
+ * them (client/src/seo/privacyPolicy.mjs). Throws on a block or inline kind
+ * it does not know: skipping one would shorten the policy with nothing to
+ * show for it.
+ */
+export function privacyPolicyHtml(blocks = PRIVACY_POLICY) {
+  return blocks
+    .map((block) => {
+      switch (block.type) {
+        case "heading":
+          if (!Number.isInteger(block.level) || block.level < 1 || block.level > 6) {
+            throw new Error(`privacy policy: heading level ${block.level}`);
+          }
+          return `<h${block.level}>${policyText(block.content)}</h${block.level}>`;
+        case "paragraph":
+          return `<p>${policyText(block.content)}</p>`;
+        case "list":
+          return `<ul>${block.items.map((item) => `<li>${policyText(item)}</li>`).join("")}</ul>`;
+        case "table": {
+          const head = block.header.map((cell) => `<th>${policyText(cell)}</th>`).join("");
+          const rows = block.rows
+            .map((row) => `<tr>${row.map((cell) => `<td>${policyText(cell)}</td>`).join("")}</tr>`)
+            .join("");
+          return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+        }
+        default:
+          throw new Error(`privacy policy: unknown block type "${block.type}"`);
+      }
+    })
+    .join("");
+}
+
 /**
  * Inner HTML of the `<noscript>` block for a page classified by
  * server/spa.mjs, or "" for pages that carry no public content (the
@@ -96,16 +143,27 @@ export function noscriptBody(page, catalog) {
           `<p><a href="/">mctl academy home</a></p>`
         );
       }
+      if (page.path === PRIVACY_PATH) {
+        // The policy and a way back, nothing more: this page adds no wording
+        // to PRIVACY.md (tests/privacy-page.test.mjs).
+        return `<article>${privacyPolicyHtml()}</article><p><a href="/">mctl academy home</a></p>`;
+      }
       return "";
     default:
       return "";
   }
 }
 
-/** The full `<noscript>` element, or "" when the page has no content block. */
+/**
+ * The full `<noscript>` element, or "" when the page has no content block.
+ * Every page ends with the practice notice except /privacy, which is the
+ * policy as written: the notice speaks of a course overview that page lacks.
+ */
 export function noscriptBlock(page, catalog) {
   const body = noscriptBody(page, catalog);
-  return body ? `<noscript><main>${body}<p>${esc(NOSCRIPT_NOTICE)}</p></main></noscript>` : "";
+  if (!body) return "";
+  const notice = page.kind === "page" && page.path === PRIVACY_PATH ? "" : `<p>${esc(NOSCRIPT_NOTICE)}</p>`;
+  return `<noscript><main>${body}${notice}</main></noscript>`;
 }
 
 /**
