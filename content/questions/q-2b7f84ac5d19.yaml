@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2b7f84ac5d19
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/ie-compliance-residency
 stem: "A compliance team stores a regulated dataset in an Object Storage bucket
@@ -51,3 +51,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: 7aee47af562bc784a8fd1f67986046e2f688ea545dc98099741bc4535a068985

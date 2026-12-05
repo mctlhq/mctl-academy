@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co564ab8cfb2
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/operational-troubleshooting
 stem: An intermittent VM fault is happening right now, and Support will want
@@ -41,3 +41,7 @@ authored:
   by: agent:claude-editor
   at: 2026-12-05T09:09:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: 02386f8c5b6a80e3b53020ad8ff527d52ef030444dc424f6534a163c41de3077

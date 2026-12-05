@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8b2e6f4a91d7
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/sa-private-connectivity
 stem: "A small team needs an external partner to reach an HTTP service running
@@ -59,3 +59,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: d40585a8d5d043ac23b80206eabaf7ff3bfb51338abd38d1f6566fe4434a5c11

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-e71c4a9f2d85
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/ie-billing-quotas
 stem: "A team sets a budget alert threshold at their full monthly GPU spending
@@ -50,3 +50,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: b166602541dd0728ae5925d323b84d519cf89b8e538b5b8179c04e87de9f3608

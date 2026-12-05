@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-3a9e7c2f5b84
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-slo-tuning
 stem: "An inference platform team runs a Managed Service for Kubernetes cluster
@@ -57,3 +57,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: 3690c3ba198dbaac36318f66aadf3f43181f0c76c9da63bd6d098a193001b972

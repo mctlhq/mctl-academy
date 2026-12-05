@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9f14b6ac3d82
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/blended-rag
 stem: "An agent team keeps curated internal documents in a MongoDB collection
@@ -68,3 +68,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: agentic-web-search
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: 6d7da068a9e54bd405bd2bae44a3d7fb66ae3532655d07e7d9c28d643014dab3

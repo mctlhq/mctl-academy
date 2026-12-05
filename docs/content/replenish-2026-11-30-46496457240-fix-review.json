@@ -1,0 +1,76 @@
+{
+  "reviewer": "agent:codex-fix-reviewer",
+  "reviewed_at": "2026-12-05T09:38:14Z",
+  "questions": [
+    {
+      "id": "q-2b7f84ac5d19",
+      "content_sha256": "7aee47af562bc784a8fd1f67986046e2f688ea545dc98099741bc4535a068985",
+      "approved": true,
+      "reason": "A is uniquely best. Nebius identifies bucket versioning as the prerequisite for restoring a deleted Object Storage object and documents recovery from retained versions. The stem supplies the retention condition. I read the HTML versions of [Data deletion in Nebius AI Cloud](https://docs.nebius.com/overview/data-deletion) and [How to manage object versioning in a bucket](https://docs.nebius.com/object-storage/buckets/versioning).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-9f14b6ac3d82",
+      "content_sha256": "6d7da068a9e54bd405bd2bae44a3d7fb66ae3532655d07e7d9c28d643014dab3",
+      "approved": true,
+      "reason": "A is uniquely best. The SDK reference documents one Hybrid RAG search over the web and the indexed MongoDB collection, with optional insertion into that collection through save_foreign. The other options provide web tools without the combined retrieval and persistence behavior. I read the [Tavily Python SDK reference](https://docs.tavily.com/sdk/python/reference.md) and [Tavily MCP](https://docs.tavily.com/documentation/mcp).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-c6e2a4918fd3",
+      "content_sha256": "24aa2f5a4ae469850a51de7954113c9541fdff007364672a2ea9971528d3c23f",
+      "approved": true,
+      "reason": "A is uniquely best. The budget guide explicitly recommends requesting a quota decrease to limit resource usage. Threshold, period, and scope control alerting or spending measurement. I read the HTML versions of [Budgets in Nebius AI Cloud](https://docs.nebius.com/signup-billing/budgets) and [Quotas in Nebius AI Cloud](https://docs.nebius.com/overview/quotas).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-e71c4a9f2d85",
+      "content_sha256": "b166602541dd0728ae5925d323b84d519cf89b8e538b5b8179c04e87de9f3608",
+      "approved": true,
+      "reason": "A is uniquely best. Nebius documents quota decreases as a way to limit usage and lists quotas for GPUs attached to regular Compute VMs. The item asks how to limit usage and makes no promise that a quota request stops workloads already running. I read the HTML versions of [Budgets in Nebius AI Cloud](https://docs.nebius.com/signup-billing/budgets), [Quotas in Nebius AI Cloud](https://docs.nebius.com/overview/quotas), and [Quotas in Compute](https://docs.nebius.com/compute/resources/quotas-limits).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-3a9e7c2f5b84",
+      "content_sha256": "3690c3ba198dbaac36318f66aadf3f43181f0c76c9da63bd6d098a193001b972",
+      "approved": true,
+      "reason": "A is uniquely best. The autoscaling guide explicitly recommends adding a CPU node group with at least two nodes or with autoscaling so CoreDNS and Cilium can run there while the GPU group scales down. The alternatives leave the add-ons on GPU-backed nodes. I read the HTML versions of [Autoscaling in Managed Service for Kubernetes](https://docs.nebius.com/kubernetes/node-groups/autoscaling), [Networking add-ons](https://docs.nebius.com/kubernetes/networking/add-ons), [Interconnecting GPUs with InfiniBand](https://docs.nebius.com/kubernetes/gpu/clusters), and [InfiniBand networking for Compute VMs](https://docs.nebius.com/compute/clusters/gpu/index).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-co564ab8cfb2",
+      "content_sha256": "02386f8c5b6a80e3b53020ad8ff527d52ef030444dc424f6534a163c41de3077",
+      "approved": true,
+      "reason": "C is uniquely best. The guide recommends collecting logs while the fault is occurring because they preserve more information about the broken state. Each alternative forfeits that opportunity. I read the HTML version of [How to collect diagnostic logs from Compute virtual machines](https://docs.nebius.com/compute/virtual-machines/logs).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-8b2e6f4a91d7",
+      "content_sha256": "d40585a8d5d043ac23b80206eabaf7ff3bfb51338abd38d1f6566fe4434a5c11",
+      "approved": true,
+      "reason": "A is uniquely best. The Tunnels overview documents a public endpoint that forwards HTTP requests through the agent’s outbound connection without requiring a public IP or inbound firewall port on the VM. The other options require a forbidden connection method or provide egress alone. I read [About Nebius Tunnels](https://docs.nebius.com/tunnels/overview.md), the [Tunnels quickstart](https://docs.nebius.com/tunnels/quickstart), [Security groups](https://docs.nebius.com/vpc/security-groups/overview), [Nebius VPN Gateway](https://docs.nebius.com/vpc/nebius-vpn-gateway), [Disabling public addresses for a subnet](https://docs.nebius.com/vpc/addressing/disable-public-addresses), and [Routing in Nebius AI Cloud](https://docs.nebius.com/vpc/routing/overview).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-co575c01880f",
+      "content_sha256": "e40d6d1a44e61e60c9df579cda397ca089656c134f54437bbb47a9a9b8cf1c39",
+      "approved": true,
+      "reason": "D is uniquely best. The guide documents the brace-enclosed stream selector and shows how its label matchers select streams in a basic log search. I read the HTML version of [LogQL implementation by Nebius AI Cloud](https://docs.nebius.com/observability/logs/query-language).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-co47ac4ebcf8",
+      "content_sha256": "8e6eff21fdd7e2af75b84b268c25a77c4dfc1dc7297ad8da0586a4b742a82c30",
+      "approved": false,
+      "reason": "D is supported when the Ready=False recovery check is enabled. Nebius explicitly allows that check to be disabled, in which case the status triggers no automatic recovery and A becomes plausible. The stem omits the setting. I read the HTML versions of [Health checks and automatic recovery](https://docs.nebius.com/kubernetes/maintenance/health-checks) and [How to enable or disable health checks](https://docs.nebius.com/kubernetes/maintenance/enable-disable-health-checks).",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    },
+    {
+      "id": "q-er01c3d4e5f6",
+      "content_sha256": "a4aa265b5fec18b3a7c35dc9e980bfba306b1d69ae2b4988d8ebc3415311a261",
+      "approved": false,
+      "reason": "C is uniquely best for the fields of a returned result, but the stem promises a result for every supplied document. I could not verify that guarantee. The displayed request lists four documents and the displayed response has three results, including text absent from the request. I read the HTML version of [Rerank documents](https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents) and could not retrieve the cited Markdown version.",
+      "reviewed_at": "2026-12-05T09:38:14Z"
+    }
+  ]
+}

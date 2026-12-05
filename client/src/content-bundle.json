@@ -676,6 +676,52 @@
     ]
   },
   {
+    "id": "q-2b7f84ac5d19",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/ie-compliance-residency",
+    "stem": "A compliance team stores a regulated dataset in an Object Storage bucket and wants to be able to recover an object after an ordinary accidental deletion. Assume that no lifecycle rule or later manual action has permanently removed its earlier versions. What must the infrastructure engineer have configured before the deletion happens?",
+    "objectiveTitle": "Choosing regions, deleting and exporting data, and auditing actions",
+    "sources": [
+      {
+        "title": "Data deletion in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/overview/data-deletion.md",
+        "excerpt": "Deleted objects cannot be restored unless [bucket versioning](https://docs.nebius.com/object-storage/buckets/versioning.md) is enabled."
+      },
+      {
+        "title": "How to manage object versioning in a bucket",
+        "url": "https://docs.nebius.com/object-storage/buckets/versioning.md",
+        "excerpt": "Versioning helps protect data from accidental deletion, overwriting or application errors and allows you to restore previous versions of objects."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Bucket versioning, since a deleted object cannot be restored unless it is enabled on the bucket",
+        "correct": true,
+        "explanation": "Correct. Deleted objects cannot be restored unless bucket versioning is enabled, and versioning allows previous versions of objects to be restored while those versions are still retained."
+      },
+      {
+        "id": "b",
+        "text": "A Compute disk snapshot of the volume backing the bucket, since disk snapshots preserve data after it is deleted",
+        "correct": false,
+        "explanation": "The documented condition for restoring a deleted object is bucket versioning; a Compute disk snapshot does not meet it for objects in an Object Storage bucket."
+      },
+      {
+        "id": "c",
+        "text": "Audit Logs export of bucket events to Object Storage, since the exported events retain the full content of every deleted object",
+        "correct": false,
+        "explanation": "Exported event records do not meet the documented condition for restoring a deleted object, which is bucket versioning."
+      },
+      {
+        "id": "d",
+        "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
+        "correct": false,
+        "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
+      }
+    ]
+  },
+  {
     "id": "q-2c8e4f9a6b53",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -882,6 +928,57 @@
         "text": "Because a secret's primary version updates automatically whenever the application runs",
         "correct": false,
         "explanation": "The primary version only changes when explicitly set to a different version; it does not update automatically on application use."
+      }
+    ]
+  },
+  {
+    "id": "q-3a9e7c2f5b84",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/ie-inference-slo-tuning",
+    "stem": "An inference platform team runs a Managed Service for Kubernetes cluster whose only node group is a GPU node group with autoscaling. When there are no tasks to perform, they want that GPU node group to be able to scale down and reduce cost. What does the autoscaling guide advise adding to the cluster?",
+    "objectiveTitle": "Tuning latency, throughput and scaling to meet serving targets",
+    "sources": [
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "add a CPU node group with at least two nodes (or with autoscaling) to the cluster."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "so that the GPU node group can scale down and reduce your costs."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "[CoreDNS and Cilium networking add-ons](https://docs.nebius.com/kubernetes/networking/add-ons.md) can run on CPU nodes"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A CPU node group with at least two nodes or with autoscaling enabled, so that cluster networking add-ons can run there when there are no tasks",
+        "correct": true,
+        "explanation": "Correct. For a GPU node group with autoscaling, the guide advises adding a CPU node group with at least two nodes (or with autoscaling), so that when there are no tasks the CoreDNS and Cilium networking add-ons can run on CPU nodes and the GPU node group can scale down."
+      },
+      {
+        "id": "b",
+        "text": "A second GPU node group running the same platform and preset, so idle networking add-on Pods can be spread across more GPU nodes instead",
+        "correct": false,
+        "explanation": "Adding a second GPU node group keeps the networking add-ons on GPU-backed nodes; the guide's fix is to move those add-ons to CPU nodes instead, not to add more GPU capacity."
+      },
+      {
+        "id": "c",
+        "text": "A larger preset on the existing GPU node group, so each node has enough spare capacity to host the networking add-ons without blocking scale-down",
+        "correct": false,
+        "explanation": "A larger preset keeps the networking add-on Pods on the GPU node group itself; the guide's fix is to give those Pods a CPU node group to run on instead."
+      },
+      {
+        "id": "d",
+        "text": "A dedicated GPU cluster with InfiniBand interconnect attached to the node group, so networking add-on traffic moves off the regular network path",
+        "correct": false,
+        "explanation": "A GPU cluster with InfiniBand interconnect addresses high-speed communication between training workers; it does not move cluster networking add-ons off the GPU node group."
       }
     ]
   },
@@ -2621,6 +2718,57 @@
     ]
   },
   {
+    "id": "q-8b2e6f4a91d7",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-4",
+    "objective": "domain-4/sa-private-connectivity",
+    "stem": "A small team needs an external partner to reach an HTTP service running on a VM in a private Nebius AI Cloud subnet. The partner has only an ordinary HTTP client on the public internet and will not set up a VPN, peering or any other private network link with the team. Platform policy forbids giving the VM a public IP address or opening any inbound firewall port. Which approach lets the partner reach the service?",
+    "objectiveTitle": "Private network paths for operators and management access",
+    "sources": [
+      {
+        "title": "About Nebius Tunnels",
+        "url": "https://docs.nebius.com/tunnels/overview.md",
+        "excerpt": "The agent opens an outbound TLS connection to a regional Nebius edge endpoint."
+      },
+      {
+        "title": "About Nebius Tunnels",
+        "url": "https://docs.nebius.com/tunnels/overview.md",
+        "excerpt": "the edge forwards the request back through the existing agent connection"
+      },
+      {
+        "title": "About Nebius Tunnels",
+        "url": "https://docs.nebius.com/tunnels/overview.md",
+        "excerpt": "Nebius Tunnels lets you expose a service running on a virtual machine (VM), on your laptop or behind a firewall to the internet"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Run a tunnel agent beside the service so it opens an outbound connection to a Nebius edge, which then forwards the partner's requests back to it.",
+        "correct": true,
+        "explanation": "Correct. Nebius Tunnels lets the agent open an outbound connection to a regional Nebius edge, and the edge then forwards requests back through that existing connection, so the VM never has to accept inbound traffic from the internet."
+      },
+      {
+        "id": "b",
+        "text": "Allocate a public IP address to the VM and add an inbound security group rule that allows traffic from the partner's address range.",
+        "correct": false,
+        "explanation": "Incorrect. This VPC security-group approach is a real way to expose a service, but it requires exactly the public IP address and inbound rule that platform policy forbids here."
+      },
+      {
+        "id": "c",
+        "text": "Deploy a Nebius VPN Gateway to build site-to-site IPsec connectivity between the partner's network and the VM's private subnet.",
+        "correct": false,
+        "explanation": "Incorrect. Nebius VPN Gateway builds site-to-site connectivity with an external network, which is a private network link that the partner will not set up in this scenario."
+      },
+      {
+        "id": "d",
+        "text": "Create the VM in a subnet configured to disable public addressing, then rely on the default egress gateway for the VM's outbound internet traffic.",
+        "correct": false,
+        "explanation": "Incorrect. Disabling public addressing blocks inbound traffic from the internet entirely, which stops the partner from reaching the service rather than giving them a way in."
+      }
+    ]
+  },
+  {
     "id": "q-8c4f1a6e9d37",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-4",
@@ -3257,6 +3405,67 @@
         "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
         "correct": false,
         "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
+      }
+    ]
+  },
+  {
+    "id": "q-9f14b6ac3d82",
+    "course_id": "agentic-web-search",
+    "domain": "domain-1",
+    "objective": "domain-1/blended-rag",
+    "stem": "An agent team keeps curated internal documents in a MongoDB collection with a vector search index. They want a single query call that retrieves from both that collection and the web, with the option to save new web results into the same collection so that they are available to later local searches. Which Tavily capability fits this requirement?",
+    "objectiveTitle": "Blending live web results with a private knowledge base in RAG pipelines",
+    "sources": [
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Tavily Hybrid RAG is an extension of the Tavily Search API built to retrieve relevant data from both the web and an existing database collection."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Currently, only `\"mongodb\"` is supported."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "A reference to the MongoDB collection that will be used for local search."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Additionally, data queried from the web that is not yet in the database can optionally be inserted into it."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "If you want to add the retrieved data to the database, you can do so by setting the save\\_foreign parameter to True:"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Tavily Hybrid RAG through the `TavilyHybridClient`, which searches the web and the MongoDB collection and can save new web results into it when `save_foreign` is enabled",
+        "correct": true,
+        "explanation": "Correct. Tavily Hybrid RAG retrieves data from both the web and an existing database collection, with MongoDB as the supported provider. Saving web results is optional and is turned on with `save_foreign`; the collection is the one used for local search."
+      },
+      {
+        "id": "b",
+        "text": "The Tavily Search API with `include_raw_content` enabled, since returning full page content lets the team store the pages in their own database for later reuse",
+        "correct": false,
+        "explanation": "The Search API returns web content for the query; it does not also search the team's MongoDB collection or save results into it, which is what the Hybrid RAG client adds."
+      },
+      {
+        "id": "c",
+        "text": "The Tavily Extract API called on a batch of URLs, since extracting several pages in one call builds a reusable knowledge base automatically",
+        "correct": false,
+        "explanation": "Extract scrapes the pages it is given; it does not search an existing database collection together with the web in one query."
+      },
+      {
+        "id": "d",
+        "text": "The Tavily MCP server connected to the agent, since routing search calls through MCP merges results with the agent's existing memory store",
+        "correct": false,
+        "explanation": "The MCP server connects Tavily's search, extract, crawl, map and research tools to an MCP client; it does not merge results into a separate database collection the way the Hybrid RAG client does."
       }
     ]
   },
@@ -4619,6 +4828,52 @@
         "text": "`432 Key limit or Plan Limit exceeded`; contact support to raise the usage limit",
         "correct": false,
         "explanation": "432 Key limit or Plan Limit exceeded is a documented response for a different condition (exceeding the plan's set usage limit), not this flex-tier scenario."
+      }
+    ]
+  },
+  {
+    "id": "q-c6e2a4918fd3",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-finops",
+    "stem": "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold and learns that crossing the threshold does not stop anything: usage carries on. What should the architect do to limit usage, rather than only be alerted about spending?",
+    "objectiveTitle": "Cost governance, spend monitoring and shutting down idle resources",
+    "sources": [
+      {
+        "title": "Budgets in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/signup-billing/budgets.md",
+        "excerpt": "A budget does not stop or cap your usage."
+      },
+      {
+        "title": "Budgets in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/signup-billing/budgets.md",
+        "excerpt": "To limit usage, you can [request a quota decrease](https://docs.nebius.com/overview/quotas.md)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Request a quota decrease, since a budget alone does not stop or cap usage once spending crosses its threshold.",
+        "correct": true,
+        "explanation": "Correct. The documentation says a budget does not stop or cap your usage, and that to limit usage you can request a quota decrease. This limits usage; the budgets page does not present it as a ceiling on money spent."
+      },
+      {
+        "id": "b",
+        "text": "Raise the budget's alert threshold to its maximum value, since the documentation ties a maximized threshold to automatically stopping usage.",
+        "correct": false,
+        "explanation": "The documentation describes alert thresholds as triggering email alerts on actual recorded spending; it does not tie any threshold value to automatically stopping usage."
+      },
+      {
+        "id": "c",
+        "text": "Switch the budget's time period to daily, since the documentation ties a shorter tracking period to limiting usage as soon as it is recorded.",
+        "correct": false,
+        "explanation": "The documentation describes the time period as setting when a budget's tracking period starts and resets; it does not tie a shorter period to limiting usage."
+      },
+      {
+        "id": "d",
+        "text": "Set the budget's scope to All usage, since the documentation ties that scope setting to limiting account-wide usage.",
+        "correct": false,
+        "explanation": "The documentation describes the All usage scope as tracking the entire pay-as-you-go spending, not as a setting that limits usage."
       }
     ]
   },
@@ -6201,6 +6456,93 @@
     ]
   },
   {
+    "id": "q-co564ab8cfb2",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/operational-troubleshooting",
+    "stem": "An intermittent VM fault is happening right now, and Support will want diagnostic logs. What is the recommended practice?",
+    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
+    "sources": [
+      {
+        "title": "How to collect diagnostic logs from Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
+        "excerpt": "We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state"
+      },
+      {
+        "title": "How to collect diagnostic logs from Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
+        "excerpt": "than logs collected after the issue has been resolved."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Wait until the system is stable again, so the output is not distorted",
+        "correct": false,
+        "explanation": "The guide advises the opposite: logs collected after the issue has been resolved capture less information about the broken state."
+      },
+      {
+        "id": "b",
+        "text": "Wait for the recovery, then keep only the logs that postdate it, to avoid noise",
+        "correct": false,
+        "explanation": "Keeping only what follows the recovery discards the information about the broken state that the investigation needs."
+      },
+      {
+        "id": "c",
+        "text": "Collect the logs while the issue is still occurring, because they capture more about the broken state",
+        "correct": true,
+        "explanation": "Correct. The guide strongly recommends collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after it has been resolved."
+      },
+      {
+        "id": "d",
+        "text": "Collect no logs and reproduce the fault in a fresh VM instead",
+        "correct": false,
+        "explanation": "An intermittent fault may not reproduce, and doing this gives up the chance to capture the broken state that is present now."
+      }
+    ]
+  },
+  {
+    "id": "q-co575c01880f",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/escalation-workflows",
+    "stem": "An engineer new to Logs writes a basic log search in LogQL. How is the choice of which log streams to read written?",
+    "objectiveTitle": "Operational troubleshooting, log analysis, and escalation paths",
+    "sources": [
+      {
+        "title": "LogQL implementation by Nebius AI Cloud",
+        "url": "https://docs.nebius.com/observability/logs/query-language.md",
+        "excerpt": "Every LogQL query starts with a stream selector inside curly braces."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "As an aggregation function that defines the range",
+        "correct": false,
+        "explanation": "An aggregation computes values from log entries; it is not how the log streams to read are chosen."
+      },
+      {
+        "id": "b",
+        "text": "As the time range alone, with no label matching",
+        "correct": false,
+        "explanation": "A time range bounds when entries were written, not which log streams are read."
+      },
+      {
+        "id": "c",
+        "text": "As the bare name of the service whose logs are wanted",
+        "correct": false,
+        "explanation": "Selection is done through labels in the stream selector, not by a bare service name."
+      },
+      {
+        "id": "d",
+        "text": "As a stream selector inside curly braces",
+        "correct": true,
+        "explanation": "Correct. LogQL chooses the log streams with a stream selector written inside curly braces, and a log search starts with it."
+      }
+    ]
+  },
+  {
     "id": "q-co5875c6855b",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-4",
@@ -7620,6 +7962,52 @@
         "text": "`raw_content`",
         "correct": false,
         "explanation": "The table lists `raw_content` for deep analysis and regex extraction, a heavier task than a quick check."
+      }
+    ]
+  },
+  {
+    "id": "q-e71c4a9f2d85",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/ie-billing-quotas",
+    "stem": "A team sets a budget alert threshold at their full monthly GPU spending amount, expecting the alert to stop further GPU usage once spending reaches that point. After the alert fires, GPU usage keeps running. Beyond being alerted, how can the team limit its GPU usage?",
+    "objectiveTitle": "Tracking spend, budgets and quotas for GPU capacity",
+    "sources": [
+      {
+        "title": "Budgets in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/signup-billing/budgets.md",
+        "excerpt": "A budget does not stop or cap your usage."
+      },
+      {
+        "title": "Budgets in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/signup-billing/budgets.md",
+        "excerpt": "To limit usage, you can [request a quota decrease](https://docs.nebius.com/overview/quotas.md)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Request a quota decrease for the GPU resource, since a budget alerts on spending but does not stop or cap usage by itself",
+        "correct": true,
+        "explanation": "Correct. The documentation states that a budget does not stop or cap usage, and that to limit usage you can request a quota decrease. This limits usage; the budgets page does not present it as a ceiling on money spent."
+      },
+      {
+        "id": "b",
+        "text": "Lower the budget's alert threshold to an earlier point in the spending curve, since an earlier threshold is what limits usage once it is crossed",
+        "correct": false,
+        "explanation": "An earlier threshold gives more time to react to an alert; the documentation describes thresholds as triggering alerts, not as a mechanism that limits usage."
+      },
+      {
+        "id": "c",
+        "text": "Switch the budget's time period from monthly to daily, since a shorter tracking period limits how much can be used",
+        "correct": false,
+        "explanation": "The time period only sets when the budget's tracked spending starts and resets; the documentation does not describe any period as limiting usage."
+      },
+      {
+        "id": "d",
+        "text": "Add more recipients to the budget's alert notifications, since more recipients catch overspending sooner and thereby limit usage",
+        "correct": false,
+        "explanation": "Recipients only receive the alert email; adding them changes who is notified, not how much can be used."
       }
     ]
   },
