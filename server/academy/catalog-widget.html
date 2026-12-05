@@ -202,9 +202,13 @@
 
         function openLink(path, label) {
           const node = button(label, () => {
-            request("ui/open-link", { url: SITE + path }).catch(() => {
+            const showUrl = () => {
               node.textContent = "Open " + SITE + path;
-            });
+            };
+            // A host refuses either with a JSON-RPC error or with isError.
+            request("ui/open-link", { url: SITE + path }).then((result) => {
+              if (result && result.isError) showUrl();
+            }, showUrl);
           });
           return node;
         }

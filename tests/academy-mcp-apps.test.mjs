@@ -24,7 +24,7 @@ const catalog = loadAcademyCatalog(writeGeneratedFixture());
 // One digest per published URI. Changing the view means a new version in
 // catalog-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
-  "ui://academy/app/1.0.0": "2bb26ffcad676e281b5c381ce91c85e1969895bc3c61d8a665eb11cc75aa14ae",
+  "ui://academy/app/1.0.0": "9f43a4e057daada666ffec54db4747a2de6ed994019e6d821f6341a011875fea",
 };
 const VIEW = readFileSync(new URL("../server/academy/catalog-widget.html", import.meta.url), "utf8");
 

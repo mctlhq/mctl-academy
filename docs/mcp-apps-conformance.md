@@ -13,7 +13,7 @@ quoted in YAML (`"on"`); anything else is off. `ACADEMY_MCP_APPS=on` without
 | Linked tools | `academy_catalog`, `academy_course` on anonymous `/mcp` only |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
 | Spec revision of the bridge | MCP Apps (SEP-1865) `2026-01-26` |
-| Size | 15.7 KB raw, 4.7 KB gzip; test budget 32 KiB / 10 KiB |
+| Size | 15.8 KB raw, 4.7 KB gzip; test budget 32 KiB / 10 KiB |
 | Protocol eras | 2025-11-25 and older (v1 SDK), 2026-07-28 (v2 SDK) |
 
 No extension capability and no client capability negotiation. In the legacy era
@@ -91,8 +91,34 @@ grant covers.
 
 `@modelcontextprotocol/ext-apps` 2.0.4 `app-with-deps.js` is 541,828 B raw,
 about 129 KB gzip; the whole view is about 16 KB raw, 5 KB gzip. The bridge
-follows the one already live on `/mcp/me`, adds `tools/call`, and is checked in
-a headless browser against the official `AppBridge` (below).
+follows the one already live on `/mcp/me`, adds `tools/call`, and was checked in
+a headless browser against the official `AppBridge` (above).
+
+## Reference host validation (2026-12-05)
+
+Local, headless Chromium, against the official `AppBridge` of
+`@modelcontextprotocol/ext-apps` 2.0.4 with a v2 `Client` forwarding
+`tools/call` to this router on localhost, in both protocol eras (32 checks
+each). The view was loaded unmodified from `resources/read` into a
+`sandbox="allow-scripts"` iframe under a CSP derived from `_meta.ui.csp`
+(`connect-src 'none'`). The first run found one defect (a refused
+`ui/open-link` returning `isError` was ignored), fixed here; all checks pass
+since. No schema validation error, no CSP violation, no request from the
+iframe; a mutated view that fetches turned the CSP check red. `AppBridge` does
+not echo `tool-result` after an app-initiated call. The harness is not part of
+the repository. Not covered: the double-iframe proxy of web hosts, any
+commercial host, and the two timeouts (unit-tested only).
+
+```
+view  ui/initialize {protocolVersion:"2026-01-26", appCapabilities}
+host  result {hostCapabilities:{serverTools, openLinks}, hostContext}
+view  ui/notifications/initialized
+host  ui/notifications/tool-input, ui/notifications/tool-result
+view  tools/call {name:"academy_course", arguments:{courseId}}
+host  result {content, structuredContent}
+view  ui/open-link {url}
+host  host-context-changed, ping, ui/resource-teardown
+```
 
 ## Rate limit
 

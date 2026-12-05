@@ -285,6 +285,19 @@ describe("catalogue view", () => {
     expect(button("Open in Academy")).toBeUndefined();
   });
 
+  it.each([
+    ["isError", { result: { isError: true } }],
+    ["a JSON-RPC error", { error: { code: -32000, message: "blocked" } }],
+  ])("shows the address when the host refuses the link with %s", async (_, answer) => {
+    const sent = await boot();
+    deliver(detail);
+    const link = button("Open in Academy")!;
+    link.click();
+    fromHost({ id: sent.at(-1)!.id, ...answer });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(link.textContent).toBe("Open https://academy.mctl.ai/courses/course-one");
+  });
+
   it("follows a theme change and reports its size to the host", async () => {
     let notify = () => {};
     vi.stubGlobal(
