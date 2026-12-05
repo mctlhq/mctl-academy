@@ -56,7 +56,28 @@ expect() { # port method path status
 a=$(boot 8080); cids+=("$a")
 wait_up 8080
 # /privacy is rendered from client/src/seo/privacyPolicy.mjs: the image has no PRIVACY.md.
-for p in /healthz /readyz / /privacy; do expect 8080 GET "$p" 200; done
+for p in /healthz /readyz / /privacy /llms.txt; do expect 8080 GET "$p" 200; done
+# /llms.txt is built per request (server/llms-txt.mjs), so no file extension
+# gives it a type: the route does, and it must still be plain text on the
+# image's own runtime. The server suite runs on Node and cannot see a
+# Content-Type that only Bun drops.
+ctype=$(curl -s -o /dev/null -w '%{content_type}' "http://localhost:8080/llms.txt" || true)
+if [ "$ctype" != 'text/plain; charset=utf-8' ]; then
+  echo "FAIL GET /llms.txt content type: ${ctype:-none}" >&2
+  fail=1
+else
+  echo "ok   GET /llms.txt content type -> $ctype"
+fi
+# The file is for assistants to fetch, not a search result: it carries the
+# same X-Robots-Tag as the site's not-found page.
+robots=$(curl -s -D - -o /dev/null "http://localhost:8080/llms.txt" | tr -d '\r' \
+  | grep -i '^x-robots-tag:' | sed 's/^[^:]*: *//' || true)
+if [ "$robots" != 'noindex' ]; then
+  echo "FAIL GET /llms.txt X-Robots-Tag: ${robots:-none}" >&2
+  fail=1
+else
+  echo "ok   GET /llms.txt X-Robots-Tag -> $robots"
+fi
 for m in GET POST; do expect 8080 "$m" /mcp 404; done
 for p in /mcp/me /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp \
   /.well-known/oauth-authorization-server /api/auth/oauth2/authorize /api/auth/oauth2/token; do

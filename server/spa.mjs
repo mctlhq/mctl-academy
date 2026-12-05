@@ -24,10 +24,12 @@ import {
 /**
  * The SPA document: index.html with the right HTTP status and head tags.
  *
- * Before this existed every unmatched path (an /api typo, /llms.txt, a
- * course id that never existed) came back 200 with the home page's head, and
- * a course page showed crawlers and link previews the home page's title,
- * description and canonical until JavaScript ran. Now:
+ * Before this existed every unmatched path (an /api typo, a path no page
+ * has, a course id that never existed) came back 200 with the home page's
+ * head, and a course page showed crawlers and link previews the home page's
+ * title, description and canonical until JavaScript ran. /llms.txt was one of
+ * those paths; it is now a route of its own in server/app.mjs
+ * (server/llms-txt.mjs) and never reaches this handler. Now:
  *
  * - the router's fixed pages and /courses/<catalog id> answer 200;
  * - a course page carries its own title, description, canonical, Open Graph
@@ -238,6 +240,12 @@ function renderHead(template, page) {
 }
 
 /**
+ * The X-Robots-Tag of a response kept out of search results: the not-found
+ * document below, and /llms.txt (server/app.mjs).
+ */
+export const NOINDEX_ROBOTS_TAG = "noindex";
+
+/**
  * Hono handler serving index.html per route. The template is read once and
  * kept: client/dist only changes with a new image.
  *
@@ -273,7 +281,7 @@ export function createSpaHandler({ indexPath, catalog, log = console, extraPaths
       classifySpaPath(c.req.path, catalog, extraPaths),
       catalog,
     );
-    if (status === 404) c.header("X-Robots-Tag", "noindex");
+    if (status === 404) c.header("X-Robots-Tag", NOINDEX_ROBOTS_TAG);
     return c.html(html, status);
   };
 }
