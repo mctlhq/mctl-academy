@@ -11,7 +11,11 @@
  */
 import pg from "pg";
 import { createThrowawayDb, migrateMain } from "../../tests/helpers/oauth-db.mjs";
-import { LATEST_ATTEMPTS_IN_SQL } from "../../server/db.mjs";
+import {
+  LATEST_ATTEMPTS_IN_SQL,
+  LATEST_PER_QUESTION_FULL_SQL,
+  LATEST_PER_QUESTION_SQL,
+} from "../../server/db.mjs";
 
 const INDEX = "attempts_user_question_latest_idx";
 const heavySizes = process.argv.slice(2).map(Number).filter(Boolean);
@@ -24,10 +28,8 @@ const statements = {
     text: `SELECT id, question_id, domain, correct, attempted_at FROM attempts WHERE user_id = $1 ORDER BY attempted_at ASC, id ASC`,
     values: [u],
   }),
-  "GET /api/attempts (unchanged)": (u) => ({
-    text: `SELECT DISTINCT ON (question_id) question_id, domain, correct, attempted_at FROM attempts WHERE user_id = $1 ORDER BY question_id, attempted_at DESC, id DESC`,
-    values: [u],
-  }),
+  "GET /api/attempts (plain)": (u) => ({ text: LATEST_PER_QUESTION_FULL_SQL, values: [u] }),
+  "GET /api/attempts": (u) => ({ text: LATEST_PER_QUESTION_SQL, values: [u] }),
   "scoped latest (new tool read)": (u, scope) => ({ text: LATEST_ATTEMPTS_IN_SQL, values: [u, scope] }),
 };
 
@@ -76,6 +78,9 @@ try {
       }
       console.log(`\n== learner with ${heavy} attempts, index ${withIndex ? "present" : "absent"}`);
       for (const [name, build] of Object.entries(statements)) {
+        // The application never runs this one without the index (getUserAttempts
+        // falls back to the plain statement), and it takes minutes there.
+        if (!withIndex && name === "GET /api/attempts") continue;
         const q = build(user, scope);
         const runs = [];
         for (let i = 0; i < 7; i++) {
