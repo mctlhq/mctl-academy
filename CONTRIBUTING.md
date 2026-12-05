@@ -68,6 +68,11 @@ Standard for this organization:
   Like `feat:` and `fix:` it cuts a release, which is what ships the bundle;
   a `chore:` or `docs:` commit does not, so content typed that way never
   reaches production.
+- A change to `PRIVACY.md` changes the site as well: `/privacy` is rendered
+  from `client/src/seo/privacyPolicy.mjs`, which is generated from it. Run
+  `node scripts/build-privacy-page.mjs`, commit both files together, and use
+  `fix(privacy):`, not `docs:`. Until a release ships, the site keeps showing
+  the previous policy.
 - Never commit to `main`. Branch, open a pull request, merge with a **merge
   commit** — never a squash.
 - Branch names: `feat/…`, `fix/…`, `ci/…`, `docs/…`, `chore/…`. Do not start a

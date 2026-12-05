@@ -55,7 +55,8 @@ expect() { # port method path status
 # Boot A: flag off.
 a=$(boot 8080); cids+=("$a")
 wait_up 8080
-for p in /healthz /readyz /; do expect 8080 GET "$p" 200; done
+# /privacy is rendered from client/src/seo/privacyPolicy.mjs: the image has no PRIVACY.md.
+for p in /healthz /readyz / /privacy; do expect 8080 GET "$p" 200; done
 for m in GET POST; do expect 8080 "$m" /mcp 404; done
 for p in /mcp/me /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp \
   /.well-known/oauth-authorization-server /api/auth/oauth2/authorize /api/auth/oauth2/token; do

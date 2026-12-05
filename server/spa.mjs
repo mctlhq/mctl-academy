@@ -13,7 +13,13 @@ import {
 } from "../client/src/seo/courseMeta.mjs";
 import { MCP_GUIDE_PATH, mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
 import { homeRootSummary, noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
-import { COURSE_PATH_PREFIX, STATIC_SPA_PATHS, isNoindexRoute } from "../client/src/seo/spaRoutes.mjs";
+import { privacyHeadMeta } from "../client/src/seo/privacyPage.mjs";
+import {
+  COURSE_PATH_PREFIX,
+  PRIVACY_PATH,
+  STATIC_SPA_PATHS,
+  isNoindexRoute,
+} from "../client/src/seo/spaRoutes.mjs";
 
 /**
  * The SPA document: index.html with the right HTTP status and head tags.
@@ -181,6 +187,7 @@ export function renderSpaPage(template, page, catalog = []) {
 const PAGE_HEAD_META = new Map([
   ["/practice", practiceHeadMeta],
   [MCP_GUIDE_PATH, mcpGuideHeadMeta],
+  [PRIVACY_PATH, privacyHeadMeta],
 ]);
 
 function renderHead(template, page) {

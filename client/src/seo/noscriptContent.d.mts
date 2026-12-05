@@ -2,6 +2,8 @@
 export const HOME_HEADING: string;
 export const PRACTICE_HEADING: string;
 export const PRACTICE_LEAD: string;
+export const NOSCRIPT_NOTICE: string;
+export function privacyPolicyHtml(blocks?: ReadonlyArray<unknown>): string;
 export function noscriptBody(page: unknown, catalog: ReadonlyArray<unknown>): string;
 export function noscriptBlock(page: unknown, catalog: ReadonlyArray<unknown>): string;
 export function homeRootSummary(catalog: ReadonlyArray<unknown>): string;
