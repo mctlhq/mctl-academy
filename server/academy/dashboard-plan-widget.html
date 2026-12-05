@@ -84,12 +84,28 @@
         font-size: 18px;
         font-weight: 600;
       }
-      ul {
+      ul,
+      ol {
         list-style: none;
         margin: 0;
         padding: 0;
         display: grid;
         gap: 8px;
+      }
+      .plan {
+        display: grid;
+        gap: 8px;
+      }
+      h3 {
+        margin: 0;
+        font-size: 13px;
+      }
+      ol {
+        counter-reset: step;
+      }
+      ol h3::before {
+        counter-increment: step;
+        content: counter(step) ". ";
       }
       li,
       .next {
@@ -149,6 +165,10 @@
         const SCOPE = "server_recorded_attempts";
         const COURSE_META = "ai.mctl.academy/course";
         const RECOMMENDATION_META = "ai.mctl.academy/recommendation";
+        const PLAN_META = "ai.mctl.academy/plan";
+        const PLAN_BASIS =
+          "From attempts saved to your account. It can differ from the numbers on your device.";
+        const PLAN_UNREADABLE = "The study plan could not be read.";
         const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
         const byId = (id) => document.getElementById(id);
         const view = byId("view");
@@ -244,6 +264,43 @@
           );
         }
 
+        // One step of the study plan: its numbers are those of its domain in
+        // the same result, and the state and the next action follow from them.
+        // A domain without numbers has no published question.
+        function readableStep(s, d) {
+          if (!slug(s.domainId) || !count(s.weight)) return false;
+          const row = d || {
+            totalQuestions: 0,
+            attemptedQuestions: 0,
+            correctQuestions: 0,
+            unseenQuestions: 0,
+          };
+          const same =
+            s.published === row.totalQuestions &&
+            s.solved === row.correctQuestions &&
+            s.openMistakes === row.attemptedQuestions - row.correctQuestions &&
+            s.unseen === row.unseenQuestions;
+          if (!same) return false;
+          let state = s.solved === s.published ? "solved" : "work";
+          if (s.published === 0) state = "no_published_questions";
+          let next = null;
+          if (state === "work") next = s.openMistakes > 0 ? "review_mistakes" : "practice_unseen";
+          return s.state === state && s.next === next;
+        }
+
+        // Shown whole or not at all: a step for every domain with numbers, and
+        // no domain twice.
+        function readPlan(plan, domains) {
+          if (!record(plan) || !Array.isArray(plan.steps)) return null;
+          const byDomain = new Map(domains.map((d) => [d.domainId, d]));
+          const seen = new Set();
+          for (const s of plan.steps) {
+            if (!record(s) || seen.has(s.domainId) || !readableStep(s, byDomain.get(s.domainId))) return null;
+            seen.add(s.domainId);
+          }
+          return domains.every((d) => seen.has(d.domainId)) ? plan.steps : null;
+        }
+
         const listed = (id) => (catalog || []).find((c) => c.id === id);
 
         /**
@@ -273,7 +330,9 @@
             if (advice.domainId === null) recommended = null;
             else recommended = data.domainProgress.find((d) => d.domainId === advice.domainId);
           }
-          return { kind: "ok", row: { id, title, data, recommended, at: new Date() } };
+          // Undefined: no plan was sent. Null: one was sent and cannot be read.
+          const plan = PLAN_META in meta ? readPlan(meta[PLAN_META], data.domainProgress) : undefined;
+          return { kind: "ok", row: { id, title, data, recommended, plan, at: new Date() } };
         }
 
         const isEntry = (c) =>
@@ -318,17 +377,23 @@
           return row;
         }
 
-        function openLink(path, label) {
+        function openLink(path, label, name) {
           if (!canOpen) return null;
-          const node = button(label, () => {
-            const showAddress = () => {
-              node.textContent = "Open " + SITE + path;
-            };
-            // A host refuses either with a JSON-RPC error or with isError.
-            request("ui/open-link", { url: SITE + path }).then((result) => {
-              if (result && result.isError) showAddress();
-            }, showAddress);
-          });
+          const node = button(
+            label,
+            () => {
+              const showAddress = () => {
+                node.textContent = "Open " + SITE + path;
+                // The address is now what the button has to be read as.
+                node.removeAttribute("aria-label");
+              };
+              // A host refuses either with a JSON-RPC error or with isError.
+              request("ui/open-link", { url: SITE + path }).then((result) => {
+                if (result && result.isError) showAddress();
+              }, showAddress);
+            },
+            name,
+          );
           return node;
         }
 
@@ -388,6 +453,52 @@
           return null;
         }
 
+        // The action of a step that has work: mistakes are reviewed on the
+        // course's mistakes page, which knows no domain filter.
+        function stepLink(row, s, title) {
+          if (!row.id || !canOpen || !s.next) return null;
+          const review = s.next === "review_mistakes";
+          const label = review ? "Review mistakes in Academy" : "Practise this domain";
+          const path = review
+            ? "mistakes?course=" + row.id
+            : "practice?course=" + row.id + "&domain=" + s.domainId;
+          return actions(openLink(path, label, label + ", step " + title));
+        }
+
+        function stepNode(row, s) {
+          const d = row.data.domainProgress.find((domain) => domain.domainId === s.domainId);
+          // A domain without a published question has no numbers and no title.
+          const title = (d && d.domainTitle) || s.domainId;
+          const head = element("div", undefined, "row");
+          head.append(element("h3", title));
+          const item = element("li");
+          item.append(head);
+          if (s.state === "no_published_questions") {
+            item.append(element("p", "No published questions.", "muted"));
+            return item;
+          }
+          const figures = s.solved + "/" + s.published + " solved · " + mistakes(s.openMistakes);
+          head.append(element("span", figures + " · " + s.unseen + " not answered", "muted"));
+          let advice = "All published questions solved.";
+          if (s.next === "review_mistakes") advice = "Next: review your open mistakes.";
+          if (s.next === "practice_unseen") advice = "Next: practise the questions you have not answered.";
+          item.append(element("p", advice));
+          const link = stepLink(row, s, title);
+          if (link) item.append(link);
+          return item;
+        }
+
+        // Nothing without a plan: the card is then the one without this section.
+        function planNode(row) {
+          if (row.plan === null) return element("p", PLAN_UNREADABLE, "muted");
+          if (!row.plan || !row.plan.length) return null;
+          const steps = element("ol");
+          steps.append(...row.plan.map((s) => stepNode(row, s)));
+          const box = element("section", undefined, "plan");
+          box.append(element("h2", "Study plan"), element("p", PLAN_BASIS, "muted"), steps);
+          return box;
+        }
+
         function courseNodes(row) {
           const data = row.data;
           const headline = element("div", undefined, "headline");
@@ -426,6 +537,7 @@
             figures,
             domains,
             recommendationNode(row),
+            planNode(row),
             element("p", received(row), "muted"),
             element("p", DISCLAIMER, "muted"),
             actions(
@@ -724,7 +836,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-dashboard", version: "1.0.0" },
+          appInfo: { name: "mctl-academy-dashboard", version: "1.1.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

@@ -40,7 +40,7 @@ import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
-import { isDashboardEnabled } from "./academy/dashboard-widget.mjs";
+import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widget.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
@@ -124,6 +124,7 @@ try {
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
   const dashboard = isDashboardEnabled(process.env);
+  const plan = isStudyPlanEnabled(process.env);
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
@@ -139,10 +140,14 @@ try {
       getUserLatestAttemptsIn,
       attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
       dashboard,
+      plan,
     })
   ) {
     // The only evidence of the flag in a deployed pod: /mcp/me needs a token.
     if (dashboard) console.log("[mcp] dashboard view: on");
+    // The plan is part of the dashboard card: without it, one warning and a boot.
+    if (plan && dashboard) console.log("[mcp] dashboard study plan: on");
+    else if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: ACADEMY_MCP_DASHBOARD is not on");
     // The provider's token and revoke endpoints take unauthenticated POSTs.
     const tokenLimiter = rateLimit({
       windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
@@ -150,8 +155,9 @@ try {
       store: new Map(),
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
-  } else if (dashboard) {
-    console.warn("[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted");
+  } else {
+    if (dashboard) console.warn("[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted");
+    if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted");
   }
   catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
 } catch (err) {

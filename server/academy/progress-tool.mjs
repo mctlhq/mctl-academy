@@ -11,13 +11,18 @@
  * could carry SQL details).
  */
 import * as z from "zod";
-import { calculateProgressStats, recommendDomain } from "../../shared/progress.mjs";
+import { calculateProgressStats, recommendDomain, studyPlan } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
 import { authInfoOf } from "./mcp-protocol.mjs";
 import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
-import { DASHBOARD_APP_URI, RECOMMENDATION_META_KEY } from "./dashboard-widget.mjs";
+import {
+  DASHBOARD_APP_URI,
+  PLAN_META_KEY,
+  RECOMMENDATION_META_KEY,
+  STUDY_PLAN_APP_URI,
+} from "./dashboard-widget.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
@@ -73,14 +78,27 @@ export function createIndexWarnThrottle(now = Date.now) {
  *   now?: () => number,
  *   indexWarnThrottle?: () => boolean,
  *   dashboard?: boolean,
+ *   plan?: boolean,
  * }} deps `dashboard` links the personal dashboard view and adds the
- *   recommended domain to the view-facing metadata of a result
+ *   recommended domain to the view-facing metadata of a result; `plan`, which
+ *   acts only with `dashboard`, links the view version with the study plan
+ *   instead and adds the plan there too
  */
 export function registerProgressTool(
   server,
-  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now, indexWarnThrottle, dashboard },
+  {
+    catalog,
+    getUserLatestAttemptsIn,
+    attemptsIndexState,
+    now = Date.now,
+    indexWarnThrottle,
+    dashboard,
+    plan,
+  },
 ) {
   const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
+  const planned = Boolean(dashboard && plan);
+  const dashboardUri = planned ? STUDY_PLAN_APP_URI : DASHBOARD_APP_URI;
   server.registerTool(
     "academy_get_progress",
     {
@@ -89,7 +107,7 @@ export function registerProgressTool(
         "Your progress in one course: attempted, correct and unseen questions overall and per domain. Counts cover only attempts recorded on the server.",
       inputSchema: progressInput,
       annotations: READ_ONLY,
-      _meta: { ui: { resourceUri: dashboard ? DASHBOARD_APP_URI : PROGRESS_WIDGET_URI } },
+      _meta: { ui: { resourceUri: dashboard ? dashboardUri : PROGRESS_WIDGET_URI } },
     },
     async ({ courseId }, extra) => {
       const userId = authInfoOf(extra)?.extra?.userId;
@@ -136,6 +154,12 @@ export function registerProgressTool(
         meta[RECOMMENDATION_META_KEY] = {
           domainId: recommendDomain(stats.domainProgress, weights)?.domainId ?? null,
         };
+        // Domain ids, counts and two fixed words, from the same numbers and
+        // the course's own domain list, which names a domain without a
+        // published question too. `_meta` reaches the host.
+        if (planned) {
+          meta[PLAN_META_KEY] = { steps: studyPlan(stats.domainProgress, weights, course.domains) };
+        }
       }
       return { ...ok({ ...stats, scope: PROGRESS_SCOPE }), _meta: meta };
     },

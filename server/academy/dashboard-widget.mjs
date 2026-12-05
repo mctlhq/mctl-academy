@@ -7,10 +7,17 @@
  * academy_get_progress; the bearer of that call decides whose progress it is.
  * The earlier single-course view (progress-widget.mjs) stays served unchanged
  * for hosts that cached its URI.
+ *
+ * With ACADEMY_MCP_STUDY_PLAN=on as well, a second version of the view, the one
+ * that also renders the study plan (#712), is served and linked next to it. Its
+ * document is registered by the module next to it (dashboard-plan-widget.mjs);
+ * the flag, the URI and the result metadata key of the plan are declared here.
  */
 import { readFileSync } from "node:fs";
 
 export const DASHBOARD_FLAG = "ACADEMY_MCP_DASHBOARD";
+/** The study plan on the dashboard card. It acts only where the dashboard view does. */
+export const STUDY_PLAN_FLAG = "ACADEMY_MCP_STUDY_PLAN";
 
 /**
  * Immutable: hosts may prefetch and cache a UI resource by URI, so every byte
@@ -18,12 +25,16 @@ export const DASHBOARD_FLAG = "ACADEMY_MCP_DASHBOARD";
  */
 export const DASHBOARD_APP_URI = "ui://academy/dashboard/1.0.0";
 export const DASHBOARD_APP_MIME = "text/html;profile=mcp-app";
+/** The view with the study plan: a new version, so the one above keeps its bytes. */
+export const STUDY_PLAN_APP_URI = "ui://academy/dashboard/1.1.0";
 
 /** View-facing result metadata of academy_get_progress: `{ domainId }`. */
 export const RECOMMENDATION_META_KEY = "ai.mctl.academy/recommendation";
+/** View-facing result metadata with the study plan on: `{ steps }`, as studyPlan (shared/progress.mjs). */
+export const PLAN_META_KEY = "ai.mctl.academy/plan";
 
 // Empty allowlists: the host applies its default-src 'none' baseline.
-const UI_META = Object.freeze({
+export const UI_META = Object.freeze({
   ui: {
     prefersBorder: true,
     csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
@@ -41,6 +52,17 @@ const html = readFileSync(new URL("./dashboard-widget.html", import.meta.url), "
  */
 export function isDashboardEnabled(env) {
   return env[DASHBOARD_FLAG] === "on";
+}
+
+/**
+ * Only the exact value "on". Without the dashboard flag or a mounted /mcp/me it
+ * is inert like the flag above: switching either off is a rollback and has to
+ * boot.
+ *
+ * @param {Record<string, string | undefined>} env
+ */
+export function isStudyPlanEnabled(env) {
+  return env[STUDY_PLAN_FLAG] === "on";
 }
 
 /** @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server */
