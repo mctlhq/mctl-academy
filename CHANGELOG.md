@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.125](https://github.com/mctlhq/mctl-academy/compare/0.1.124...0.1.125) (2026-12-05)
+
+
+### Bug Fixes
+
+* **attempts:** bound the rows GET /api/attempts reads ([5dc6c78](https://github.com/mctlhq/mctl-academy/commit/5dc6c7807bdae8be9054507ffdf09810a4816e06))
+* **attempts:** bound the rows GET /api/attempts reads ([45fed59](https://github.com/mctlhq/mctl-academy/commit/45fed59a828119119dee0f5d3cc35be418372faa))
+
 ## [0.1.124](https://github.com/mctlhq/mctl-academy/compare/0.1.123...0.1.124) (2026-12-04)
 
 
