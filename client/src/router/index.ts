@@ -10,7 +10,7 @@ import AdminStatsView from "../views/AdminStatsView.vue";
 import NotFoundView from "../views/NotFoundView.vue";
 import { useCourseStore } from "../services/courseStore";
 import { HOME_TITLE, pageTitle } from "../seo/courseMeta.mjs";
-import { CONSENT_PATH, LOGIN_PATH, PRIVACY_PATH } from "../seo/spaRoutes.mjs";
+import { CONSENT_PATH, LOGIN_PATH, PRIVACY_PATH, SUPPORT_PATH } from "../seo/spaRoutes.mjs";
 
 export { pageTitle };
 
@@ -33,6 +33,14 @@ export const router = createRouter({
       name: "privacy",
       component: () => import("../views/PrivacyView.vue"),
       meta: { title: "Privacy" },
+    },
+    // Lazy like /privacy. The title is the page's own heading (SUPPORT_TITLE;
+    // SupportView.test.ts keeps them equal).
+    {
+      path: SUPPORT_PATH,
+      name: "support",
+      component: () => import("../views/SupportView.vue"),
+      meta: { title: "Support" },
     },
     { path: "/mistakes", name: "mistakes", component: MistakesView, meta: { title: "Review mistakes" } },
     { path: "/mock", name: "mock", component: MockView, meta: { title: "Mock exam" } },

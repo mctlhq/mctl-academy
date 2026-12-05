@@ -9,8 +9,8 @@
  * `<noscript>` content then), so SPA mounting and the visible UI are
  * unchanged. Plain .mjs and pure (no DOM, no Node APIs), like courseMeta.mjs.
  *
- * Every value comes from the course catalog, the constants below or the
- * generated privacy policy, and is HTML-escaped here.
+ * Every value comes from the course catalog, the constants below, the shared
+ * page modules or the generated privacy policy, and is HTML-escaped here.
  */
 
 import { PRACTICE_DESCRIPTION } from "./courseMeta.mjs";
@@ -24,7 +24,8 @@ import {
   MCP_URL,
 } from "./mcpGuide.mjs";
 import { PRIVACY_POLICY } from "./privacyPage.mjs";
-import { PRIVACY_PATH } from "./spaRoutes.mjs";
+import { PRIVACY_PATH, SUPPORT_PATH } from "./spaRoutes.mjs";
+import { SUPPORT_INDEPENDENCE, SUPPORT_LEAD, SUPPORT_SECTIONS, SUPPORT_TITLE } from "./supportPage.mjs";
 
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
@@ -112,6 +113,22 @@ export function privacyPolicyHtml(blocks = PRIVACY_POLICY) {
     .join("");
 }
 
+function supportParagraph(parts) {
+  return parts
+    .map((part) =>
+      typeof part === "string" ? esc(part) : `<a href="${esc(part.href)}">${esc(part.text)}</a>`,
+    )
+    .join("");
+}
+
+/** The support page as HTML, from the same text SupportView.vue shows (supportPage.mjs). */
+function supportHtml() {
+  const sections = SUPPORT_SECTIONS.map(
+    (s) => `<h2>${esc(s.heading)}</h2><p>${supportParagraph(s.body)}</p>`,
+  ).join("");
+  return `<h1>${esc(SUPPORT_TITLE)}</h1><p>${esc(SUPPORT_LEAD)}</p>${sections}<p>${esc(SUPPORT_INDEPENDENCE)}</p>`;
+}
+
 /**
  * Inner HTML of the `<noscript>` block for a page classified by
  * server/spa.mjs, or "" for pages that carry no public content (the
@@ -148,21 +165,30 @@ export function noscriptBody(page, catalog) {
         // to PRIVACY.md (tests/privacy-page.test.mjs).
         return `<article>${privacyPolicyHtml()}</article><p><a href="/">mctl academy home</a></p>`;
       }
+      if (page.path === SUPPORT_PATH) {
+        // The fixed text and a way back, nothing more (tests/support-page.test.mjs).
+        return `<article>${supportHtml()}</article><p><a href="/">mctl academy home</a></p>`;
+      }
       return "";
     default:
       return "";
   }
 }
 
+/** Pages whose text is fixed as a whole, so nothing is appended to it. */
+const FIXED_TEXT_PATHS = Object.freeze([PRIVACY_PATH, SUPPORT_PATH]);
+
 /**
  * The full `<noscript>` element, or "" when the page has no content block.
  * Every page ends with the practice notice except /privacy, which is the
- * policy as written: the notice speaks of a course overview that page lacks.
+ * policy as written, and /support, whose wording is fixed as a whole: the
+ * notice speaks of a course overview those pages lack.
  */
 export function noscriptBlock(page, catalog) {
   const body = noscriptBody(page, catalog);
   if (!body) return "";
-  const notice = page.kind === "page" && page.path === PRIVACY_PATH ? "" : `<p>${esc(NOSCRIPT_NOTICE)}</p>`;
+  const fixed = page.kind === "page" && FIXED_TEXT_PATHS.includes(page.path);
+  const notice = fixed ? "" : `<p>${esc(NOSCRIPT_NOTICE)}</p>`;
   return `<noscript><main>${body}${notice}</main></noscript>`;
 }
 

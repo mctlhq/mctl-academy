@@ -18,8 +18,10 @@ import {
   COURSE_PATH_PREFIX,
   PRIVACY_PATH,
   STATIC_SPA_PATHS,
+  SUPPORT_PATH,
   isNoindexRoute,
 } from "../client/src/seo/spaRoutes.mjs";
+import { supportHeadMeta } from "../client/src/seo/supportPage.mjs";
 
 /**
  * The SPA document: index.html with the right HTTP status and head tags.
@@ -190,6 +192,7 @@ const PAGE_HEAD_META = new Map([
   ["/practice", practiceHeadMeta],
   [MCP_GUIDE_PATH, mcpGuideHeadMeta],
   [PRIVACY_PATH, privacyHeadMeta],
+  [SUPPORT_PATH, supportHeadMeta],
 ]);
 
 function renderHead(template, page) {
