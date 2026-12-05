@@ -1,0 +1,137 @@
+# MCP Apps view of the public catalogue (issue #704)
+
+Status: implemented behind `ACADEMY_MCP_APPS` (default off). Write the value
+quoted in YAML (`"on"`); anything else is off. `ACADEMY_MCP_APPS=on` without
+`ACADEMY_MCP=on` refuses to boot.
+
+## What it is
+
+| Item | Value |
+| --- | --- |
+| Resource | `ui://academy/app/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Source | `server/academy/catalog-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
+| Linked tools | `academy_catalog`, `academy_course` on anonymous `/mcp` only |
+| CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
+| Spec revision of the bridge | MCP Apps (SEP-1865) `2026-01-26` |
+| Size | 15.8 KB raw, 4.7 KB gzip; test budget 32 KiB / 10 KiB |
+| Protocol eras | 2025-11-25 and older (v1 SDK), 2026-07-28 (v2 SDK) |
+
+No extension capability and no client capability negotiation. In the legacy era
+the endpoint is stateless, so capabilities sent at `initialize` are not
+available later. In 2026-07-28 every request carries them and the spec says a
+server should check; here `tools/list` is deliberately identical for every
+client in both eras. Tool results are identical whether or not a client
+advertised the Apps MIME type, and a host without MCP Apps ignores `_meta`.
+The legacy era advertises `resources.listChanged: true` (SDK default), the
+modern era `false`; the list never changes.
+
+## Behaviour
+
+- After a remount the card renders the result the host delivers, which is the
+  originating tool's result: in-card navigation is not restored, and nothing is
+  persisted.
+
+- The card renders the tool result the host delivers. Until the learner
+  navigates, a newer result replaces it; afterwards host notifications are
+  ignored, so an echo of the view's own call cannot move the card.
+- "View course" and "All courses" need `hostCapabilities.serverTools`.
+  Without it the list is read-only and says to ask the assistant.
+- One `tools/call` per activation, no automatic retry, a course already read in
+  the card is not requested again. This matters because anonymous `/mcp` allows
+  60 requests per minute per client IP and hosts call from shared addresses. The
+  limit is unchanged.
+- If a remounted card receives no result, it offers "Show courses".
+- A result that cannot be read exactly is an error, never an empty catalogue.
+- "Open in Academy" only with `hostCapabilities.openLinks`, and only to
+  `https://academy.mctl.ai/` or `/courses/<id>` with an id matching the course
+  slug pattern.
+
+## Verification
+
+| Layer | Where |
+| --- | --- |
+| Server contract, both eras, guards, `/mcp/me` unchanged, size, no external reference | `tests/academy-mcp-apps.test.mjs` |
+| View bridge and states, against a simulated host | `client/src/__tests__/catalogWidget.test.ts` |
+| Running server | `node scripts/mcp-public-smoke.mjs <url> --apps on\|off --personal on\|off` |
+
+Production runs with the personal endpoint on, so its smoke is
+`--personal on`.
+
+## Rollout
+
+1. Release and deploy with the flag unset; smoke `--apps off --personal on`.
+2. mctl-gitops PR: `ACADEMY_MCP_APPS: "on"`; smoke `--apps on --personal on`.
+3. Read-only live check in Claude and ChatGPT: render, open a course, go back.
+4. Roll back (mctl-gitops PR setting `"off"`) if a smoke fails, if a host's text answer breaks, if
+   the card renders an error for a successful tool call, or if
+   `[rate-limit] rejected POST /mcp` appears after the flag where it did not
+   before. Missing navigation buttons in a host without `serverTools` is the
+   designed degradation, not a rollback.
+
+## Host matrix
+
+One matrix, in `docs/mcp-public-launch.md`. A2 (#705) fills it, and includes a
+LEGAL, CONTENT-POLICY and SOURCES check of what the card shows.
+
+## OAuth re-consent cases (planning only)
+
+A1 changes nothing in OAuth. These apply when a later change touches what a
+grant covers.
+
+| Case | Expectation |
+| --- | --- |
+| Existing read grant, tool `_meta` or resource added | Same scope, no new consent |
+| Refresh after such a release | Succeeds with the same scope |
+| A scope is added later | Old grant keeps only the old scope; step-up needs a new consent |
+| Revoke in Connected apps, then reconnect | New consent; old tokens stay refused |
+| Token presented to another resource | Refused |
+
+
+## Why a hand-written bridge
+
+`@modelcontextprotocol/ext-apps` 2.0.4 `app-with-deps.js` is 541,828 B raw,
+about 129 KB gzip; the whole view is about 16 KB raw, 5 KB gzip. The bridge
+follows the one already live on `/mcp/me`, adds `tools/call`, and was checked in
+a headless browser against the official `AppBridge` (above).
+
+## Reference host validation (2026-12-05)
+
+Local, headless Chromium, against the official `AppBridge` of
+`@modelcontextprotocol/ext-apps` 2.0.4 with a v2 `Client` forwarding
+`tools/call` to this router on localhost, in both protocol eras (32 checks
+each). The view was loaded unmodified from `resources/read` into a
+`sandbox="allow-scripts"` iframe under a CSP derived from `_meta.ui.csp`
+(`connect-src 'none'`). The first run found one defect (a refused
+`ui/open-link` returning `isError` was ignored), fixed here; all checks pass
+since. No schema validation error, no CSP violation, no request from the
+iframe; a mutated view that fetches turned the CSP check red. `AppBridge` does
+not echo `tool-result` after an app-initiated call. The harness is not part of
+the repository. Not covered: the double-iframe proxy of web hosts, any
+commercial host, and the two timeouts (unit-tested only).
+
+```
+view  ui/initialize {protocolVersion:"2026-01-26", appCapabilities}
+host  result {hostCapabilities:{serverTools, openLinks}, hostContext}
+view  ui/notifications/initialized
+host  ui/notifications/tool-input, ui/notifications/tool-result
+view  tools/call {name:"academy_course", arguments:{courseId}}
+host  result {content, structuredContent}
+view  ui/open-link {url}
+host  host-context-changed, ping, ui/resource-teardown
+```
+
+## Rate limit
+
+Anonymous `/mcp` stays at 60 requests per minute per client IP, and hosted
+assistants share a few egress addresses (see #725). A card costs one
+`resources/read` per mount plus one `tools/call` per course not yet read; a
+legacy-era host that opens a session per call spends three POSTs for it. A
+refused or failed call shows "the service may be busy" with a manual retry and
+nothing automatic.
+
+## Open points (owner)
+
+- Remount: in-card navigation is not restored. The agreed amendment restores it
+  only where a host supplies a stable per-card namespace; MCP Apps 2026-01-26
+  defines no such field, so the originating result is rendered.
+- Whether 60/min suffices behind shared egress is measured with the flag on.
