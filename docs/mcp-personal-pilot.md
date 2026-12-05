@@ -44,7 +44,7 @@ Every row names the merged change and the test that fails if it is reverted.
 | Observability, **platform side** (log-derived counters, probes, alert rules) | closed | mctl-gitops#3197, #3200, #3203 (follow-up fixes #3205, #3207) | gitops main | `infra-components/observability/vm-rules/tests/mctl-academy-mcp-alerts_test.yaml` in mctl-gitops |
 | #666 sign-out / account deletion deadlock | closed | #693 | 0.1.114 | `tests/deadlock-retry*.test.mjs` |
 | #674 missing or INVALID attempts index after boot | closed | #696 | 0.1.115 | `tests/attempts-index-guard.test.mjs`; `academy_get_progress` refuses with `progress_unavailable` unless the index is valid and correctly defined; heartbeat field `attempts_index` |
-| #675 cost of `GET /api/attempts` | open, technical debt (owner) | - | - | not a G1b blocker |
+| #675 cost of `GET /api/attempts` | closed, not a G1b blocker | #731 | not in 0.1.124 | `tests/attempts-latest-per-question.test.mjs` |
 | #682 `/login` flag gate | closed | #682 | 0.1.115 | client tests |
 
 The deployed schema, the zero OAuth rows and the closed OAuth paths were verified
