@@ -142,12 +142,20 @@ try {
 }
 
 check("GET /mcp is 405 (stateless, POST only)", (await status("/mcp")) === 405);
-for (const p of personal ? ["/mcp//me", "/mcp/x"] : ["/mcp/me", "/mcp/me/", "/mcp//me", "/mcp/x"]) {
+for (const p of personal ? ["/mcp/x"] : ["/mcp/me", "/mcp/me/", "/mcp//me", "/mcp/x"]) {
   for (const method of ["GET", "POST"]) {
     check(`${method} ${p} is not served (404)`, (await status(p, { method })) === 404);
   }
 }
 if (personal) {
+  // The app answers 404 here, but the production edge merges the double slash,
+  // so the request arrives as /mcp/me. Nothing else may come back.
+  const merged = [await status("/mcp//me"), await status("/mcp//me", { method: "POST" })].join("/");
+  check(
+    "/mcp//me is not served, or is /mcp/me behind its token",
+    ["404/404", "405/401"].includes(merged),
+    merged,
+  );
   for (const p of ["/mcp/me", "/mcp/me/"]) {
     check(`GET ${p} is 405`, (await status(p)) === 405);
     check(`POST ${p} without a token is 401`, (await status(p, { method: "POST" })) === 401);
