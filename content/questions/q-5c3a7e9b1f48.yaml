@@ -45,17 +45,17 @@ options:
       to prevent."
 evidence:
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 4cfa015debc984e89b24bdd96a083ceab3341766b12d643a8deced2ca35eae9f
+    source_sha256: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
     excerpt: "store the `.tf` files under version control (for example, in a Git
       repository) and to store the `.tfstate` files in S3-compatible storage"
     locator: "How to store a Terraform state in an Object Storage bucket"
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 4cfa015debc984e89b24bdd96a083ceab3341766b12d643a8deced2ca35eae9f
+    source_sha256: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
     excerpt: "several users or automation systems can access and update the same
       infrastructure state safely"
     locator: "How to store a Terraform state in an Object Storage bucket"
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 4cfa015debc984e89b24bdd96a083ceab3341766b12d643a8deced2ca35eae9f
+    source_sha256: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
     excerpt: "Lock the state from concurrent modifications"
     locator: "How to store the Terraform state file, example backend configuration"
 authored:
@@ -64,5 +64,5 @@ authored:
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T01:17:30Z
-  content_sha256: 0dc14755dbc28529a8ddae1d444a42e3d231e57b177ac565e1df809a489b027d
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 1022e4941d57b09c80b9e387c1eb90a89ac1dce316130e50f7d6fd2fc3eb1a4d

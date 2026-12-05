@@ -45,13 +45,6 @@
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
-      "id": "q-2f9b53d8c164",
-      "content_sha256": "d28f3ffd6c726795b93ac1843352bf9a327d45105d66e4f88e9ec3d9c1ce2c2f",
-      "approved": true,
-      "reason": "The overview states SecretStash \"allows you to avoid hardcoding sensitive data, for example, in Terraform manifests or cloud-init scripts. As a result, you eliminate vulnerabilities and maintain compliance with security.\" The page contradicts options b and d (versions cannot be modified; the primary version changes only when set explicitly).",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
       "id": "q-3c7b5f9a1e84",
       "content_sha256": "050b874debae68bda5f453a382f71dbab2617d8beb9dd860a052f7adde06e6df",
       "approved": true,
@@ -136,13 +129,6 @@
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
-      "id": "q-a3d7f2c9e618",
-      "content_sha256": "52925e029eadca5bdc4ba5e733b9c31ecf6a9308a10c908acf5f571d2bd868ce",
-      "approved": true,
-      "reason": "The overview states \"User and service accounts of different regions cannot access the secret\", treating region as a constraint separate from permissions and describing no copy mechanism.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
       "id": "q-a6f3d8c1e975",
       "content_sha256": "f415d13985f4b75ab4ce448dd231264df800ad0a278d1b2b9611064af2e4b90e",
       "approved": true,
@@ -178,13 +164,6 @@
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
-      "id": "q-b85c1e49730d",
-      "content_sha256": "6b2ee7644701440dc0ba87adc912bb118a923a4664f5dd93c68b9e21d42b8419",
-      "approved": true,
-      "reason": "The debugging page states that on failure \"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs\", so the VM is neither retained, nor left running, nor automatically kept alive without the sleep-on-fail wrapper.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
       "id": "q-be85d1a3c895",
       "content_sha256": "074562b516c015309b1390adbe935105d2427c677c8349fe6b55e7b234b09b16",
       "approved": true,
@@ -203,13 +182,6 @@
       "content_sha256": "87ac867a7fda67447a90a7c2c4d46c67d78d90659b54c3b2b1d5ab2bdc791be6",
       "approved": true,
       "reason": "The Flex Tier section states that on non-paying plans with max_age_hours set \"these requests are refused with `434 Flex tier capacity exceeded`. Retry shortly, or omit `max_age_hours` to be served from cache.\" 429, 432, and 433 are documented for different conditions.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-c8f1a5e3d964",
-      "content_sha256": "909a1e1fd4f3fecb2307eb76794ee91319ba21634a299b870ebfe2d3f976a89e",
-      "approved": true,
-      "reason": "One sentence carries both halves of option a: \"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs... To keep the VM alive for debugging, run the deployment with a \"sleep-on-fail\" wrapper.\"",
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
@@ -234,76 +206,6 @@
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
-      "id": "q-co24917d1a57",
-      "content_sha256": "604b72462d06a0f79e53f70e901a2616ed03599eaff2ab748d70b49330271567",
-      "approved": true,
-      "reason": "The quickstart says \"Keep the public endpoint enabled. As a result, the cluster is available from the internet, and you can connect to it from any machine\"; the endpoint concerns control-plane reachability, not node addressing or workload exposure.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co29b9f076dc",
-      "content_sha256": "7f21b93c376e94deba03619d372baf465f4c8f18a17938a058d5bd52670e1cf0",
-      "approved": true,
-      "reason": "The storage page states \"Local SSD disks are ephemeral, meaning temporary: their data is erased when the VM is stopped or deleted\", and notes they are not created from images or snapshots, excluding option c.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co3086b69871",
-      "content_sha256": "4a36670d8f36924346126a7a873a623ee15bc0bb23397001c1753c73d342ac22",
-      "approved": true,
-      "reason": "The page states \"One shared filesystem can be attached to multiple VMs at once\", while a network SSD disk \"can only be added to one running VM at a time\", so only the shared filesystem supports concurrent access.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co3128de5d55",
-      "content_sha256": "aa7c48513ffb455c9c02b30e75b5cd345c6e8c755c503d191c76a3ddb5062d12",
-      "approved": true,
-      "reason": "For Network SSD Non-replicated disks the page states \"The size of each namespace is 93 GiB, so the disk size must be a multiple of 93 GiB\", and 100 GiB is not such a multiple.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co32676fb56d",
-      "content_sha256": "9886ee95c89fba839d5b4b2b8bf6c43d887cd20142b44b99dbe018847cbded3c",
-      "approved": true,
-      "reason": "The page states \"Sharing a filesystem across projects is not supported, even if the projects are in the same region\", and that all attached VMs must belong to the same project; virtiofs mounting and encryption do not lift that.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co33486f6ab7",
-      "content_sha256": "c6bebbfe961a7fbd6772f8548a9ca07fa4378b51a5bcdcdcc31881d85b95ef44",
-      "approved": true,
-      "reason": "The IAM overview states \"Being on the tenant user list does not grant access to resources. Each account should be assigned to a group that specifies the level of access\", which is option d.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co3467c7f2ed",
-      "content_sha256": "8e0826ca72d5777425351d1948c3fb615f963dcdd1a17a49d6aca1a2c46dc0d2",
-      "approved": true,
-      "reason": "The overview states a service account \"belongs to the project where it was created, but its access to resources is defined by the groups that it's added to... can be granted access to any resource in the tenant regardless of the project\", supporting option a.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co356433d8e1",
-      "content_sha256": "ab1d3aa1e027a4062d86ea4eb9b0fefb8b09a090967398b0f76c632cede3b14c",
-      "approved": true,
-      "reason": "The roles reference lists \"`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions\", exactly the stated requirement; serial-console-user, editor, and viewer cover different permissions.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co36b9e8169f",
-      "content_sha256": "5e462935a957af547a4bcfb94e442d4221f9034c43b721817b9b7ad90cc3f363",
-      "approved": true,
-      "reason": "The roles reference lists \"`storage.uploader`: view buckets, upload objects but not list or download them\", matching write-only submission; object-viewer and object-lister grant the very access being withheld.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co38a7131e83",
-      "content_sha256": "ac15d8006b312e626b07abdef661c3f8d9ddde420445dad79d6526bcd9a1d2b2",
-      "approved": true,
-      "reason": "The IAM overview states flatly \"You cannot delete a tenant\", so emptying it, its origin, or removing accounts makes no difference.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
       "id": "q-co3981dd0ddc",
       "content_sha256": "af4fd246ceb9002e1d7d70a1d3a742bf0d36fd8d18d8b9d906ac907c44d90dcb",
       "approved": true,
@@ -311,52 +213,10 @@
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
-      "id": "q-co40c9898d9e",
-      "content_sha256": "f9669e758221689d028f3bcbba9a4c59cb841bf49063ef518a0cac32f6d1ee9b",
-      "approved": true,
-      "reason": "The page states \"you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates\", so rotation is handled in place on the existing federation; the page describes no IdP sync and warns a federation needs at least one valid certificate.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
       "id": "q-co41d66f720d",
       "content_sha256": "272c902d786d4607bdec0f80bd57434129f332de3140972270e0f467e9bc15a9",
       "approved": true,
       "reason": "Every prerequisite tab requires being in a group \"that has the `admin` role within your tenant or project; for example, the default `admins` group\", and the roles page shows `editor` is a lesser role, so option b holds.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co427b99b29e",
-      "content_sha256": "f373c1c578a849991cc9164fe06d94f67020af6c9920c4cecd58b8571b3aed24",
-      "approved": true,
-      "reason": "The prerequisites require that \"you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate)\", which is option c; a private key is never supplied.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co47ac4ebcf8",
-      "content_sha256": "0175a537a424cd897d7e3343aefd6435bf164d8c64f3f5c99998a56558ea761c",
-      "approved": true,
-      "reason": "The health-checks page states \"If the condition remains in the `False` status for more than five minutes, or if the condition remains in the `Unknown` status for more than 15 minutes, the service runs an automatic recovery\", so at eight minutes recovery has triggered and the 15-minute figure belongs to `Unknown`.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co48348207ce",
-      "content_sha256": "ea51aa7f9d685ee712e6220e7088cd4cda9baf6d29da2ef496fba8ae3b11236f",
-      "approved": true,
-      "reason": "For persistent boot-disk I/O errors the page states \"the service runs an automatic recovery: it deletes the node and then creates a new one with a different name and healthy boot disk\", which is option b.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co5387b84806",
-      "content_sha256": "30c974dac656350b09b4d468183ace08f3b2506389155616c63049f64d123bb0",
-      "approved": true,
-      "reason": "The troubleshooting page names as a possible cause that \"its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues\", and the quoted error shows the driver present but CUDA failing, excluding option b.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-co564ab8cfb2",
-      "content_sha256": "9198307ee5b589f2c0874fd304b16596aec643131ed45c3152c108820b95b6a2",
-      "approved": true,
-      "reason": "The page states \"We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after the issue has been resolved\", which is option c.",
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
@@ -378,13 +238,6 @@
       "content_sha256": "d96b546dbcf048a367c00b5e20ec78b3da3666496099c3b223fcab65ff8fcd4e",
       "approved": true,
       "reason": "The capability section opens \"Lead with **Search** when sources are unknown; move to the others once you have URLs or a site to work through\", which is option c; the guide makes no claim that Map must run first or that Research is cheapest.",
-      "reviewed_at": "2026-11-14T13:21:41Z"
-    },
-    {
-      "id": "q-d4f8a2c6e193",
-      "content_sha256": "9444a11bf9c81780873bb16226b245ea84f297224131084ffd81887f316abdd9",
-      "approved": true,
-      "reason": "The overview maps \"Train or fine-tune a model, preprocess data, run batch inference or evaluation → **Job**\" and describes a Job as \"Non-interactive, terminates upon task completion or timeout\"; Devlab and Endpoint are listed as interactive.",
       "reviewed_at": "2026-11-14T13:21:41Z"
     },
     {
@@ -772,6 +625,174 @@
       "reason": "The temperature parameter is documented as \"Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\"; the other options are not model parameters at all.",
       "reviewed_at": "2026-11-14T13:21:41Z",
       "superseded_at": "2026-11-22T17:45:14Z"
+    },
+    {
+      "id": "q-2f9b53d8c164",
+      "content_sha256": "d28f3ffd6c726795b93ac1843352bf9a327d45105d66e4f88e9ec3d9c1ce2c2f",
+      "approved": true,
+      "reason": "The overview states SecretStash \"allows you to avoid hardcoding sensitive data, for example, in Terraform manifests or cloud-init scripts. As a result, you eliminate vulnerabilities and maintain compliance with security.\" The page contradicts options b and d (versions cannot be modified; the primary version changes only when set explicitly).",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-a3d7f2c9e618",
+      "content_sha256": "52925e029eadca5bdc4ba5e733b9c31ecf6a9308a10c908acf5f571d2bd868ce",
+      "approved": true,
+      "reason": "The overview states \"User and service accounts of different regions cannot access the secret\", treating region as a constraint separate from permissions and describing no copy mechanism.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-b85c1e49730d",
+      "content_sha256": "6b2ee7644701440dc0ba87adc912bb118a923a4664f5dd93c68b9e21d42b8419",
+      "approved": true,
+      "reason": "The debugging page states that on failure \"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs\", so the VM is neither retained, nor left running, nor automatically kept alive without the sleep-on-fail wrapper.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-c8f1a5e3d964",
+      "content_sha256": "909a1e1fd4f3fecb2307eb76794ee91319ba21634a299b870ebfe2d3f976a89e",
+      "approved": true,
+      "reason": "One sentence carries both halves of option a: \"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs... To keep the VM alive for debugging, run the deployment with a \"sleep-on-fail\" wrapper.\"",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co24917d1a57",
+      "content_sha256": "604b72462d06a0f79e53f70e901a2616ed03599eaff2ab748d70b49330271567",
+      "approved": true,
+      "reason": "The quickstart says \"Keep the public endpoint enabled. As a result, the cluster is available from the internet, and you can connect to it from any machine\"; the endpoint concerns control-plane reachability, not node addressing or workload exposure.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co29b9f076dc",
+      "content_sha256": "7f21b93c376e94deba03619d372baf465f4c8f18a17938a058d5bd52670e1cf0",
+      "approved": true,
+      "reason": "The storage page states \"Local SSD disks are ephemeral, meaning temporary: their data is erased when the VM is stopped or deleted\", and notes they are not created from images or snapshots, excluding option c.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3086b69871",
+      "content_sha256": "4a36670d8f36924346126a7a873a623ee15bc0bb23397001c1753c73d342ac22",
+      "approved": true,
+      "reason": "The page states \"One shared filesystem can be attached to multiple VMs at once\", while a network SSD disk \"can only be added to one running VM at a time\", so only the shared filesystem supports concurrent access.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3128de5d55",
+      "content_sha256": "aa7c48513ffb455c9c02b30e75b5cd345c6e8c755c503d191c76a3ddb5062d12",
+      "approved": true,
+      "reason": "For Network SSD Non-replicated disks the page states \"The size of each namespace is 93 GiB, so the disk size must be a multiple of 93 GiB\", and 100 GiB is not such a multiple.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co32676fb56d",
+      "content_sha256": "9886ee95c89fba839d5b4b2b8bf6c43d887cd20142b44b99dbe018847cbded3c",
+      "approved": true,
+      "reason": "The page states \"Sharing a filesystem across projects is not supported, even if the projects are in the same region\", and that all attached VMs must belong to the same project; virtiofs mounting and encryption do not lift that.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co33486f6ab7",
+      "content_sha256": "c6bebbfe961a7fbd6772f8548a9ca07fa4378b51a5bcdcdcc31881d85b95ef44",
+      "approved": true,
+      "reason": "The IAM overview states \"Being on the tenant user list does not grant access to resources. Each account should be assigned to a group that specifies the level of access\", which is option d.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co3467c7f2ed",
+      "content_sha256": "8e0826ca72d5777425351d1948c3fb615f963dcdd1a17a49d6aca1a2c46dc0d2",
+      "approved": true,
+      "reason": "The overview states a service account \"belongs to the project where it was created, but its access to resources is defined by the groups that it's added to... can be granted access to any resource in the tenant regardless of the project\", supporting option a.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "ab1d3aa1e027a4062d86ea4eb9b0fefb8b09a090967398b0f76c632cede3b14c",
+      "approved": true,
+      "reason": "The roles reference lists \"`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions\", exactly the stated requirement; serial-console-user, editor, and viewer cover different permissions.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "5e462935a957af547a4bcfb94e442d4221f9034c43b721817b9b7ad90cc3f363",
+      "approved": true,
+      "reason": "The roles reference lists \"`storage.uploader`: view buckets, upload objects but not list or download them\", matching write-only submission; object-viewer and object-lister grant the very access being withheld.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co38a7131e83",
+      "content_sha256": "ac15d8006b312e626b07abdef661c3f8d9ddde420445dad79d6526bcd9a1d2b2",
+      "approved": true,
+      "reason": "The IAM overview states flatly \"You cannot delete a tenant\", so emptying it, its origin, or removing accounts makes no difference.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "f9669e758221689d028f3bcbba9a4c59cb841bf49063ef518a0cac32f6d1ee9b",
+      "approved": true,
+      "reason": "The page states \"you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates\", so rotation is handled in place on the existing federation; the page describes no IdP sync and warns a federation needs at least one valid certificate.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "f373c1c578a849991cc9164fe06d94f67020af6c9920c4cecd58b8571b3aed24",
+      "approved": true,
+      "reason": "The prerequisites require that \"you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate)\", which is option c; a private key is never supplied.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co47ac4ebcf8",
+      "content_sha256": "0175a537a424cd897d7e3343aefd6435bf164d8c64f3f5c99998a56558ea761c",
+      "approved": true,
+      "reason": "The health-checks page states \"If the condition remains in the `False` status for more than five minutes, or if the condition remains in the `Unknown` status for more than 15 minutes, the service runs an automatic recovery\", so at eight minutes recovery has triggered and the 15-minute figure belongs to `Unknown`.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co48348207ce",
+      "content_sha256": "ea51aa7f9d685ee712e6220e7088cd4cda9baf6d29da2ef496fba8ae3b11236f",
+      "approved": true,
+      "reason": "For persistent boot-disk I/O errors the page states \"the service runs an automatic recovery: it deletes the node and then creates a new one with a different name and healthy boot disk\", which is option b.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co5387b84806",
+      "content_sha256": "30c974dac656350b09b4d468183ace08f3b2506389155616c63049f64d123bb0",
+      "approved": true,
+      "reason": "The troubleshooting page names as a possible cause that \"its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues\", and the quoted error shows the driver present but CUDA failing, excluding option b.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-co564ab8cfb2",
+      "content_sha256": "9198307ee5b589f2c0874fd304b16596aec643131ed45c3152c108820b95b6a2",
+      "approved": true,
+      "reason": "The page states \"We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after the issue has been resolved\", which is option c.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-d4f8a2c6e193",
+      "content_sha256": "9444a11bf9c81780873bb16226b245ea84f297224131084ffd81887f316abdd9",
+      "approved": true,
+      "reason": "The overview maps \"Train or fine-tune a model, preprocess data, run batch inference or evaluation → **Job**\" and describes a Job as \"Non-interactive, terminates upon task completion or timeout\"; Devlab and Endpoint are listed as interactive.",
+      "reviewed_at": "2026-11-14T13:21:41Z",
+      "superseded_at": "2026-11-30T20:06:42Z"
     }
   ]
 }

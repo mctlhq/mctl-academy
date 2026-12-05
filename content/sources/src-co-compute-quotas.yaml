@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-compute-quotas
 url: https://docs.nebius.com/compute/resources/quotas-limits.md
 title: Quotas in Compute
-retrieved_at: 2026-11-22T15:57:25Z
-sha256: db317be68ca0ac8f0ef8060c097098935ddf239434c2ec880e41761447f5bfbf
+retrieved_at: 2026-11-30T19:37:17Z
+sha256: e8eb2db0188bbd6a7a3c91a4ef96c641ae890c18e8d6a909f112898071c5a5c3
 objectives:
   - domain-3/resource-quotas
 snapshot:
   bucket: academy-source-snapshots
-  key: db317be68ca0ac8f0ef8060c097098935ddf239434c2ec880e41761447f5bfbf
+  key: e8eb2db0188bbd6a7a3c91a4ef96c641ae890c18e8d6a909f112898071c5a5c3
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -22,3 +22,4 @@ versions:
   - f48aaac3871e8016c228deea7561c5b5e80de333739871d31d1c57b1f0584183
   - ec01f18c5011655dc58b53d5de29e2a27ee983b21daa69a3ee06902dc8060edc
   - faee81f227b2c4d9e97b955dc26dae7e6c0f66d58c10268239a53626df3a67e7
+  - db317be68ca0ac8f0ef8060c097098935ddf239434c2ec880e41761447f5bfbf

@@ -29,12 +29,12 @@ evidence:
   - source_id: src-co-vm-monitoring
     excerpt: By default, the data is refreshed every 15 seconds. You can configure
       this interval next to the time filters.
-    source_sha256: 92ba5975d585821b463e0e89b23e605beff6bcd358088e7b4c284fd8460b8721
+    source_sha256: 7b06c148d73d708b84c8561abaebffe93080d9826b4db22d96a8f614e04733c3
 authored:
   by: agent:glm-author
   at: 2026-09-13T05:17:47Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 04d4b42515d5524164934e1a089902ee5ff690d21bc38e0574d8d39ae1be2d77
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 55332abf478c861457342b1d91ed90a6581e19df1540e53d561043eea148bb79

@@ -31,12 +31,12 @@ options:
 evidence:
   - source_id: src-pa-serverless-deploy-model
     excerpt: "The container exposes an OpenAI-compatible `/v1/chat/completions` API."
-    source_sha256: 373e65e54a0205066ae72a17bf662fda13e791e957125f7094d5467727f6b06c
+    source_sha256: b939eddc0952894d70d5b50ef5c2164007cdf82d5389a6a132ae83309d528836
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 265cb68ac9518bc00746e9da684eecc774f943e5729afcf0fb17a58cd26a5b53
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 4bfb89860132b1387bea40635115496e4c0105f07ba41bde927a62f60d4b7783

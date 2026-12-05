@@ -41,13 +41,13 @@ options:
       the cluster autoscaler responds to."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
     excerpt: "If there are unschedulable Pods in the cluster due to resource
       constraints, the cluster autoscaler adds new nodes to accommodate these
       Pods."
     locator: "Autoscaling in Managed Service for Kubernetes"
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
     excerpt: "If nodes in the cluster are underutilized, the cluster autoscaler
       removes these nodes in order to optimize resource usage and reduce costs."
     locator: "Autoscaling in Managed Service for Kubernetes"
@@ -57,5 +57,5 @@ authored:
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T10:57:57Z
-  content_sha256: b338cbe86a988524c06686560ae6f7f30efe1406a5b60f6d3ef6c75a815b142a
+  at: 2026-11-30T20:06:42Z
+  content_sha256: e9df55da2c4c39036447c4bd553278d18f631a79a6ed7c2231d7e7efee9df2d6

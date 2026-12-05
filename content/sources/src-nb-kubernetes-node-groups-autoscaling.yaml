@@ -2,17 +2,19 @@ schema_version: 1
 id: src-nb-kubernetes-node-groups-autoscaling
 url: https://docs.nebius.com/kubernetes/node-groups/autoscaling.md
 title: Autoscaling in Managed Service for Kubernetes
-retrieved_at: 2026-11-14T09:54:58Z
-sha256: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+retrieved_at: 2026-11-30T19:38:01Z
+sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
 objectives:
   - domain-3/ie-inference-slo-tuning
   - domain-3/sa-right-sizing
 snapshot:
   bucket: academy-source-snapshots
-  key: fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e
+  key: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-slo-tuning
   - course_id: ai-solutions-architect
     objective: domain-3/sa-right-sizing
+versions:
+  - fa910c31f478cf9c6bd517c4ce9fedb978109f904cb012ef1fba806ad4fbd52e

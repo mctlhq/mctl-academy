@@ -36,12 +36,12 @@ evidence:
   - source_id: src-pa-serverless-monitoring
     excerpt: "View them on the **Metrics** tab of your job or endpoint; the
       underlying VMs aren't shown in Compute."
-    source_sha256: de24508d715fc4857dca33b7c2ac6d81638900a2fcb52a575b026a0804eec0c5
+    source_sha256: 08d334adbb6925652e53a9c5c3c0f6bfc56bf4704629af866f8baab47125bd16
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-30T15:23:08Z
-  content_sha256: bc170e1627d3926415a08057f54b1a1b036f73c7c2ba7d49e94bf1b21c9c273b
+  at: 2026-11-30T20:06:42Z
+  content_sha256: fd7a4573b343ea2f1a81c98412332ef9593896fbc5c8c952cd95bc6e770ce598

@@ -6,6 +6,7 @@ retrieved_at: 2026-11-14T13:03:28Z
 sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
 objectives:
   - domain-1/robot-policy-training
+  - domain-1/experiment-tracking
   - domain-2/data-collection
 snapshot:
   bucket: academy-source-snapshots

@@ -34,12 +34,12 @@ evidence:
   - source_id: src-co-gpu-clusters
     excerpt: nodes in different GPU clusters cannot communicate over InfiniBand™
       even if they use the same fabric infrastructure
-    source_sha256: b394bfd0d0220e3fa4f79e2e08ae6519496b4ef1be09d1254631a37d7b752f7b
+    source_sha256: 636c5f84a301338b509411ccceff4e4169e2f56ee127b1f9efd3fe02a9db141e
 authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 1a720d9fe1e57c3ea6835625f624fe3c85c29bdd868a4885bc8dcb6495a52d0a
+  at: 2026-11-30T20:06:42Z
+  content_sha256: c22f0b95d9a071ec29c35d653bc1d122980ed911169e52267b2bc52335a71cf2

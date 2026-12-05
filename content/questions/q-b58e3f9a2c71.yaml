@@ -32,18 +32,18 @@ evidence:
   - source_id: src-recovery-chat
     excerpt: This fingerprint represents the backend configuration that the model
       runs with.
-    source_sha256: ef09fb001986173bb3db7e44c157d61cbf5b3c14b3f7e0788ca35e6447a29460
+    source_sha256: c7270ce51f13b4a2b5d637e93e180d4893da85795f77815e3643b63b72e6d253
     locator: ChatCompletionChunk > system_fingerprint
   - source_id: src-recovery-chat
     excerpt: Can be used in conjunction with the `seed` request parameter to
       understand when backend changes have been made that might impact
       determinism.
-    source_sha256: ef09fb001986173bb3db7e44c157d61cbf5b3c14b3f7e0788ca35e6447a29460
+    source_sha256: c7270ce51f13b4a2b5d637e93e180d4893da85795f77815e3643b63b72e6d253
     locator: ChatCompletionChunk > system_fingerprint
   - source_id: src-recovery-chat
     excerpt: A unique identifier representing your end-user, which can help us to
       monitor and detect abuse.
-    source_sha256: ef09fb001986173bb3db7e44c157d61cbf5b3c14b3f7e0788ca35e6447a29460
+    source_sha256: c7270ce51f13b4a2b5d637e93e180d4893da85795f77815e3643b63b72e6d253
     locator: ChatCompletionRequest > user
 authored:
   by: agent:claude-author
@@ -51,5 +51,5 @@ authored:
 course_id: agentic-ai-builder
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: a51c14fa57f3d6269acd9aef4b88551b3edb4377081afa1165862a8e1bafee00
+  at: 2026-11-30T20:06:42Z
+  content_sha256: b872fce7f4a925802ca9bace98471b8d6151442b0540e90acf9aec5669a829d2

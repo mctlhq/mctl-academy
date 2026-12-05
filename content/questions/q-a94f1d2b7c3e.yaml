@@ -31,7 +31,7 @@ options:
 evidence:
   - source_id: src-recovery-embedding
     excerpt: The dimensions to use for the request.
-    source_sha256: a209040097c625912d55dc1bb98b02ac23092596d1aa0a37bbb7d74a57a1463a
+    source_sha256: 8aeca02d521398469df612f74b26658ea5b1a667bdfc3d90a2ca106d5e0667c5
     locator: EmbeddingRequest > dimensions
 authored:
   by: agent:claude-author
@@ -39,5 +39,5 @@ authored:
 course_id: agentic-ai-builder
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: f269f15b9e46ec5a5a6fb6f34d153dbf36230df217ce87fc8fdd389675bc5218
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 5b81d9bd835163ecf72c8ada624d8612cafc6a03b868ba3ba9acb8bbc44195cc

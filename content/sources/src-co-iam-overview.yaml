@@ -2,14 +2,14 @@ schema_version: 1
 id: src-co-iam-overview
 url: https://docs.nebius.com/iam/overview.md
 title: How resources, identities and access are managed in Nebius AI Cloud
-retrieved_at: 2026-11-14T13:03:12Z
-sha256: e5813f76e9b861efe0eae9851532fe47a177531b7fcb322822649ba1f9d0595a
+retrieved_at: 2026-11-30T19:37:20Z
+sha256: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
 objectives:
   - domain-2/iam-roles
   - domain-2/organization-hierarchy
 snapshot:
   bucket: academy-source-snapshots
-  key: e5813f76e9b861efe0eae9851532fe47a177531b7fcb322822649ba1f9d0595a
+  key: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
 status: current
 coverage:
   - course_id: ai-solutions-architect
@@ -20,3 +20,4 @@ versions:
   - 3f67b570fc874ae20df20d4acb5630acd825bb64929afae128d572bd4542968f
   - 5b26a27cbb0fd9679f55e0d3ae983b57c2c83df1d9bdf7d97988e370a475c6f7
   - d67e119239437b232641cf07b06621d78e142513f862add9231c0d0f1d183cd5
+  - e5813f76e9b861efe0eae9851532fe47a177531b7fcb322822649ba1f9d0595a

@@ -38,7 +38,7 @@ options:
       authenticating to an external platform."
 evidence:
   - source_id: src-nb-iam-wif
-    source_sha256: e01e8ab9955dc5b23e45ba97a9e65bee2b74ba4a9181c6a7a07b97d6a6a95de4
+    source_sha256: c26fe051d5e6510f0ccdb084475500967acef2853dc19bdfab9a8d019d60320a
     excerpt: "The workload exchanges its Nebius access token for a signed ID token
       through Nebius Security Token Service (STS)"
     locator: "How it works"
@@ -48,5 +48,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 11fd084e1d070279692ed797c2b3b2370cc162c9c399cfa0550a817af301cb29
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 64b3652e61377b30246bc5d4d6afca38e10a813e911d2151b08219557d79bb3a

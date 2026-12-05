@@ -37,12 +37,12 @@ options:
       the platform changes for them."
 evidence:
   - source_id: src-pa-serverless-endpoints
-    source_sha256: 931d99859da9f253a691c29f2ec24fb665eaf3a54d50642ede95ac97ae2d0f62
+    source_sha256: b39dfddaaeb54240658519b738cc10a68b684a316514c625609fac9f93e2d80e
     excerpt: "If the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke
       the VM at any time."
     locator: "How to create an endpoint, Computing resources"
   - source_id: src-pa-serverless-endpoints
-    source_sha256: 931d99859da9f253a691c29f2ec24fb665eaf3a54d50642ede95ac97ae2d0f62
+    source_sha256: b39dfddaaeb54240658519b738cc10a68b684a316514c625609fac9f93e2d80e
     excerpt: "The VM type doesn't affect how long capacity for an endpoint is being
       provisioned."
     locator: "How to create an endpoint, Computing resources"
@@ -52,5 +52,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 1b09c6538cab3b9db44bf08ccc8f76a523d87f26185541dc946f8a152b0bdbbf
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 2fb22e2e1c49acafe63c8e83fd5b32d10e85cb725bbaf05e87f2c1f6af8ff638

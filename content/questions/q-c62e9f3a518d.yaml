@@ -36,19 +36,19 @@ options:
       unlimited, though you can set high values for them."
 evidence:
   - source_id: src-nb-object-storage-transfer-limits
-    source_sha256: 6ea403b3da9384c5e41dec957e9a641b931fb5fd62ad3a1d3df78ef0d14658dd
+    source_sha256: c17d76ee7dd4a6528596b06b1c0343da828f4463d2d0c5d3e9111c5407dfe409
     excerpt: "Your source provider imposes rate or bandwidth restrictions."
     locator: "Data transfer limits on request rate and bandwidth"
   - source_id: src-nb-object-storage-transfer-limits
-    source_sha256: 6ea403b3da9384c5e41dec957e9a641b931fb5fd62ad3a1d3df78ef0d14658dd
+    source_sha256: c17d76ee7dd4a6528596b06b1c0343da828f4463d2d0c5d3e9111c5407dfe409
     excerpt: "Every data transfer has limits for request rate and bandwidth."
     locator: "Data transfer limits on request rate and bandwidth"
   - source_id: src-nb-object-storage-transfer-limits
-    source_sha256: 6ea403b3da9384c5e41dec957e9a641b931fb5fd62ad3a1d3df78ef0d14658dd
+    source_sha256: c17d76ee7dd4a6528596b06b1c0343da828f4463d2d0c5d3e9111c5407dfe409
     excerpt: "If you don't set the limits or set them to zero, the default values apply"
     locator: "Data transfer limits on request rate and bandwidth"
   - source_id: src-nb-object-storage-transfer-limits
-    source_sha256: 6ea403b3da9384c5e41dec957e9a641b931fb5fd62ad3a1d3df78ef0d14658dd
+    source_sha256: c17d76ee7dd4a6528596b06b1c0343da828f4463d2d0c5d3e9111c5407dfe409
     excerpt: "The request rate and bandwidth cannot be unlimited, but you can set
       high values for them"
     locator: "Data transfer limits on request rate and bandwidth"
@@ -58,5 +58,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T00:59:50Z
-  content_sha256: adebbca705db0c422b8be0805d86ebafbdf7bc56ebcd086080c2dcb29518d29b
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 7ea8c73125f173062420acc5a96183e88b63b8a4ce402a57641e8212d715ff51

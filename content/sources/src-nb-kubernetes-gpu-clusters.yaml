@@ -3,16 +3,17 @@ id: src-nb-kubernetes-gpu-clusters
 url: https://docs.nebius.com/kubernetes/gpu/clusters.md
 title: Interconnecting GPUs in Managed Service for Kubernetes clusters using
   InfiniBand
-retrieved_at: 2026-11-22T15:57:45Z
-sha256: e0fba1c7bb9bdfb45ee32110e4969bcbadc7115b1bfaf5b028680d531dc7f04e
+retrieved_at: 2026-11-30T19:37:57Z
+sha256: c77568a22ffce4bc5361cf3616ce893fef7d93911546a3b50ed12d561aa648f3
 objectives:
   - domain-1/sa-distributed-training
 snapshot:
   bucket: academy-source-snapshots
-  key: e0fba1c7bb9bdfb45ee32110e4969bcbadc7115b1bfaf5b028680d531dc7f04e
+  key: c77568a22ffce4bc5361cf3616ce893fef7d93911546a3b50ed12d561aa648f3
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-distributed-training
 versions:
   - 6587e17e97865fd26ea2478f4fef4d150fcdb4548848e6cb188ff1aebaf6eefb
+  - e0fba1c7bb9bdfb45ee32110e4969bcbadc7115b1bfaf5b028680d531dc7f04e

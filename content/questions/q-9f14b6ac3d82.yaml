@@ -1,0 +1,74 @@
+schema_version: 1
+id: q-9f14b6ac3d82
+status: published
+domain: domain-1
+objective: domain-1/blended-rag
+stem: "An agent team keeps curated internal documents in a MongoDB collection
+  with a vector search index. They want a single query call that retrieves from
+  both that collection and the web, with the option to save new web results into
+  the same collection so that they are available to later local searches. Which
+  Tavily capability fits this requirement?"
+options:
+  - id: a
+    text: "Tavily Hybrid RAG through the `TavilyHybridClient`, which searches the
+      web and the MongoDB collection and can save new web results into it when
+      `save_foreign` is enabled"
+    correct: true
+    explanation: "Correct. Tavily Hybrid RAG retrieves data from both the web and an
+      existing database collection, with MongoDB as the supported provider.
+      Saving web results is optional and is turned on with `save_foreign`; the
+      collection is the one used for local search."
+  - id: b
+    text: "The Tavily Search API with `include_raw_content` enabled, since returning
+      full page content lets the team store the pages in their own database for
+      later reuse"
+    correct: false
+    explanation: "The Search API returns web content for the query; it does not also
+      search the team's MongoDB collection or save results into it, which is
+      what the Hybrid RAG client adds."
+  - id: c
+    text: "The Tavily Extract API called on a batch of URLs, since extracting
+      several pages in one call builds a reusable knowledge base automatically"
+    correct: false
+    explanation: "Extract scrapes the pages it is given; it does not search an
+      existing database collection together with the web in one query."
+  - id: d
+    text: "The Tavily MCP server connected to the agent, since routing search calls
+      through MCP merges results with the agent's existing memory store"
+    correct: false
+    explanation: "The MCP server connects Tavily's search, extract, crawl, map and
+      research tools to an MCP client; it does not merge results into a separate
+      database collection the way the Hybrid RAG client does."
+evidence:
+  - source_id: src-tv-sdk-python
+    source_sha256: 66068a10df22b4f4e39cd62926f2a46d0988b03d5f47e1964a0f6b5bcadb71f3
+    excerpt: "Tavily Hybrid RAG is an extension of the Tavily Search API built to
+      retrieve relevant data from both the web and an existing database
+      collection."
+    locator: "Tavily Hybrid RAG"
+  - source_id: src-tv-sdk-python
+    source_sha256: 66068a10df22b4f4e39cd62926f2a46d0988b03d5f47e1964a0f6b5bcadb71f3
+    excerpt: Currently, only `"mongodb"` is supported.
+    locator: Tavily Hybrid RAG, Parameters, db_provider
+  - source_id: src-tv-sdk-python
+    source_sha256: 66068a10df22b4f4e39cd62926f2a46d0988b03d5f47e1964a0f6b5bcadb71f3
+    excerpt: A reference to the MongoDB collection that will be used for local search.
+    locator: Tavily Hybrid RAG, Parameters, collection
+  - source_id: src-tv-sdk-python
+    source_sha256: 66068a10df22b4f4e39cd62926f2a46d0988b03d5f47e1964a0f6b5bcadb71f3
+    excerpt: Additionally, data queried from the web that is not yet in the database
+      can optionally be inserted into it.
+    locator: Tavily Hybrid RAG, intro
+  - source_id: src-tv-sdk-python
+    source_sha256: 66068a10df22b4f4e39cd62926f2a46d0988b03d5f47e1964a0f6b5bcadb71f3
+    excerpt: "If you want to add the retrieved data to the database, you can do so
+      by setting the save\\_foreign parameter to True:"
+    locator: Tavily Hybrid RAG, Adding retrieved data to the database
+authored:
+  by: "agent:claude-editor"
+  at: "2026-12-05T09:09:00Z"
+course_id: agentic-web-search
+reviewed:
+  by: agent:codex-fix-reviewer
+  at: 2026-12-05T09:38:14Z
+  content_sha256: 6d7da068a9e54bd405bd2bae44a3d7fb66ae3532655d07e7d9c28d643014dab3
