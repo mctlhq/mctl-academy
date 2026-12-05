@@ -400,7 +400,11 @@
         // A host that remounts the card without handing the result over again
         // leaves the learner a way to ask for it.
         function offerLoad() {
-          if (!active || current || !canCall) return;
+          if (!active || current) return;
+          if (!canCall) {
+            byId("status").textContent = "No courses were received. Ask the assistant to show them again.";
+            return;
+          }
           view.replaceChildren(actions(button("Show courses", () => navigate("academy_catalog", {}))));
         }
 

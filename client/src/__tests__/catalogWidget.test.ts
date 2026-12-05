@@ -338,4 +338,26 @@ describe("catalogue view", () => {
     expect(heading()).toBe("Practice courses");
     expect(status()).toBe("");
   });
+
+  const start = () => {
+    vi.useFakeTimers();
+    const sent: Message[] = [];
+    vi.spyOn(window, "postMessage").mockImplementation(((m: Message) => void sent.push(m)) as never);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const script = doc.querySelector("script")!.textContent!;
+    doc.querySelector("script")!.remove();
+    document.body.replaceChildren(
+      ...Array.from(doc.body.childNodes).map((n) => document.importNode(n, true)),
+    );
+    new Function(script)();
+    return sent;
+  };
+
+  it("stops waiting when no result comes and the host offers no tool calls", async () => {
+    const sent = start();
+    fromHost({ id: sent[0].id, result: { hostCapabilities: {} } });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(status()).toContain("No courses were received");
+    expect(document.querySelector("button")).toBeNull();
+  });
 });
