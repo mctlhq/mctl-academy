@@ -108,7 +108,7 @@ const FIXED = {
  * @param {string} mark
  * @param {Record<string, string>} env
  */
-function booted(script, mark, env) {
+export function booted(script, mark, env) {
   const r = spawnSync(process.execPath, [`tests/helpers/${script}`], {
     cwd: REPO_ROOT,
     env: { ...FIXED, ...env },
