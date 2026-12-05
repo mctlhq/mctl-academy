@@ -1,5 +1,188 @@
 # Changelog
 
+## [0.1.124](https://github.com/mctlhq/mctl-academy/compare/0.1.123...0.1.124) (2026-12-04)
+
+
+### Features
+
+* **mcp:** serve protocol revision 2026-07-28 on both endpoints ([d491e64](https://github.com/mctlhq/mctl-academy/commit/d491e64796e20f41ee1ce0b689877a9f06c58dff))
+* **mcp:** serve protocol revision 2026-07-28 on both endpoints ([da2bae8](https://github.com/mctlhq/mctl-academy/commit/da2bae811013b81b6e9c629700d4e6ec82ec0da0))
+
+## [0.1.123](https://github.com/mctlhq/mctl-academy/compare/0.1.122...0.1.123) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mcp:** cap client id length and retry a refused operator connection ([ee61973](https://github.com/mctlhq/mctl-academy/commit/ee61973ed6c06a68ebfb5f07364bcc8a65d480de))
+* **mcp:** cap client id length and retry a refused operator connection ([8de854f](https://github.com/mctlhq/mctl-academy/commit/8de854fc458d88635fb140141ce244ad5bfee98f))
+* **mcp:** key auth rate limits by the real client and widen shared ones ([b09cb2d](https://github.com/mctlhq/mctl-academy/commit/b09cb2dcc1349c4bfe3295ed5e3f08eb572d9d25))
+* **mcp:** key auth rate limits by the real client and widen shared ones ([7748ee9](https://github.com/mctlhq/mctl-academy/commit/7748ee92cd797ef03e7e8993e0aaeb82e8df3758))
+
+## [0.1.122](https://github.com/mctlhq/mctl-academy/compare/0.1.121...0.1.122) (2026-12-04)
+
+
+### Bug Fixes
+
+* **mcp:** show ChatGPT as verified for the personal endpoint ([89191fe](https://github.com/mctlhq/mctl-academy/commit/89191feb3f057afe25ea1eb323d07ee840fb25a6))
+* **mcp:** show ChatGPT as verified for the personal endpoint ([d7e6cc9](https://github.com/mctlhq/mctl-academy/commit/d7e6cc9a9317a3d9cf90879d13a715e12f686e37))
+
+## [0.1.121](https://github.com/mctlhq/mctl-academy/compare/0.1.120...0.1.121) (2026-12-04)
+
+
+### Features
+
+* **mcp:** show progress as a card in the chat and document /mcp/me ([2e1a167](https://github.com/mctlhq/mctl-academy/commit/2e1a1673778acc797240fc0eddbd0a22d0462c5c))
+* **mcp:** show progress as a card in the chat and document /mcp/me ([feec1ca](https://github.com/mctlhq/mctl-academy/commit/feec1cad6c957e31cc69e1d54965d7a749084a16))
+
+## [0.1.120](https://github.com/mctlhq/mctl-academy/compare/0.1.119...0.1.120) (2026-12-04)
+
+
+### Features
+
+* **mcp:** let ChatGPT connect to /mcp/me with private_key_jwt ([0711204](https://github.com/mctlhq/mctl-academy/commit/0711204ca78809bb725fab169532a2b267bd83e1))
+* **mcp:** let ChatGPT connect to /mcp/me with private_key_jwt ([3b414b1](https://github.com/mctlhq/mctl-academy/commit/3b414b195534358a6a3e75efec0a4691bcaebc63))
+
+## [0.1.119](https://github.com/mctlhq/mctl-academy/compare/0.1.118...0.1.119) (2026-12-04)
+
+
+### Features
+
+* **mcp:** let Claude connect to /mcp/me by CIMD, off by default ([a8bc461](https://github.com/mctlhq/mctl-academy/commit/a8bc461f729993e12729d74a8bc00c19992ed678))
+
+
+### Bug Fixes
+
+* **mcp:** turning CIMD off cuts discovered clients off at once ([49d97a0](https://github.com/mctlhq/mctl-academy/commit/49d97a0585a1ff766b447754592fd950835a69bf))
+
+## [0.1.118](https://github.com/mctlhq/mctl-academy/compare/0.1.117...0.1.118) (2026-12-04)
+
+
+### Features
+
+* **mcp:** serve the public catalogue tools on /mcp/me too ([7341cef](https://github.com/mctlhq/mctl-academy/commit/7341cef2545a97ef43fd6c2b126198f7d0084a73))
+* **mcp:** serve the public catalogue tools on /mcp/me too ([7c7462c](https://github.com/mctlhq/mctl-academy/commit/7c7462c856c57bfa4ce777d3bb795f96ba928c94))
+
+## [0.1.117](https://github.com/mctlhq/mctl-academy/compare/0.1.116...0.1.117) (2026-12-03)
+
+
+### Bug Fixes
+
+* **db:** bound both pools below the role connection limit ([c15b662](https://github.com/mctlhq/mctl-academy/commit/c15b662f8c419ed8deafd11459bc884155598459))
+* **db:** bound both pools below the role connection limit ([52064ad](https://github.com/mctlhq/mctl-academy/commit/52064ad52a3098891a50af15dc43c93eb78b95df))
+
+## [0.1.116](https://github.com/mctlhq/mctl-academy/compare/0.1.115...0.1.116) (2026-12-03)
+
+
+### Features
+
+* **mcp:** operator script in the image, PKCE login helper, pilot runbook ([ccf0825](https://github.com/mctlhq/mctl-academy/commit/ccf08252e365bf21b0ab6a824a667c182b3b5997))
+* **mcp:** operator script in the image, PKCE login helper, pilot runbook ([f15dc8c](https://github.com/mctlhq/mctl-academy/commit/f15dc8cee3b149595378b34d2d1bf3ef2165d8bd))
+
+
+### Bug Fixes
+
+* **mcp:** run the pilot tests in CI, refuse an open token dir, count persist failures ([0edc408](https://github.com/mctlhq/mctl-academy/commit/0edc40838d8889ba24ba603b28e2e5eec89fb8d7))
+
+## [0.1.115](https://github.com/mctlhq/mctl-academy/compare/0.1.114...0.1.115) (2026-12-03)
+
+
+### Features
+
+* **mcp:** fail-closed guard for the attempts index ([#674](https://github.com/mctlhq/mctl-academy/issues/674)) ([ace7d5e](https://github.com/mctlhq/mctl-academy/commit/ace7d5eae36c1cfaa2c68d6519b7d3d5e6e7326b))
+
+
+### Bug Fixes
+
+* **client:** gate /login on connectedApps like /oauth/consent ([d5cfa00](https://github.com/mctlhq/mctl-academy/commit/d5cfa007315095509d5749a0c6956c6555465668))
+* **mcp:** harden the attempts index guard after review ([1197782](https://github.com/mctlhq/mctl-academy/commit/119778240b3af6058d910e7a8c68fd66b008bee1))
+* **mcp:** keep the index warning throttle for the life of the mount ([2d5e41d](https://github.com/mctlhq/mctl-academy/commit/2d5e41d8468d679bb405ffdc150c2cd8b0867f86))
+
+## [0.1.114](https://github.com/mctlhq/mctl-academy/compare/0.1.113...0.1.114) (2026-12-03)
+
+
+### Features
+
+* **mcp:** personal MCP pilot kit (smoke, soak, runbook, G1b map) ([122bb38](https://github.com/mctlhq/mctl-academy/commit/122bb385ca541c0ce502ef22a220a8d9a365c3d8))
+* **mcp:** personal MCP pilot kit (smoke, soak, runbook, G1b map) ([b3445cd](https://github.com/mctlhq/mctl-academy/commit/b3445cd77babe7b8efb1cb32f7c9e904009e980f))
+
+
+### Bug Fixes
+
+* **auth:** keep the cookie when sign-out cleanup fails; test the cleanup retry ([949303c](https://github.com/mctlhq/mctl-academy/commit/949303c8f66d3071f4fca8701e5d71154122c16c))
+* **auth:** make sign-out and account deletion survive a deadlock ([#666](https://github.com/mctlhq/mctl-academy/issues/666)) ([f1e7098](https://github.com/mctlhq/mctl-academy/commit/f1e709801d06b383554ed99f4b9154cefba7ce66))
+* **auth:** make sign-out and account deletion survive a deadlock ([#666](https://github.com/mctlhq/mctl-academy/issues/666)) ([06f02de](https://github.com/mctlhq/mctl-academy/commit/06f02deab7c7969a49734c8210fd979bd15bc043))
+* **mcp:** soak requires an in-run refresh, not only the start-up one ([2da370e](https://github.com/mctlhq/mctl-academy/commit/2da370e07bbdfb027d70b2e0c2f14abd27cd1835))
+
+## [0.1.113](https://github.com/mctlhq/mctl-academy/compare/0.1.112...0.1.113) (2026-12-03)
+
+
+### Features
+
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([1a38e61](https://github.com/mctlhq/mctl-academy/commit/1a38e613b8135aa4d810e409dfa686553e2c4d63))
+* **mcp-guide:** mark ChatGPT verified and fix its steps ([#683](https://github.com/mctlhq/mctl-academy/issues/683)) ([0e608e7](https://github.com/mctlhq/mctl-academy/commit/0e608e71bc83fe859481cd2484779ae8c5ed79e2))
+
+## [0.1.112](https://github.com/mctlhq/mctl-academy/compare/0.1.111...0.1.112) (2026-12-03)
+
+
+### Bug Fixes
+
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([9212106](https://github.com/mctlhq/mctl-academy/commit/921210693aafe205403e657c615a30566f8a7127))
+* **client:** stop /mcp-guide overflowing horizontally on narrow screens ([7e3de0d](https://github.com/mctlhq/mctl-academy/commit/7e3de0dd0f6b1937063e035ec4c72e686bf37f88))
+
+## [0.1.111](https://github.com/mctlhq/mctl-academy/compare/0.1.110...0.1.111) (2026-12-03)
+
+
+### Features
+
+* public homepage and open read-only MCP launch readiness ([86f4315](https://github.com/mctlhq/mctl-academy/commit/86f43158be3cbef63c2cd03506e9035c845471dc))
+* public homepage sections and open MCP launch readiness ([ed26b40](https://github.com/mctlhq/mctl-academy/commit/ed26b4082133289245f98e0f2cc0561bef948418)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
+
+### Bug Fixes
+
+* mcp-status follows the mount result; drop hardcoded personal claim ([acea7dc](https://github.com/mctlhq/mctl-academy/commit/acea7dcd23b900d0b64afee575540896e1f2cab8)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+* smoke checks keys not text and covers more closed paths ([e758e99](https://github.com/mctlhq/mctl-academy/commit/e758e99e5554b206a2944f2a9638b2dea854ca25)), closes [#683](https://github.com/mctlhq/mctl-academy/issues/683)
+
+## [0.1.110](https://github.com/mctlhq/mctl-academy/compare/0.1.109...0.1.110) (2026-12-02)
+
+
+### Features
+
+* **agents:** issue-669-w1b-g1b-b6-bounded-oauth-grant-ledger-li ([5afb930](https://github.com/mctlhq/mctl-academy/commit/5afb9303d39e8a8e9f843397a8ed7d302cc0fbef))
+* **agents:** issue-670-w1b-task-5-operator-script-for-oauth-cli ([12097bd](https://github.com/mctlhq/mctl-academy/commit/12097bdcd6e07528ac46aae7a0b63ad08e62c75d))
+* **agents:** issue-671-w1b-tasks-6-12-consent-page-and-privacy ([f7f94cb](https://github.com/mctlhq/mctl-academy/commit/f7f94cb4082f980bb748669ff145a5c4c4cec350))
+* **agents:** issue-672-w1b-release-readiness-observability-cana ([aade65b](https://github.com/mctlhq/mctl-academy/commit/aade65bf1bc8f457cba992bf9a8ec350434da864))
+
+
+### Bug Fixes
+
+* merge the revoke retry hook with the shared revokePairWithRetry ([fb44e28](https://github.com/mctlhq/mctl-academy/commit/fb44e28f6dcfe7a01607620dec61101ed45a7b27))
+
+## [0.1.109](https://github.com/mctlhq/mctl-academy/compare/0.1.108...0.1.109) (2026-12-02)
+
+
+### Features
+
+* **mcp:** index attempts by learner and bound the progress read (Refs [#667](https://github.com/mctlhq/mctl-academy/issues/667)) ([d807eee](https://github.com/mctlhq/mctl-academy/commit/d807eee757a9c9d59a1acac760449cfd340e194b))
+
+
+### Bug Fixes
+
+* **db:** build the attempts index in a plain transaction ([aae869f](https://github.com/mctlhq/mctl-academy/commit/aae869fb460adce08414a9f4389d624b224afed3)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+* **db:** plain CREATE INDEX, so a name collision fails instead of passing ([85710a2](https://github.com/mctlhq/mctl-academy/commit/85710a257c59ac045f36626d2a6af6c6931653ae)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+* **db:** skip the index build when a valid one exists, check its definition ([720adc4](https://github.com/mctlhq/mctl-academy/commit/720adc4e4a946090f187df7ad75292fbdfa5aede)), Refs [#634](https://github.com/mctlhq/mctl-academy/issues/634)
+
+## [0.1.108](https://github.com/mctlhq/mctl-academy/compare/0.1.107...0.1.108) (2026-12-01)
+
+
+### Bug Fixes
+
+* **auth:** fence in-flight authorize and consent requests ([2fb27ae](https://github.com/mctlhq/mctl-academy/commit/2fb27ae63c11f6115d3d7a25190d81672715b056))
+* **auth:** fence in-flight authorize and consent requests (Refs [#661](https://github.com/mctlhq/mctl-academy/issues/661)) ([b6d28de](https://github.com/mctlhq/mctl-academy/commit/b6d28de209fdd5dac9c97779b6e2e2c63612d13c))
+* **auth:** use crypto randomness in the fence stress run and record the transaction rule ([5944b50](https://github.com/mctlhq/mctl-academy/commit/5944b5079a6225bde5fd7a8917a1bf7d5d6419a4))
+* **deps:** pin cross-spawn to 7.1.x for CVE-2026-137199 ([36fa40f](https://github.com/mctlhq/mctl-academy/commit/36fa40fc21d1ca26b6c9ff66efcbfda6633c7933))
+* **deps:** pin cross-spawn to 7.1.x for CVE-2026-137199 ([14aaee8](https://github.com/mctlhq/mctl-academy/commit/14aaee8e08e6bf9edd6ffb6f3367f01222d62db8))
+
 ## [0.1.107](https://github.com/mctlhq/mctl-academy/compare/0.1.106...0.1.107) (2026-11-30)
 
 

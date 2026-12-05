@@ -1,8 +1,10 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { betterAuth } from "better-auth";
 import { oauthProvider, getOAuthProviderApi } from "@better-auth/oauth-provider";
+import { oauthFencePlugin } from "../server/academy/oauth-fence.mjs";
 import { createThrowawayDb, migrateMain, OAUTH_TABLES } from "./helpers/oauth-db.mjs";
 
 /**
@@ -43,6 +45,11 @@ const PG_TYPE = {
   "string[]": "jsonb",
 };
 
+const LEDGER_INDEXES = {
+  oauthAccessToken: ["oauthAccessToken_expiresAt_idx"],
+  oauthRefreshToken: ["oauthRefreshToken_expiresAt_idx"],
+};
+
 /** Maps the installed model to the shape the 1.7.29 generator produces. */
 function expectedFromModel() {
   const out = {};
@@ -51,7 +58,8 @@ function expectedFromModel() {
     const columns = { id: { type: "text", nullable: false } };
     const uniques = [];
     const indexes = [];
-    for (const [name, f] of Object.entries(model.fields)) {
+    const fence = /** @type {Record<string, any>} */ (oauthFencePlugin(() => undefined).schema)[key];
+    for (const [name, f] of Object.entries({ ...model.fields, ...fence?.fields })) {
       columns[name] = { type: PG_TYPE[f.type], nullable: f.required === false };
       if (f.unique) uniques.push(name);
       if (f.index) indexes.push(`${table}_${name}_idx`);
@@ -59,6 +67,9 @@ function expectedFromModel() {
     for (const idx of model.indexes ?? []) {
       indexes.push(`${table}_${idx.fields.join("_")}_${idx.unique ? "uidx" : "idx"}`);
     }
+    // Indexes the ledger lifecycle migration (#669, 1755600000000) adds on top of the
+    // generated schema, for the bounded expiry sweep.
+    indexes.push(...(LEDGER_INDEXES[table] ?? []));
     out[table] = { columns, uniques: uniques.sort(), indexes: indexes.sort() };
   }
   return out;
@@ -74,7 +85,7 @@ async function oauthTables(c) {
 async function columnSnapshot(c) {
   const { rows } = await c.query(
     `select table_name, column_name, data_type, is_nullable from information_schema.columns
-     where table_schema = 'public' and table_name not like 'oauth%' and table_name <> 'academy_oauth_grant'
+     where table_schema = 'public' and table_name not like 'oauth%' and table_name not in ('academy_oauth_grant', 'academy_oauth_pair_fence')
      order by 1, 2`,
   );
   return rows;
@@ -110,15 +121,35 @@ describe("OAuth provider migration", async () => {
     assert.ok((await names()).includes(REVOCATION));
     const withMigration = await names();
 
-    // The revocation migration sits on top of the provider schema: one down
-    // each, in reverse order.
+    // The CIMD constraint migrations are the newest, then the ledger lifecycle one
+    // (#669), then the attempts index migration (#667, no OAuth table); they go first. The revocation
+    // migration sits on top of the provider schema: one down each, in reverse order.
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), []);
     assert.deepEqual(
       await names(),
-      withMigration.filter((n) => n !== MIGRATION && n !== REVOCATION),
+      withMigration.filter(
+        (n) =>
+          n !== MIGRATION &&
+          n !== REVOCATION &&
+          !n.endsWith("oauth-request-fence") &&
+          !n.endsWith("oauth-ledger-lifecycle") &&
+          !n.endsWith("attempts-user-question-latest-index") &&
+          !n.endsWith("oauth-cimd-contacts") &&
+          !n.endsWith("oauth-cimd-client-assertion"),
+      ),
     );
     const afterDown = await columnSnapshot(c);
 
@@ -231,7 +262,7 @@ describe("OAuth provider migration", async () => {
         database: pool,
         secret: "x".repeat(40),
         baseURL: "http://localhost:3000",
-        plugins: [provider],
+        plugins: [provider, oauthFencePlugin(() => "t3/1:1:")],
       });
       const { adapter } = await auth.$context;
       await c.query(
@@ -345,7 +376,7 @@ describe("OAuth provider migration", async () => {
       [cl, u],
     );
     await c.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, '[]', now(), now())`,
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence") values ($1, $2, $3, '[]', now(), now(), ${FENCE_SQL})`,
       [`consent-${tag}`, cl, u],
     );
     // The grant fence needs a grant row and authorizationCodeId on token rows.

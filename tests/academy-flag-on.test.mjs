@@ -26,9 +26,39 @@ test("flag on: POST /mcp answers tools/list with the security headers", async ()
 });
 
 test("flag on: GET /mcp is not the SPA document", async () => {
-  for (const path of ["/mcp", "/mcp/anything"]) {
-    const res = await app.request(path);
-    assert.equal(res.status, 405, path);
-    assert.ok(!/<!doctype html/i.test(await res.text()), path);
+  const res = await app.request("/mcp");
+  assert.equal(res.status, 405);
+  assert.ok(!/<!doctype html/i.test(await res.text()));
+});
+
+test("flag on, auth off: /mcp/me and other sub-paths are not served by the anonymous catalog", async () => {
+  for (const path of ["/mcp/me", "/mcp/anything", "/mcp/me/"]) {
+    for (const method of ["GET", "POST"]) {
+      const res = await app.request(path, {
+        method,
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: method === "POST" ? JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) : undefined,
+      });
+      assert.equal(res.status, 404, `${method} ${path}`);
+      assert.ok(!(await res.text()).includes("academy_catalog"), `${method} ${path}`);
+    }
+  }
+});
+
+test("flag on, auth off: /api/mcp-status reports the catalog on and the personal transport off", async () => {
+  const res = await app.request("/api/mcp-status");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await res.json(), { catalog: true, personal: false });
+});
+
+test("flag on, auth off: the OAuth surface stays absent", async () => {
+  for (const path of [
+    "/.well-known/oauth-protected-resource/mcp/me",
+    "/.well-known/oauth-authorization-server/api/auth",
+    "/login",
+    "/oauth/consent",
+  ]) {
+    assert.equal((await app.request(path)).status, 404, path);
   }
 });

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { pageTitle, router, scrollPosition, shouldFocusMain } from "./index";
 import { HOME_TITLE } from "../seo/courseMeta.mjs";
 import { resetCourseStore, useCourseStore } from "../services/courseStore";
-import { COURSE_PATH_PREFIX, STATIC_SPA_PATHS } from "../seo/spaRoutes.mjs";
+import { COURSE_PATH_PREFIX, FLAG_GATED_SPA_PATHS, STATIC_SPA_PATHS } from "../seo/spaRoutes.mjs";
 
 describe("router", () => {
   it("names each page in the document title", () => {
@@ -24,7 +24,9 @@ describe("router", () => {
     const paths = router.getRoutes().map((r) => r.path);
     const dynamic = paths.filter((p) => p.includes(":"));
     expect(dynamic.sort()).toEqual(["/:pathMatch(.*)*", `${COURSE_PATH_PREFIX}:courseId`]);
-    expect(paths.filter((p) => !p.includes(":")).sort()).toEqual([...STATIC_SPA_PATHS].sort());
+    expect(paths.filter((p) => !p.includes(":")).sort()).toEqual(
+      [...STATIC_SPA_PATHS, ...FLAG_GATED_SPA_PATHS].sort(),
+    );
   });
 
   it("resolves course landing pages", () => {

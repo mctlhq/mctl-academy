@@ -3,6 +3,7 @@ import { computed, inject, type Ref } from "vue";
 import { RouterLink } from "vue-router";
 import { MButton } from "@mctlhq/ui";
 import CourseGrid from "../components/CourseGrid.vue";
+import McpConnect from "../components/McpConnect.vue";
 import { calculateProgressStats } from "../services/progressStore";
 import { allQuestions, questionsForCourse } from "../services/contentBundle";
 import { courseCatalog, domainTitlesFor, findCourse } from "../services/courseCatalog";
@@ -70,6 +71,32 @@ const steps = [
     title: "Take a timed mock exam",
     body: "When a course feels comfortable, sit a timed run that follows the course's domain weights.",
   },
+];
+
+const about = [
+  {
+    title: "What it is",
+    body: "A free, open-source place to practise for agentic AI and cloud AI certification topics. Questions are scenario-based, written from public documentation, reviewed independently and tied to a source page.",
+  },
+  {
+    title: "The problem it solves",
+    body: "Most practice material rewards memorising answers. Here every option explains why it is right or wrong and links to the documentation behind it, so you can check the claim yourself instead of trusting it.",
+  },
+  {
+    title: "Who it is for",
+    body: "Engineers and teams building with AI services who want structured, honest practice by exam domain, without paying or creating an account to begin.",
+  },
+  {
+    title: "What it does not offer",
+    body: "No official certification, no proctoring and no promise of an exam result. It is independent of every vendor and is not a substitute for the vendor's own material.",
+  },
+];
+
+const benefits = [
+  "Every question cites the documentation page that supports its answer.",
+  "Practice untimed, then sit a timed mock that follows the course's domain weights.",
+  "Wrong answers collect in a review queue; progress is tracked per domain.",
+  "Free to start with no sign-up; an optional account saves progress across devices.",
 ];
 </script>
 
@@ -160,10 +187,69 @@ const steps = [
         </li>
       </ol>
     </section>
+
+    <section class="home-about" aria-labelledby="home-about-title">
+      <h2 id="home-about-title" class="section-heading">About MCTL Academy</h2>
+      <div class="about-grid">
+        <article v-for="a in about" :key="a.title">
+          <h3>{{ a.title }}</h3>
+          <p>{{ a.body }}</p>
+        </article>
+      </div>
+      <h3 class="about-sub">Why practise here</h3>
+      <ul class="about-benefits">
+        <li v-for="b in benefits" :key="b">{{ b }}</li>
+      </ul>
+    </section>
+
+    <section class="home-mcp" aria-labelledby="home-mcp-title">
+      <h2 id="home-mcp-title" class="section-heading">Connect via MCP</h2>
+      <McpConnect />
+    </section>
   </section>
 </template>
 
 <style scoped>
+.home-about,
+.home-mcp {
+  margin-top: 3.5rem;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.about-grid h3,
+.about-sub {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.about-grid p,
+.about-benefits {
+  margin: 0;
+  color: var(--surface-fg-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.about-sub {
+  margin-top: 1.5rem;
+}
+
+.about-benefits {
+  padding-left: 1.1rem;
+}
+
+@media (max-width: 800px) {
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .section-marker,
 .home-facts dt,
 .home-continue-label,

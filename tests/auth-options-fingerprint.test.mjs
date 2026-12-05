@@ -57,6 +57,13 @@ test("T12 valid on equals the flag-on fixture", () => {
 test("T12 flag-on fixture differs from base only by the appended oauth-provider and resource plugins", () => {
   const base = JSON.parse(fixture);
   const on = JSON.parse(onFixture);
-  assert.deepEqual(on.plugins, [...base.plugins, "plugin:oauth-provider", "plugin:academy-mcp-resource"]);
-  assert.deepEqual({ ...on, plugins: null }, { ...base, plugins: null });
+  assert.deepEqual(on.plugins, [
+    ...base.plugins,
+    "plugin:oauth-provider",
+    "plugin:academy-mcp-resource",
+    "plugin:academy-oauth-fence",
+  ]);
+  const { verification, ...hooks } = on.databaseHooks;
+  assert.deepEqual(verification, { create: { before: "fn:before" } });
+  assert.deepEqual({ ...on, plugins: null, databaseHooks: hooks }, { ...base, plugins: null });
 });

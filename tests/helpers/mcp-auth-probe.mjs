@@ -25,10 +25,10 @@ export const BASE_STATUS_MCP_OFF = {
   POST: OTHER,
 };
 
-/** Same, with ACADEMY_MCP=on (only /mcp and /mcp/me reach the adapter). */
+/** Same, with ACADEMY_MCP=on and AUTH off: only /mcp itself reaches the adapter; /mcp/me stays 404. */
 export const BASE_STATUS_MCP_ON = {
-  GET: { ...OTHER, "/mcp": 405, "/mcp/me": 405 },
-  POST: { ...OTHER, "/mcp": 406, "/mcp/me": 406 },
+  GET: { ...OTHER, "/mcp": 405 },
+  POST: { ...OTHER, "/mcp": 406 },
 };
 
 /**

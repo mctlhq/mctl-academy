@@ -1,9 +1,11 @@
 import { Hono } from "hono";
 import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
+import { revokePairWithRetry } from "../academy/oauth-revoke.mjs";
+import { emitLog } from "../academy/runtime-report.mjs";
+import { isUrlClientId } from "../academy/oauth-client-policy.mjs";
 
 const CLIENT_ID_RE = /^[A-Za-z0-9._~-]{1,255}$/;
-const RETRYABLE = new Set(["40P01", "40001"]);
 
 // One row per client: the union of the scopes of the learner's consents for it
 // and the earliest consent time. oauthConsent has no unique (user, client)
@@ -31,30 +33,6 @@ function toItem(row) {
   };
 }
 
-async function revokeOnce(pool, userId, clientId) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    // The consent trigger deletes the pair's grants, codes and tokens.
-    await client.query('DELETE FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2', [
-      userId,
-      clientId,
-    ]);
-    // Sweeps orphaned tokens of a pair that has no consent row.
-    await client.query("SELECT academy_oauth_revoke_pair($1, $2)", [userId, clientId]);
-    await client.query("COMMIT");
-  } catch (err) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {
-      // The connection is broken; releasing with the error destroys it.
-    }
-    client.release(err);
-    throw err;
-  }
-  client.release();
-}
-
 /**
  * Connected apps: the MCP apps a learner connected to Academy, and revocation.
  * Mounted only while ACADEMY_MCP_AUTH=on (server/app.mjs).
@@ -64,10 +42,17 @@ async function revokeOnce(pool, userId, clientId) {
  *                   token, hash, code, secret, redirect URI, session or user id.
  * DELETE /:clientId -> 204. Idempotent: the answer is identical whether or not a
  *                   consent existed (first, repeat, unknown client, another learner's
- *                   client, lost race). In one transaction it deletes the caller's
- *                   consent for the client; database triggers (migration
- *                   1755300000000_oauth-revocation) delete the pair's grants,
- *                   codes, refresh and access tokens. Retries once on 40P01/40001.
+ *                   client, lost race). In one transaction it takes the pair lock,
+ *                   deletes the caller's consent for the client, sweeps the pair's
+ *                   tokens and records the change, so requests already in flight are
+ *                   refused (migration 1755400000000_oauth-request-fence). Database
+ *                   triggers (migration 1755300000000_oauth-revocation) delete the
+ *                   pair's grants, codes, refresh and access tokens. Retries once on
+ *                   40P01/40001 and answers 500 if the retry fails too. Two known
+ *                   deadlocks can reach that: a PostgreSQL row-lock race against an
+ *                   account or client deletion, and a sign-out on a database whose
+ *                   foreign-key triggers fire in an unfavourable order. See
+ *                   docs/mcp-oauth-request-fence.md.
  *
  * No input names a user: the user is always the session's.
  *
@@ -96,16 +81,16 @@ export function createConnectionsRouter({ pool, getSession, revokeRetries = 1 })
       const session = await getSession(c.req.raw.headers);
       if (!session?.user?.id) return c.json({ error: "Authentication required" }, 401);
       const clientId = c.req.param("clientId");
-      if (!CLIENT_ID_RE.test(clientId)) return c.json({ error: "invalid_client_id" }, 400);
-      for (let attempt = 0; ; attempt++) {
-        try {
-          await revokeOnce(pool, session.user.id, clientId);
-          return c.body(null, 204);
-        } catch (err) {
-          if (RETRYABLE.has(err?.code) && attempt < revokeRetries) continue;
-          console.error("[connections] revocation failed:", err?.code || err?.message);
-          return c.json({ error: "revocation_failed" }, 500);
-        }
+      if (!CLIENT_ID_RE.test(clientId) && !isUrlClientId(clientId))
+        return c.json({ error: "invalid_client_id" }, 400);
+      try {
+        await revokePairWithRetry(pool, session.user.id, clientId, revokeRetries, ({ code, outcome }) =>
+          emitLog({ level: "warn", msg: "oauth_db_conflict", op: "revoke", code, outcome }),
+        );
+        return c.body(null, 204);
+      } catch (err) {
+        console.error("[connections] revocation failed:", err?.code || err?.message);
+        return c.json({ error: "revocation_failed" }, 500);
       }
     },
   );

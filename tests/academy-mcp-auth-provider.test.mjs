@@ -421,3 +421,42 @@ test("T3 an unknown or a disabled client gets no code", opt, async () => {
   const disabled = await authorize(cookie, "t3-client", pk);
   assert.ok(!disabled.params.get("code"), `disabled client: ${disabled.loc}`);
 });
+
+test(
+  "T17 the consent page reads the client name from the provider's public-client endpoint: public fields only",
+  opt,
+  async () => {
+    const { cookie } = await authedUser({ githubLogin: "t17" });
+    await createClient("t17-client");
+    await authPool.query(
+      `update "oauthClient" set name = 'Synthetic Host', metadata = '{"audit":"internal"}' where "clientId" = 't17-client'`,
+    );
+    const ok = await app.request("/api/auth/oauth2/public-client?client_id=t17-client", {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(ok.status, 200);
+    const body = await ok.json();
+    assert.equal(body.client_name, "Synthetic Host");
+    const allowed = new Set([
+      "client_id",
+      "client_name",
+      // Registered by the operator for this client; the provider returns it and
+      // it carries no audit or learner data (checked via metadata below).
+      "redirect_uris",
+      "client_uri",
+      "contacts",
+      "logo_uri",
+      "tos_uri",
+      "policy_uri",
+    ]);
+    for (const key of Object.keys(body)) assert.ok(allowed.has(key), `unexpected public field ${key}`);
+    assert.equal(body.metadata, undefined);
+    assert.equal(JSON.stringify(body).includes("internal"), false);
+    const missing = await app.request("/api/auth/oauth2/public-client?client_id=nope", {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(missing.status, 404);
+    const anon = await app.request("/api/auth/oauth2/public-client?client_id=t17-client");
+    assert.equal(anon.status, 401);
+  },
+);

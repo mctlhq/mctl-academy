@@ -1,11 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { cimd } from "@better-auth/cimd";
+import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
+import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
 import { dbSslConfig } from "./db-ssl.mjs";
+import { DB_POOL } from "./db-pool.mjs";
 import { academyMcpResourcePlugin } from "./academy/mcp-resource.mjs";
-import { readMcpAuthConfig, mcpAuthPlugins, MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import {
+  isAuthorizationCodeRow,
+  needsFence,
+  oauthFencePlugin,
+  stampCodeValue,
+} from "./academy/oauth-fence.mjs";
+import { withConflictRetry } from "./academy/conflict-retry.mjs";
+import { logFenceOutcome } from "./academy/runtime-report.mjs";
+import {
+  readMcpAuthConfig,
+  mcpAuthPlugins,
+  advertisedAuthMetadata,
+  MCP_AUTH_INVARIANTS,
+} from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
   ZITADEL_PROVIDER_ID,
@@ -37,6 +55,8 @@ const isProduction = process.env.NODE_ENV === "production";
 export const authPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: dbSslConfig(isProduction),
+  max: DB_POOL.auth,
+  connectionTimeoutMillis: DB_POOL.connectionTimeoutMillis,
 });
 
 // Same reason as db.mjs's pool.on("error"): an idle client whose backend
@@ -108,12 +128,8 @@ export const mcpAuthConfig = mcpAuth.config;
  * Undefined while the flag is off.
  */
 export const asServerMetadata = mcpAuth.config
-  ? async () => {
-      const meta = await auth.api.getOAuthServerConfig({ asResponse: false });
-      return Object.fromEntries(
-        Object.entries(meta).filter(([k]) => !k.startsWith("introspection_endpoint")),
-      );
-    }
+  ? async () =>
+      advertisedAuthMetadata(await auth.api.getOAuthServerConfig({ asResponse: false }), mcpAuth.config)
   : undefined;
 
 /** What the client needs to decide which sign-in buttons to show. */
@@ -182,11 +198,31 @@ function rememberGithubLogin(profile) {
   return { githubLogin: profile.login };
 }
 
+/** @type {AsyncLocalStorage<{ stamp?: string }>} */
+const oauthFenceScope = new AsyncLocalStorage();
+const currentOauthStamp = () => oauthFenceScope.getStore()?.stamp;
+
+/** "<nonce>/<database snapshot>" for one request, or undefined if unreadable. */
+async function captureOauthStamp() {
+  try {
+    const { rows } = await authPool.query("SELECT pg_current_snapshot()::text AS s");
+    return `${randomUUID()}/${rows[0].s}`;
+  } catch (err) {
+    console.error("[mcp-auth] request fence capture failed:", err?.code || "unknown");
+    return undefined;
+  }
+}
+
 export const auth = betterAuth({
   database: authPool,
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
   trustedOrigins: [process.env.PUBLIC_BASE_URL].filter(Boolean),
+  // The library's own rate limits are keyed by client address, by default from
+  // X-Forwarded-For. Behind Traefik that header holds the Cloudflare edge, so
+  // unrelated users shared one bucket. Use the header our own limiter trusts
+  // (see middleware/rate-limit.mjs).
+  advanced: { ipAddress: { ipAddressHeaders: [TRUSTED_IP_HEADER] } },
   user: {
     additionalFields: {
       githubLogin: {
@@ -211,6 +247,21 @@ export const auth = betterAuth({
   // keeps the promise rather than requiring a PRIVACY.md rewrite to match
   // better-auth's own defaults.
   databaseHooks: {
+    ...(mcpAuth.config
+      ? {
+          verification: {
+            create: {
+              before: async (row) => {
+                if (!isAuthorizationCodeRow(row)) return;
+                const stamp = currentOauthStamp();
+                // false: no row is stored and the provider answers server_error.
+                if (!stamp) return false;
+                return { data: { ...row, value: stampCodeValue(row.value, stamp) } };
+              },
+            },
+          },
+        }
+      : {}),
     // A first GitHub sign-in: the login goes into the user row's own INSERT.
     user: {
       create: {
@@ -348,7 +399,12 @@ export const auth = betterAuth({
           }),
         ]
       : []),
-    ...mcpAuthPlugins(mcpAuth.config, { oauthProvider, resourcePlugin: academyMcpResourcePlugin }),
+    ...mcpAuthPlugins(mcpAuth.config, {
+      oauthProvider,
+      resourcePlugin: academyMcpResourcePlugin,
+      cimdPlugin: () => cimd(academyCimdOptions()),
+    }),
+    ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
   ],
 });
 
@@ -384,5 +440,49 @@ export function handleAuthRequest(request) {
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.
-  return githubSignInScope.run({}, () => auth.handler(request));
+  const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  const run = (req) => githubSignInScope.run({}, () => auth.handler(req));
+  // better-auth's sign-out swallows a failed session delete (a deadlock, #666):
+  // it answers 200 and clears the cookies while the row, and so every access
+  // token bound to it, lives on. Read the session first, then make sure the
+  // row is gone with an idempotent delete, repeated once on a deadlock. The
+  // database triggers revoke the session's access tokens on that delete.
+  const handle =
+    request.method === "POST" && rel === "/sign-out"
+      ? async () => {
+          const before = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+          const res = await run(request);
+          const id = before?.session?.id;
+          if (!id || !res.ok) return res;
+          try {
+            await withConflictRetry("sign-out", () =>
+              authPool.query('DELETE FROM "session" WHERE id = $1', [id]),
+            );
+          } catch (err) {
+            console.error("[auth] sign-out cleanup failed:", err?.code || err?.message);
+            // No cookie change: the session still exists, so the caller can sign out again.
+            return Response.json({ error: "sign_out_failed" }, { status: 500 });
+          }
+          return res;
+        }
+      : () => run(request);
+  if (mcpAuth.config && needsFence(rel)) {
+    // Request fence (#661): captured before better-auth reads the session or the
+    // consent, so a grant change committed after this point makes the request's
+    // later writes stale.
+    return captureOauthStamp().then((stamp) => {
+      // An unfenced consent write would be rejected by the database as a 500.
+      if (!stamp && rel === "/oauth2/consent") {
+        // The fence's own refusal: log it like any other refusal on a fenced path.
+        const refused = Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+        logFenceOutcome(rel, refused);
+        return refused;
+      }
+      return Promise.resolve(oauthFenceScope.run({ stamp }, handle)).then((res) => {
+        logFenceOutcome(rel, res);
+        return res;
+      });
+    });
+  }
+  return handle();
 }

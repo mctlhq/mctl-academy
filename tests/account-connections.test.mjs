@@ -1,3 +1,4 @@
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -139,7 +140,7 @@ test(
 
     const w = await learner("r-7b-w");
     await authPool.query(
-      `update "oauthConsent" set scopes = scopes || '["extra:scope"]'::jsonb where "userId" = $1`,
+      `update "oauthConsent" set scopes = scopes || '["extra:scope"]'::jsonb, "academyFence" = ${FENCE_SQL} where "userId" = $1`,
       [w.userId],
     );
     assert.equal((await verifyToken(w.t.access_token)).ok, true, "widening keeps tokens");
@@ -504,7 +505,7 @@ test("R21 ordering, one item per client for duplicate consents, and the DELETE r
   for (const id of ["r21-b", "r21-a"]) await flow.createClient(id);
   const ins = (id, client, scopes, at) =>
     authPool.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ($1, $2, $3, $4, $5, $5)`,
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence") values ($1, $2, $3, $4, $5, $5, ${FENCE_SQL})`,
       [id, client, u.userId, JSON.stringify(scopes), at],
     );
   await ins("r21-k1", "r21-a", ["academy:progress.read"], "2026-02-01T00:00:00Z");
@@ -534,10 +535,12 @@ test(
     await flow.createClient("r23-client");
     // No consent: an authorization code row is rejected.
     const code = "A".repeat(43);
+    const stamp = (await authPool.query(`select ${FENCE_SQL} as s`)).rows[0].s;
     const value = JSON.stringify({
       type: "authorization_code",
       query: { client_id: "r23-client", scope: SCOPE },
       userId: u.userId,
+      academy_fence: stamp,
     });
     await assert.rejects(
       authPool.query(
@@ -558,7 +561,7 @@ test(
     }
     // A token naming a missing grant is rejected.
     await authPool.query(
-      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt") values ('r23-k', 'r23-client', $1, '["academy:progress.read"]', now(), now())`,
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence") values ('r23-k', 'r23-client', $1, '["academy:progress.read"]', now(), now(), ${FENCE_SQL})`,
       [u.userId],
     );
     await assert.rejects(
@@ -704,20 +707,41 @@ test(
   },
 );
 
-test("R21 moving a consent to another user or client revokes the old pair", opt, async () => {
-  for (const column of ["userId", "clientId"]) {
-    const u = await learner(`r-21-move-${column}`);
-    const target =
-      column === "userId" ? (await authedUser({ githubLogin: "r-21-target" })).userId : "r21-move-target";
-    if (column === "clientId") await flow.createClient(target);
-    const pending = await pendingCode(u);
-    await authPool.query(`update "oauthConsent" set "${column}" = $1 where "userId" = $2`, [
-      target,
-      u.userId,
-    ]);
-    assert.deepEqual(await pairRows(u), { consent: 0, access: 0, refresh: 0 }, column);
-    assert.equal(await codeCount(pending), 0, column);
-    assert.deepEqual((await rowsOf(u.userId)).academy_oauth_grant, [], column);
-    assert.equal((await verifyToken(u.t.access_token)).status, 401, column);
-  }
-});
+test(
+  "R21 a consent cannot be moved to another user or client, and the old pair is untouched",
+  opt,
+  async () => {
+    for (const column of ["userId", "clientId"]) {
+      const u = await learner(`r-21-move-${column}`);
+      const target =
+        column === "userId" ? (await authedUser({ githubLogin: "r-21-target" })).userId : "r21-move-target";
+      if (column === "clientId") await flow.createClient(target);
+      const pending = await pendingCode(u);
+      const before = {
+        pair: await pairRows(u),
+        grants: (await rowsOf(u.userId)).academy_oauth_grant,
+        codes: await codeCount(pending),
+      };
+      for (const fence of [`, "academyFence" = ${FENCE_SQL}`, ""]) {
+        await assert.rejects(
+          authPool.query(`update "oauthConsent" set "${column}" = $1${fence} where "userId" = $2`, [
+            target,
+            u.userId,
+          ]),
+          /the pair cannot change/,
+          column,
+        );
+      }
+      assert.deepEqual(
+        {
+          pair: await pairRows(u),
+          grants: (await rowsOf(u.userId)).academy_oauth_grant,
+          codes: await codeCount(pending),
+        },
+        before,
+        column,
+      );
+      assert.equal((await verifyToken(u.t.access_token)).ok, true, column);
+    }
+  },
+);

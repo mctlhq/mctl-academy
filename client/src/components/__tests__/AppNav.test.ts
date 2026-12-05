@@ -40,7 +40,7 @@ describe("AppNav component", () => {
     const labels = navLinks.map((link) => link.find("span").text().trim());
 
     // Unified labels: Home, Practice, Mock exam, Mistakes, Progress
-    expect(labels).toEqual(["Home", "Practice", "Mock exam", "Mistakes", "Progress"]);
+    expect(labels).toEqual(["Home", "Practice", "Mock exam", "Mistakes", "Progress", "Connect via MCP"]);
   });
 
   test("renders one option per catalog course, labelling unavailable ones", async () => {

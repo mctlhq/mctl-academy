@@ -9,6 +9,8 @@
  */
 export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
+/** Second switch, only meaningful with ACADEMY_MCP_AUTH=on: let trusted clients register by CIMD. */
+export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
 
 function deepFreeze(value) {
   if (value && typeof value === "object") {
@@ -22,7 +24,14 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   accessTokenFormat: "opaque",
   disableJwtPlugin: true,
   allowDynamicClientRegistration: false,
-  cimd: false,
+  // Origins whose Client ID Metadata Documents are accepted when
+  // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR; the owner chose Claude and
+  // ChatGPT (2026-12-04).
+  cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com"],
+  // What a discovered client may use at the token endpoint. private_key_jwt is
+  // ChatGPT's preference; its keys come from a jwks_uri on the document's own
+  // origin. Shared secrets are never accepted.
+  cimdTokenEndpointAuthMethods: ["none", "private_key_jwt"],
   codeChallengeMethods: ["S256"],
   // 1.7.29 issues a refresh token only when offline_access is granted. It adds
   // no identity claim; openid, profile and email stay absent.
@@ -35,9 +44,14 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // path, and the issuer is ${BETTER_AUTH_URL}/api/auth.
   asMetadataPath: "/.well-known/oauth-authorization-server/api/auth",
   rateWindowMs: 60 * 1000,
-  meRateMax: 60,
+  // Per client address. A hosted MCP client calls from its vendor's few egress
+  // addresses, so all of that vendor's users share one bucket: these two are a
+  // flood bound, not a per-user quota. The per-user quota is meTokenRateMax.
+  meRateMax: 600,
   meTokenRateMax: 60,
-  tokenEndpointRateMax: 20,
+  // Token and revoke. Each connected user refreshes once per access lifetime,
+  // so 300 a minute covers some thousands of active users behind one address.
+  tokenEndpointRateMax: 300,
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",
@@ -85,6 +99,31 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   blockedAuthPrefixes: ["/admin/oauth2/"],
 });
 
+/**
+ * The provider's authorization server metadata, cut down to what this server
+ * accepts: the library advertises shared-secret methods the schema refuses, and
+ * a client picks its method from this list. Introspection is blocked, so it is
+ * not advertised at all.
+ * @param {object} meta
+ * @param {{ cimd?: boolean }} config
+ */
+export function advertisedAuthMetadata(meta, config) {
+  const methods = config.cimd
+    ? MCP_AUTH_INVARIANTS.cimdTokenEndpointAuthMethods
+    : MCP_AUTH_INVARIANTS.tokenEndpointAuthMethods;
+  /** @type {Record<string, unknown>} */
+  const out = Object.fromEntries(
+    Object.entries(meta).filter(
+      ([k]) =>
+        !k.startsWith("introspection_endpoint") &&
+        (config.cimd || !k.endsWith("_endpoint_auth_signing_alg_values_supported")),
+    ),
+  );
+  out.token_endpoint_auth_methods_supported = [...methods];
+  out.revocation_endpoint_auth_methods_supported = [...methods];
+  return out;
+}
+
 /** Exactly the string "on": no trimming, no case folding. */
 export function isMcpAuthEnabled(env) {
   return env[MCP_AUTH_FLAG] === "on";
@@ -116,7 +155,7 @@ function readUrl(env, name, isProduction) {
 }
 
 /**
- * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string }> }}
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean }> }}
  *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
  */
 export function readMcpAuthConfig(env, { isProduction }) {
@@ -153,6 +192,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
       authBaseUrl: auth.value,
       issuerOrigin: pub.url.origin,
       resource,
+      ...(env[MCP_CIMD_FLAG] === "on" ? { cimd: true } : {}),
     }),
   };
 }
@@ -162,7 +202,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
  * validated config. Refresh rotation on every use is the plugin's behaviour
  * (it has no option for it); storeTokens is stated explicitly.
  */
-/** @param {{ resource: string }} config */
+/** @param {{ resource: string, cimd?: boolean }} config */
 export function mcpAuthProviderOptions(config) {
   const inv = MCP_AUTH_INVARIANTS;
   return Object.freeze({
@@ -171,10 +211,19 @@ export function mcpAuthProviderOptions(config) {
     storeTokens: inv.storeTokens,
     scopes: [...inv.scopes],
     resources: [config.resource],
+    // A discovered client is linked to the one resource, like an operator-created one.
+    ...(config.cimd ? { clientRegistrationDefaultResources: [config.resource] } : {}),
     accessTokenExpiresIn: inv.accessTokenTtlSeconds,
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
     consentPage: inv.consentPage,
+    // The provider's own defaults (20 and 30 a minute per address) would sit
+    // below the app's bound and be just as shared behind a hosted client.
+    // Authorize stays at the default: it comes from each user's own browser.
+    rateLimit: {
+      token: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+      revoke: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+    },
     // Without these hooks 1.7.29 lets any session manage clients and resources.
     clientPrivileges: async () => inv.sessionClientManagement,
     resourcePrivileges: async () => inv.sessionResourceManagement,
@@ -192,12 +241,17 @@ export function mcpAuthProviderOptions(config) {
  * @template R
  * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
  * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P,
- *           resourcePlugin?: (config: { resource: string }) => R }} [deps]
+ *           resourcePlugin?: (config: { resource: string }) => R,
+ *           cimdPlugin?: () => any }} [deps]
  * @returns {(P | R)[]}
  */
-export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin } = {}) {
+export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin, cimdPlugin } = {}) {
   if (mcpAuthConfig === undefined) return [];
   if (!oauthProvider) throw new Error("mcpAuthPlugins: oauthProvider factory is required when configured");
   if (!resourcePlugin) throw new Error("mcpAuthPlugins: resourcePlugin factory is required when configured");
-  return [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
+  const plugins = [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
+  if (!mcpAuthConfig.cimd) return plugins;
+  if (!cimdPlugin) throw new Error("mcpAuthPlugins: cimdPlugin factory is required with CIMD on");
+  // It extends the provider, so it follows it.
+  return [...plugins, cimdPlugin()];
 }

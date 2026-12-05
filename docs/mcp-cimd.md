@@ -1,0 +1,47 @@
+# CIMD: connect to `/mcp/me` with the URL alone
+
+With `ACADEMY_MCP_CIMD=on` (and `ACADEMY_MCP_AUTH=on`), a client of a trusted
+vendor identifies itself by the https URL of its Client ID Metadata Document.
+The user adds `https://academy.mctl.ai/mcp/me`, signs in and consents; no client
+id is typed and no operator registers anything. Off by default.
+
+## Who may register
+
+- **Users:** anyone. There is no allow-list of learners.
+- **Clients:** only these `client_id` URLs, on an origin in
+  `MCP_AUTH_INVARIANTS.cimdTrustedOrigins`:
+  - `https://claude.ai/oauth/<name>-client-metadata` (Claude, Claude Code):
+    public clients, PKCE only;
+  - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
+    ChatGPT uses this stable URL because the server returns `iss` on
+    authorization responses (RFC 9207). Its per-callback form is not accepted.
+
+## Client authentication
+
+The metadata advertises `none` and `private_key_jwt` and nothing else. For an
+assertion client the provider fetches `jwks_uri` (same origin as the document,
+same guarded transport), requires an asymmetric signature, `iss`=`sub`=client id,
+the token endpoint or issuer as audience, `exp` at most 300 s ahead and a
+single-use `jti`. Migration `1755800000000` allows `private_key_jwt` only on a
+discovery-owned client with an https `jwks_uri`; shared secrets stay impossible.
+Expired `jti` records are removed by the ledger sweep.
+
+## The fetch
+
+The library's Node transport resolves once, refuses non-public addresses, pins
+the approved address and follows no redirect. Checked under Bun 1.3.14 and
+`oven/bun:1-alpine` (1.4.5): the pin is honoured and the certificate is verified
+against the host name. Repeat that check before moving to another runtime.
+
+## Revocation and disable
+
+- A learner revokes a discovered client in Connected apps like any other.
+- The operator script `disable --client-id <the URL>` works, and a later fetch of
+  the document does not re-enable the client.
+
+## Rollback
+
+Set `ACADEMY_MCP_CIMD` off. Discovered clients stay stored but are refused: the
+bearer check rejects their access tokens at once, and the provider, with no
+discovery registered, resolves them for neither authorize nor refresh. Migrations `1755700000000` and `1755800000000` only widen a CHECK constraint
+each and fail their `down` while a client that needs them is stored.
