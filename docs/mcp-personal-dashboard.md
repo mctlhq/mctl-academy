@@ -114,7 +114,7 @@ Only an observed run counts.
 | Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | PASS | NOT_RUN |
-| ChatGPT | NOT_RUN (old progress view drawn) | NOT_RUN | NOT_RUN | NOT_RUN | PASS | NOT_RUN |
+| ChatGPT | PASS | PASS | PASS (7 of 7 courses) | PASS (two courses) | PASS | NOT_RUN |
 | Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
@@ -139,6 +139,14 @@ connector `/mcp/me`; client versions are not shown by either product.
   setting and was left to the owner.
 - Flag-off behaviour in a host, "Refresh", the outgoing links and the other
   hosts were not run.
+
+Later the same day, after the owner added a personal plugin in ChatGPT (web,
+Chat mode, release 0.1.128, `/mcp/me`): the dashboard drew for
+`ai-cloudops-engineer` with the same counts and recommended domain as the web
+Progress page; "All courses", "Read progress for all 7 available courses",
+"View progress" for `agentic-ai-builder` (0 of 91 and the recommended domain, as
+on the web) and "Refresh" (new read time) ran inside the card. This replaces the
+earlier ChatGPT observation above.
 
 ## Rollback
 
