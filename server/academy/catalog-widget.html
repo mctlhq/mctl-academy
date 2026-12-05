@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCTL Academy courses</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: var(--color-text-primary, light-dark(#17181c, #f1eee6));
+        --muted: var(--color-text-secondary, light-dark(#5c5e66, #a9a69d));
+        --line: var(--color-border-primary, light-dark(#d9d6cc, #3a3a3f));
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--fg);
+        font:
+          14px/1.45 var(--font-sans, system-ui),
+          sans-serif;
+      }
+      main,
+      #view {
+        display: grid;
+        gap: 12px;
+      }
+      main {
+        padding: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      p {
+        margin: 0;
+      }
+      #status:empty {
+        display: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      li {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
+      <div id="view"></div>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        const SITE = "https://academy.mctl.ai/";
+        const PROTOCOL = "2026-01-26";
+        const CALL_TIMEOUT_MS = 30000;
+        const INIT_TIMEOUT_MS = 10000;
+        const RESULT_WAIT_MS = 10000;
+        const UNCONNECTED =
+          "This view could not connect to the assistant. Its text answer has the same information.";
+        const COURSE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+        const byId = (id) => document.getElementById(id);
+        const view = byId("view");
+
+        let active = true;
+        let ready = false;
+        let canCall = false;
+        let canOpen = false;
+        let nextId = 1;
+        // Bumped by every new view: a navigation answer that arrives after
+        // another one is dropped.
+        let turn = 0;
+        // Set by the first navigation. The card shows the result of the call
+        // that created it until then; afterwards a tool-result from the host
+        // can only be an echo of the view's own call and must not move it.
+        let navigated = false;
+        let catalog = null;
+        // Courses already read in this card, so going back and forth costs no
+        // further request against the endpoint's rate limit.
+        const courses = new Map();
+        let current = null;
+        const pending = new Map();
+
+        const send = (message) => window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*");
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            const id = nextId++;
+            pending.set(id, { resolve, reject });
+            send({ id, method, params });
+          });
+
+        const text = (value) => typeof value === "string" && value.length > 0;
+        const count = (value) => Number.isInteger(value) && value >= 0;
+        const isCourse = (c) =>
+          !!c &&
+          typeof c.id === "string" &&
+          COURSE_ID.test(c.id) &&
+          text(c.title) &&
+          (c.summary === undefined || typeof c.summary === "string") &&
+          typeof c.available === "boolean" &&
+          count(c.publishedQuestionCount);
+
+        // Anything not exactly readable is shown as unreadable, never as an
+        // empty catalogue or a zero count.
+        function parse(result) {
+          const data = result && result.structuredContent;
+          if (!result || result.isError) {
+            const code = data && data.error && data.error.code;
+            return {
+              kind: "error",
+              text: code === "not_found" ? "That course was not found." : "Courses could not be read.",
+            };
+          }
+          if (data && Array.isArray(data.courses) && data.courses.every(isCourse)) {
+            return { kind: "catalog", courses: data.courses };
+          }
+          if (
+            isCourse(data) &&
+            Array.isArray(data.domains) &&
+            data.domains.every(
+              (d) => !!d && text(d.title) && count(d.weight) && count(d.publishedQuestionCount),
+            ) &&
+            !!data.mock &&
+            count(data.mock.questionCount) &&
+            count(data.mock.timeLimitMinutes)
+          ) {
+            return { kind: "course", course: data };
+          }
+          return { kind: "error", text: "Courses could not be read." };
+        }
+
+        function element(tag, content, className) {
+          const node = document.createElement(tag);
+          if (content !== undefined) node.textContent = content;
+          if (className) node.className = className;
+          return node;
+        }
+
+        function button(label, onClick) {
+          const node = element("button", label);
+          node.type = "button";
+          node.addEventListener("click", onClick);
+          return node;
+        }
+
+        const questions = (n) => n + (n === 1 ? " published question" : " published questions");
+
+        function openLink(path, label) {
+          const node = button(label, () => {
+            request("ui/open-link", { url: SITE + path }).catch(() => {
+              node.textContent = "Open " + SITE + path;
+            });
+          });
+          return node;
+        }
+
+        function backButton() {
+          if (catalog) {
+            return button("Back to catalog", () => {
+              navigated = true;
+              draw({ kind: "catalog", courses: catalog }, true);
+            });
+          }
+          if (canCall) return button("Back to catalog", () => navigate("academy_catalog", {}));
+          return null;
+        }
+
+        function actions(...nodes) {
+          const row = element("div", undefined, "actions");
+          row.append(...nodes.filter(Boolean));
+          return row;
+        }
+
+        function catalogNodes(entries) {
+          const list = element("ul");
+          list.append(
+            ...entries.map((c) => {
+              const item = element("li");
+              const head = element("div", undefined, "row");
+              head.append(
+                element("h2", c.title),
+                element("span", c.available ? questions(c.publishedQuestionCount) : "Coming soon", "muted"),
+              );
+              item.append(head);
+              if (c.summary) item.append(element("p", c.summary, "muted"));
+              if (canCall) {
+                const open = button("View course", () => show(c.id));
+                open.setAttribute("aria-label", "View course: " + c.title);
+                item.append(actions(open));
+              }
+              return item;
+            }),
+          );
+          const nodes = [element("h1", "Practice courses")];
+          if (!entries.length) nodes.push(element("p", "No courses are listed.", "muted"));
+          nodes.push(list);
+          if (!canCall && entries.length) {
+            nodes.push(element("p", "Ask the assistant about a course to see its domains.", "muted"));
+          }
+          if (canOpen) nodes.push(actions(openLink("", "Open Academy")));
+          return nodes;
+        }
+
+        function courseNodes(c) {
+          const nodes = [element("h1", c.title)];
+          if (c.summary) nodes.push(element("p", c.summary, "muted"));
+          nodes.push(element("p", c.available ? questions(c.publishedQuestionCount) : "Coming soon"));
+          const list = element("ul");
+          list.append(
+            ...c.domains.map((d) => {
+              const item = element("li");
+              item.append(
+                element("h2", d.title),
+                element("span", "Weight " + d.weight + "% · " + questions(d.publishedQuestionCount), "muted"),
+              );
+              return item;
+            }),
+          );
+          nodes.push(list);
+          nodes.push(
+            element(
+              "p",
+              "Mock exam: " + c.mock.questionCount + " questions, " + c.mock.timeLimitMinutes + " minutes.",
+            ),
+            element("p", "Counts cover published practice questions. This is not exam readiness.", "muted"),
+            actions(backButton(), canOpen ? openLink("courses/" + c.id, "Open in Academy") : null),
+          );
+          return nodes;
+        }
+
+        // moveFocus only after a change the learner asked for in this view.
+        function draw(next, moveFocus) {
+          turn++;
+          current = next;
+          if (next.kind === "catalog") catalog = next.courses;
+          if (next.kind === "course") courses.set(next.course.id, next.course);
+          let nodes;
+          if (next.kind === "catalog") nodes = catalogNodes(next.courses);
+          else if (next.kind === "course") nodes = courseNodes(next.course);
+          else {
+            nodes = [
+              element("h1", next.text),
+              actions(canCall && next.retry ? button("Try again", next.retry) : null, backButton()),
+            ];
+          }
+          view.replaceChildren(...nodes);
+          byId("status").textContent = "";
+          if (moveFocus) {
+            const heading = view.querySelector("h1");
+            heading.tabIndex = -1;
+            heading.focus();
+          }
+        }
+
+        function show(courseId) {
+          navigated = true;
+          const known = courses.get(courseId);
+          if (known) draw({ kind: "course", course: known }, true);
+          else navigate("academy_course", { courseId });
+        }
+
+        // One call per activation; nothing is retried without the learner.
+        function navigate(name, args) {
+          navigated = true;
+          const mine = ++turn;
+          const retry = () => navigate(name, args);
+          for (const node of view.querySelectorAll("button")) node.disabled = true;
+          byId("status").textContent = "Loading…";
+          let timer;
+          const deadline = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("timeout")), CALL_TIMEOUT_MS);
+          });
+          Promise.race([request("tools/call", { name, arguments: args }), deadline])
+            .then(parse, () => ({ kind: "error", text: "The assistant did not complete the request." }))
+            .then((next) => {
+              clearTimeout(timer);
+              if (mine !== turn || !active) return;
+              if (next.kind === "error") next.retry = retry;
+              draw(next, true);
+            });
+        }
+
+        function applyContext(context) {
+          if (!context) return;
+          if (context.theme === "dark" || context.theme === "light") {
+            document.documentElement.dataset.theme = context.theme;
+          }
+          const variables = context.styles && context.styles.variables;
+          for (const key of Object.keys(variables || {})) {
+            if (key.startsWith("--") && typeof variables[key] === "string") {
+              document.documentElement.style.setProperty(key, variables[key]);
+            }
+          }
+        }
+
+        let lastSize = "";
+        function reportSize() {
+          if (!ready || !active) return;
+          const width = document.documentElement.clientWidth;
+          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          if (width + ":" + height === lastSize) return;
+          lastSize = width + ":" + height;
+          send({ method: "ui/notifications/size-changed", params: { width, height } });
+        }
+        const resize = window.ResizeObserver ? new ResizeObserver(reportSize) : null;
+
+        function onMessage(event) {
+          if (event.source !== window.parent || !active) return;
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+          if (!message.method) {
+            const call = pending.get(message.id);
+            if (!call || !("result" in message || "error" in message)) return;
+            pending.delete(message.id);
+            if (message.error) call.reject(new Error("declined"));
+            else call.resolve(message.result);
+            return;
+          }
+          if (message.id !== undefined && message.id !== null) {
+            if (message.method === "ping") send({ id: message.id, result: {} });
+            else if (message.method === "ui/resource-teardown") {
+              send({ id: message.id, result: {} });
+              active = false;
+              if (resize) resize.disconnect();
+              window.removeEventListener("message", onMessage);
+            } else send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+            return;
+          }
+          if (message.method === "ui/notifications/tool-result") {
+            if (!navigated) draw(parse(message.params), false);
+          } else if (message.method === "ui/notifications/tool-cancelled") {
+            if (!navigated) draw({ kind: "error", text: "The request was cancelled." }, false);
+          } else if (message.method === "ui/notifications/host-context-changed") applyContext(message.params);
+        }
+        window.addEventListener("message", onMessage);
+
+        const unconnected = setTimeout(() => {
+          if (!ready && active) byId("status").textContent = UNCONNECTED;
+        }, INIT_TIMEOUT_MS);
+
+        // A host that remounts the card without handing the result over again
+        // leaves the learner a way to ask for it.
+        function offerLoad() {
+          if (!active || current || !canCall) return;
+          view.replaceChildren(actions(button("Show courses", () => navigate("academy_catalog", {}))));
+        }
+
+        request("ui/initialize", {
+          protocolVersion: PROTOCOL,
+          appInfo: { name: "mctl-academy-catalog", version: "1.0.0" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+        }).then(
+          (result) => {
+            clearTimeout(unconnected);
+            applyContext(result && result.hostContext);
+            const host = (result && result.hostCapabilities) || {};
+            canCall = !!host.serverTools;
+            canOpen = !!host.openLinks;
+            if (current) draw(current, false);
+            else {
+              byId("status").textContent = "Waiting for the courses…";
+              setTimeout(offerLoad, RESULT_WAIT_MS);
+            }
+            ready = true;
+            send({ method: "ui/notifications/initialized", params: {} });
+            if (resize) resize.observe(document.querySelector("main"));
+          },
+          () => {
+            clearTimeout(unconnected);
+            byId("status").textContent = UNCONNECTED;
+          },
+        );
+      })();
+    </script>
+  </body>
+</html>

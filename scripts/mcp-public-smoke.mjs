@@ -2,7 +2,11 @@
 /**
  * Read-only smoke for the anonymous public MCP (issue #683).
  *
- *   node scripts/mcp-public-smoke.mjs [base-url]      # default http://localhost:8080
+ *   node scripts/mcp-public-smoke.mjs [base-url] [--apps on|off] [--personal on|off]
+ *   # default http://localhost:8080 --apps off --personal off
+ *
+ * --apps says whether ACADEMY_MCP_APPS is expected on (the MCP Apps view of
+ * the two tools), --personal whether ACADEMY_MCP_AUTH is.
  *
  * Uses the official SDK client with no credentials, then checks the things
  * that must stay closed. Sends no cookies and no Authorization header, reads
@@ -11,8 +15,26 @@
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import {
+  Client as ModernClient,
+  StreamableHTTPClientTransport as ModernTransport,
+} from "@modelcontextprotocol/client";
 
-const base = (process.argv[2] ?? "http://localhost:8080").replace(/\/+$/, "");
+const args = process.argv.slice(2);
+function expectation(flag) {
+  const at = args.indexOf(flag);
+  if (at === -1) return false;
+  const [value] = args.splice(at, 2).slice(1);
+  if (value !== "on" && value !== "off") {
+    console.error(`${flag} takes "on" or "off"`);
+    process.exit(2);
+  }
+  return value === "on";
+}
+const apps = expectation("--apps");
+const personal = expectation("--personal");
+const base = (args[0] ?? "http://localhost:8080").replace(/\/+$/, "");
+const APP_URI = "ui://academy/v1/app.html";
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push(ok);
@@ -38,8 +60,34 @@ async function status(path, init) {
 }
 
 const client = new Client({ name: "mctl-academy-public-smoke", version: "1.0.0" });
+/** The MCP Apps metadata and view, as one client of either era sees them. */
+async function checkView(era, session) {
+  const { tools } = await session.listTools();
+  const links = tools.map((t) => t._meta?.ui?.resourceUri);
+  if (!apps) {
+    check(
+      `${era}: no view metadata and no resources capability`,
+      links.every((l) => l === undefined) && session.getServerCapabilities()?.resources === undefined,
+    );
+    return;
+  }
+  check(`${era}: both tools link the view`, links.length === 2 && links.every((l) => l === APP_URI));
+  const { resources } = await session.listResources();
+  check(`${era}: the view is the only resource`, resources.length === 1 && resources[0].uri === APP_URI);
+  const { contents } = await session.readResource({ uri: APP_URI });
+  const doc = /** @type {any} */ (contents[0]);
+  check(
+    `${era}: the view is an MCP App with no allowed origin`,
+    doc.mimeType === "text/html;profile=mcp-app" &&
+      /^<!doctype html>/.test(doc.text) &&
+      doc._meta?.ui?.csp?.connectDomains?.length === 0 &&
+      doc._meta?.ui?.csp?.resourceDomains?.length === 0,
+  );
+}
+
 try {
   await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
+  await checkView("2025-11-25", client);
   check("initialize without credentials", true, JSON.stringify(client.getServerVersion()));
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
@@ -75,11 +123,28 @@ try {
   await client.close().catch(() => {});
 }
 
+const modern = new ModernClient(
+  { name: "mctl-academy-public-smoke", version: "1.0.0" },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+);
+try {
+  await modern.connect(new ModernTransport(new URL(`${base}/mcp`)));
+  await checkView("2026-07-28", modern);
+} catch (err) {
+  check("2026-07-28 session", false, err.message);
+} finally {
+  await modern.close().catch(() => {});
+}
+
 check("GET /mcp is 405 (stateless, POST only)", (await status("/mcp")) === 405);
-for (const p of ["/mcp/me", "/mcp/me/", "/mcp//me", "/mcp/x"]) {
+for (const p of personal ? ["/mcp//me", "/mcp/x"] : ["/mcp/me", "/mcp/me/", "/mcp//me", "/mcp/x"]) {
   for (const method of ["GET", "POST"]) {
     check(`${method} ${p} is not served (404)`, (await status(p, { method })) === 404);
   }
+}
+if (personal) {
+  check("GET /mcp/me is 405", (await status("/mcp/me")) === 405);
+  check("POST /mcp/me without a token is 401", (await status("/mcp/me", { method: "POST" })) === 401);
 }
 check(
   "Cookie header is refused (400)",
@@ -96,8 +161,8 @@ check(
 try {
   const st = await (await fetch(`${base}/api/mcp-status`)).json();
   check(
-    "/api/mcp-status is catalog:true, personal:false",
-    st.catalog === true && st.personal === false,
+    `/api/mcp-status is catalog:true, personal:${personal}`,
+    st.catalog === true && st.personal === personal,
     JSON.stringify(st),
   );
 } catch (err) {
@@ -132,7 +197,8 @@ for (const p of [
   "/.well-known/oauth-authorization-server/api/auth",
   "/oauth/consent",
 ]) {
-  check(`${p} is 404`, (await status(p)) === 404);
+  const expected = personal ? 200 : 404;
+  check(`${p} is ${expected}`, (await status(p)) === expected);
 }
 
 process.exit(results.every(Boolean) ? 0 : 1);
