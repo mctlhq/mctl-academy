@@ -83,6 +83,11 @@ The rows above are the text path. The card is a separate observation; see
 
 Related: mctlhq/.github#376 and #426.
 
+### Personal dashboard (`ACADEMY_MCP_DASHBOARD`, issue #706)
+
+Not activated; every cell is `NOT_RUN` in the matrix of
+`docs/mcp-personal-dashboard.md`.
+
 ## Edge evidence recorded at launch (2026-12-03)
 
 - A request carrying any client-supplied `CF-Connecting-IP` (public, private,

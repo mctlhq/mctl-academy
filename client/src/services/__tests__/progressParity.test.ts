@@ -13,8 +13,15 @@ import {
   setSyncEnabled,
   syncFromServer,
 } from "../progressStore";
+import { recommendDomain } from "../../../../shared/progress.mjs";
 
 const stats = () => calculateProgressStats(fixture.scope, getStoredAttempts(), fixture.domainTitles);
+const recommended = (progress: ReturnType<typeof stats>, weights: Record<string, number>) =>
+  recommendDomain(progress.domainProgress, new Map(Object.entries(weights)))?.domainId ?? null;
+const openMistakes = (progress: ReturnType<typeof stats>) =>
+  Object.fromEntries(
+    progress.domainProgress.map((d) => [d.domainId, d.attemptedQuestions - d.correctQuestions]),
+  );
 
 describe("web and MCP progress parity", () => {
   const requests: string[] = [];
@@ -42,6 +49,24 @@ describe("web and MCP progress parity", () => {
     expect(getStoredAttempts()).toHaveLength(fixture.apiAttempts.length);
     expect(requests).toEqual(["GET"]);
     expect(stats()).toEqual(fixture.expected);
+    expect(recommended(stats(), fixture.domainWeights)).toBe(fixture.expectedRecommendation);
+    expect(openMistakes(stats())).toEqual(fixture.expectedOpenMistakes);
+  });
+
+  it("recommends the same domain on a tie, by weight and then by id", async () => {
+    const tie = fixture.tie;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ attempts: tie.apiAttempts }), { status: 200 })),
+    );
+    setSyncEnabled(true);
+    expect(await syncFromServer()).toBe("synced");
+    const progress = calculateProgressStats(tie.scope, getStoredAttempts(), tie.domainTitles);
+    expect(progress).toEqual(tie.expected);
+    expect(openMistakes(progress)).toEqual(tie.expectedOpenMistakes);
+    for (const { domainWeights, expectedRecommendation } of tie.weightCases) {
+      expect(recommended(progress, domainWeights)).toBe(expectedRecommendation);
+    }
   });
 
   it("differs only because of local-only rows, which never become server data", async () => {

@@ -18,7 +18,9 @@ mctl-gitops (`ACADEMY_MCP: "on"`, `ACADEMY_MCP_AUTH: "off"`, always quoted: an u
 renders as `"true"`, which the app reads as off). The normal change is a gitops PR. The
 emergency path used below is `mctl_deploy_service action=update-config`; afterwards confirm
 that gitops holds the same quoted value, because a gitops sync would otherwise undo it (their
-interaction has not been observed on this service). An `action=deploy` tag bump has erased a
+interaction has not been observed on this service). `ACADEMY_MCP_DASHBOARD`
+([`mcp-personal-dashboard.md`](mcp-personal-dashboard.md)) is inert without
+`ACADEMY_MCP_AUTH="on"`: step 1 below needs no change to it and the pod boots. An `action=deploy` tag bump has erased a
 populated `env:` block before, so after every tag bump run the per-pod flag check below
 before assuming the flags held.
 

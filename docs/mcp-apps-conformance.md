@@ -120,6 +120,30 @@ view  ui/open-link {url}
 host  host-context-changed, ping, ui/resource-teardown
 ```
 
+## Reference host validation: personal dashboard (issue #706, 2026-12-05)
+
+`ui://academy/dashboard/1.0.0` (SHA-256 `ba80fc5a...a01f59`), behind
+`ACADEMY_MCP_DASHBOARD`; see [`mcp-personal-dashboard.md`](mcp-personal-dashboard.md).
+Same method as above: headless Chromium, the official `AppBridge` of
+`@modelcontextprotocol/ext-apps` 2.0.4 with a v2 `Client` forwarding
+`tools/call` to the personal router on localhost (real course catalogue,
+synthetic verifier and attempt reader, no real token), both protocol eras, 42
+checks each, all passing. The view was loaded unmodified from `resources/read`
+into a `sandbox="allow-scripts"` iframe under a CSP derived from `_meta.ui.csp`
+(`connect-src 'none'`).
+
+Covered: handshake and schemas; no tool call on mount; figures and
+recommendation equal to the shared projection; Refresh, All courses and Load
+progress (7 courses, one call in flight, catalogue order); no `tool-result` echo
+after an app-initiated call; a refused call (429) stops the batch, leaves no
+number and is not retried; a refused bearer (401) on the next call shows an
+error with no number; links, including both refusal forms; theme, size, ping,
+teardown; no `serverTools`; stripped `_meta` with and without tool input;
+remount without a result. No schema validation error, no CSP violation, no
+request from the iframe; a mutated view that fetches turned the CSP check red.
+The harness is not part of the repository. Not covered: the double-iframe proxy
+of web hosts, any commercial host, and the two timeouts (unit-tested only).
+
 ## Rate limit
 
 Anonymous `/mcp` stays at 60 requests per minute per client IP, and hosted

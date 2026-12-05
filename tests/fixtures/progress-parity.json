@@ -24,6 +24,13 @@
       "attemptedAt": "2026-01-03T10:00:00.000Z"
     },
     {
+      "id": "ffffffff-0000-4000-8000-000000000006",
+      "questionId": "q-fixture0000002",
+      "domain": "domain-1",
+      "correct": true,
+      "attemptedAt": "2026-01-02T09:00:00.000Z"
+    },
+    {
       "id": "ffffffff-0000-4000-8000-000000000004",
       "questionId": "q-fixture0000004",
       "domain": "domain-1",
@@ -110,6 +117,175 @@
         "accuracy": 0,
         "solvedPercent": 0,
         "unseenQuestions": 1
+      }
+    ]
+  },
+  "domainWeights": {
+    "domain-1": 60,
+    "domain-2": 40
+  },
+  "expectedRecommendation": "domain-2",
+  "expectedOpenMistakes": {
+    "domain-1": 1,
+    "domain-2": 0
+  },
+  "tie": {
+    "description": "Two domains with the same solved ratio: the heavier mock weight wins, then the smaller domain id. A retired row would break the tie if it counted.",
+    "courseId": "course-one",
+    "rows": [
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000001",
+        "questionId": "q-fixture0000001",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-02-01T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000002",
+        "questionId": "q-fixture0000002",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-02-02T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000003",
+        "questionId": "q-fixture0000002",
+        "domain": "domain-1",
+        "correct": false,
+        "attemptedAt": "2026-02-03T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000004",
+        "questionId": "q-fixture0000003",
+        "domain": "domain-2",
+        "correct": false,
+        "attemptedAt": "2026-02-04T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000005",
+        "questionId": "q-fixture0000003",
+        "domain": "domain-2",
+        "correct": true,
+        "attemptedAt": "2026-02-05T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000006",
+        "questionId": "q-fixture0000004",
+        "domain": "domain-2",
+        "correct": false,
+        "attemptedAt": "2026-02-06T10:00:00.000Z"
+      },
+      {
+        "id": "eeeeeeee-0000-4000-8000-000000000007",
+        "questionId": "q-retired",
+        "domain": "domain-2",
+        "correct": true,
+        "attemptedAt": "2026-02-07T10:00:00.000Z"
+      }
+    ],
+    "apiAttempts": [
+      {
+        "questionId": "q-fixture0000001",
+        "domain": "domain-1",
+        "correct": true,
+        "attemptedAt": "2026-02-01T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-fixture0000002",
+        "domain": "domain-1",
+        "correct": false,
+        "attemptedAt": "2026-02-03T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-fixture0000003",
+        "domain": "domain-2",
+        "correct": true,
+        "attemptedAt": "2026-02-05T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-fixture0000004",
+        "domain": "domain-2",
+        "correct": false,
+        "attemptedAt": "2026-02-06T10:00:00.000Z"
+      },
+      {
+        "questionId": "q-retired",
+        "domain": "domain-2",
+        "correct": true,
+        "attemptedAt": "2026-02-07T10:00:00.000Z"
+      }
+    ],
+    "scope": [
+      {
+        "id": "q-fixture0000001",
+        "domain": "domain-1"
+      },
+      {
+        "id": "q-fixture0000002",
+        "domain": "domain-1"
+      },
+      {
+        "id": "q-fixture0000003",
+        "domain": "domain-2"
+      },
+      {
+        "id": "q-fixture0000004",
+        "domain": "domain-2"
+      }
+    ],
+    "domainTitles": {
+      "domain-1": "First",
+      "domain-2": "Second"
+    },
+    "expected": {
+      "totalBankQuestions": 4,
+      "totalAttempted": 4,
+      "totalCorrect": 2,
+      "overallAccuracy": 50,
+      "totalMistakes": 2,
+      "totalUnseen": 0,
+      "solvedPercent": 50,
+      "domainProgress": [
+        {
+          "domainId": "domain-1",
+          "domainTitle": "First",
+          "totalQuestions": 2,
+          "attemptedQuestions": 2,
+          "correctQuestions": 1,
+          "accuracy": 50,
+          "solvedPercent": 50,
+          "unseenQuestions": 0
+        },
+        {
+          "domainId": "domain-2",
+          "domainTitle": "Second",
+          "totalQuestions": 2,
+          "attemptedQuestions": 2,
+          "correctQuestions": 1,
+          "accuracy": 50,
+          "solvedPercent": 50,
+          "unseenQuestions": 0
+        }
+      ]
+    },
+    "expectedOpenMistakes": {
+      "domain-1": 1,
+      "domain-2": 1
+    },
+    "weightCases": [
+      {
+        "domainWeights": {
+          "domain-1": 40,
+          "domain-2": 60
+        },
+        "expectedRecommendation": "domain-2"
+      },
+      {
+        "domainWeights": {
+          "domain-1": 50,
+          "domain-2": 50
+        },
+        "expectedRecommendation": "domain-1"
       }
     ]
   }
