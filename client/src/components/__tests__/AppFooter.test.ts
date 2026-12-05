@@ -16,4 +16,11 @@ describe("AppFooter", () => {
       .find((a) => a.text() === "Privacy");
     expect(privacy?.attributes("href")).toBe("/privacy");
   });
+
+  it("links Support to the site's own /support page", () => {
+    const support = mount(AppFooter)
+      .findAll("a")
+      .find((a) => a.text() === "Support");
+    expect(support?.attributes("href")).toBe("/support");
+  });
 });
