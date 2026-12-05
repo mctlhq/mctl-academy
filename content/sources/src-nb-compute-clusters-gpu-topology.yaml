@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 9e45eb3a7a326319661e90000d1980a78ec70973f603a04997f85fccd20c7400
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-gpu-fabric

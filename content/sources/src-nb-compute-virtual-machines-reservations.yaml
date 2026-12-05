@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-training-cluster-lifecycle

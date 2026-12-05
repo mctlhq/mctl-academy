@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 8700abd3b0eac4854c24613de4dad2b3094c01e963e5330fb7108f64bdd3eb1b
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-pipelines

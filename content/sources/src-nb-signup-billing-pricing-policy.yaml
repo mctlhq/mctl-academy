@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: c8ab735a3ddb33dd9d47e19f22437378dfc994ed381e08264677eec12cb19f62
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-cost-tradeoffs

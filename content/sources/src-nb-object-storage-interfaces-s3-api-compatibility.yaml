@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 7d461d377670b1fb585452a6baadd66e72d40cf80b7ee421662e1530a9ed6d35
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-multicloud-ingestion

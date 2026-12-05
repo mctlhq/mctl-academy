@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 9bc5ca0dc3993c15efbf7a7951e68398a37f0bcd2cd8af1cbdd8843c42f688ce
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-compliance-residency

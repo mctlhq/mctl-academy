@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: ce2a57200ec6ce501cab1f421b2f9b9f5bc4709a1f90816e110eddb511acd27b
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-finops

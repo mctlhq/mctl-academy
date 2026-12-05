@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 8ceb7faebc4c2ccd3f84d38e2dd555b9c966911b8219c39abbe1be2503068666
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-long-run-reliability

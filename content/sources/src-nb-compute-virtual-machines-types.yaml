@@ -11,7 +11,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: ee9f5fc89451b2ad9019580776c18ecec737423af24c884984bebe11fdb36564
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-gpu-rollouts

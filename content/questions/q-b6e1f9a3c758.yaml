@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b6e1f9a3c758
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/sa-right-sizing
 stem: "A solutions architect is designing a GPU node group in Managed Kubernetes
