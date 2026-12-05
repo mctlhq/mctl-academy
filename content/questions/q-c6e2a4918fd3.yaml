@@ -1,40 +1,41 @@
 schema_version: 1
 id: q-c6e2a4918fd3
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/sa-finops
-stem: "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold,
-  expecting that crossing the threshold will stop further spending on the
-  tracked usage. What should the architect do instead to actually enforce a hard
-  limit on that spending?"
+stem: "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold
+  and learns that crossing the threshold does not stop anything: usage carries
+  on. What should the architect do to limit usage, rather than only be alerted
+  about spending?"
 options:
   - id: a
     text: "Request a quota decrease, since a budget alone does not stop or cap usage
       once spending crosses its threshold."
     correct: true
     explanation: "Correct. The documentation says a budget does not stop or cap your
-      usage, and that to limit usage you can request a quota decrease instead."
+      usage, and that to limit usage you can request a quota decrease. This
+      limits usage; the budgets page does not present it as a ceiling on money
+      spent."
   - id: b
     text: "Raise the budget's alert threshold to its maximum value, since the
       documentation ties a maximized threshold to automatically stopping usage."
     correct: false
-    explanation: "The documentation only describes alert thresholds as triggering
-      email alerts on actual recorded spending; it does not tie any threshold
-      value to automatically stopping usage."
+    explanation: "The documentation describes alert thresholds as triggering email
+      alerts on actual recorded spending; it does not tie any threshold value to
+      automatically stopping usage."
   - id: c
     text: "Switch the budget's time period to daily, since the documentation ties a
-      shorter tracking period to capping spend as soon as it is recorded."
+      shorter tracking period to limiting usage as soon as it is recorded."
     correct: false
-    explanation: "The documentation describes the time period as only setting when a
-      budget resets for tracking purposes; it does not tie a shorter period to
-      capping spend."
+    explanation: "The documentation describes the time period as setting when a
+      budget's tracking period starts and resets; it does not tie a shorter
+      period to limiting usage."
   - id: d
     text: "Set the budget's scope to All usage, since the documentation ties that
-      scope setting to enforcing a hard limit on account-wide spending."
+      scope setting to limiting account-wide usage."
     correct: false
-    explanation: "The documentation describes the All usage scope as simply tracking
-      the entire pay-as-you-go spend for alerting purposes, not as a setting
-      that enforces a spending limit."
+    explanation: "The documentation describes the All usage scope as tracking the
+      entire pay-as-you-go spending, not as a setting that limits usage."
 evidence:
   - source_id: src-nb-signup-billing-budgets
     source_sha256: d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0
@@ -46,10 +47,6 @@ evidence:
       decrease](https://docs.nebius.com/overview/quotas.md)."
     locator: "Budgets in Nebius AI Cloud"
 authored:
-  by: "agent:claude-author"
-  at: "2026-11-14T16:21:32Z"
+  by: "agent:claude-editor"
+  at: "2026-12-05T09:09:00Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 3cf143779dd85f865a0b2b223b4493d5337e3fb7bc2a4b48a9ee3683068932c4

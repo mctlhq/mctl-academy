@@ -1,38 +1,36 @@
 schema_version: 1
 id: q-co575c01880f
-status: published
+status: review_ready
 domain: domain-4
 objective: domain-4/escalation-workflows
-stem: An engineer new to Logs asks how any LogQL query must begin. What is the
-  answer?
+stem: An engineer new to Logs writes a basic log search in LogQL. How is the
+  choice of which log streams to read written?
 options:
   - id: a
-    text: With an aggregation function that defines the range
+    text: As an aggregation function that defines the range
     correct: false
-    explanation: Aggregations may appear later in a query, but they are not how one begins.
+    explanation: An aggregation computes values from log entries; it is not how the
+      log streams to read are chosen.
   - id: b
-    text: With the time range, given before any label matching
+    text: As the time range alone, with no label matching
     correct: false
-    explanation: The time range is supplied alongside the query rather than opening it.
+    explanation: A time range bounds when entries were written, not which log
+      streams are read.
   - id: c
-    text: With the name of the service whose logs are wanted
+    text: As the bare name of the service whose logs are wanted
     correct: false
     explanation: Selection is done through labels in the stream selector, not by a
       bare service name.
   - id: d
-    text: With a stream selector inside curly braces
+    text: As a stream selector inside curly braces
     correct: true
-    explanation: Correct. Every LogQL query opens with a stream selector written in
-      curly braces.
+    explanation: Correct. LogQL chooses the log streams with a stream selector
+      written inside curly braces, and a log search starts with it.
 evidence:
   - source_id: src-co-logs-query-language
     excerpt: Every LogQL query starts with a stream selector inside curly braces.
     source_sha256: 1eb2020a44520d9b9a8fc338e4522a021de9d183a8f4e8d460be629ea5b905c4
 authored:
-  by: agent:claude
-  at: 2026-08-16T19:20:00Z
+  by: agent:claude-editor
+  at: 2026-12-05T09:09:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 103e47f31bb830f3eac2b8bc7e366fc3e6ae8865150d616c7f00e27af6cd0932

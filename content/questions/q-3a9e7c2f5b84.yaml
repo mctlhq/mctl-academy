@@ -1,22 +1,21 @@
 schema_version: 1
 id: q-3a9e7c2f5b84
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/ie-inference-slo-tuning
-stem: "An inference platform team runs GPU-backed workloads on an autoscaling
-  Managed Service for Kubernetes node group and wants it to scale down to zero
-  nodes whenever there is no traffic, to meet a cost target. They notice the GPU
-  node group never reaches zero nodes. What should they add to the cluster to
-  meet this target?"
+stem: "An inference platform team runs a Managed Service for Kubernetes cluster
+  whose only node group is a GPU node group with autoscaling. When there are no
+  tasks to perform, they want that GPU node group to be able to scale down and
+  reduce cost. What does the autoscaling guide advise adding to the cluster?"
 options:
   - id: a
     text: "A CPU node group with at least two nodes or with autoscaling enabled, so
-      that cluster networking add-ons can run there instead of on the GPU nodes"
+      that cluster networking add-ons can run there when there are no tasks"
     correct: true
-    explanation: "Correct. The autoscaling guide recommends adding a CPU node group
-      with at least two nodes (or with autoscaling) so that cluster networking
-      add-ons can run on CPU nodes, letting the GPU node group scale down and
-      reduce costs."
+    explanation: "Correct. For a GPU node group with autoscaling, the guide advises
+      adding a CPU node group with at least two nodes (or with autoscaling), so
+      that when there are no tasks the CoreDNS and Cilium networking add-ons can
+      run on CPU nodes and the GPU node group can scale down."
   - id: b
     text: "A second GPU node group running the same platform and preset, so idle
       networking add-on Pods can be spread across more GPU nodes instead"
@@ -48,11 +47,13 @@ evidence:
     source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
     excerpt: "so that the GPU node group can scale down and reduce your costs."
     locator: "Autoscaling in Managed Service for Kubernetes, tip"
+  - source_id: src-nb-kubernetes-node-groups-autoscaling
+    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    excerpt: "[CoreDNS and Cilium networking
+      add-ons](https://docs.nebius.com/kubernetes/networking/add-ons.md) can run
+      on CPU nodes"
+    locator: Autoscaling in Managed Service for Kubernetes, tip
 authored:
-  by: "agent:claude-author"
-  at: "2026-11-15T10:14:50Z"
+  by: "agent:claude-editor"
+  at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: bb68959847cab4fed27d3eefce474c7cabfdfec213f3e5014de07d3e69ee76c7
