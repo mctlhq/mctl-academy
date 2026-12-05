@@ -113,12 +113,32 @@ Only an observed run counts.
 
 | Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| ChatGPT | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | PASS | NOT_RUN |
+| ChatGPT | NOT_RUN (old progress view drawn) | NOT_RUN | NOT_RUN | NOT_RUN | PASS | NOT_RUN |
 | Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Grok | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+
+### Observations of 2026-12-05 (release 0.1.127, flag on)
+
+Observed read-only in the owner's browser, driven by the agent, on the personal
+connector `/mcp/me`; client versions are not shown by either product.
+
+- Production smoke `--apps on --personal on`: 28 checks passed, none failed,
+  both before and after the flag.
+- claude.ai: the first chat after the flag still drew the old progress view; a
+  chat a few minutes later drew the dashboard. For `ai-cloudops-engineer` the
+  card matched the web Progress page of the same account: 0 of 37 solved, 30 not
+  answered, 7 open mistakes, accuracy 0 of 7, per-domain solved counts and the
+  recommended domain. "All courses" and "Read progress for all 7 available
+  courses" ran from inside the card without a model turn, and the per-course
+  totals matched the published question counts. No permission prompt appeared.
+- ChatGPT web: still drew the old progress view, with the same counts; likely it
+  holds tool metadata from before the flag. Refreshing the app is an account
+  setting and was left to the owner.
+- Flag-off behaviour in a host, "Refresh", the outgoing links and the other
+  hosts were not run.
 
 ## Rollback
 
