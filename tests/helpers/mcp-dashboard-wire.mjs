@@ -40,12 +40,15 @@ const verifier = {
       : { ok: /** @type {const} */ (false), status: 401, error: "invalid_token" },
 };
 
+/** The learner's latest attempts: what the reader double returns for "alice". */
+export const ATTEMPTS = Object.freeze([
+  Object.freeze({ questionId: "q-fixture0000001", correct: true, attemptedAt: "2026-01-01T00:00:00Z" }),
+  Object.freeze({ questionId: "q-fixture0000002", correct: false, attemptedAt: "2026-01-02T00:00:00Z" }),
+]);
+
 const reader = async (userId) => {
   if (userId === "broken") throw new Error("synthetic read failure");
-  return [
-    { questionId: "q-fixture0000001", correct: true, attemptedAt: "2026-01-01T00:00:00Z" },
-    { questionId: "q-fixture0000002", correct: false, attemptedAt: "2026-01-02T00:00:00Z" },
-  ];
+  return ATTEMPTS.map((attempt) => ({ ...attempt }));
 };
 
 /**
@@ -131,11 +134,19 @@ async function send(app, era, path, bearer, id, [method, params, name]) {
 }
 
 /**
- * @param {{ personal?: object, apps?: Array<string | undefined> }} [options]
- *   `personal` goes to every mountPersonalMcp call
+ * @param {{ personal?: object, apps?: Array<string | undefined>, appended?: Array<[string, object, string?]>, mount?: typeof mounted }} [options]
+ *   `personal` goes to every mountPersonalMcp call; `appended` requests are
+ *   sent to both endpoints after every request above, so no earlier key moves;
+ *   `mount` gives the application of one configuration, by default the two
+ *   routers over the doubles above
  * @returns {Promise<Record<string, { status: number, contentType: string | null, body: string }>>}
  */
-export async function captureWire({ personal, apps = [undefined, "on"] } = {}) {
+export async function captureWire({
+  personal,
+  apps = [undefined, "on"],
+  appended = [],
+  mount = mounted,
+} = {}) {
   /** @type {Record<string, { status: number, contentType: string | null, body: string }>} */
   const out = {};
   // The unavailable results below write the tool's fixed error line.
@@ -150,12 +161,12 @@ export async function captureWire({ personal, apps = [undefined, "on"] } = {}) {
         out[key] = await send(app, era, path, bearer, id, request);
       };
       for (const value of apps) {
-        const app = mounted({ apps: value, personal });
+        const app = mount({ apps: value, personal });
         for (const request of COMMON) {
           await record(`/mcp apps=${value ?? "unset"}`, app, "/mcp", undefined, request);
         }
       }
-      const app = mounted({ personal });
+      const app = mount({ personal });
       for (const request of [...COMMON, ...PERSONAL]) {
         await record("/mcp/me", app, "/mcp/me", "alice", request);
       }
@@ -164,8 +175,15 @@ export async function captureWire({ personal, apps = [undefined, "on"] } = {}) {
       await record("/mcp/me no learner", app, "/mcp/me", "anonymous", progress);
       await record("/mcp/me no bearer", app, "/mcp/me", undefined, progress);
       await record("/mcp/me bad bearer", app, "/mcp/me", "nobody", progress);
-      const invalid = mounted({ indexState: "invalid", personal });
+      const invalid = mount({ indexState: "invalid", personal });
       await record("/mcp/me invalid index", invalid, "/mcp/me", "alice", progress);
+      for (const request of appended) {
+        for (const value of apps) {
+          const anonymous = mount({ apps: value, personal });
+          await record(`/mcp apps=${value ?? "unset"}`, anonymous, "/mcp", undefined, request);
+        }
+        await record("/mcp/me", app, "/mcp/me", "alice", request);
+      }
     }
   } finally {
     console.error = error;
