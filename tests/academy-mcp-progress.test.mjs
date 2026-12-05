@@ -595,6 +595,53 @@ test("T14: GET /api/attempts and the tool match the fixture the client test repl
   const { scope: label, ...rest } = await stats(u.token, f.courseId);
   assert.equal(label, "server_recorded_attempts");
   assert.deepEqual(rest, f.expected);
+  const weights = Object.fromEntries(dbCat.getCourse(f.courseId).domains.map((d) => [d.id, d.weight]));
+  assert.deepEqual(weights, f.domainWeights);
+  await assertDashboard(u.token, dbCat, f.courseId, f.expectedRecommendation, f.expectedOpenMistakes);
+});
+
+/** The dashboard result of one token: the recommended domain and the open mistakes per domain. */
+async function assertDashboard(token, catalog_, courseId, recommended, openMistakes) {
+  const { router } = spied({
+    registerTools: (server) =>
+      registerProgressTool(server, { catalog: catalog_, getUserLatestAttemptsIn, dashboard: true }),
+  });
+  const { result } = await (await callTool(router, token, { courseId })).json();
+  assert.deepEqual(result._meta["ai.mctl.academy/recommendation"], { domainId: recommended });
+  assert.deepEqual(
+    Object.fromEntries(
+      result.structuredContent.domainProgress.map((d) => [
+        d.domainId,
+        d.attemptedQuestions - d.correctQuestions,
+      ]),
+    ),
+    openMistakes,
+  );
+  return result.structuredContent;
+}
+
+test("T14: a tied recommendation follows the weight, then the domain id", opt, async () => {
+  const f = JSON.parse(readFileSync(new URL("./fixtures/progress-parity.json", import.meta.url), "utf8")).tie;
+  const u = await tokenFor("ttierec");
+  await seed(u.userId, f.rows);
+  assert.deepEqual(await getAttempts(u.cookie), f.apiAttempts);
+  for (const { domainWeights, expectedRecommendation } of f.weightCases) {
+    // Same eligible questions as the fixture scope, with the case's weights.
+    const bundle = f.scope.map((q) => ({ ...FIXTURE_BUNDLE[0], ...q, course_id: f.courseId }));
+    const course = structuredClone(FIXTURE_CATALOG[0]);
+    course.publishedQuestionCount = bundle.length;
+    for (const d of course.mock.domains) d.weight = domainWeights[d.id];
+    const tied = loadAcademyCatalog(writeGeneratedFixture({ bundle, catalog: [course] }));
+    assert.deepEqual(tied.progressScope(f.courseId).questions, f.scope);
+    const { scope: _label, ...rest } = await assertDashboard(
+      u.token,
+      tied,
+      f.courseId,
+      expectedRecommendation,
+      f.expectedOpenMistakes,
+    );
+    assert.deepEqual(rest, f.expected);
+  }
 });
 
 test("T-e2e: consent flow, list, call, revoke, next call is 401", opt, async () => {

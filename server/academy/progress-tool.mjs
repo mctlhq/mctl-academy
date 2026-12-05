@@ -11,12 +11,13 @@
  * could carry SQL details).
  */
 import * as z from "zod";
-import { calculateProgressStats } from "../../shared/progress.mjs";
+import { calculateProgressStats, recommendDomain } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
 import { authInfoOf } from "./mcp-protocol.mjs";
 import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
+import { DASHBOARD_APP_URI, RECOMMENDATION_META_KEY } from "./dashboard-widget.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
@@ -71,11 +72,13 @@ export function createIndexWarnThrottle(now = Date.now) {
  *   attemptsIndexState?: () => Promise<string>,
  *   now?: () => number,
  *   indexWarnThrottle?: () => boolean,
- * }} deps
+ *   dashboard?: boolean,
+ * }} deps `dashboard` links the personal dashboard view and adds the
+ *   recommended domain to the view-facing metadata of a result
  */
 export function registerProgressTool(
   server,
-  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now, indexWarnThrottle },
+  { catalog, getUserLatestAttemptsIn, attemptsIndexState, now = Date.now, indexWarnThrottle, dashboard },
 ) {
   const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
   server.registerTool(
@@ -86,7 +89,7 @@ export function registerProgressTool(
         "Your progress in one course: attempted, correct and unseen questions overall and per domain. Counts cover only attempts recorded on the server.",
       inputSchema: progressInput,
       annotations: READ_ONLY,
-      _meta: { ui: { resourceUri: PROGRESS_WIDGET_URI } },
+      _meta: { ui: { resourceUri: dashboard ? DASHBOARD_APP_URI : PROGRESS_WIDGET_URI } },
     },
     async ({ courseId }, extra) => {
       const userId = authInfoOf(extra)?.extra?.userId;
@@ -124,12 +127,17 @@ export function registerProgressTool(
       if (!validLog(log)) return unavailable();
 
       const stats = calculateProgressStats(scope.questions, log, scope.domainTitles);
-      // The course name is for the view only; the payload the model reads is unchanged.
-      const title = catalog.getCourse(courseId)?.title;
-      return {
-        ...ok({ ...stats, scope: PROGRESS_SCOPE }),
-        _meta: { "ai.mctl.academy/course": { id: courseId, title } },
-      };
+      // The course name and the recommendation are for the view only; the payload
+      // the model reads is unchanged.
+      const course = catalog.getCourse(courseId);
+      const meta = { "ai.mctl.academy/course": { id: courseId, title: course?.title } };
+      if (dashboard) {
+        const weights = new Map(course?.domains.map((d) => [d.id, d.weight]));
+        meta[RECOMMENDATION_META_KEY] = {
+          domainId: recommendDomain(stats.domainProgress, weights)?.domainId ?? null,
+        };
+      }
+      return { ...ok({ ...stats, scope: PROGRESS_SCOPE }), _meta: meta };
     },
   );
 }
