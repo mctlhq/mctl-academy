@@ -676,6 +676,52 @@
     ]
   },
   {
+    "id": "q-2b7f84ac5d19",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/ie-compliance-residency",
+    "stem": "A compliance team stores a regulated dataset in an Object Storage bucket and wants to be able to recover an object after an ordinary accidental deletion. Assume that no lifecycle rule or later manual action has permanently removed its earlier versions. What must the infrastructure engineer have configured before the deletion happens?",
+    "objectiveTitle": "Choosing regions, deleting and exporting data, and auditing actions",
+    "sources": [
+      {
+        "title": "Data deletion in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/overview/data-deletion.md",
+        "excerpt": "Deleted objects cannot be restored unless [bucket versioning](https://docs.nebius.com/object-storage/buckets/versioning.md) is enabled."
+      },
+      {
+        "title": "How to manage object versioning in a bucket",
+        "url": "https://docs.nebius.com/object-storage/buckets/versioning.md",
+        "excerpt": "Versioning helps protect data from accidental deletion, overwriting or application errors and allows you to restore previous versions of objects."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Bucket versioning, since a deleted object cannot be restored unless it is enabled on the bucket",
+        "correct": true,
+        "explanation": "Correct. Deleted objects cannot be restored unless bucket versioning is enabled, and versioning allows previous versions of objects to be restored while those versions are still retained."
+      },
+      {
+        "id": "b",
+        "text": "A Compute disk snapshot of the volume backing the bucket, since disk snapshots preserve data after it is deleted",
+        "correct": false,
+        "explanation": "The documented condition for restoring a deleted object is bucket versioning; a Compute disk snapshot does not meet it for objects in an Object Storage bucket."
+      },
+      {
+        "id": "c",
+        "text": "Audit Logs export of bucket events to Object Storage, since the exported events retain the full content of every deleted object",
+        "correct": false,
+        "explanation": "Exported event records do not meet the documented condition for restoring a deleted object, which is bucket versioning."
+      },
+      {
+        "id": "d",
+        "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
+        "correct": false,
+        "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
+      }
+    ]
+  },
+  {
     "id": "q-2c8e4f9a6b53",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -890,7 +936,7 @@
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
     "objective": "domain-3/ie-inference-slo-tuning",
-    "stem": "An inference platform team runs GPU-backed workloads on an autoscaling Managed Service for Kubernetes node group and wants it to scale down to zero nodes whenever there is no traffic, to meet a cost target. They notice the GPU node group never reaches zero nodes. What should they add to the cluster to meet this target?",
+    "stem": "An inference platform team runs a Managed Service for Kubernetes cluster whose only node group is a GPU node group with autoscaling. When there are no tasks to perform, they want that GPU node group to be able to scale down and reduce cost. What does the autoscaling guide advise adding to the cluster?",
     "objectiveTitle": "Tuning latency, throughput and scaling to meet serving targets",
     "sources": [
       {
@@ -902,14 +948,19 @@
         "title": "Autoscaling in Managed Service for Kubernetes",
         "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
         "excerpt": "so that the GPU node group can scale down and reduce your costs."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "[CoreDNS and Cilium networking add-ons](https://docs.nebius.com/kubernetes/networking/add-ons.md) can run on CPU nodes"
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "A CPU node group with at least two nodes or with autoscaling enabled, so that cluster networking add-ons can run there instead of on the GPU nodes",
+        "text": "A CPU node group with at least two nodes or with autoscaling enabled, so that cluster networking add-ons can run there when there are no tasks",
         "correct": true,
-        "explanation": "Correct. The autoscaling guide recommends adding a CPU node group with at least two nodes (or with autoscaling) so that cluster networking add-ons can run on CPU nodes, letting the GPU node group scale down and reduce costs."
+        "explanation": "Correct. For a GPU node group with autoscaling, the guide advises adding a CPU node group with at least two nodes (or with autoscaling), so that when there are no tasks the CoreDNS and Cilium networking add-ons can run on CPU nodes and the GPU node group can scale down."
       },
       {
         "id": "b",
@@ -1428,7 +1479,7 @@
       {
         "title": "Configuring a Managed Service for Kubernetes cluster to work in Run:ai",
         "url": "https://docs.nebius.com/3p-integrations/run-ai.md",
-        "excerpt": "It dynamically allocates GPU resources, prevents idle GPUs and enables GPU sharing across multiple workloads and users, so that all resources are utilized."
+        "excerpt": "It dynamically allocates GPU resources, prevents idle GPUs, and enables GPU sharing across multiple workloads and users to make full use of available resources."
       }
     ],
     "options": [
@@ -1440,21 +1491,21 @@
       },
       {
         "id": "b",
+        "text": "The NVIDIA GPU Operator, since the same cluster setup installs it to manage GPU scheduling across every workload",
+        "correct": false,
+        "explanation": "The GPU Operator manages the GPU driver and Container Toolkit on the node group; sharing idle GPU capacity across workloads and users is the capability the guide attributes to Run:ai, not the GPU Operator."
+      },
+      {
+        "id": "c",
         "text": "Managed Service for SkyPilot, since it schedules inference tasks across clusters by specifying the container image, GPU requirements and commands in a configuration file",
         "correct": false,
         "explanation": "SkyPilot focuses on launching and scheduling a task from a configuration file; sharing idle GPU capacity across workloads and users is the capability the guide attributes to Run:ai."
       },
       {
-        "id": "c",
-        "text": "The Kubeflow Training Operator, since installing it lets several training jobs share the same GPU node group without contention",
-        "correct": false,
-        "explanation": "The Kubeflow Training Operator manages training job types on Kubernetes; the guide installs it alongside Run:ai, not as a GPU-sharing layer on its own."
-      },
-      {
         "id": "d",
-        "text": "The MPI Operator, since it coordinates GPU allocation across workloads so that no GPU remains idle between jobs",
+        "text": "The Kubeflow Training Operator, since deploying its `MPIJob` resource lets several workloads share the same GPU node group without contention",
         "correct": false,
-        "explanation": "The MPI Operator runs MPI-based distributed jobs; the guide installs it as a dependency for Run:ai, not as the component that prevents idle GPUs."
+        "explanation": "The Kubeflow Training Operator runs MPIJob-based distributed training and test jobs on Kubernetes; preventing idle GPUs across multiple inference workloads and users is the capability the guide attributes to Run:ai, not this operator."
       }
     ]
   },
@@ -1515,7 +1566,7 @@
       {
         "title": "Importing your own image into Compute",
         "url": "https://docs.nebius.com/compute/storage/import-image.md",
-        "excerpt": "The bucket, image and VM should be in the same region."
+        "excerpt": "The bucket, image, and VM should be in the same region."
       }
     ],
     "options": [
@@ -2671,7 +2722,7 @@
     "course_id": "ai-solutions-architect",
     "domain": "domain-4",
     "objective": "domain-4/sa-private-connectivity",
-    "stem": "A small team needs an external partner to reach an HTTP service running on a VM in a private Nebius AI Cloud subnet, but platform policy forbids giving that VM a public IP address or opening any inbound firewall port. Which approach lets the partner reach the service?",
+    "stem": "A small team needs an external partner to reach an HTTP service running on a VM in a private Nebius AI Cloud subnet. The partner has only an ordinary HTTP client on the public internet and will not set up a VPN, peering or any other private network link with the team. Platform policy forbids giving the VM a public IP address or opening any inbound firewall port. Which approach lets the partner reach the service?",
     "objectiveTitle": "Private network paths for operators and management access",
     "sources": [
       {
@@ -2683,6 +2734,11 @@
         "title": "About Nebius Tunnels",
         "url": "https://docs.nebius.com/tunnels/overview.md",
         "excerpt": "the edge forwards the request back through the existing agent connection"
+      },
+      {
+        "title": "About Nebius Tunnels",
+        "url": "https://docs.nebius.com/tunnels/overview.md",
+        "excerpt": "Nebius Tunnels lets you expose a service running on a virtual machine (VM), on your laptop or behind a firewall to the internet"
       }
     ],
     "options": [
@@ -2702,7 +2758,7 @@
         "id": "c",
         "text": "Deploy a Nebius VPN Gateway to build site-to-site IPsec connectivity between the partner's network and the VM's private subnet.",
         "correct": false,
-        "explanation": "Incorrect. Nebius VPN Gateway is built for site-to-site connectivity with another cloud provider's network or an on-premises data center, not for letting a single outside partner reach one internal service."
+        "explanation": "Incorrect. Nebius VPN Gateway builds site-to-site connectivity with an external network, which is a private network link that the partner will not set up in this scenario."
       },
       {
         "id": "d",
@@ -2842,47 +2898,6 @@
         "text": "It fails acceptance, since acceptance requires a measured lift of at least 10 cm along with low object velocity, proximity to the closed tool, and limited lateral drift",
         "correct": true,
         "explanation": "Correct. Acceptance requires a measured lift of at least 10 cm, low object velocity, proximity to the closed tool, and limited lateral drift, so a 4 cm lift that is then dropped fails the check."
-      }
-    ]
-  },
-  {
-    "id": "q-8f1a3d6e9c52",
-    "course_id": "physical-ai",
-    "domain": "domain-1",
-    "objective": "domain-1/experiment-tracking",
-    "stem": "Together with an MLflow cluster, Managed Service for MLflow creates an Object Storage bucket to store experiment logs and metrics. What happens to that bucket after the MLflow cluster is deleted?",
-    "objectiveTitle": "Configuring and tracking post-training experiments and hyperparameter searches",
-    "sources": [
-      {
-        "title": "Getting started with Managed Service for MLflow: create your first cluster",
-        "url": "https://docs.nebius.com/mlflow/quickstart.md",
-        "excerpt": "This bucket is not deleted automatically after you delete the cluster."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "It is deleted automatically along with the cluster, so no further action is needed",
-        "correct": false,
-        "explanation": "The quickstart explicitly says the bucket is not deleted automatically when the cluster is deleted."
-      },
-      {
-        "id": "b",
-        "text": "It becomes read-only but remains free of charge until manually deleted",
-        "correct": false,
-        "explanation": "The quickstart does not describe a free, read-only state for the bucket; it only states that it is not deleted automatically."
-      },
-      {
-        "id": "c",
-        "text": "It is automatically migrated to a new cluster if one is created later",
-        "correct": false,
-        "explanation": "No such automatic migration is documented; the quickstart only states that the bucket persists and is not deleted automatically."
-      },
-      {
-        "id": "d",
-        "text": "It is not deleted automatically when the cluster is deleted",
-        "correct": true,
-        "explanation": "Correct. The quickstart states the bucket created for the cluster's logs and metrics is not deleted automatically when the cluster is deleted."
       }
     ]
   },
@@ -3088,47 +3103,6 @@
         "text": "Because the dashboards exist mainly to help the Nebius support team investigate issues, not to show resources to customers",
         "correct": false,
         "explanation": "The dashboards are for the customer to monitor utilization and schedule quota increases; support-team investigation is a secondary use, not the reason the VM is hidden from Compute."
-      }
-    ]
-  },
-  {
-    "id": "q-9c4e7b2a5f16",
-    "course_id": "physical-ai",
-    "domain": "domain-1",
-    "objective": "domain-1/experiment-tracking",
-    "stem": "Before creating a Managed Service for MLflow cluster, what access level does the quickstart require within your tenant or project?",
-    "objectiveTitle": "Configuring and tracking post-training experiments and hyperparameter searches",
-    "sources": [
-      {
-        "title": "Getting started with Managed Service for MLflow: create your first cluster",
-        "url": "https://docs.nebius.com/mlflow/quickstart.md",
-        "excerpt": "that has the `admin` role within your tenant or project; for example, the default `admins` group."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The `admin` role, for example via the default `admins` group",
-        "correct": true,
-        "explanation": "Correct. The quickstart's prerequisites require being in a group with the `admin` role within the tenant or project before creating a cluster."
-      },
-      {
-        "id": "b",
-        "text": "The `editor` role, the same level required for most other Nebius AI Cloud resources",
-        "correct": false,
-        "explanation": "The MLflow quickstart specifically requires the `admin` role for cluster creation, not the `editor` role used elsewhere in the platform."
-      },
-      {
-        "id": "c",
-        "text": "The `viewer` role, since cluster creation is a read-only operation",
-        "correct": false,
-        "explanation": "Cluster creation is a write operation and the `viewer` role is insufficient; the quickstart requires the `admin` role."
-      },
-      {
-        "id": "d",
-        "text": "No specific role is required as long as you have a valid CLI profile",
-        "correct": false,
-        "explanation": "The quickstart explicitly lists the `admin` role as a prerequisite, independent of having a configured CLI profile."
       }
     ]
   },
@@ -3431,6 +3405,67 @@
         "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
         "correct": false,
         "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
+      }
+    ]
+  },
+  {
+    "id": "q-9f14b6ac3d82",
+    "course_id": "agentic-web-search",
+    "domain": "domain-1",
+    "objective": "domain-1/blended-rag",
+    "stem": "An agent team keeps curated internal documents in a MongoDB collection with a vector search index. They want a single query call that retrieves from both that collection and the web, with the option to save new web results into the same collection so that they are available to later local searches. Which Tavily capability fits this requirement?",
+    "objectiveTitle": "Blending live web results with a private knowledge base in RAG pipelines",
+    "sources": [
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Tavily Hybrid RAG is an extension of the Tavily Search API built to retrieve relevant data from both the web and an existing database collection."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Currently, only `\"mongodb\"` is supported."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "A reference to the MongoDB collection that will be used for local search."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "Additionally, data queried from the web that is not yet in the database can optionally be inserted into it."
+      },
+      {
+        "title": "Tavily Python SDK reference",
+        "url": "https://docs.tavily.com/sdk/python/reference.md",
+        "excerpt": "If you want to add the retrieved data to the database, you can do so by setting the save\\_foreign parameter to True:"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Tavily Hybrid RAG through the `TavilyHybridClient`, which searches the web and the MongoDB collection and can save new web results into it when `save_foreign` is enabled",
+        "correct": true,
+        "explanation": "Correct. Tavily Hybrid RAG retrieves data from both the web and an existing database collection, with MongoDB as the supported provider. Saving web results is optional and is turned on with `save_foreign`; the collection is the one used for local search."
+      },
+      {
+        "id": "b",
+        "text": "The Tavily Search API with `include_raw_content` enabled, since returning full page content lets the team store the pages in their own database for later reuse",
+        "correct": false,
+        "explanation": "The Search API returns web content for the query; it does not also search the team's MongoDB collection or save results into it, which is what the Hybrid RAG client adds."
+      },
+      {
+        "id": "c",
+        "text": "The Tavily Extract API called on a batch of URLs, since extracting several pages in one call builds a reusable knowledge base automatically",
+        "correct": false,
+        "explanation": "Extract scrapes the pages it is given; it does not search an existing database collection together with the web in one query."
+      },
+      {
+        "id": "d",
+        "text": "The Tavily MCP server connected to the agent, since routing search calls through MCP merges results with the agent's existing memory store",
+        "correct": false,
+        "explanation": "The MCP server connects Tavily's search, extract, crawl, map and research tools to an MCP client; it does not merge results into a separate database collection the way the Hybrid RAG client does."
       }
     ]
   },
@@ -4801,7 +4836,7 @@
     "course_id": "ai-solutions-architect",
     "domain": "domain-3",
     "objective": "domain-3/sa-finops",
-    "stem": "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold, expecting that crossing the threshold will stop further spending on the tracked usage. What should the architect do instead to actually enforce a hard limit on that spending?",
+    "stem": "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold and learns that crossing the threshold does not stop anything: usage carries on. What should the architect do to limit usage, rather than only be alerted about spending?",
     "objectiveTitle": "Cost governance, spend monitoring and shutting down idle resources",
     "sources": [
       {
@@ -4820,25 +4855,25 @@
         "id": "a",
         "text": "Request a quota decrease, since a budget alone does not stop or cap usage once spending crosses its threshold.",
         "correct": true,
-        "explanation": "Correct. The documentation says a budget does not stop or cap your usage, and that to limit usage you can request a quota decrease instead."
+        "explanation": "Correct. The documentation says a budget does not stop or cap your usage, and that to limit usage you can request a quota decrease. This limits usage; the budgets page does not present it as a ceiling on money spent."
       },
       {
         "id": "b",
         "text": "Raise the budget's alert threshold to its maximum value, since the documentation ties a maximized threshold to automatically stopping usage.",
         "correct": false,
-        "explanation": "The documentation only describes alert thresholds as triggering email alerts on actual recorded spending; it does not tie any threshold value to automatically stopping usage."
+        "explanation": "The documentation describes alert thresholds as triggering email alerts on actual recorded spending; it does not tie any threshold value to automatically stopping usage."
       },
       {
         "id": "c",
-        "text": "Switch the budget's time period to daily, since the documentation ties a shorter tracking period to capping spend as soon as it is recorded.",
+        "text": "Switch the budget's time period to daily, since the documentation ties a shorter tracking period to limiting usage as soon as it is recorded.",
         "correct": false,
-        "explanation": "The documentation describes the time period as only setting when a budget resets for tracking purposes; it does not tie a shorter period to capping spend."
+        "explanation": "The documentation describes the time period as setting when a budget's tracking period starts and resets; it does not tie a shorter period to limiting usage."
       },
       {
         "id": "d",
-        "text": "Set the budget's scope to All usage, since the documentation ties that scope setting to enforcing a hard limit on account-wide spending.",
+        "text": "Set the budget's scope to All usage, since the documentation ties that scope setting to limiting account-wide usage.",
         "correct": false,
-        "explanation": "The documentation describes the All usage scope as simply tracking the entire pay-as-you-go spend for alerting purposes, not as a setting that enforces a spending limit."
+        "explanation": "The documentation describes the All usage scope as tracking the entire pay-as-you-go spending, not as a setting that limits usage."
       }
     ]
   },
@@ -5970,47 +6005,6 @@
     ]
   },
   {
-    "id": "q-co41d66f720d",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/security-policies",
-    "stem": "An engineer with the `editor` role is asked to set up a federation so staff can sign in through the company IdP. What blocks them?",
-    "objectiveTitle": "Enforcing security policies and single sign-on",
-    "sources": [
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "that has the `admin` role within your tenant or project; for example, the default `admins` group."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Federations can only be created by the account that first signed up for the tenant",
-        "correct": false,
-        "explanation": "Access is governed by group membership rather than by who originally created the tenant."
-      },
-      {
-        "id": "b",
-        "text": "Managing federations requires the `admin` role, which `editor` does not confer",
-        "correct": true,
-        "explanation": "Correct. The task requires being in a group holding the admin role at tenant or project scope."
-      },
-      {
-        "id": "c",
-        "text": "Nothing blocks them; `editor` covers all identity configuration",
-        "correct": false,
-        "explanation": "The editor role manages most resource types, but identity federation is reserved for admins."
-      },
-      {
-        "id": "d",
-        "text": "They must first be removed from every other group in the tenant",
-        "correct": false,
-        "explanation": "Group membership is additive; nothing requires stripping other memberships."
-      }
-    ]
-  },
-  {
     "id": "q-co427b99b29e",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-2",
@@ -6212,47 +6206,6 @@
         "text": "The list hides anyone already subscribed to that same alert",
         "correct": false,
         "explanation": "Existing subscribers are not filtered out of the list."
-      }
-    ]
-  },
-  {
-    "id": "q-co47ac4ebcf8",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-3",
-    "objective": "domain-3/node-recovery",
-    "stem": "A node has been reporting the `NodeReady` condition as `False` for eight minutes. What does Managed Kubernetes do?",
-    "objectiveTitle": "Handling failed GPU nodes, node restarts, and health checks",
-    "sources": [
-      {
-        "title": "Health checks and automatic recovery of Managed Service for Kubernetes nodes",
-        "url": "https://docs.nebius.com/kubernetes/maintenance/health-checks.md",
-        "excerpt": "If the condition remains in the `False` status for more than five minutes"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Nothing automatic; the node stays until an operator intervenes",
-        "correct": false,
-        "explanation": "Automatic recovery exists precisely so an operator does not have to act on this."
-      },
-      {
-        "id": "b",
-        "text": "It reboots the node in place and keeps its name",
-        "correct": false,
-        "explanation": "The response to a false status is replacement rather than an in-place reboot."
-      },
-      {
-        "id": "c",
-        "text": "It waits for the full 15-minute window that applies to any unhealthy node",
-        "correct": false,
-        "explanation": "Fifteen minutes is the threshold for the `Unknown` status; `False` is acted on after five."
-      },
-      {
-        "id": "d",
-        "text": "It runs an automatic recovery, having passed the five-minute threshold",
-        "correct": true,
-        "explanation": "Correct. A `False` status lasting more than five minutes triggers automatic recovery."
       }
     ]
   },
@@ -6507,39 +6460,44 @@
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-4",
     "objective": "domain-4/operational-troubleshooting",
-    "stem": "An intermittent VM fault has just cleared. Support asks for diagnostic logs. What is the best practice?",
+    "stem": "An intermittent VM fault is happening right now, and Support will want diagnostic logs. What is the recommended practice?",
     "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
     "sources": [
       {
         "title": "How to collect diagnostic logs from Compute virtual machines",
         "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
         "excerpt": "We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state"
+      },
+      {
+        "title": "How to collect diagnostic logs from Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
+        "excerpt": "than logs collected after the issue has been resolved."
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "Collect them now that the system is stable, so the output is not distorted",
+        "text": "Wait until the system is stable again, so the output is not distorted",
         "correct": false,
-        "explanation": "A recovered system no longer holds the evidence that explains the fault."
+        "explanation": "The guide advises the opposite: logs collected after the issue has been resolved capture less information about the broken state."
       },
       {
         "id": "b",
-        "text": "Collect only the logs that postdate the recovery, to avoid noise",
+        "text": "Wait for the recovery, then keep only the logs that postdate it, to avoid noise",
         "correct": false,
-        "explanation": "Excluding the broken period discards precisely what the investigation needs."
+        "explanation": "Keeping only what follows the recovery discards the information about the broken state that the investigation needs."
       },
       {
         "id": "c",
-        "text": "Collect logs while the issue is still occurring, because they capture more about the broken state",
+        "text": "Collect the logs while the issue is still occurring, because they capture more about the broken state",
         "correct": true,
-        "explanation": "Correct. Logs taken during the fault carry more information than logs taken after it clears."
+        "explanation": "Correct. The guide strongly recommends collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after it has been resolved."
       },
       {
         "id": "d",
         "text": "Collect no logs and reproduce the fault in a fresh VM instead",
         "correct": false,
-        "explanation": "Reproduction may be impossible for an intermittent fault, and log collection is the documented first step."
+        "explanation": "An intermittent fault may not reproduce, and doing this gives up the chance to capture the broken state that is present now."
       }
     ]
   },
@@ -6548,7 +6506,7 @@
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-4",
     "objective": "domain-4/escalation-workflows",
-    "stem": "An engineer new to Logs asks how any LogQL query must begin. What is the answer?",
+    "stem": "An engineer new to Logs writes a basic log search in LogQL. How is the choice of which log streams to read written?",
     "objectiveTitle": "Operational troubleshooting, log analysis, and escalation paths",
     "sources": [
       {
@@ -6560,27 +6518,27 @@
     "options": [
       {
         "id": "a",
-        "text": "With an aggregation function that defines the range",
+        "text": "As an aggregation function that defines the range",
         "correct": false,
-        "explanation": "Aggregations may appear later in a query, but they are not how one begins."
+        "explanation": "An aggregation computes values from log entries; it is not how the log streams to read are chosen."
       },
       {
         "id": "b",
-        "text": "With the time range, given before any label matching",
+        "text": "As the time range alone, with no label matching",
         "correct": false,
-        "explanation": "The time range is supplied alongside the query rather than opening it."
+        "explanation": "A time range bounds when entries were written, not which log streams are read."
       },
       {
         "id": "c",
-        "text": "With the name of the service whose logs are wanted",
+        "text": "As the bare name of the service whose logs are wanted",
         "correct": false,
         "explanation": "Selection is done through labels in the stream selector, not by a bare service name."
       },
       {
         "id": "d",
-        "text": "With a stream selector inside curly braces",
+        "text": "As a stream selector inside curly braces",
         "correct": true,
-        "explanation": "Correct. Every LogQL query opens with a stream selector written in curly braces."
+        "explanation": "Correct. LogQL chooses the log streams with a stream selector written inside curly braces, and a log search starts with it."
       }
     ]
   },
@@ -8012,7 +7970,7 @@
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-1",
     "objective": "domain-1/ie-billing-quotas",
-    "stem": "A team sets a budget alert threshold at their full monthly GPU spending amount, expecting the alert to stop further GPU usage once spending reaches that point. After the alert fires, GPU usage keeps running and spending keeps climbing. What should the team do to actually cap further GPU spending?",
+    "stem": "A team sets a budget alert threshold at their full monthly GPU spending amount, expecting the alert to stop further GPU usage once spending reaches that point. After the alert fires, GPU usage keeps running. Beyond being alerted, how can the team limit its GPU usage?",
     "objectiveTitle": "Tracking spend, budgets and quotas for GPU capacity",
     "sources": [
       {
@@ -8031,25 +7989,25 @@
         "id": "a",
         "text": "Request a quota decrease for the GPU resource, since a budget alerts on spending but does not stop or cap usage by itself",
         "correct": true,
-        "explanation": "Correct. The documentation states that a budget does not stop or cap usage, and that to limit usage you can request a quota decrease."
+        "explanation": "Correct. The documentation states that a budget does not stop or cap usage, and that to limit usage you can request a quota decrease. This limits usage; the budgets page does not present it as a ceiling on money spent."
       },
       {
         "id": "b",
-        "text": "Lower the budget's alert threshold to an earlier point in the spending curve, since an earlier threshold is what stops usage once it is crossed",
+        "text": "Lower the budget's alert threshold to an earlier point in the spending curve, since an earlier threshold is what limits usage once it is crossed",
         "correct": false,
-        "explanation": "An earlier threshold only makes the alert email arrive sooner in the spending curve; the documentation describes thresholds as triggering alerts, not as a mechanism that stops usage."
+        "explanation": "An earlier threshold gives more time to react to an alert; the documentation describes thresholds as triggering alerts, not as a mechanism that limits usage."
       },
       {
         "id": "c",
-        "text": "Switch the budget's time period from monthly to daily, since a shorter tracking period enforces a hard cap on usage",
+        "text": "Switch the budget's time period from monthly to daily, since a shorter tracking period limits how much can be used",
         "correct": false,
-        "explanation": "The time period only controls when the budget's tracked spending resets for the next period; the documentation does not describe any period as enforcing a usage cap."
+        "explanation": "The time period only sets when the budget's tracked spending starts and resets; the documentation does not describe any period as limiting usage."
       },
       {
         "id": "d",
-        "text": "Add more recipients to the budget's alert notifications, since more recipients catch overspending sooner and stop it",
+        "text": "Add more recipients to the budget's alert notifications, since more recipients catch overspending sooner and thereby limit usage",
         "correct": false,
-        "explanation": "Notification recipients only receive the alert email; the documentation describes a budget with no recipients as still tracking usage, which shows recipients affect who is notified, not whether usage is capped."
+        "explanation": "Recipients only receive the alert email; adding them changes who is notified, not how much can be used."
       }
     ]
   },
@@ -8091,47 +8049,6 @@
         "text": "Research, since it fits when the output should be a cited, multi-source answer",
         "correct": false,
         "explanation": "The guide reserves Research for synthesized, multi-source answers, not extracting one known URL's content."
-      }
-    ]
-  },
-  {
-    "id": "q-e9a2c651f03d",
-    "course_id": "physical-ai",
-    "domain": "domain-1",
-    "objective": "domain-1/experiment-tracking",
-    "stem": "A team creates a Managed Service for MLflow cluster in Nebius AI Cloud with the 'Public and private' access option. How can the private tracking endpoint be reached?",
-    "objectiveTitle": "Configuring and tracking post-training experiments and hyperparameter searches",
-    "sources": [
-      {
-        "title": "Getting started with Managed Service for MLflow: create your first cluster",
-        "url": "https://docs.nebius.com/mlflow/quickstart.md",
-        "excerpt": "the private endpoint from the network where the cluster is located (for example, via a virtual machine in this network)."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "From the network where the cluster is located, for example via a VM in that network",
-        "correct": true,
-        "explanation": "Correct. The quickstart states the private endpoint is reached from the network where the cluster is located, for example via a VM in that network."
-      },
-      {
-        "id": "b",
-        "text": "From the internet, the same way as the public endpoint",
-        "correct": false,
-        "explanation": "The quickstart distinguishes the two: the public endpoint is reachable from the internet, while the private endpoint is reached from the cluster's own network."
-      },
-      {
-        "id": "c",
-        "text": "From anywhere, since selecting both options makes both endpoints internet-reachable",
-        "correct": false,
-        "explanation": "Selecting 'Public and private' creates two distinct endpoints with different reachability, not two endpoints that are both reachable from the internet."
-      },
-      {
-        "id": "d",
-        "text": "Only from inside the same Nebius AI Cloud project as the cluster, regardless of network",
-        "correct": false,
-        "explanation": "Reachability is scoped to the cluster's network, not to project membership."
       }
     ]
   },
@@ -8383,52 +8300,6 @@
         "text": "Lifecycle applies only to fine-tuning jobs, while readiness applies only to Files API uploads",
         "correct": false,
         "explanation": "Endpoint lifecycle and readiness apply directly to inference model endpoints."
-      }
-    ]
-  },
-  {
-    "id": "q-er01c3d4e5f6",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/embeddings-and-rerank",
-    "stem": "What does the `/v1/rerank` endpoint return for each document you supply together with a query?",
-    "objectiveTitle": "Embeddings and reranking for retrieval",
-    "sources": [
-      {
-        "title": "Reranking API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md",
-        "excerpt": "Reranks documents based on their relevance to a query."
-      },
-      {
-        "title": "Reranking API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md",
-        "excerpt": "relevance_score: type: number title: Relevance Score description: Relevance score of the document"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A dense embedding vector for the document",
-        "correct": false,
-        "explanation": "Embeddings come from the embeddings endpoint; rerank results carry a score, not a vector."
-      },
-      {
-        "id": "b",
-        "text": "A rewritten version of the document optimised for the query",
-        "correct": false,
-        "explanation": "Rerank does not generate or rewrite text; it scores the documents you pass in."
-      },
-      {
-        "id": "c",
-        "text": "The document's `index` and a `relevance_score` with respect to the query",
-        "correct": true,
-        "explanation": "Rerank reorders documents by relevance to a query; each `RerankResult` carries the document index, the document, and a `relevance_score`."
-      },
-      {
-        "id": "d",
-        "text": "A chat completion that answers the query using the document",
-        "correct": false,
-        "explanation": "Answer generation is the job of chat completions; rerank returns relevance scores only."
       }
     ]
   },

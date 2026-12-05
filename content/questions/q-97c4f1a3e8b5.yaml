@@ -42,7 +42,7 @@ options:
       resource, not deleting and remaking the resource."
 evidence:
   - source_id: src-nb-kms-manage-rotate
-    source_sha256: 4101337ba2db3e85e134a82722e1ade50ee84e1fefe2ef5e220c3f437d7d2edd
+    source_sha256: 7d27fd069fdc6d634158bdb307951b66dcb948153253f431e4dcb49e1e4d1111
     excerpt: "Rotation helps you refresh the cryptographic material behind the key
       and create a new key version while you continue using the same key
       resource."
@@ -53,5 +53,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T16:01:31Z
-  content_sha256: 5f25dd4ab328c2e2855dc6ffc522b836ac563c1681e1b352aa59f0c8b00367f7
+  at: 2026-11-30T20:06:42Z
+  content_sha256: afc5b5678accb973c711ad87a9a5c36ddb13a6551883d0d2cf0f2e87b955e280

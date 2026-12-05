@@ -2,17 +2,19 @@ schema_version: 1
 id: src-nb-compute-virtual-machines-reservations
 url: https://docs.nebius.com/compute/virtual-machines/reservations.md
 title: Capacity reservations for Compute virtual machines
-retrieved_at: 2026-11-14T09:49:43Z
-sha256: e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed
+retrieved_at: 2026-11-30T19:37:50Z
+sha256: d91fd34d4d2710e23c0252ecdf0268ad5b32491baeae752663dc2a826990a124
 objectives:
   - domain-2/ie-training-cluster-lifecycle
   - domain-3/sa-capacity-quotas-cost
 snapshot:
   bucket: academy-source-snapshots
-  key: e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed
+  key: d91fd34d4d2710e23c0252ecdf0268ad5b32491baeae752663dc2a826990a124
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-training-cluster-lifecycle
   - course_id: ai-solutions-architect
     objective: domain-3/sa-capacity-quotas-cost
+versions:
+  - e3713e4f7033093213b6b1ec8496146466d7068b67e0fb6766c13f06933c24ed

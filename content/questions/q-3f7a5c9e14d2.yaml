@@ -41,16 +41,16 @@ options:
       the sbatch scripts into Kubernetes resource definitions."
 evidence:
   - source_id: src-nb-slurm-soperator-overview-why-slurm-soperator
-    source_sha256: c9687298d79767543789a677a40e31eb0684ca9395d665c24b863715e6334180
+    source_sha256: 3bad64f538fb9f4d8f5eae76b48072db5c7aed4b844e6252e1bb2c6102b40edc
     excerpt: "a Soperator cluster scales automatically to your current workload"
     locator: "Combining Slurm and Kubernetes by using Soperator, Easy scaling"
   - source_id: src-nb-slurm-soperator-overview-why-slurm-soperator
-    source_sha256: c9687298d79767543789a677a40e31eb0684ca9395d665c24b863715e6334180
+    source_sha256: 3bad64f538fb9f4d8f5eae76b48072db5c7aed4b844e6252e1bb2c6102b40edc
     excerpt: "The underlying Kubernetes cluster already has self-healing
       capabilities, such as automatic Pod restart."
     locator: "Combining Slurm and Kubernetes by using Soperator, High availability"
   - source_id: src-nb-slurm-soperator-overview-why-slurm-soperator
-    source_sha256: c9687298d79767543789a677a40e31eb0684ca9395d665c24b863715e6334180
+    source_sha256: 3bad64f538fb9f4d8f5eae76b48072db5c7aed4b844e6252e1bb2c6102b40edc
     excerpt: "you can run jobs with `sbatch` without any need to run each job in a
       container"
     locator: "Combining Slurm and Kubernetes by using Soperator, Unified storage"
@@ -60,5 +60,5 @@ authored:
 course_id: ai-solutions-architect
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T01:17:30Z
-  content_sha256: e0d58bd327061d456435b9cdd62824ee756d4628878380a6dc226aa32638d4d3
+  at: 2026-11-30T20:06:42Z
+  content_sha256: be40be9cdd7a497dfd7d60af47cea1a03b9d272e84bc359182c341b652306c87

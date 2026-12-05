@@ -29,12 +29,12 @@ evidence:
   - source_id: src-co-cuda-init-error
     excerpt: You can resolve this issue by restarting the NVIDIA Fabric Manager
       service, the GPUs on the VM, or the entire VM.
-    source_sha256: 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
+    source_sha256: bf56168846a59b620c8a89e0a08bac6cf220e607d19a225b7f00d4d1ec9fd71d
 authored:
   by: agent:claude-author
   at: 2026-11-14T18:47:43Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T18:57:12Z
-  content_sha256: 53c1a3e0a0ba4f8af536f46f145d2c7777203f40ce4e80da1448199a88176366
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 5e6d05867be73704c0472357727fa5c756eea6486fd7e7c5529c0fb7032ec186

@@ -2,17 +2,18 @@ schema_version: 1
 id: src-co-prometheus
 url: https://docs.nebius.com/observability/metrics/prometheus.md
 title: How to view metrics in Prometheus
-retrieved_at: 2026-10-30T14:50:41Z
-sha256: ea826788771a702720050c5169a6b3b45ee564c37952386549b214f05165721d
+retrieved_at: 2026-11-30T19:37:24Z
+sha256: 7dffcfbe49423481e60307d8798bcc8018554f919dd4f0a7be00b1a0b9b4f31d
 objectives:
   - domain-3/node-monitoring
 snapshot:
   bucket: academy-source-snapshots
-  key: ea826788771a702720050c5169a6b3b45ee564c37952386549b214f05165721d
+  key: 7dffcfbe49423481e60307d8798bcc8018554f919dd4f0a7be00b1a0b9b4f31d
 status: current
-versions:
-  - f2132974200888352ab6906fa166b19714eba361775de8aca4a9d126eae815dd
-  - 801a10b28c8e58b0951464edc6d2280ee708436a7780c30b75a5c2d3e832b598
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-observability-scope
+versions:
+  - f2132974200888352ab6906fa166b19714eba361775de8aca4a9d126eae815dd
+  - 801a10b28c8e58b0951464edc6d2280ee708436a7780c30b75a5c2d3e832b598
+  - ea826788771a702720050c5169a6b3b45ee564c37952386549b214f05165721d

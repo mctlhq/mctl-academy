@@ -2,16 +2,14 @@ schema_version: 1
 id: src-pa-object-storage-transfer
 url: https://docs.nebius.com/object-storage/transfer/overview.md
 title: How data transfers work in Nebius AI Cloud
-retrieved_at: 2026-10-30T14:51:04Z
-sha256: 48f0b85c5187d00288f74f669cc55a9d3f387431e7ad59e4a6fa848eb571e3e5
+retrieved_at: 2026-11-30T19:38:30Z
+sha256: 243fadc2afbfa19922202ea803a97df1ea8c1bb81607a98ff81612aefadd4208
 objectives:
   - domain-2/data-collection
 snapshot:
   bucket: academy-source-snapshots
-  key: 48f0b85c5187d00288f74f669cc55a9d3f387431e7ad59e4a6fa848eb571e3e5
+  key: 243fadc2afbfa19922202ea803a97df1ea8c1bb81607a98ff81612aefadd4208
 status: current
-versions:
-  - 9e73aedf8b0e51a99e6531fb78fc4440f03709f5d6cf35a51b7a9a7ff67d1d04
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-cross-cloud-data
@@ -19,3 +17,6 @@ coverage:
     objective: domain-2/sa-migration-handover
   - course_id: ai-solutions-architect
     objective: domain-3/sa-multicloud-ingestion
+versions:
+  - 9e73aedf8b0e51a99e6531fb78fc4440f03709f5d6cf35a51b7a9a7ff67d1d04
+  - 48f0b85c5187d00288f74f669cc55a9d3f387431e7ad59e4a6fa848eb571e3e5

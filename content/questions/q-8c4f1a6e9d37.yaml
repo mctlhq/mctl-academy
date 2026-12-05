@@ -38,12 +38,12 @@ options:
       nodes elsewhere, not restarting in place."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-moving-workload
-    source_sha256: 21aba18772b922b75abca8a24d00712ce766f4f0084d8e565fb083f32cb9d47f
+    source_sha256: 5997ea5307d843e5f9f91cf183ca7ebf3740e7620b60a5aadc827f9336704755
     excerpt: "The workload is moved automatically after you evict it from the
       existing node group."
     locator: "Moving workload from the existing node group"
   - source_id: src-nb-kubernetes-node-groups-moving-workload
-    source_sha256: 21aba18772b922b75abca8a24d00712ce766f4f0084d8e565fb083f32cb9d47f
+    source_sha256: 5997ea5307d843e5f9f91cf183ca7ebf3740e7620b60a5aadc827f9336704755
     excerpt: "Kubernetes will automatically move evicted Pods to suitable nodes."
     locator: "Moving workload from the existing node group"
 authored:
@@ -52,5 +52,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-15T10:36:46Z
-  content_sha256: cc957e16a9217710f3de594d982d48066d6806bfa6d59f5ebd3a26290afa1e95
+  at: 2026-11-30T20:06:42Z
+  content_sha256: fe3b28e04c557589492285b573bedaa37fa20deeadc9e43b2ec0825576d17ac9

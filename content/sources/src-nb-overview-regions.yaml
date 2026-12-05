@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-overview-regions
 url: https://docs.nebius.com/overview/regions.md
 title: Nebius AI Cloud regions
-retrieved_at: 2026-11-22T15:57:52Z
-sha256: 9bc5ca0dc3993c15efbf7a7951e68398a37f0bcd2cd8af1cbdd8843c42f688ce
+retrieved_at: 2026-11-30T19:38:15Z
+sha256: ffe64e7f832c984c89984290d06117ccb270b011a786e364771eee67add76990
 objectives:
   - domain-1/ie-compliance-residency
   - domain-4/ie-gpu-rollouts
 snapshot:
   bucket: academy-source-snapshots
-  key: 9bc5ca0dc3993c15efbf7a7951e68398a37f0bcd2cd8af1cbdd8843c42f688ce
+  key: ffe64e7f832c984c89984290d06117ccb270b011a786e364771eee67add76990
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-4/ie-gpu-rollouts
 versions:
   - cc489d8742447e6eb0c03982d879388b3629eedb2366a45114312f54b48903e4
+  - 9bc5ca0dc3993c15efbf7a7951e68398a37f0bcd2cd8af1cbdd8843c42f688ce

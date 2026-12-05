@@ -371,10 +371,6 @@ seen:
     first_seen: 2026-09-13
   - url: https://docs.nebius.com/observability/tracing.md
     first_seen: 2026-09-13
-  - url: https://docs.nebius.com/overview/contacts/index.md
-    first_seen: 2026-09-13
-  - url: https://docs.nebius.com/overview/contacts/manage-contacts.md
-    first_seen: 2026-09-13
   - url: https://docs.nebius.com/overview/index.md
     first_seen: 2026-09-13
   - url: https://docs.nebius.com/overview/limits/manage-project-limits.md
@@ -384,10 +380,6 @@ seen:
   - url: https://docs.nebius.com/overview/nebius-echo.md
     first_seen: 2026-09-13
   - url: https://docs.nebius.com/overview/services.md
-    first_seen: 2026-09-13
-  - url: https://docs.nebius.com/overview/subscriptions/index.md
-    first_seen: 2026-09-13
-  - url: https://docs.nebius.com/overview/subscriptions/manage-subscriptions.md
     first_seen: 2026-09-13
   - url: https://docs.nebius.com/postgresql/backups.md
     first_seen: 2026-09-13
@@ -1201,4 +1193,18 @@ seen:
     first_seen: 2026-11-22
   - url: https://docs.tokenfactory.nebius.com/sandboxes/concepts/inspect-images.md
     first_seen: 2026-11-22
+  - url: https://docs.nebius.com/iam/multi-regional-projects.md
+    first_seen: 2026-11-30
+  - url: https://docs.nebius.com/iam/service-accounts/impersonation.md
+    first_seen: 2026-11-30
+  - url: https://docs.nebius.com/overview/notifications/delivery-channels/index.md
+    first_seen: 2026-11-30
+  - url: https://docs.nebius.com/overview/notifications/delivery-channels/manage-delivery-channels.md
+    first_seen: 2026-11-30
+  - url: https://docs.nebius.com/overview/notifications/web-console-notifications/index.md
+    first_seen: 2026-11-30
+  - url: https://docs.nebius.com/overview/notifications/web-console-notifications/manage-notifications.md
+    first_seen: 2026-11-30
+  - url: https://docs.tokenfactory.nebius.com/notifications-and-subscription.md
+    first_seen: 2026-11-30
 ignored: []

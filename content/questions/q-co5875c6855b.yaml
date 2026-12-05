@@ -28,12 +28,12 @@ options:
 evidence:
   - source_id: src-co-logs-query-language
     excerpt: Queries without it return no entries.
-    source_sha256: c78ead26efe94ea77eed1468c8ecae87d6e6a25f4ef733469abcafef9d100377
+    source_sha256: 1eb2020a44520d9b9a8fc338e4522a021de9d183a8f4e8d460be629ea5b905c4
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-30T15:23:08Z
-  content_sha256: 8a481268196f6ac126b42774e7098ad0a7f7f010b6fc3ebbe7bcfb9f0d18da34
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 13d34a7967973bd5f066e0d6171b788ca9f36a19781abe499e96cd788461a7dd

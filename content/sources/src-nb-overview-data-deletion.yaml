@@ -2,17 +2,19 @@ schema_version: 1
 id: src-nb-overview-data-deletion
 url: https://docs.nebius.com/overview/data-deletion.md
 title: Data deletion in Nebius AI Cloud
-retrieved_at: 2026-11-14T10:00:41Z
-sha256: a8220c8ea111f140d6036b56bd3cfce55a0f1c9949371e8fbc42df98be190351
+retrieved_at: 2026-11-30T19:38:12Z
+sha256: 8b809ee764bde57820aaa7c81ecbe55abe48c30d5486fa0dafd8004807179fa4
 objectives:
   - domain-1/ie-compliance-residency
   - domain-4/sa-data-lifecycle-investigation
 snapshot:
   bucket: academy-source-snapshots
-  key: a8220c8ea111f140d6036b56bd3cfce55a0f1c9949371e8fbc42df98be190351
+  key: 8b809ee764bde57820aaa7c81ecbe55abe48c30d5486fa0dafd8004807179fa4
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-compliance-residency
   - course_id: ai-solutions-architect
     objective: domain-4/sa-data-lifecycle-investigation
+versions:
+  - a8220c8ea111f140d6036b56bd3cfce55a0f1c9949371e8fbc42df98be190351

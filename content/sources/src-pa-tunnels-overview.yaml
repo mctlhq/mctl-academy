@@ -2,16 +2,17 @@ schema_version: 1
 id: src-pa-tunnels-overview
 url: https://docs.nebius.com/tunnels/overview.md
 title: About Nebius Tunnels
-retrieved_at: 2026-10-30T14:51:14Z
-sha256: 540a78c2ed73e9770b4449d15fa477f3dc30f146819b09b159331255e82b82a5
+retrieved_at: 2026-11-30T19:38:37Z
+sha256: f9bb3f70e641d89a6003ee61f4d30bcf31b19086e0b262d5e7d69876eb797e6e
 objectives:
   - domain-4/application-integration
 snapshot:
   bucket: academy-source-snapshots
-  key: 540a78c2ed73e9770b4449d15fa477f3dc30f146819b09b159331255e82b82a5
+  key: f9bb3f70e641d89a6003ee61f4d30bcf31b19086e0b262d5e7d69876eb797e6e
 status: current
-versions:
-  - 54707987328b3b5ec40e28d698fa2b6fe54327a6c381b7d985f67471f95b6db3
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-private-connectivity
+versions:
+  - 54707987328b3b5ec40e28d698fa2b6fe54327a6c381b7d985f67471f95b6db3
+  - 540a78c2ed73e9770b4449d15fa477f3dc30f146819b09b159331255e82b82a5

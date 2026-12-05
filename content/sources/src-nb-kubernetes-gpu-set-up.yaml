@@ -2,14 +2,16 @@ schema_version: 1
 id: src-nb-kubernetes-gpu-set-up
 url: https://docs.nebius.com/kubernetes/gpu/set-up.md
 title: Working with GPUs in the Managed Service for Kubernetes
-retrieved_at: 2026-11-14T09:52:26Z
-sha256: 5464967909b88baeaf904ec4736e93c8bf2328cddc62f2a7aaf7833e99966f45
+retrieved_at: 2026-11-30T19:37:58Z
+sha256: 7f47d7ca7f12a024f39c40dee850c53fa18f4d4660f4ef65c2a67e546dd6dfaf
 objectives:
   - domain-2/ie-training-cluster-lifecycle
 snapshot:
   bucket: academy-source-snapshots
-  key: 5464967909b88baeaf904ec4736e93c8bf2328cddc62f2a7aaf7833e99966f45
+  key: 7f47d7ca7f12a024f39c40dee850c53fa18f4d4660f4ef65c2a67e546dd6dfaf
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-training-cluster-lifecycle
+versions:
+  - 5464967909b88baeaf904ec4736e93c8bf2328cddc62f2a7aaf7833e99966f45

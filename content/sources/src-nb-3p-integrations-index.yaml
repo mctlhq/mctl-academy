@@ -1,0 +1,12 @@
+schema_version: 1
+id: src-nb-3p-integrations-index
+url: https://docs.nebius.com/3p-integrations/index.md
+title: Third-party integrations with Nebius AI Cloud
+retrieved_at: 2026-11-30T19:37:15Z
+sha256: 9e8e64739b868826e1b4fe96435a3201c146b445c3a57f5184f51362628a3879
+objectives:
+  - domain-1/sa-orchestration-overlays
+snapshot:
+  bucket: academy-source-snapshots
+  key: 9e8e64739b868826e1b4fe96435a3201c146b445c3a57f5184f51362628a3879
+status: current

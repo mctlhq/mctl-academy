@@ -2,11 +2,13 @@ schema_version: 1
 id: src-nb-audit-logs-quotas-limits
 url: https://docs.nebius.com/audit-logs/resources/quotas-limits.md
 title: Quotas in Audit Logs
-retrieved_at: 2026-11-15T10:16:59Z
-sha256: a56296a27d1de18b467c33bc69973af6a3501dc6b3a4c0c375df0b4cc99006f8
+retrieved_at: 2026-11-30T19:37:37Z
+sha256: ff60109d442dcb39389b24270a903f8c15b36218bce58168fbfdd76af915334b
 objectives:
   - domain-1/ie-compliance-residency
 snapshot:
   bucket: academy-source-snapshots
-  key: a56296a27d1de18b467c33bc69973af6a3501dc6b3a4c0c375df0b4cc99006f8
+  key: ff60109d442dcb39389b24270a903f8c15b36218bce58168fbfdd76af915334b
 status: current
+versions:
+  - a56296a27d1de18b467c33bc69973af6a3501dc6b3a4c0c375df0b4cc99006f8

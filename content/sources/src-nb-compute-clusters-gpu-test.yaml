@@ -2,15 +2,15 @@ schema_version: 1
 id: src-nb-compute-clusters-gpu-test
 url: https://docs.nebius.com/compute/clusters/gpu/test.md
 title: How to test a GPU cluster physical state in Compute
-retrieved_at: 2026-11-14T09:39:39Z
-sha256: 6cb1b7b330015106030b77e1ee4c3ea6e07d376bc6db613cf8d2f972a1a37529
+retrieved_at: 2026-11-30T19:37:39Z
+sha256: b670f9023cfa49416e52a8022df0e8b7a647294a033feadeffbd8bf21485d61c
 objectives:
   - domain-2/ie-gpu-fabric
   - domain-4/ie-fabric-incidents
   - domain-2/sa-validation-acceptance
 snapshot:
   bucket: academy-source-snapshots
-  key: 6cb1b7b330015106030b77e1ee4c3ea6e07d376bc6db613cf8d2f972a1a37529
+  key: b670f9023cfa49416e52a8022df0e8b7a647294a033feadeffbd8bf21485d61c
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,5 @@ coverage:
     objective: domain-4/ie-fabric-incidents
   - course_id: ai-solutions-architect
     objective: domain-2/sa-validation-acceptance
+versions:
+  - 6cb1b7b330015106030b77e1ee4c3ea6e07d376bc6db613cf8d2f972a1a37529

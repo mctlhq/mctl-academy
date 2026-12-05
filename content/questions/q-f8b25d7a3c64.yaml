@@ -38,7 +38,7 @@ options:
       are otherwise meant to keep running."
 evidence:
   - source_id: src-co-cuda-init-error
-    source_sha256: 130af4b0cdd95ad68f4e041752448bd91f38142838f680fbd8045429015689ba
+    source_sha256: bf56168846a59b620c8a89e0a08bac6cf220e607d19a225b7f00d4d1ec9fd71d
     excerpt: "node (that is, its name starts with `mk8snodegroup`), skip this step
       and proceed to the next step."
     locator: "Solutions, step 2: Restart the GPUs on the VM"
@@ -48,5 +48,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T14:32:11Z
-  content_sha256: e1c5cae10771707eeda49b97bdc5b0e5fb3096e8b9fb210d64ca848b8e932d68
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 64271039a9574c3d3bd6ad330f2464f72ea7e1d3f3bd19c0225cd5edbb6899d3

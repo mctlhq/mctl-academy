@@ -32,12 +32,12 @@ evidence:
   - source_id: src-pa-tunnels-overview
     excerpt: "The VM or private network doesn't need to accept inbound connections
       from the internet for this traffic."
-    source_sha256: 540a78c2ed73e9770b4449d15fa477f3dc30f146819b09b159331255e82b82a5
+    source_sha256: f9bb3f70e641d89a6003ee61f4d30bcf31b19086e0b262d5e7d69876eb797e6e
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-30T15:23:08Z
-  content_sha256: 1339939fa86b4ab5271323be489785d601479ada0b6fafe97ecc6274129cc7ee
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 874347792345c3c3d6760a24f6800194001cc712a44f9f5ba09f75d8c79e364e

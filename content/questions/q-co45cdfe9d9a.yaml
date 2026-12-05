@@ -29,12 +29,12 @@ options:
 evidence:
   - source_id: src-co-alerts
     excerpt: '**Duration**: Time during which the condition is met.'
-    source_sha256: c495112ef82976a3d50c4389c603933bcd0e040e688b1ba6e7e48aad330270fb
+    source_sha256: 7726e57cd0c363508647b5e38629569da7a309923f5e8554c90c96105c7dcaae
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-22T17:45:14Z
-  content_sha256: 2e1a6b0067112b7714769b2de8617e6c0821aa53242ddd2adf78d9f3342cd194
+  at: 2026-11-30T20:06:42Z
+  content_sha256: cf4a312ecf4e3e45f52b8327b400da8c1f868cc965274e2914565dd1abe6f1d7

@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-slurm-soperator-jobs-examples-nccl-all-reduce
 url: https://docs.nebius.com/slurm-soperator/jobs/examples/nccl-all-reduce.md
 title: Running the all-reduce NCCL performance test in Soperator clusters
-retrieved_at: 2026-11-22T15:57:57Z
-sha256: 7aa5d2c62c05053aee29ce72eee997ab4256928531202e66cc355fc6364f402e
+retrieved_at: 2026-11-30T19:38:22Z
+sha256: 60ed5673e35d5af2f7b6567ab23940aff6d8b1b8685cf05636850672ab60e3b6
 objectives:
   - domain-2/ie-distributed-parallelism
 snapshot:
   bucket: academy-source-snapshots
-  key: 7aa5d2c62c05053aee29ce72eee997ab4256928531202e66cc355fc6364f402e
+  key: 60ed5673e35d5af2f7b6567ab23940aff6d8b1b8685cf05636850672ab60e3b6
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-distributed-parallelism
 versions:
   - 9856a5d2703047d97a4328b433b260a971f47a03e30e24d3360723468db6423a
+  - 7aa5d2c62c05053aee29ce72eee997ab4256928531202e66cc355fc6364f402e

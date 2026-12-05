@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-observability-metrics-ingest-nebius-o11y-agent
 url: https://docs.nebius.com/observability/metrics/ingest/nebius-o11y-agent.md
 title: How to ingest metrics with Nebius Observability Agent for Kubernetes
-retrieved_at: 2026-11-22T15:57:51Z
-sha256: faab58bdc20d69d4d644b19d0331a939cc7af9347a931a64c6f4d0ac35fd2f27
+retrieved_at: 2026-11-30T19:38:10Z
+sha256: 4b772fa02d3893c31f7bd5d83edb32310b75885ade16225a99f610174e6a6333
 objectives:
   - domain-4/ie-observability-platform
 snapshot:
   bucket: academy-source-snapshots
-  key: faab58bdc20d69d4d644b19d0331a939cc7af9347a931a64c6f4d0ac35fd2f27
+  key: 4b772fa02d3893c31f7bd5d83edb32310b75885ade16225a99f610174e6a6333
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-observability-platform
 versions:
   - 989e5d4dacf82037da9f63b1cc01a00ed148191f9deb50bc0eaf9d78ab2e5289
+  - faab58bdc20d69d4d644b19d0331a939cc7af9347a931a64c6f4d0ac35fd2f27

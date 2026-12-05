@@ -43,7 +43,7 @@ options:
       authenticates to pull it."
 evidence:
   - source_id: src-nb-slurm-soperator-jobs-containers-pyxis-enroot
-    source_sha256: 47b6d22e676b896195575e4d59084438c33a97c3ed81c2657f0f732938b5f2fc
+    source_sha256: dce785d3ec4de95c0dea5347f906115e8cf9c7fd93b6ad44cea327816afa8e50
     excerpt: "a container image is first pulled from the registry, then saved to the
       cluster's shared filesystem. Next, all worker nodes can use this image"
     locator: "How to run a job for a container registry image"
@@ -53,5 +53,5 @@ authored:
 course_id: ai-infrastructure-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-14T16:01:31Z
-  content_sha256: a945eeac7edf586be5b2ff659759d9123e44dc075dbdb882a6ef4842d6e90efa
+  at: 2026-11-30T20:06:42Z
+  content_sha256: 22c9a1d73858a2d8db1e8ce522d7965c8b5953786ffc91863bfaef3b60217c59

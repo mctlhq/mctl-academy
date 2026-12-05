@@ -2,14 +2,14 @@ schema_version: 1
 id: src-pa-serverless-endpoints
 url: https://docs.nebius.com/serverless/endpoints/manage.md
 title: Managing endpoints in Serverless AI
-retrieved_at: 2026-11-22T15:57:28Z
-sha256: 931d99859da9f253a691c29f2ec24fb665eaf3a54d50642ede95ac97ae2d0f62
+retrieved_at: 2026-11-30T19:38:32Z
+sha256: b39dfddaaeb54240658519b738cc10a68b684a316514c625609fac9f93e2d80e
 objectives:
   - domain-3/inference-setup
   - domain-4/application-integration
 snapshot:
   bucket: academy-source-snapshots
-  key: 931d99859da9f253a691c29f2ec24fb665eaf3a54d50642ede95ac97ae2d0f62
+  key: b39dfddaaeb54240658519b738cc10a68b684a316514c625609fac9f93e2d80e
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,4 @@ versions:
   - 32d1fc4dfc86d9ef59f6e4f465dedfa036aa2b58a2365944c7ce79d3c54da5a9
   - 10e090bf9fefb439a8f6fc340bfd203f0fc83bb001ae3e570f4fd34ce4c72cc5
   - 45af7fa0626487136bd2d5a37e25cde916cd7ad8dd8bd9f34a4d7a265a1ba80d
+  - 931d99859da9f253a691c29f2ec24fb665eaf3a54d50642ede95ac97ae2d0f62
