@@ -5,6 +5,10 @@ the personal endpoint** `https://academy.mctl.ai/mcp/me`. It prepares; it does n
 activate. Nothing here turns `ACADEMY_MCP_AUTH` on, registers a real client or
 connects a real account. Each of those needs its own owner GO.
 
+Status 2026-12-05: the endpoint has since been activated. Production runs 0.1.124 with
+`ACADEMY_MCP_AUTH="on"` and `ACADEMY_MCP_CIMD="on"` (mctl-gitops main). The preflight and
+synthetic smoke below were written for the time before activation.
+
 The public anonymous MCP (`/mcp`, issue #683) is unrelated and stays as it is.
 
 ## What the endpoint is
@@ -16,11 +20,12 @@ coverage, per-domain progress, `scope: "server_recorded_attempts"`). It returns 
 same numbers as the website's server projection for that learner and course, with no
 identity, token or question id in the answer. The identity comes only from the
 access-token row; an argument cannot choose a user. OAuth 2.1 authorization-code
-with PKCE, public clients only, no dynamic registration, scopes
+with PKCE, no dynamic registration; pre-registered clients are public, and with CIMD on
+chatgpt.com authenticates with `private_key_jwt` (`docs/mcp-cimd.md`). Scopes
 `academy:progress.read` and `offline_access`, resource `https://academy.mctl.ai/mcp/me`,
 access token 900 s, refresh token rotated on use.
 
-## G1b blockers: reconciled with the code (main `0.1.113`)
+## G1b blockers: reconciled with the code (main `0.1.113`; open rows updated at `0.1.124`)
 
 Every row names the merged change and the test that fails if it is reverted.
 "Released" is the production tag that carries it.
@@ -36,11 +41,11 @@ Every row names the merged change and the test that fails if it is reverted.
 | T5 operator client script | closed | #676 | 0.1.110 | `tests/oauth-client-script.test.mjs` |
 | T6/T12 consent page, `/login`, privacy | closed (owner approved the copy) | #678 | 0.1.110 | `tests/oauth-pages*.test.mjs`, client tests |
 | Observability, app side | closed | #677 | 0.1.110 | `tests/release-readiness-log.test.mjs`, `tests/oauth-fence-refusal-log.test.mjs` |
-| Observability, **platform side** (log-derived counters, probes, alert rules) | **in review** | mctl-gitops#3197 (Promtail gauges and counters, five alerts, rule tests); probes and `[mcp-me]` counters are a follow-up | - | rule tests red when an expression is broken; nothing deployed until it merges |
-| #666 sign-out / account deletion deadlock | fix in review | #693 | - | `tests/deadlock-retry*.test.mjs` (red without the fix) |
-| #674 missing or INVALID attempts index after boot | guard in draft PR | comment on #674, draft PR | - | `academy_get_progress` refuses with `progress_unavailable` unless the index is valid and correctly defined; heartbeat field `attempts_index`; alert is a gitops follow-up; owner GO to merge |
-| #675 cost of `GET /api/attempts` | technical debt (owner) | - | - | not a G1b blocker |
-| #682 `/login` flag gate | draft, up to date with main | #682 | - | 341 client tests; owner decides merge |
+| Observability, **platform side** (log-derived counters, probes, alert rules) | closed | mctl-gitops#3197, #3200, #3203 (follow-up fixes #3205, #3207) | gitops main | `infra-components/observability/vm-rules/tests/mctl-academy-mcp-alerts_test.yaml` in mctl-gitops |
+| #666 sign-out / account deletion deadlock | closed | #693 | 0.1.114 | `tests/deadlock-retry*.test.mjs` |
+| #674 missing or INVALID attempts index after boot | closed | #696 | 0.1.115 | `tests/attempts-index-guard.test.mjs`; `academy_get_progress` refuses with `progress_unavailable` unless the index is valid and correctly defined; heartbeat field `attempts_index` |
+| #675 cost of `GET /api/attempts` | open, technical debt (owner) | - | - | not a G1b blocker |
+| #682 `/login` flag gate | closed | #682 | 0.1.115 | client tests |
 
 The deployed schema, the zero OAuth rows and the closed OAuth paths were verified
 read-only after 0.1.110 (`output/academy-pilot-readiness/RELEASE-READINESS-2026-12-02.md`).
@@ -86,7 +91,7 @@ valid for 600 s). A disabled id is never reused.
    personal surface is absent, the public tools are exactly two). Last run 2026-12-03: 8/8 PASS.
 3. Database, read-only: `attempts_user_question_latest_idx` valid (`indisvalid`), migration
    `1755600000000` applied, zero rows in the OAuth tables, no waiting locks.
-4. mctl-gitops#3197 is merged and `academy_runtime_*` series exist for every running pod (read-only check). **Open until it merges.**
+4. `academy_runtime_*` series (mctl-gitops#3197) exist for every running pod (read-only check).
 5. A clean `claude-review` and green CI on the head that is deployed.
 
 ## Synthetic smoke and 40-minute soak (after the GO, with a synthetic learner)
@@ -133,12 +138,12 @@ is the per-user one.
 ## Monitoring
 
 In the application (merged, #677): the `academy_runtime` heartbeat (`version`, `mcp_on`, `mcp_auth_on`, `fence`),
-`oauth_fence_outcome`, `oauth_db_conflict` (`op`: `revoke`, `sign-out`, `account-delete`) and the `[mcp-me]` refusal lines.
-In the platform (mctl-gitops#3197, in review): Promtail gauges and counters and five alerts
-(`AcademyMcpAuthOnWithoutFence`, `AcademyRuntimeReportMissing`, `AcademyMcpAuthFlagMixed`, `AcademyOauthDeadlockFailed`,
-`AcademyFenceRefusals`), all warning/info, no Telegram route. Still not built: the blackbox probes for `/mcp/me` and its
-metadata, and counters for the `[mcp-me]` refusal lines. Until that merges, and for what it does not cover, the pilot is watched by hand: the smoke every 15 minutes, and
-`mctl_get_service_logs` for the lines above. That is a documented gap, not a monitoring system.
+`oauth_fence_outcome`, `oauth_db_conflict` (`op`: `revoke`, `sign-out`, `account-delete`) and `attempts_index_not_valid`.
+In the platform (mctl-gitops, merged 2026-12-03): Promtail gauges and counters (#3197), blackbox probes for `/mcp`,
+`/mcp/me` and its protected resource metadata (#3200) and the attempts-index alerts (#3203), all in
+`infra-components/observability`. The alerts are warning or info, with no Telegram route. The application writes no
+per-refusal line for `/mcp/me`, so refused calls there have no counter of their own beyond the rate limiter's and the
+progress tool's failure line.
 
 ## Rollback
 
@@ -147,8 +152,8 @@ never a migration `down`. Target under 30 minutes. The client can be cut off alo
 
 ## Connecting a client (for pilot users, once the owner opens the pilot)
 
-The endpoint is `https://academy.mctl.ai/mcp/me`. There is no dynamic client registration: an operator gives each
-pilot user a client id (pre-registered, above). The first call opens a browser: sign in to Academy, read the consent
+The endpoint is `https://academy.mctl.ai/mcp/me`. There is no dynamic client registration: a host without client
+metadata discovery (below) needs a client id from an operator (pre-registered, above). The first call opens a browser: sign in to Academy, read the consent
 screen (what is shared: your server-recorded progress counts for one course at a time; what is not: answers,
 question text, identity), accept. Revoke any time under Account, connected apps.
 
