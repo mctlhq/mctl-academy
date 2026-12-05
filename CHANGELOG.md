@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.129](https://github.com/mctlhq/mctl-academy/compare/0.1.128...0.1.129) (2026-12-05)
+
+
+### Bug Fixes
+
+* **content:** address review findings on replenished questions ([2c04a68](https://github.com/mctlhq/mctl-academy/commit/2c04a68a15c77c726a864b26c954e78506e1c312))
+
+
+### Content
+
+* **physical-ai:** add a domain-1 experiment tracking question ([ea9dfd8](https://github.com/mctlhq/mctl-academy/commit/ea9dfd8e3529cb599282ba98bb1e56ccf8b3a70c))
+* **review:** record the independent review of the revised questions ([69fd9e6](https://github.com/mctlhq/mctl-academy/commit/69fd9e6ec283549d2a66592ecec53a58ef449d27))
+* **review:** record the review of the added Physical AI question ([ddd879e](https://github.com/mctlhq/mctl-academy/commit/ddd879ed91ae873291e30fd65e0f8ac8340f5b53))
+
 ## [0.1.128](https://github.com/mctlhq/mctl-academy/compare/0.1.127...0.1.128) (2026-12-05)
 
 
