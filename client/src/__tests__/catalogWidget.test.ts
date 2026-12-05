@@ -7,6 +7,7 @@ const html = readFileSync(resolve(process.cwd(), "../server/academy/catalog-widg
 
 type Message = { jsonrpc: string; id?: number; method?: string; params?: unknown; result?: unknown };
 
+const BUSY = "The request did not go through. The service may be busy: wait a minute, then try again.";
 const entry = (id: string, title: string, available = true) => ({
   id,
   title,
@@ -95,7 +96,7 @@ describe("catalogue view", () => {
     expect(page()).toContain("Mock exam: 30 questions, 60 minutes.");
     expect(document.querySelector("#view i")).toBeNull();
     expect(document.activeElement).toBe(document.querySelector("#view h1"));
-    button("Back to catalog")!.click();
+    button("All courses")!.click();
     expect(heading()).toBe("Practice courses");
     expect(calls(sent)).toHaveLength(1);
     expect(sent.some((m) => m.method === "ui/message")).toBe(false);
@@ -104,7 +105,7 @@ describe("catalogue view", () => {
   it("fetches the catalogue for a card that started on a course", async () => {
     const sent = await boot();
     deliver(detail);
-    button("Back to catalog")!.click();
+    button("All courses")!.click();
     expect(calls(sent)[0].params).toEqual({ name: "academy_catalog", arguments: {} });
     await answer(calls(sent)[0], { structuredContent: catalog });
     expect(heading()).toBe("Practice courses");
@@ -116,7 +117,7 @@ describe("catalogue view", () => {
     expect(document.querySelectorAll("#view button")).toHaveLength(0);
     expect(page()).toContain("Ask the assistant about a course");
     deliver(detail);
-    expect(button("Back to catalog")!).toBeDefined();
+    expect(button("All courses")!).toBeDefined();
     teardown();
     await boot({});
     deliver(detail);
@@ -129,11 +130,11 @@ describe("catalogue view", () => {
     button("View course: <b>One</b>")!.click();
     fromHost({ id: calls(sent)[0].id, error: { code: -32000, message: "no" } });
     await flushPromises();
-    expect(heading()).toBe("The assistant did not complete the request.");
+    expect(heading()).toBe(BUSY);
     button("Try again")!.click();
     await answer(calls(sent)[1], { isError: true, structuredContent: { error: { code: "not_found" } } });
     expect(heading()).toBe("That course was not found.");
-    button("Back to catalog")!.click();
+    button("All courses")!.click();
     expect(heading()).toBe("Practice courses");
   });
 
@@ -143,9 +144,9 @@ describe("catalogue view", () => {
     vi.useFakeTimers();
     button("View course: <b>One</b>")!.click();
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(heading()).toBe("The assistant did not complete the request.");
+    expect(heading()).toBe(BUSY);
     await answer(calls(sent)[0], { structuredContent: detail });
-    expect(heading()).toBe("The assistant did not complete the request.");
+    expect(heading()).toBe(BUSY);
   });
 
   it("never shows an unreadable result as an empty or partial catalogue", async () => {
@@ -189,7 +190,7 @@ describe("catalogue view", () => {
     deliver(catalog);
     button("View course: <b>One</b>")!.click();
     await answer(calls(sent)[0], { structuredContent: detail });
-    button("Back to catalog")!.click();
+    button("All courses")!.click();
     button("View course: <b>One</b>")!.click();
     expect(heading()).toBe("<b>One</b>");
     expect(calls(sent)).toHaveLength(1);
@@ -282,5 +283,46 @@ describe("catalogue view", () => {
     await boot({ serverTools: {} });
     deliver(detail);
     expect(button("Open in Academy")).toBeUndefined();
+  });
+
+  it("follows a theme change and reports its size to the host", async () => {
+    let notify = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const sent = await boot();
+    deliver(catalog);
+    notify();
+    expect(sent.some((m) => m.method === "ui/notifications/size-changed")).toBe(true);
+    fromHost({ method: "ui/notifications/host-context-changed", params: { theme: "light" } });
+    expect(document.documentElement.dataset.theme).toBe("light");
+    vi.unstubAllGlobals();
+  });
+
+  it("recovers when the host answers the handshake late", async () => {
+    vi.useFakeTimers();
+    const sent: Message[] = [];
+    vi.spyOn(window, "postMessage").mockImplementation(((m: Message) => void sent.push(m)) as never);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const script = doc.querySelector("script")!.textContent!;
+    doc.querySelector("script")!.remove();
+    document.body.replaceChildren(
+      ...Array.from(doc.body.childNodes).map((n) => document.importNode(n, true)),
+    );
+    new Function(script)();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(status()).toContain("could not connect");
+    fromHost({ id: sent[0].id, result: { hostCapabilities: { serverTools: {} } } });
+    await vi.advanceTimersByTimeAsync(0);
+    deliver(catalog);
+    expect(heading()).toBe("Practice courses");
+    expect(status()).toBe("");
   });
 });

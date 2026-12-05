@@ -34,7 +34,7 @@ function expectation(flag) {
 const apps = expectation("--apps");
 const personal = expectation("--personal");
 const base = (args[0] ?? "http://localhost:8080").replace(/\/+$/, "");
-const APP_URI = "ui://academy/v1/app.html";
+const APP_URI = /^ui:\/\/academy\/app\/\d+\.\d+\.\d+$/;
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push(ok);
@@ -71,10 +71,15 @@ async function checkView(era, session) {
     );
     return;
   }
-  check(`${era}: both tools link the view`, links.length === 2 && links.every((l) => l === APP_URI));
+  const uri = String(links[0]);
+  check(
+    `${era}: both tools link one versioned view`,
+    links.length === 2 && APP_URI.test(uri) && links[1] === uri,
+    uri,
+  );
   const { resources } = await session.listResources();
-  check(`${era}: the view is the only resource`, resources.length === 1 && resources[0].uri === APP_URI);
-  const { contents } = await session.readResource({ uri: APP_URI });
+  check(`${era}: the view is the only resource`, resources.length === 1 && resources[0].uri === uri);
+  const { contents } = await session.readResource({ uri });
   const doc = /** @type {any} */ (contents[0]);
   check(
     `${era}: the view is an MCP App with no allowed origin`,
@@ -143,8 +148,10 @@ for (const p of personal ? ["/mcp//me", "/mcp/x"] : ["/mcp/me", "/mcp/me/", "/mc
   }
 }
 if (personal) {
-  check("GET /mcp/me is 405", (await status("/mcp/me")) === 405);
-  check("POST /mcp/me without a token is 401", (await status("/mcp/me", { method: "POST" })) === 401);
+  for (const p of ["/mcp/me", "/mcp/me/"]) {
+    check(`GET ${p} is 405`, (await status(p)) === 405);
+    check(`POST ${p} without a token is 401`, (await status(p, { method: "POST" })) === 401);
+  }
 }
 check(
   "Cookie header is refused (400)",

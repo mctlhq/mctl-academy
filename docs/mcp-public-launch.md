@@ -27,6 +27,22 @@ operator-observed in each product's UI (screenshots kept by the owner); CI canno
 reproduce them, so a future client version may behave differently and the row
 should then be re-run and re-dated.
 
+### MCP Apps view of the catalogue (`ACADEMY_MCP_APPS`, issue #704)
+
+The rows above are the text path. The card is a separate observation; see
+`docs/mcp-apps-conformance.md`. `NOT_RUN` until observed.
+
+| Host / surface | Renders card | In-card tool call | Back | Text answer with the flag on |
+| --- | --- | --- | --- | --- |
+| ChatGPT | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Claude (claude.ai) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Grok Chat Web | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Grok Bot | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| MCTL Workspace | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+
 ## Edge evidence recorded at launch (2026-12-03)
 
 - A request carrying any client-supplied `CF-Connecting-IP` (public, private,

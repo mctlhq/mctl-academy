@@ -8,13 +8,19 @@
  */
 import { readFileSync } from "node:fs";
 
-/** "v1" is the contract between the tools and the view, not a release. */
-export const CATALOG_APP_URI = "ui://academy/v1/app.html";
+/**
+ * Immutable: hosts may prefetch and cache a UI resource by URI, so every byte
+ * change of the view gets a new version here (tests pin the digest per URI).
+ */
+export const CATALOG_APP_URI = "ui://academy/app/1.0.0";
 export const CATALOG_APP_MIME = "text/html;profile=mcp-app";
 
 // Empty allowlists: the host applies its default-src 'none' baseline.
 const UI_META = Object.freeze({
-  ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } },
+  ui: {
+    prefersBorder: true,
+    csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
+  },
 });
 
 const html = readFileSync(new URL("./catalog-widget.html", import.meta.url), "utf8");

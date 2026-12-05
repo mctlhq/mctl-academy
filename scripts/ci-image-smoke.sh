@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Boots a built academy image three times (ACADEMY_MCP off, on, and on with
-# ACADEMY_MCP_AUTH=on) against an already-running Postgres and asserts the
+# Boots a built academy image four times (ACADEMY_MCP off, on, on with
+# ACADEMY_MCP_AUTH=on, and on with ACADEMY_MCP_APPS=on) against an already-running Postgres and asserts the
 # route surface. Synthetic secrets
 # only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
@@ -85,6 +85,23 @@ check() { # label, status (0 = ok)
     echo "ok   $1"
   fi
 }
+
+rpc() { # port method
+  curl -fsS -X POST "http://localhost:$1/mcp" \
+    -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$2\"}"
+}
+rc=0
+rpc 8081 tools/list | jq -e '[.result.tools[] | has("_meta")] | any | not' >/dev/null || rc=1
+check "boot B (ACADEMY_MCP_APPS unset): no view metadata" "$rc"
+
+# Boot D: the MCP Apps view of the catalogue is in the shipped image.
+d=$(boot 8083 -e ACADEMY_MCP=on -e ACADEMY_MCP_APPS=on); cids+=("$d")
+wait_up 8083
+rc=0
+rpc 8083 tools/list | jq -e '[.result.tools[]._meta.ui.resourceUri] | unique == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
+rpc 8083 resources/list | jq -e '[.result.resources[].uri] == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
+check "boot D (ACADEMY_MCP_APPS=on): tools link the shipped view" "$rc"
 
 runtime_line() { # container id
   docker logs "$1" 2>&1 | grep '"msg":"academy_runtime"' | head -1 || true

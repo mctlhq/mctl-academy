@@ -1,5 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { Hono } from "hono";
@@ -20,6 +21,11 @@ import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 // eras, with ACADEMY_MCP_APPS off and on.
 const ORIGIN = "http://localhost:8080";
 const catalog = loadAcademyCatalog(writeGeneratedFixture());
+// One digest per published URI. Changing the view means a new version in
+// catalog-widget.mjs and a new line here, never a new digest for an old URI.
+const PUBLISHED = {
+  "ui://academy/app/1.0.0": "2bb26ffcad676e281b5c381ce91c85e1969895bc3c61d8a665eb11cc75aa14ae",
+};
 const VIEW = readFileSync(new URL("../server/academy/catalog-widget.html", import.meta.url), "utf8");
 
 function mounted(env) {
@@ -66,7 +72,8 @@ const CALLS = [
 for (const [era, connect] of Object.entries(ERAS)) {
   describe(`catalogue view, ${era} era`, () => {
     test("flag off: no resource and no UI metadata", async () => {
-      for (const env of [{}, { ACADEMY_MCP_APPS: "off" }, { ACADEMY_MCP_APPS: "true" }]) {
+      for (const value of [undefined, "off", "true", "ON", "1"]) {
+        const env = { ACADEMY_MCP_APPS: value };
         const client = await connect(mounted(env));
         assert.equal(client.getServerCapabilities()?.resources, undefined);
         const { tools } = await client.listTools();
@@ -103,8 +110,13 @@ for (const [era, connect] of Object.entries(ERAS)) {
       assert.equal(contents.length, 1);
       assert.equal(contents[0].mimeType, CATALOG_APP_MIME);
       assert.equal(contents[0].text, VIEW);
-      assert.deepEqual(contents[0]._meta?.ui?.csp, { connectDomains: [], resourceDomains: [] });
-      for (const uri of [PROGRESS_WIDGET_URI, "ui://academy/v2/app.html", "file:///etc/passwd"]) {
+      const meta = {
+        prefersBorder: true,
+        csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
+      };
+      assert.deepEqual(contents[0]._meta?.ui, meta);
+      assert.deepEqual(/** @type {any} */ (resources[0])._meta?.ui, meta);
+      for (const uri of [PROGRESS_WIDGET_URI, "ui://academy/app/9.9.9", "file:///etc/passwd"]) {
         await assert.rejects(on.readResource({ uri }), uri);
       }
 
@@ -122,11 +134,15 @@ for (const [era, connect] of Object.entries(ERAS)) {
 }
 
 describe("catalogue view, boundaries", () => {
+  test("the view bytes are pinned to their URI", () => {
+    assert.equal(createHash("sha256").update(VIEW).digest("hex"), PUBLISHED[CATALOG_APP_URI]);
+  });
+
   test("the view is one self-contained document within budget", () => {
     assert.match(VIEW, /^<!doctype html>/);
     assert.doesNotMatch(
       VIEW,
-      /<script[^>]+src=|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|\s(src|href)=/,
+      /<script[^>]+src=|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|\s(src|href)=/,
     );
     // The only absolute URL is the site the "open" request names.
     assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
@@ -161,6 +177,13 @@ describe("catalogue view, boundaries", () => {
     assert.equal((await read({ authorization: "Bearer x" })).status, 400);
     assert.equal((await read({ cookie: "a=b" })).status, 400);
     assert.equal((await read({ origin: "https://evil.example" })).status, 403);
+    assert.equal((await app.request(`${ORIGIN}/mcp/x`, { method: "POST" })).status, 404);
+    const big = await app.request(`${ORIGIN}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "198.51.100.201" },
+      body: JSON.stringify({ pad: "x".repeat(9000) }),
+    });
+    assert.equal(big.status, 413);
     for (let i = 0; i < 3; i++) assert.equal((await read()).status, 200);
     assert.equal((await read()).status, 429);
   });

@@ -107,6 +107,10 @@
         const CALL_TIMEOUT_MS = 30000;
         const INIT_TIMEOUT_MS = 10000;
         const RESULT_WAIT_MS = 10000;
+        // A refused or failed call is usually a rate limit shared with other
+        // users of the same assistant, so nothing here retries by itself.
+        const BUSY =
+          "The request did not go through. The service may be busy: wait a minute, then try again.";
         const UNCONNECTED =
           "This view could not connect to the assistant. Its text answer has the same information.";
         const COURSE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -207,12 +211,12 @@
 
         function backButton() {
           if (catalog) {
-            return button("Back to catalog", () => {
+            return button("All courses", () => {
               navigated = true;
               draw({ kind: "catalog", courses: catalog }, true);
             });
           }
-          if (canCall) return button("Back to catalog", () => navigate("academy_catalog", {}));
+          if (canCall) return button("All courses", () => navigate("academy_catalog", {}));
           return null;
         }
 
@@ -322,7 +326,7 @@
             timer = setTimeout(() => reject(new Error("timeout")), CALL_TIMEOUT_MS);
           });
           Promise.race([request("tools/call", { name, arguments: args }), deadline])
-            .then(parse, () => ({ kind: "error", text: "The assistant did not complete the request." }))
+            .then(parse, () => ({ kind: "error", text: BUSY }))
             .then((next) => {
               clearTimeout(timer);
               if (mine !== turn || !active) return;
