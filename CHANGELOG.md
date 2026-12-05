@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.126](https://github.com/mctlhq/mctl-academy/compare/0.1.125...0.1.126) (2026-12-05)
+
+
+### Features
+
+* **mcp:** add an MCP Apps view of the public catalogue ([83fa7be](https://github.com/mctlhq/mctl-academy/commit/83fa7be427f1ccfad3596814ef1503d225a61b8e))
+
+
+### Bug Fixes
+
+* **auth:** close the ACADEMY_MCP_AUTH task 2 P3 remainder ([5e4d7af](https://github.com/mctlhq/mctl-academy/commit/5e4d7af2024d97c91d97ed1c3d5eb1e60928aa3d))
+* **mcp:** stop waiting when the host cannot load courses ([b8fd235](https://github.com/mctlhq/mctl-academy/commit/b8fd235366f24d165547e42bb89255b630bf5236)), closes [#704](https://github.com/mctlhq/mctl-academy/issues/704)
+* **smoke:** accept merged slashes at the production edge ([e8ebb97](https://github.com/mctlhq/mctl-academy/commit/e8ebb973d3d94c3976208e5534c243e78b59ce1c))
+* **smoke:** accept merged slashes at the production edge ([86746ca](https://github.com/mctlhq/mctl-academy/commit/86746cab886f22f22871aff2a927eeb4eafe4875)), closes [#704](https://github.com/mctlhq/mctl-academy/issues/704)
+
 ## [0.1.125](https://github.com/mctlhq/mctl-academy/compare/0.1.124...0.1.125) (2026-12-05)
 
 
