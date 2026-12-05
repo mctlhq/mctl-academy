@@ -82,4 +82,27 @@ describe("McpGuideView", () => {
     expect(w.text()).not.toMatch(/\bapi key\b.*required|sign in to use/i);
     expect(w.get("[data-host=cursor] pre").text()).toContain(MCP_URL);
   });
+  it("links Privacy to the site's own /privacy page, with a link the router does not take over", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true }));
+    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    await flushPromises();
+    const privacy = w.findAll("a").find((a) => a.text() === "Privacy");
+    expect(privacy?.attributes("href")).toBe("/privacy");
+
+    // /privacy is a lazy route. A RouterLink would cancel the click and import
+    // the view's chunk, which a tab opened before a deploy can no longer get.
+    // The click must be left to the browser. The listener sits above the link,
+    // so it sees what the link's own handlers did, and then stops jsdom from
+    // trying to navigate.
+    const push = vi.spyOn(router, "push");
+    let takenOver: boolean | undefined;
+    w.element.addEventListener("click", (event: Event) => {
+      takenOver = event.defaultPrevented;
+      event.preventDefault();
+    });
+    await privacy?.trigger("click");
+    expect(takenOver).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
+  });
 });

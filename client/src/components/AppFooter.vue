@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { MFooter } from "@mctlhq/ui";
+import { PRIVACY_PATH } from "../seo/spaRoutes.mjs";
 
 // Track E1 (production plan): surface the privacy policy in the UI —
-// PRIVACY.md previously had zero references anywhere in client/src.
+// PRIVACY.md previously had zero references anywhere in client/src. Privacy
+// now opens the site's own /privacy page, which shows PRIVACY.md as written.
 const links = [
   { label: "MCTL", href: "https://mctl.ai" },
   { label: "Docs", href: "https://docs.mctl.ai" },
   { label: "Telegram MCP", href: "https://tg.mctl.ai" },
-  { label: "Privacy", href: "https://github.com/mctlhq/mctl-academy/blob/main/PRIVACY.md" },
+  { label: "Privacy", href: PRIVACY_PATH },
   { label: "Legal", href: "https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md" },
   { label: "GitHub", href: "https://github.com/mctlhq/mctl-academy" },
 ];

@@ -17,6 +17,11 @@ import {
   mcpGuideHeadMeta,
 } from "../seo/mcpGuide.mjs";
 import { applyHeadMeta, restoreHeadMeta, type SavedHeadDefaults } from "../seo/headTags";
+// The Privacy link is a plain link, not a RouterLink. /privacy is a lazy route:
+// in a tab opened before a deploy the router would ask the new image for a
+// chunk it no longer has, and the click would go nowhere. A page load always
+// works, as it does from the footer.
+import { PRIVACY_PATH } from "../seo/spaRoutes.mjs";
 
 // Same head strings server/spa.mjs renders for /mcp-guide, restored on leaving.
 const saved: SavedHeadDefaults = new Map();
@@ -132,8 +137,7 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
     </section>
 
     <p>
-      <RouterLink to="/">Back to the courses</RouterLink> ·
-      <a href="https://github.com/mctlhq/mctl-academy/blob/main/PRIVACY.md">Privacy</a> ·
+      <RouterLink to="/">Back to the courses</RouterLink> · <a :href="PRIVACY_PATH">Privacy</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md">Legal</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/SOURCES.md">Source policy</a> ·
       <a href="https://github.com/mctlhq/mctl-academy">Repository</a>
