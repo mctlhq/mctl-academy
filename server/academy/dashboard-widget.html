@@ -190,9 +190,12 @@
           const deadline = new Promise((_, reject) => {
             timer = setTimeout(() => reject(new Error("timeout")), CALL_TIMEOUT_MS);
           });
-          return Promise.race([request("tools/call", { name, arguments: args }), deadline]).finally(() =>
-            clearTimeout(timer),
-          );
+          // The id `request` is about to use: a call given up on is forgotten.
+          const id = nextId;
+          return Promise.race([request("tools/call", { name, arguments: args }), deadline]).finally(() => {
+            clearTimeout(timer);
+            pending.delete(id);
+          });
         }
 
         const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);

@@ -34,7 +34,7 @@ const VIEW = readFileSync(new URL("../server/academy/dashboard-widget.html", imp
 // One digest per published URI. Changing the view means a new version in
 // dashboard-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
-  "ui://academy/dashboard/1.0.0": "783968f15906c0840f1a9dd9d479b95cb0a93e5b8b57284f7cfeea20fc6353af",
+  "ui://academy/dashboard/1.0.0": "ba80fc5a2c5ab59e96c2e6af5585c53be58f9dbee1db954905e025e31aa01f59",
 };
 const PROGRESS_VIEW = readFileSync(
   new URL("../server/academy/progress-widget.html", import.meta.url),

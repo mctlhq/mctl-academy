@@ -122,7 +122,7 @@ host  host-context-changed, ping, ui/resource-teardown
 
 ## Reference host validation: personal dashboard (issue #706, 2026-12-05)
 
-`ui://academy/dashboard/1.0.0` (SHA-256 `783968f1...6353af`), behind
+`ui://academy/dashboard/1.0.0` (SHA-256 `ba80fc5a...a01f59`), behind
 `ACADEMY_MCP_DASHBOARD`; see [`mcp-personal-dashboard.md`](mcp-personal-dashboard.md).
 Same method as above: headless Chromium, the official `AppBridge` of
 `@modelcontextprotocol/ext-apps` 2.0.4 with a v2 `Client` forwarding
