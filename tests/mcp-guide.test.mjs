@@ -146,6 +146,12 @@ const lineFor = (html, endpoint, id, capability) => {
   return found[0].text;
 };
 
+/** Whether an observed row is past 90 whole UTC days at `now`, or dated further ahead than one day of slack. */
+function staleAt(row, now) {
+  const age = Math.floor(now / DAY_MS) - utc(row.observedAt) / DAY_MS;
+  return age > 90 || age < -1;
+}
+
 /**
  * The label the record justifies for one row at `now`, worked out here from the
  * row's and the stage's own fields: not through capabilityStatement() or
@@ -153,8 +159,7 @@ const lineFor = (html, endpoint, id, capability) => {
  */
 function justifiedLabel(row, now, stages) {
   if (!row || row.result === "not_run") return "Not run";
-  const age = Math.floor(now / DAY_MS) - utc(row.observedAt) / DAY_MS;
-  if (age > 90 || age < -1) return `Observed on ${row.observedAt}, not rechecked`;
+  if (staleAt(row, now)) return `Observed on ${row.observedAt}, not rechecked`;
   if (row.result === "partial") return "Partly observed";
   if (row.result !== "pass") return "Unverified";
   const own = stages.filter((s) => s.endpoint === row.endpoint);
@@ -163,6 +168,40 @@ function justifiedLabel(row, now, stages) {
     own[0].criteria.length > 0 &&
     own[0].criteria.every((c) => c.result === "met" && c.observedAt && c.release && c.evidenceRef);
   return met ? "Verified" : "Unverified";
+}
+
+/**
+ * The whole line the record justifies for a capability of a host at `now`, in the
+ * guide's wording and worked out here from the same fields as justifiedLabel, not
+ * through mcpHostReport() or its runDetail(). `row` is the record's row for it
+ * (undefined when there is none) and `several` is whether the host has rows for
+ * this capability on more than one surface. The wording:
+ *
+ * - every line is "<name of the capability>: <label>." and then, for a run that was observed,
+ *   "Observed on <day> in <surface>; client version <v or "not recorded">; release <r or "not
+ *   recorded">." When the label is "not rechecked" it already carries the day, so the sentence
+ *   opens "In <surface>;" instead;
+ * - " The run did not pass." follows for a failed run, and " The run passed only in part." for
+ *   a partial one that reads "not rechecked";
+ * - a surface nobody ran, of a capability that has several, says "In <surface>.";
+ * - nothing else follows a line.
+ */
+function justifiedLine(capability, row, several, now, stages) {
+  const label = justifiedLabel(row, now, stages);
+  let detail = "";
+  if (row && row.result !== "not_run") {
+    const stale = staleAt(row, now);
+    const version = row.clientVersion === null ? "not recorded" : row.clientVersion;
+    const release = row.serverRelease === null ? "not recorded" : row.serverRelease;
+    let outcome = "";
+    if (row.result === "fail") outcome = " The run did not pass.";
+    else if (row.result === "partial" && stale) outcome = " The run passed only in part.";
+    const opening = stale ? "In" : `Observed on ${row.observedAt} in`;
+    detail = ` ${opening} ${surfaceWords(row)}; client version ${version}; release ${release}.${outcome}`;
+  } else if (row && several) {
+    detail = ` In ${surfaceWords(row)}.`;
+  }
+  return `${MCP_CAPABILITY_NAMES[capability]}: ${label}.${detail}`;
 }
 
 /**
@@ -191,6 +230,7 @@ function hostProblems(html, { now, rows, stages }) {
         capability,
         row,
         label: justifiedLabel(row, now, stages),
+        line: justifiedLine(capability, row, found.length > 1, now, stages),
       }));
     });
     const shown = entry.lines.map((l) => l.capability).join();
@@ -198,33 +238,16 @@ function hostProblems(html, { now, rows, stages }) {
       problems.push(`${where}: lines for ${shown}`);
       continue;
     }
-    expected.forEach(({ capability, row, label }, i) => {
+    expected.forEach(({ capability, label, line }, i) => {
       const { text } = entry.lines[i];
-      const said = `${where} ${capability}: "${text}"`;
-      if (!text.startsWith(`${MCP_CAPABILITY_NAMES[capability]}: ${label}.`)) {
-        problems.push(`${said}, the record justifies "${label}"`);
-      }
-      if (row && row.result !== "not_run") {
-        // What the run was: day, surface, client version and release, or that one is missing.
-        const facts = [
-          row.observedAt,
-          surfaceWords(row),
-          row.clientVersion === null
-            ? "client version not recorded;"
-            : `client version ${row.clientVersion};`,
-          row.serverRelease === null ? "release not recorded." : `release ${row.serverRelease}.`,
-        ];
-        for (const fact of facts.filter((f) => !text.includes(f))) {
-          problems.push(`${said} does not say "${fact}"`);
-        }
-      }
+      // The whole line, not its start: text added to a line that begins right is said by the page too.
+      if (text !== line) problems.push(`${where} ${capability}: "${text}", the record justifies "${line}"`);
       if (label === "Verified") justified += 1;
     });
-    // The label beside the host's name stands on its primary lines: the observed ones where there
-    // are any. It may say "Verified" only when each of those does.
+    // The label beside the host's name stands on all of its primary lines, a surface nobody ran
+    // among them. It may say "Verified" only when each of those does.
     const primary = expected.filter((e) => e.capability === primaryOf(endpoint));
-    const observed = primary.filter((e) => e.row && e.row.result !== "not_run");
-    const labels = (observed.length > 0 ? observed : primary).map((e) => e.label);
+    const labels = primary.map((e) => e.label);
     const allVerified = labels.every((label) => label === "Verified");
     const allowed = allVerified ? ["Verified"] : labels.filter((label) => label !== "Verified");
     if (!allowed.includes(entry.label)) {
@@ -420,18 +443,24 @@ describe("the guide says about a host only what the record justifies", () => {
       assert.ok(html.includes(from), `fixture: ${from} is not in the page`);
       return audit(html.replace(from, () => to));
     };
-    assert.match(broken("Text answer: Unverified.", "Text answer: Verified."), /justifies "Unverified"/);
+    assert.match(
+      broken("Text answer: Unverified.", "Text answer: Verified."),
+      /the record justifies "Text answer: Unverified\. Observed on 2026-12-03 in Fixture chatgpt;/,
+    );
     assert.match(broken(">Unverified</span>", ">Verified</span>"), /labelled "Verified"/);
     assert.match(broken(">ChatGPT: <span", ">chatgpt: <span"), /headed "chatgpt", the host is ChatGPT/);
     assert.match(
       broken("release not recorded.", "release 0.1.117."),
-      /does not say "release not recorded\."/,
+      /the record justifies "[^"]*; release not recorded\."/,
     );
     assert.match(
       broken("client version 1.2.3;", "client version 9;"),
-      /does not say "client version 1\.2\.3;"/,
+      /the record justifies "[^"]*; client version 1\.2\.3; release 0\.1\.129\."/,
     );
-    assert.match(broken("Fixture chatgpt;", "Another surface;"), /does not say "Fixture chatgpt"/);
+    assert.match(
+      broken("Fixture chatgpt;", "Another surface;"),
+      /the record justifies "[^"]* in Fixture chatgpt; client version/,
+    );
     assert.match(
       broken("Card remount: Not run.", "Card remount: Not run. It is unsupported."),
       /says "unsupported"/,
@@ -448,9 +477,9 @@ describe("the guide says about a host only what the record justifies", () => {
     const section = html.match(/<section data-endpoint="\/mcp" data-host="cursor">[\s\S]*?<\/section>/)[0];
     assert.match(broken(section, ""), /^host entries: /);
     // A renderer that ignored the stage: the page of met stages, against a record whose stages are not.
-    assert.match(audit(renderHosts(FIXTURE_NOW), unmet), /justifies "Unverified"/);
+    assert.match(audit(renderHosts(FIXTURE_NOW), unmet), /the record justifies "Text answer: Unverified\./);
     // And the other way round: a verified run the page does not call verified.
-    assert.match(audit(html, fixtureStages()), /justifies "Verified"/);
+    assert.match(audit(html, fixtureStages()), /the record justifies "Text answer: Verified\./);
     // A host with two surfaces may not be labelled by the better of them.
     const second = fixtureRow("chatgpt", "/mcp", "text", "partial", { surface: "Fixture phone" });
     const rows = [...FIXTURE_ROWS, second];
@@ -459,6 +488,56 @@ describe("the guide says about a host only what the record justifies", () => {
       hostProblems(page, { now: FIXTURE_NOW, rows, stages: fixtureStages() }).join("\n");
     assert.equal(auditTwo(two), "");
     assert.match(auditTwo(two.replace(">Partly observed</span>", ">Verified</span>")), /labelled "Verified"/);
+    // Nor by the one that was run, when another was never run: the host is "Not run" as a whole.
+    const unrun = fixtureRow("chatgpt", "/mcp", "text", "not_run", { surface: "Fixture phone" });
+    const rowsUnrun = [...FIXTURE_ROWS, unrun];
+    const withUnrun = renderHosts(FIXTURE_NOW, rowsUnrun);
+    const auditUnrun = (page) =>
+      hostProblems(page, { now: FIXTURE_NOW, rows: rowsUnrun, stages: fixtureStages() }).join("\n");
+    assert.equal(auditUnrun(withUnrun), "");
+    assert.ok(withUnrun.includes(">Not run</span>"), "fixture: the host is not labelled Not run");
+    assert.match(auditUnrun(withUnrun.replace(">Not run</span>", ">Verified</span>")), /labelled "Verified"/);
+  });
+
+  test("that audit holds every rendered line whole: nothing may be added to any of them", () => {
+    const extra = "Supported on every client version";
+    const two = [
+      ...FIXTURE_ROWS,
+      fixtureRow("chatgpt", "/mcp", "text", "not_run", { surface: "Fixture phone" }),
+    ];
+    // A verified and a partial line, a failed one, a run nobody made, a capability without a row, a
+    // surface nobody ran beside another; and at a later clock every dated line reads "not rechecked".
+    const records = [
+      { now: FIXTURE_NOW, rows: FIXTURE_ROWS, stages: fixtureStages() },
+      { now: FIXTURE_NOW, rows: FIXTURE_ROWS, stages: fixtureStages("unknown", "unknown") },
+      { now: FIXTURE_NOW, rows: two, stages: fixtureStages() },
+      { now: utc("2028-01-01"), rows: FIXTURE_ROWS, stages: fixtureStages() },
+      // The shipped record, today and long after every run in it, whatever it holds.
+      { now: Date.now(), rows: MCP_CAPABILITY_ROWS, stages: MCP_STAGES },
+      { now: utc("2035-01-01"), rows: MCP_CAPABILITY_ROWS, stages: MCP_STAGES },
+    ];
+    /** Each way to add to a line: after all of it, and straight after its label. */
+    const additions = [(text) => `${text} ${extra}`, (text) => text.replace(/^([^.]*\.)/, `$1 ${extra}.`)];
+    let held = 0;
+    for (const record of records) {
+      const page = renderHosts(record.now, record.rows, record.stages);
+      assert.equal(hostProblems(page, record).length, 0, "the page and its record agree before it grows");
+      const lines = [...page.matchAll(/<li data-capability="[^"]*" data-state="[^"]*">([^<]*)(?=<\/li>)/g)];
+      assert.ok(lines.length > 0);
+      for (const [li, text] of lines) {
+        for (const add of additions) {
+          const grown = li.replace(text, () => add(text));
+          assert.notEqual(grown, li);
+          const problems = hostProblems(
+            page.replace(li, () => grown),
+            record,
+          ).join("\n");
+          assert.match(problems, /Supported on every client version/, `${text} + ${extra}`);
+          held += 1;
+        }
+      }
+    }
+    assert.ok(held > 40, "the cases of every kind were tried");
   });
 });
 
@@ -527,7 +606,7 @@ describe("the verified rule and the age of a run, in the server's renderer", () 
     for (const page of [html, stale]) assert.doesNotMatch(page, /\b(?:unsupported|working|works)\b/i);
   });
 
-  test("several surfaces of one host: a line each, and the weakest observed one labels the host", () => {
+  test("several surfaces of one host: a line each, and the weakest one labels the host", () => {
     const second = (result) => fixtureRow("chatgpt", "/mcp", "text", result, { surface: "Fixture phone" });
     const entryWith = (result) =>
       entryFor(renderHosts(FIXTURE_NOW, [...FIXTURE_ROWS, second(result)]), "/mcp", "chatgpt");
@@ -536,12 +615,29 @@ describe("the verified rule and the age of a run, in the server's renderer", () 
     assert.equal(entryWith("partial").label, "Partly observed");
     assert.equal(entryWith("fail").label, "Unverified");
     assert.equal(texts(entryWith("partial")).length, 2);
-    // A surface nobody ran is named, and takes nothing from the one that was run.
-    assert.equal(entryWith("not_run").label, "Verified");
+    // A surface nobody ran is named, and the host is not called better than that: one surface never
+    // speaks for another.
+    assert.equal(entryWith("not_run").label, "Not run");
     assert.equal(texts(entryWith("not_run"))[1], "Text answer: Not run. In Fixture phone.");
+    assert.match(texts(entryWith("not_run"))[0], /^Text answer: Verified\. /);
     // The order of the rows does not choose the label.
     const first = renderHosts(FIXTURE_NOW, [second("partial"), ...FIXTURE_ROWS]);
     assert.equal(chip(first, "/mcp", "chatgpt"), "Partly observed");
+    const unrunFirst = renderHosts(FIXTURE_NOW, [second("not_run"), ...FIXTURE_ROWS]);
+    assert.equal(chip(unrunFirst, "/mcp", "chatgpt"), "Not run");
+    // A worse state still outranks "Not run", and a host with one surface that was never run, or no row
+    // at all, reads "Not run" as it always did.
+    const worse = (result) => [
+      ...FIXTURE_ROWS,
+      second("not_run"),
+      fixtureRow("chatgpt", "/mcp", "text", result, { surface: "Fixture tablet" }),
+    ];
+    assert.equal(chip(renderHosts(FIXTURE_NOW, worse("partial")), "/mcp", "chatgpt"), "Partly observed");
+    assert.equal(chip(renderHosts(FIXTURE_NOW, worse("fail")), "/mcp", "chatgpt"), "Unverified");
+    const only = (rows) => chip(renderHosts(FIXTURE_NOW, rows), "/mcp", "chatgpt");
+    const others = FIXTURE_ROWS.filter((r) => !(r.client === "chatgpt" && r.endpoint === "/mcp"));
+    assert.equal(only([...others, fixtureRow("chatgpt", "/mcp", "text", "not_run")]), "Not run");
+    assert.equal(only(others), "Not run");
   });
 
   test("a row the guide has no line for, and an endpoint it does not know, stop the render", () => {

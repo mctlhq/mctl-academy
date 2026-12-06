@@ -220,11 +220,20 @@ function runDetail(row, state) {
 }
 
 /**
- * When the primary capability was observed in more than one surface of a host,
+ * When the primary capability has a line for more than one surface of a host,
  * the host's label is the first of these that any of them has, so that one
- * surface never speaks for a weaker one.
+ * surface never speaks for a weaker one. A surface that was never run is
+ * weaker than a verified one: the host is not "Verified" while one of its
+ * surfaces was not observed.
  */
-const WEAKEST_FIRST = Object.freeze(["failed", "partial", "not_rechecked", "unverified", "verified"]);
+const WEAKEST_FIRST = Object.freeze([
+  "failed",
+  "partial",
+  "not_rechecked",
+  "unverified",
+  "not_run",
+  "verified",
+]);
 
 /**
  * What the guide says about one host on one endpoint at `now`: one line per
@@ -265,7 +274,7 @@ export function mcpHostReport(
     });
   });
   const primary = lines.filter((line) => line.capability === capabilities[0]);
-  const observed = WEAKEST_FIRST.flatMap((state) => primary.filter((line) => line.state === state));
-  const { state, label } = observed[0] ?? primary[0];
+  const weakestFirst = WEAKEST_FIRST.flatMap((state) => primary.filter((line) => line.state === state));
+  const { state, label } = weakestFirst[0] ?? primary[0];
   return Object.freeze({ state, label, lines: Object.freeze(lines) });
 }

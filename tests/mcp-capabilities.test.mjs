@@ -205,7 +205,39 @@ const [CATALOGUE, DASHBOARD] = CARD_MATRICES;
 
 const CARD_CELL_RE = /^(PASS|PARTIAL|FAIL|NOT_RUN)(?: \(.+\))?$/;
 const LIVE_EVIDENCE_RE = /^verified: ([a-z0-9-]+)\. (\d{4}-\d{2}-\d{2}), /;
-const releasesIn = (text) => [...text.matchAll(/\brelease (\d+\.\d+\.\d+)\b/g)].map((m) => m[1]);
+// Any case: a sentence that opens with "Release 0.1.117" names a release as much as "release 0.1.117" does.
+const RELEASE_MENTION_RE = /\brelease (\d+\.\d+\.\d+)\b/gi;
+const releasesIn = (text) => [...text.matchAll(RELEASE_MENTION_RE)].map((m) => m[1]);
+
+/**
+ * The status of a live line of the text matrix, and the result of the record
+ * row it is tied to. A run that did not fully pass is recorded in the same way
+ * as one that passed, so recording it is a data and docs change.
+ */
+const LIVE_STATUS_RESULT = Object.freeze({
+  "verified (live)": "pass",
+  "partial (live)": "partial",
+  "failed (live)": "fail",
+});
+
+/**
+ * Words that, in the clause naming a release, say the run was not on it, or on
+ * another one. Docs cells are free text: what a sentence means cannot be
+ * checked, so this is a consistency guard that catches the plain ways to name
+ * the record's release and deny it, not an adversarial one.
+ */
+const RELEASE_QUALIFIER_RE =
+  /\b(?:not|never|unknown|previous|earlier|instead|except|without|older|newer|before|after|rather)\b|n't\b/i;
+
+/** Every release a text names, with the clause that names it: the text between the sentence ends or semicolons around it. */
+function releaseClauses(text) {
+  const ends = [...text.matchAll(/[;!?]|\.(?=\s|$)/g)].map((m) => m.index);
+  return [...text.matchAll(RELEASE_MENTION_RE)].map((m) => {
+    const start = ends.filter((at) => at < m.index).pop();
+    const end = ends.find((at) => at >= m.index);
+    return { release: m[1], clause: text.slice(start === undefined ? 0 : start + 1, end).trim() };
+  });
+}
 
 /** The first cell of the docs line a row stands for. */
 const docsLineOf = (row) => (row.clientVersion ? `${row.surface} ${row.clientVersion}` : row.surface);
@@ -309,7 +341,7 @@ function matrixDrift({ rows, readDoc, serverTests }) {
         problems.push(`${where}: docs say unverified, record says ${row.result}`);
       continue;
     }
-    if (status !== "verified (live)") {
+    if (!Object.hasOwn(LIVE_STATUS_RESULT, status)) {
       problems.push(`${where}: unknown status "${status}"`);
       continue;
     }
@@ -323,11 +355,19 @@ function matrixDrift({ rows, readDoc, serverTests }) {
     const marker = `${personal ? "personal-" : ""}${row.client}`;
     if (m[1] !== marker)
       problems.push(`${where}: docs marker "verified: ${m[1]}", record gives "verified: ${marker}"`);
-    if (row.result !== "pass") problems.push(`${where}: docs say verified (live), record says ${row.result}`);
+    if (row.result !== LIVE_STATUS_RESULT[status]) {
+      problems.push(`${where}: docs say ${status}, record says ${row.result}`);
+    }
     if (row.observedAt !== m[2]) problems.push(`${where}: docs date ${m[2]}, record ${row.observedAt}`);
-    const releases = releasesIn(evidence);
+    const named = releaseClauses(evidence);
+    const releases = named.map((n) => n.release);
     if (releases.length > 1 || (releases[0] ?? null) !== row.serverRelease) {
       problems.push(`${where}: docs name release [${releases.join(", ")}], record ${row.serverRelease}`);
+    } else if (named.length === 1) {
+      // The one release is the record's own; its clause may not take it back.
+      const [{ release, clause }] = named;
+      const word = RELEASE_QUALIFIER_RE.exec(clause)?.[0];
+      if (word) problems.push(`${where}: the clause naming release ${release} holds "${word}" ("${clause}")`);
     }
   }
 
@@ -1153,6 +1193,150 @@ describe("docs matrices and record agree, in both directions", () => {
     assertNamed(
       drift(launch("verified: personal-alpha.", "verified: alpha.")),
       /docs marker "verified: alpha", record gives "verified: personal-alpha"/,
+    );
+  });
+
+  test("a partial or failed live run has a status of its own, tied to its result", () => {
+    const cli = rowAt(TEXT_MATRIX, "Alpha CLI", "text");
+    const where = `${TEXT_MATRIX.ref} "Alpha CLI 1.2.3"`;
+    const live = "| Alpha CLI 1.2.3 | verified (live) |";
+    const mark = "verified: alpha-cli. 2026-12-03,";
+    /** The row with its result, and the docs line with its status. */
+    const recorded = (result, status, rowPatch = {}) => ({
+      ...patched(cli, { result, ...rowPatch }),
+      ...launch(live, `| Alpha CLI 1.2.3 | ${status} |`),
+    });
+
+    // Recording a run that did not fully pass needs no change to the checks.
+    assert.deepEqual(drift(recorded("partial", "partial (live)")), []);
+    assert.deepEqual(drift(recorded("fail", "failed (live)")), []);
+    assert.deepEqual(drift(recorded("pass", "verified (live)")), []);
+
+    // Each status is tied to its own result, and the problem names both sides.
+    /** @type {Array<[any, string]>} */
+    const mismatches = [
+      [recorded("pass", "failed (live)"), "docs say failed (live), record says pass"],
+      [recorded("pass", "partial (live)"), "docs say partial (live), record says pass"],
+      [recorded("fail", "verified (live)"), "docs say verified (live), record says fail"],
+      [recorded("fail", "partial (live)"), "docs say partial (live), record says fail"],
+      [recorded("partial", "failed (live)"), "docs say failed (live), record says partial"],
+      [recorded("partial", "verified (live)"), "docs say verified (live), record says partial"],
+      [recorded("not_run", "partial (live)"), "docs say partial (live), record says not_run"],
+      [recorded("not_run", "failed (live)"), "docs say failed (live), record says not_run"],
+    ];
+    for (const [input, expected] of mismatches) assert.deepEqual(drift(input), [`${where}: ${expected}`]);
+
+    // The live-evidence rules are those of "verified (live)": the marker, the day and the release.
+    for (const [result, status] of [
+      ["partial", "partial (live)"],
+      ["fail", "failed (live)"],
+    ]) {
+      const as = (docsLine, rowPatch = {}) => ({
+        ...patched(cli, { result, ...rowPatch }),
+        ...launch(`${live} ${mark}`, `| Alpha CLI 1.2.3 | ${status} | ${docsLine}`),
+      });
+      assert.deepEqual(drift(as(mark)), [], status);
+      assertNamed(
+        drift(as("verified: alpha-cli. 2026-12-02,")),
+        `${where}: docs date 2026-12-02, record 2026-12-03`,
+      );
+      assertNamed(
+        drift(as("verified: alpha-ide. 2026-12-03,")),
+        `${where}: docs marker "verified: alpha-ide", record gives "verified: alpha-cli"`,
+      );
+      assertNamed(
+        drift(as("seen on 2026-12-03,")),
+        `${where}: a live line must start with "verified: <id>. <YYYY-MM-DD>, "`,
+      );
+      assertNamed(
+        drift(as(`${mark} release 0.1.117,`)),
+        `${where}: docs name release [0.1.117], record null`,
+      );
+      assertNamed(
+        drift(as(mark, { serverRelease: "0.1.117" })),
+        `${where}: docs name release [], record 0.1.117`,
+      );
+    }
+    // Only these three statuses are live; a near miss is unknown, not a pass.
+    for (const status of ["failed", "partial", "fail (live)", "partially verified (live)"]) {
+      assertNamed(
+        drift(launch(live, `| Alpha CLI 1.2.3 | ${status} |`)),
+        `${where}: unknown status "${status}"`,
+      );
+    }
+  });
+
+  test("a live line may not deny the release it names (a consistency guard, not an adversarial one)", () => {
+    // Docs cells are free text, so what a sentence means cannot be checked. This catches the plain ways
+    // a cell can name the record's release and still say the run was not on it.
+    const chat = `${TEXT_MATRIX.ref} "Alpha (chat)"`;
+    const named = "release 0.1.117, a chat called both tools";
+    const withCell = (cell) => drift(launch(named, cell));
+    assert.deepEqual(withCell(named), []);
+    // The reviewer's fixture: the release is named, in a clause that says it was not used.
+    const denied = (clause, word) =>
+      assertNamed(
+        withCell(`server release unknown. ${clause}`),
+        `${chat}: the clause naming release 0.1.117 holds "${word}" ("${clause}")`,
+      );
+    denied("The previous release 0.1.117 was not used", "previous");
+    for (const word of [
+      "not",
+      "never",
+      "unknown",
+      "previous",
+      "earlier",
+      "instead",
+      "except",
+      "without",
+      "older",
+      "newer",
+      "before",
+      "after",
+      "rather",
+    ]) {
+      denied(`The run was ${word} release 0.1.117`, word);
+      denied(`The run was ${word.toUpperCase()} release 0.1.117`, word.toUpperCase());
+    }
+    denied("It wasn't on release 0.1.117", "n't");
+    // The words of another clause are not held against the release.
+    assert.deepEqual(withCell("client version not shown; release 0.1.117, a chat called both tools"), []);
+    assert.deepEqual(withCell("a chat was not slow. It ran on release 0.1.117."), []);
+    assert.deepEqual(withCell("release 0.1.117. Nothing was unknown or noted about it"), []);
+    // A word that only contains one is no negation.
+    assert.deepEqual(withCell("release 0.1.117, a chat noted a knot and a beforehand note"), []);
+    // The release is still compared with the record, and named once.
+    assertNamed(
+      withCell("release 0.1.117 and release 0.1.117"),
+      `${chat}: docs name release [0.1.117, 0.1.117], record 0.1.117`,
+    );
+    assertNamed(withCell("release unknown"), `${chat}: docs name release [], record 0.1.117`);
+    // A comma ends no clause: what follows it still speaks of the release.
+    denied("Release 0.1.117, which was never deployed", "never");
+    // The word "release" is read in any case.
+    assertNamed(
+      withCell("Release 0.1.117 ran. Release 0.1.116 was the one"),
+      `${chat}: docs name release [0.1.117, 0.1.116], record 0.1.117`,
+    );
+    // A record without a release takes none from the docs, whatever the clause says.
+    const cli = `${TEXT_MATRIX.ref} "Alpha CLI 1.2.3"`;
+    const mark = "verified: alpha-cli. 2026-12-03, ran both tools";
+    assertNamed(
+      drift(launch(mark, "verified: alpha-cli. 2026-12-03, ran on release 0.1.117")),
+      `${cli}: docs name release [0.1.117], record null`,
+    );
+    assertNamed(
+      drift(
+        launch(
+          mark,
+          "verified: alpha-cli. 2026-12-03, ran both tools. The previous release 0.1.117 was not used",
+        ),
+      ),
+      `${cli}: docs name release [0.1.117], record null`,
+    );
+    assertNamed(
+      drift(launch(mark, "verified: alpha-cli. 2026-12-03, ran both tools. Release 0.1.117 ran")),
+      `${cli}: docs name release [0.1.117], record null`,
     );
   });
 

@@ -18,7 +18,8 @@ whose verification criteria are all recorded as met. A run observed while they
 are not reads as "Unverified" with its date, a partial one as "Partly
 observed", a run past that age as "not rechecked" with its date, and anything
 not observed as "Not run". "verified (live)" below says only that a live run
-was observed.
+was observed; a live run that passed only in part or did not pass is recorded
+with the same evidence line, under the status "partial (live)" or "failed (live)".
 
 | Host | Status | Evidence |
 | --- | --- | --- |
