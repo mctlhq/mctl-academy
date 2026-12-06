@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.134](https://github.com/mctlhq/mctl-academy/compare/0.1.133...0.1.134) (2026-12-06)
+
+
+### Features
+
+* **mcp:** admit VS Code, Antigravity, Town and Hermes by CIMD ([eb4ff57](https://github.com/mctlhq/mctl-academy/commit/eb4ff57657c7b0ddd6eff1e14b1756dfb3fcb325))
+* **mcp:** let Grok connect to /mcp/me by CIMD ([994e4b0](https://github.com/mctlhq/mctl-academy/commit/994e4b088106b55e7ed27092622db7639fe7d508))
+* **mcp:** let Grok, VS Code, Antigravity, Town and Hermes connect by CIMD ([111942d](https://github.com/mctlhq/mctl-academy/commit/111942d5506fe9cdca71cbdb12408f4cf3963e9c))
+
 ## [0.1.133](https://github.com/mctlhq/mctl-academy/compare/0.1.132...0.1.133) (2026-12-06)
 
 
