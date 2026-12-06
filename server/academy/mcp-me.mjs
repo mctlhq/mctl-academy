@@ -15,7 +15,8 @@
  * latter (server/academy/progress-widget.mjs) and, with
  * ACADEMY_MCP_DASHBOARD=on, the dashboard views: 1.0.0
  * (server/academy/dashboard-widget.mjs), kept for hosts that cached it, and
- * 1.0.1, the one it then links (server/academy/dashboard-fallback-widget.mjs);
+ * 1.0.1 (server/academy/dashboard-fallback-widget.mjs), kept likewise, and
+ * 1.0.2, the one it then links (server/academy/dashboard-compact-widget.mjs);
  * with ACADEMY_MCP_STUDY_PLAN=on as
  * well the version of that view with the study plan
  * (server/academy/dashboard-plan-widget.mjs); `registerTools` is a test
@@ -49,6 +50,7 @@ import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.m
 import { registerProgressWidget } from "./progress-widget.mjs";
 import { registerDashboardWidget } from "./dashboard-widget.mjs";
 import { readDashboardFallbackView, registerDashboardFallbackWidget } from "./dashboard-fallback-widget.mjs";
+import { readDashboardCompactView, registerDashboardCompactWidget } from "./dashboard-compact-widget.mjs";
 import { readStudyPlanView, registerStudyPlanWidget } from "./dashboard-plan-widget.mjs";
 
 /**
@@ -263,6 +265,7 @@ export function mountPersonalMcp(app, deps) {
   // One throttle for the life of the mount: registerTools runs once per request.
   const indexWarnThrottle = createIndexWarnThrottle(deps.now);
   const fallbackView = deps.dashboard ? readDashboardFallbackView() : undefined;
+  const compactView = deps.dashboard ? readDashboardCompactView() : undefined;
   const planView = deps.dashboard && deps.plan ? readStudyPlanView() : undefined;
   const registerTools =
     deps.registerTools ??
@@ -271,6 +274,7 @@ export function mountPersonalMcp(app, deps) {
       registerProgressWidget(server);
       if (deps.dashboard) registerDashboardWidget(server);
       if (fallbackView !== undefined) registerDashboardFallbackWidget(server, fallbackView);
+      if (compactView !== undefined) registerDashboardCompactWidget(server, compactView);
       if (planView !== undefined) registerStudyPlanWidget(server, planView);
       registerProgressTool(server, {
         catalog,

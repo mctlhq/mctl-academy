@@ -5,7 +5,8 @@
  *
  * Both fixtures were generated from main at f623f6d, which has no study-plan
  * code and reads neither variable. The wire fixture was regenerated when the
- * tool came to link dashboard view 1.0.1 and to list it after 1.0.0: only the
+ * tool came to link dashboard view 1.0.1 and to list it after 1.0.0, and again
+ * when it came to link 1.0.2 and to list it after 1.0.1: each time only the
  * view link of tools/list and the resource list of /mcp/me changed.
  *
  * - tests/fixtures/mcp-study-plan-flag-off.json: the capture of

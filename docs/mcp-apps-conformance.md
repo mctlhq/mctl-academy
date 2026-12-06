@@ -157,6 +157,18 @@ Reference host: `NOT_RUN`. CI covers it with a simulated host
 answers, the same card and the same requests as `1.0.0`; for one that declares
 the capabilities and never answers, the fallbacks.
 
+## Dashboard version 1.0.2: hosts that cut the card off
+
+`ui://academy/dashboard/1.0.2` (SHA-256 `d19efea9...21f9dc78`), linked instead of
+`1.0.1` with `ACADEMY_MCP_DASHBOARD` on and the study plan off; `1.0.0` and
+`1.0.1` stay served unchanged. On a course it puts the row of actions right
+under the headline, for a host that shows the card at a fixed height and cuts
+off its end (Grok on Android); see
+[`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#version-102-hosts-that-cut-the-card-off).
+Reference host: `NOT_RUN`. CI: the same requests and the same nodes as `1.0.1`
+in every scenario, and the order of a course screen
+(`client/src/__tests__/dashboardFallbackWidget.test.ts`).
+
 ## Reference host validation: dashboard with study plan (issue #712)
 
 `ui://academy/dashboard/1.1.0` (SHA-256 `89c2af95...2d6e6a`), behind
