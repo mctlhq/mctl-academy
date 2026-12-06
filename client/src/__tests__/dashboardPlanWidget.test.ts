@@ -579,10 +579,11 @@ describe("dashboard view 1.1.0 with a plan", () => {
   it.each([
     ["a typed failure", "progress_unavailable", FAILED],
     ["not_found", "not_found", NOT_FOUND],
-  ])("shows no plan with %s, whatever its metadata holds", async (_, code, message) => {
+  ])("shows no plan with %s, whatever else the result holds", async (_, code, message) => {
     await boot();
     input("course-one");
-    deliver({ ...toolError(code), _meta: { [PLAN]: { steps: plan() } } });
+    // An error result that also carries everything a card and its plan are drawn from.
+    deliver({ ...planned(), isError: true, structuredContent: { ...stats(), error: { code } } });
     expect(heading()).toBe(message);
     expect(section()).toBeNull();
     expect(page()).not.toContain(BASIS);
