@@ -11,17 +11,27 @@ import {
   courseHeadMeta,
   practiceHeadMeta,
 } from "../client/src/seo/courseMeta.mjs";
-import { mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
+import { MCP_GUIDE_PATH, mcpGuideHeadMeta } from "../client/src/seo/mcpGuide.mjs";
 import { homeRootSummary, noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
-import { COURSE_PATH_PREFIX, STATIC_SPA_PATHS, isNoindexRoute } from "../client/src/seo/spaRoutes.mjs";
+import { privacyHeadMeta } from "../client/src/seo/privacyPage.mjs";
+import {
+  COURSE_PATH_PREFIX,
+  PRIVACY_PATH,
+  STATIC_SPA_PATHS,
+  SUPPORT_PATH,
+  isNoindexRoute,
+} from "../client/src/seo/spaRoutes.mjs";
+import { supportHeadMeta } from "../client/src/seo/supportPage.mjs";
 
 /**
  * The SPA document: index.html with the right HTTP status and head tags.
  *
- * Before this existed every unmatched path (an /api typo, /llms.txt, a
- * course id that never existed) came back 200 with the home page's head, and
- * a course page showed crawlers and link previews the home page's title,
- * description and canonical until JavaScript ran. Now:
+ * Before this existed every unmatched path (an /api typo, a path no page
+ * has, a course id that never existed) came back 200 with the home page's
+ * head, and a course page showed crawlers and link previews the home page's
+ * title, description and canonical until JavaScript ran. /llms.txt was one of
+ * those paths; it is now a route of its own in server/app.mjs
+ * (server/llms-txt.mjs) and never reaches this handler. Now:
  *
  * - the router's fixed pages and /courses/<catalog id> answer 200;
  * - a course page carries its own title, description, canonical, Open Graph
@@ -174,24 +184,27 @@ export function renderSpaPage(template, page, catalog = []) {
   };
 }
 
+/**
+ * The fixed pages with head tags of their own, and the builder each page's
+ * view also applies on the client, so the two cannot differ.
+ */
+const PAGE_HEAD_META = new Map([
+  ["/practice", practiceHeadMeta],
+  [MCP_GUIDE_PATH, mcpGuideHeadMeta],
+  [PRIVACY_PATH, privacyHeadMeta],
+  [SUPPORT_PATH, supportHeadMeta],
+]);
+
 function renderHead(template, page) {
   switch (page.kind) {
     case "page": {
-      if (page.path === "/practice") {
+      const headMeta = PAGE_HEAD_META.get(page.path);
+      if (headMeta) {
         // keepDefault: the home page's values survive in data-default, which
-        // is what PracticeView and CourseView restore on leaving. Without it a
+        // is what the page's view restores on leaving. Without it a
         // server-rendered /practice would hand its own description and social
         // tags to every page navigated to in-app afterwards.
-        const meta = practiceHeadMeta();
-        let html = setTitle(template, meta.title);
-        for (const spec of COURSE_HEAD_TAGS) {
-          html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });
-        }
-        return { status: 200, html };
-      }
-      if (page.path === "/mcp-guide") {
-        // Same mechanism as /practice: own head tags, defaults kept for the client.
-        const meta = mcpGuideHeadMeta();
+        const meta = headMeta();
         let html = setTitle(template, meta.title);
         for (const spec of COURSE_HEAD_TAGS) {
           html = setTagAttr(html, spec, meta[spec.field], { keepDefault: true });
@@ -230,6 +243,12 @@ function renderHead(template, page) {
 }
 
 /**
+ * The X-Robots-Tag of a response kept out of search results: the not-found
+ * document below, and /llms.txt (server/app.mjs).
+ */
+export const NOINDEX_ROBOTS_TAG = "noindex";
+
+/**
  * Hono handler serving index.html per route. The template is read once and
  * kept: client/dist only changes with a new image.
  *
@@ -265,7 +284,7 @@ export function createSpaHandler({ indexPath, catalog, log = console, extraPaths
       classifySpaPath(c.req.path, catalog, extraPaths),
       catalog,
     );
-    if (status === 404) c.header("X-Robots-Tag", "noindex");
+    if (status === 404) c.header("X-Robots-Tag", NOINDEX_ROBOTS_TAG);
     return c.html(html, status);
   };
 }

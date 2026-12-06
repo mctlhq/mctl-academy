@@ -358,6 +358,10 @@ test("emits sitemap.xml with all catalog courses when ACADEMY_SITEMAP_OUT is con
     sitemap,
     /<loc>https:\/\/academy\.mctl\.ai\/courses\/ai-leader<\/loc>[\s\S]*?<priority>0\.7<\/priority>/,
   );
+  // A fixed page, not a catalog course: dropped here, it leaves the committed
+  // client/public/sitemap.xml on the next build.
+  assert.ok(sitemap.includes("<loc>https://academy.mctl.ai/privacy</loc>"));
+  assert.ok(sitemap.includes("<loc>https://academy.mctl.ai/support</loc>"));
 });
 
 // ------------------------------------------------- internal server copy

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Boots a built academy image six times (ACADEMY_MCP off, on, on with
 # ACADEMY_MCP_AUTH=on, on with ACADEMY_MCP_APPS=on, and ACADEMY_MCP_DASHBOARD=on
-# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres and
-# asserts the route surface. Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
+# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres,
+# asserts the route surface, and compares the installed dependencies with
+# bun.lock (scripts/check-image-lockfile.mjs, needs node on the host).
+# Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
 
 IMAGE="${1:?image}"
@@ -55,7 +57,30 @@ expect() { # port method path status
 # Boot A: flag off.
 a=$(boot 8080); cids+=("$a")
 wait_up 8080
-for p in /healthz /readyz /; do expect 8080 GET "$p" 200; done
+# /privacy is rendered from client/src/seo/privacyPolicy.mjs: the image has no PRIVACY.md.
+# /support is rendered from client/src/seo/supportPage.mjs.
+for p in /healthz /readyz / /privacy /support /llms.txt; do expect 8080 GET "$p" 200; done
+# /llms.txt is built per request (server/llms-txt.mjs), so no file extension
+# gives it a type: the route does, and it must still be plain text on the
+# image's own runtime. The server suite runs on Node and cannot see a
+# Content-Type that only Bun drops.
+ctype=$(curl -s -o /dev/null -w '%{content_type}' "http://localhost:8080/llms.txt" || true)
+if [ "$ctype" != 'text/plain; charset=utf-8' ]; then
+  echo "FAIL GET /llms.txt content type: ${ctype:-none}" >&2
+  fail=1
+else
+  echo "ok   GET /llms.txt content type -> $ctype"
+fi
+# The file is for assistants to fetch, not a search result: it carries the
+# same X-Robots-Tag as the site's not-found page.
+robots=$(curl -s -D - -o /dev/null "http://localhost:8080/llms.txt" | tr -d '\r' \
+  | grep -i '^x-robots-tag:' | sed 's/^[^:]*: *//' || true)
+if [ "$robots" != 'noindex' ]; then
+  echo "FAIL GET /llms.txt X-Robots-Tag: ${robots:-none}" >&2
+  fail=1
+else
+  echo "ok   GET /llms.txt X-Robots-Tag -> $robots"
+fi
 for m in GET POST; do expect 8080 "$m" /mcp 404; done
 for p in /mcp/me /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp \
   /.well-known/oauth-authorization-server /api/auth/oauth2/authorize /api/auth/oauth2/token; do
@@ -214,5 +239,21 @@ expect 8085 POST /mcp/me 404
 rc=0
 { [ "$(lines "$f" "$ON_LINE")" = 0 ] && [ "$(lines "$f" "$IGNORED_LINE")" = 1 ]; } || rc=1
 check "boot F (dashboard flag on, AUTH off): boots, one 'ignored' line" "$rc"
+
+# The image holds exactly what bun.lock records (#752). Exit 1: it differs;
+# exit 2: it could not be compared. Both fail the run. So does exit 0 without
+# the check's verdict on this image: a run that compared nothing prints none.
+rc=0
+out=$(node "$(dirname "$0")/check-image-lockfile.mjs" "$IMAGE") || rc=$?
+[ -z "$out" ] || echo "$out"
+label="installed dependencies match bun.lock (exit $rc)"
+case "$rc:$out" in
+  "0:check-image-lockfile: $IMAGE: "[1-9]*" installed packages, all as bun.lock records.") ;;
+  0:*)
+    rc=2
+    label="installed dependencies: exit 0 without a verdict, nothing was compared"
+    ;;
+esac
+check "$label" "$rc"
 
 exit "$fail"

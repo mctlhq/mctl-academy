@@ -50,7 +50,16 @@ describe("unknown paths are real 404s", () => {
   });
 
   test("an unknown page is index.html with 404 and noindex", async () => {
-    for (const path of ["/nope", "/llms.txt", "/courses", "/courses/x/y", "/practice/extra"]) {
+    // /llms.txt itself is a route now (tests/llms-txt.test.mjs); its
+    // neighbours are still unknown pages.
+    for (const path of [
+      "/nope",
+      "/llms-full.txt",
+      "/llms.txt/",
+      "/courses",
+      "/courses/x/y",
+      "/practice/extra",
+    ]) {
       const res = await app.request(path);
       assert.equal(res.status, 404, path);
       assert.match(res.headers.get("content-type"), /text\/html/);
