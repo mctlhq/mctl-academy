@@ -12,6 +12,7 @@
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 import { MAX_URI_LENGTH } from "./oauth-client-policy.mjs";
+import { emitLog } from "./runtime-report.mjs";
 
 /** Test seam: production never reassigns it. */
 export const cimdTransport = { fetch: fetchClientMetadataResource };
@@ -55,10 +56,34 @@ export function isTrustedClientIdUrl(clientIdUrl) {
   );
 }
 
+/**
+ * What a refused client_id looks like in the log: the origin and path only (no
+ * query, fragment or userinfo) and cut to 200 characters. A client_id is a
+ * public URL the client chose, but it is still attacker-controlled text.
+ */
+export function describeRefusedClientId(value) {
+  if (typeof value !== "string") return "not-a-string";
+  try {
+    const url = new URL(value);
+    return `${url.origin}${url.pathname}`.slice(0, 200);
+  } catch {
+    return "not-a-url";
+  }
+}
+
+/** Without the URL, a refusal reads "invalid_client" and nothing says which client was turned away. */
+function isTrustedAndLogged(clientIdUrl) {
+  const ok = isTrustedClientIdUrl(clientIdUrl);
+  if (!ok) {
+    emitLog({ level: "warn", msg: "oauth_cimd_refused", client_url: describeRefusedClientId(clientIdUrl) });
+  }
+  return ok;
+}
+
 export function academyCimdOptions() {
   return {
     fetchClientMetadataResource: (input, init) => cimdTransport.fetch(input, init),
     metadataProfile: /** @type {const} */ ("mcp-2026-07-28"),
-    isMetadataDocumentUrlAllowed: isTrustedClientIdUrl,
+    isMetadataDocumentUrlAllowed: isTrustedAndLogged,
   };
 }
