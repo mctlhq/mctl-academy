@@ -34,3 +34,20 @@ export function recommendDomain(
   domainProgress: ReadonlyArray<DomainProgress>,
   weights: ReadonlyMap<string, number>,
 ): DomainProgress | null;
+
+export interface StudyPlanStep {
+  domainId: string;
+  weight: number;
+  published: number;
+  solved: number;
+  openMistakes: number;
+  unseen: number;
+  state: "work" | "solved" | "no_published_questions";
+  next: "review_mistakes" | "practice_unseen" | null;
+}
+
+export function studyPlan(
+  domainProgress: ReadonlyArray<DomainProgress>,
+  weights: ReadonlyMap<string, number>,
+  courseDomains: ReadonlyArray<{ id: string }>,
+): StudyPlanStep[];

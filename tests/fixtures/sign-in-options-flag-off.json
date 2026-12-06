@@ -1,0 +1,26 @@
+{
+  "ACADEMY_MCP_AUTH unset": {
+    "status": 200,
+    "headers": {
+      "content-security-policy": "default-src 'self'; script-src 'self' https://stats.mctl.ai; style-src 'self' 'unsafe-inline' https://ui.mctl.ai https://fonts.googleapis.com; img-src 'self' data: https://ui.mctl.ai https://avatars.githubusercontent.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stats.mctl.ai; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY"
+    },
+    "body": "{\"zitadel\":null}"
+  },
+  "ACADEMY_MCP_AUTH=on": {
+    "status": 200,
+    "headers": {
+      "content-security-policy": "default-src 'self'; script-src 'self' https://stats.mctl.ai; style-src 'self' 'unsafe-inline' https://ui.mctl.ai https://fonts.googleapis.com; img-src 'self' data: https://ui.mctl.ai https://avatars.githubusercontent.com https://*.googleusercontent.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://stats.mctl.ai; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY"
+    },
+    "body": "{\"zitadel\":null,\"connectedApps\":true}"
+  }
+}

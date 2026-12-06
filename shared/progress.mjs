@@ -139,6 +139,31 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
 }
 
 /**
+ * Whether a domain still has a question that is not solved.
+ *
+ * @param {DomainProgress} d
+ * @returns {boolean}
+ */
+function hasOpenQuestion(d) {
+  return d.correctQuestions < d.totalQuestions;
+}
+
+/**
+ * The one order of the domains that still have an open question: the lowest
+ * solved ratio first, then the heaviest mock weight (none counts as zero),
+ * then the domain id.
+ *
+ * @param {ReadonlyMap<string, number>} weights mock weight by domain id
+ * @returns {(a: DomainProgress, b: DomainProgress) => number}
+ */
+function byNeed(weights) {
+  return (a, b) =>
+    a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
+    (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
+    a.domainId.localeCompare(b.domainId);
+}
+
+/**
  * The "Recommended next" domain of one course, for the web Progress page and
  * the personal MCP dashboard: among the domains with a question not yet solved,
  * the lowest solved ratio, then the heaviest mock weight, then the domain id.
@@ -149,14 +174,106 @@ export function calculateProgressStats(bundle, attempts, domainTitles = {}) {
  * @returns {DomainProgress | null}
  */
 export function recommendDomain(domainProgress, weights) {
-  return (
-    domainProgress
-      .filter((d) => d.correctQuestions < d.totalQuestions)
-      .sort(
-        (a, b) =>
-          a.correctQuestions / a.totalQuestions - b.correctQuestions / b.totalQuestions ||
-          (weights.get(b.domainId) ?? 0) - (weights.get(a.domainId) ?? 0) ||
-          a.domainId.localeCompare(b.domainId),
-      )[0] ?? null
-  );
+  return domainProgress.filter(hasOpenQuestion).sort(byNeed(weights))[0] ?? null;
+}
+
+/**
+ * One domain of a study plan. Counts and two fixed vocabularies only: no
+ * title, no question and no objective.
+ *
+ * @typedef {object} StudyPlanStep
+ * @property {string} domainId
+ * @property {number} weight mock weight of the domain; zero when none is given
+ * @property {number} published eligible questions of the domain
+ * @property {number} solved questions whose latest attempt is correct
+ * @property {number} openMistakes questions whose latest attempt is wrong
+ * @property {number} unseen questions never attempted
+ * @property {"work" | "solved" | "no_published_questions"} state
+ * @property {"review_mistakes" | "practice_unseen" | null} next set on a `work` step only
+ */
+
+/**
+ * The counts a step is made of.
+ *
+ * @typedef {Pick<
+ *   DomainProgress,
+ *   "domainId" | "totalQuestions" | "attemptedQuestions" | "correctQuestions" | "unseenQuestions"
+ * >} DomainCounts
+ */
+
+/**
+ * @param {DomainCounts} d
+ * @param {StudyPlanStep["state"]} state
+ * @param {ReadonlyMap<string, number>} weights
+ * @returns {StudyPlanStep}
+ */
+function planStep(d, state, weights) {
+  const openMistakes = d.attemptedQuestions - d.correctQuestions;
+  /** @type {StudyPlanStep["next"]} */
+  let next = null;
+  if (state === "work") {
+    if (openMistakes > 0) next = "review_mistakes";
+    else if (d.unseenQuestions > 0) next = "practice_unseen";
+  }
+  return {
+    domainId: d.domainId,
+    weight: weights.get(d.domainId) ?? 0,
+    published: d.totalQuestions,
+    solved: d.correctQuestions,
+    openMistakes,
+    unseen: d.unseenQuestions,
+    state,
+    next,
+  };
+}
+
+/**
+ * The study plan of one course: every domain as one step, from the same counts
+ * as the progress numbers. Pure and deterministic; nothing is stored.
+ *
+ * Order: the `work` steps (a question is not solved yet) in the order
+ * `recommendDomain` picks by, so the first step is the recommended domain
+ * whenever there is one; then the `solved` steps; then the steps with
+ * `no_published_questions`. The last two groups are ordered by domain id
+ * alone: a mock weight ranks only the domains that still have work.
+ *
+ * `courseDomains` is the course's own domain list. `calculateProgressStats`
+ * knows only the domains of eligible questions, so a domain without one is
+ * taken from this list and reported as having no published questions, never as
+ * solved. A domain that only `domainProgress` names is planned as well.
+ *
+ * @param {ReadonlyArray<DomainProgress>} domainProgress
+ * @param {ReadonlyMap<string, number>} weights mock weight by domain id
+ * @param {ReadonlyArray<{ id: string }>} courseDomains
+ * @returns {StudyPlanStep[]}
+ */
+export function studyPlan(domainProgress, weights, courseDomains) {
+  const work = domainProgress.filter(hasOpenQuestion).sort(byNeed(weights));
+  const closed = domainProgress.filter((d) => !hasOpenQuestion(d));
+  // Solved needs a question to have been solved: a row without a positive
+  // count of published questions is not a solved domain.
+  const solved = closed.filter((d) => d.totalQuestions > 0);
+  /** @type {DomainCounts[]} */
+  const unpublished = closed.filter((d) => !(d.totalQuestions > 0));
+
+  const named = new Set(domainProgress.map((d) => d.domainId));
+  for (const { id } of courseDomains) {
+    if (named.has(id)) continue;
+    named.add(id);
+    unpublished.push({
+      domainId: id,
+      totalQuestions: 0,
+      attemptedQuestions: 0,
+      correctQuestions: 0,
+      unseenQuestions: 0,
+    });
+  }
+
+  /** @type {(a: DomainCounts, b: DomainCounts) => number} */
+  const byId = (a, b) => a.domainId.localeCompare(b.domainId);
+  return [
+    ...work.map((d) => planStep(d, "work", weights)),
+    ...solved.sort(byId).map((d) => planStep(d, "solved", weights)),
+    ...unpublished.sort(byId).map((d) => planStep(d, "no_published_questions", weights)),
+  ];
 }
