@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.138](https://github.com/mctlhq/mctl-academy/compare/0.1.137...0.1.138) (2026-12-06)
+
+
+### Features
+
+* **mcp:** log how each host uses /mcp/me, behind a flag ([8dcaeba](https://github.com/mctlhq/mctl-academy/commit/8dcaeba30d7ac97b233df69d5c1db18440e5cb9f))
+* **mcp:** put the mcp_request log behind ACADEMY_MCP_REQUEST_LOG ([7c20ed4](https://github.com/mctlhq/mctl-academy/commit/7c20ed467dab843739699fdee515645590d10dba))
+
 ## [0.1.137](https://github.com/mctlhq/mctl-academy/compare/0.1.136...0.1.137) (2026-12-06)
 
 
