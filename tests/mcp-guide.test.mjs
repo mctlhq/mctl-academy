@@ -220,15 +220,19 @@ function hostProblems(html, { now, rows, stages }) {
       }
       if (label === "Verified") justified += 1;
     });
+    // The label beside the host's name stands on its primary lines: the observed ones where there
+    // are any. It may say "Verified" only when each of those does.
     const primary = expected.filter((e) => e.capability === primaryOf(endpoint));
-    if (primary.length === 1) {
-      if (entry.label !== primary[0].label) {
-        problems.push(
-          `${where}: labelled "${entry.label}", its primary line justifies "${primary[0].label}"`,
-        );
-      }
-      if (primary[0].label === "Verified") justified += 1;
+    const observed = primary.filter((e) => e.row && e.row.result !== "not_run");
+    const labels = (observed.length > 0 ? observed : primary).map((e) => e.label);
+    const allVerified = labels.every((label) => label === "Verified");
+    const allowed = allVerified ? ["Verified"] : labels.filter((label) => label !== "Verified");
+    if (!allowed.includes(entry.label)) {
+      problems.push(
+        `${where}: labelled "${entry.label}", its primary lines justify "${allowed.join('" or "')}"`,
+      );
     }
+    if (allVerified) justified += 1;
   }
   // No "Verified" anywhere in the block beyond the ones counted above.
   const claimed = html.match(/\bVerified\b/g)?.length ?? 0;
@@ -437,6 +441,14 @@ describe("the guide says about a host only what the record justifies", () => {
     assert.match(audit(renderHosts(FIXTURE_NOW), unmet), /justifies "Unverified"/);
     // And the other way round: a verified run the page does not call verified.
     assert.match(audit(html, fixtureStages()), /justifies "Verified"/);
+    // A host with two surfaces may not be labelled by the better of them.
+    const second = fixtureRow("chatgpt", "/mcp", "text", "partial", { surface: "Fixture phone" });
+    const rows = [...FIXTURE_ROWS, second];
+    const two = renderHosts(FIXTURE_NOW, rows);
+    const auditTwo = (page) =>
+      hostProblems(page, { now: FIXTURE_NOW, rows, stages: fixtureStages() }).join("\n");
+    assert.equal(auditTwo(two), "");
+    assert.match(auditTwo(two.replace(">Partly observed</span>", ">Verified</span>")), /labelled "Verified"/);
   });
 });
 

@@ -103,21 +103,29 @@ function noscriptEntries(time: number) {
 }
 
 /**
- * A passing run of an endpoint's primary capability in a host the guide lists.
- * Chosen from the record, so that running a host again changes no test.
+ * A run of an endpoint's primary capability that alone labels a host the guide
+ * lists. Chosen from the record, so that running a host again changes no test.
  */
-function passingPrimaryRow(endpoint: McpEndpoint): Readonly<McpCapabilityRow> {
+function primaryRow(
+  endpoint: McpEndpoint,
+  accept: (row: Readonly<McpCapabilityRow>) => boolean = () => true,
+): Readonly<McpCapabilityRow> {
   const hosts = GUIDE_ENTRIES.filter((e) => e.endpoint === endpoint).map((e) => e.host.id);
-  const row = MCP_CAPABILITY_ROWS.find(
-    (r) =>
-      r.endpoint === endpoint &&
-      r.capability === MCP_GUIDE_CAPABILITIES[endpoint][0] &&
-      r.result === "pass" &&
-      hosts.includes(r.client),
+  const primary = MCP_CAPABILITY_ROWS.filter(
+    (r) => r.endpoint === endpoint && r.capability === MCP_GUIDE_CAPABILITIES[endpoint][0],
   );
-  expect(row, `no passing primary row on ${endpoint}`).toBeDefined();
+  const row = primary.find(
+    (r) =>
+      r.observedAt !== null &&
+      hosts.includes(r.client) &&
+      primary.filter((other) => other.client === r.client).length === 1 &&
+      accept(r),
+  );
+  expect(row, `no such primary row on ${endpoint}`).toBeDefined();
   return row as Readonly<McpCapabilityRow>;
 }
+
+const passed = (row: Readonly<McpCapabilityRow>) => row.result === "pass";
 
 const chipOf = (w: ReturnType<typeof mountGuide>, row: Readonly<McpCapabilityRow>) => {
   const attr = row.endpoint === "/mcp" ? "data-host" : "data-personal-host";
@@ -256,7 +264,7 @@ describe("McpGuideView: what it says about a host", () => {
   });
 
   it("turns a run not rechecked on day 91 of the clock it is given", () => {
-    const row = passingPrimaryRow("/mcp");
+    const row = primaryRow("/mcp");
     const day91 = utc(row.observedAt ?? "") + 91 * DAY_MS;
     const stale = `Observed on ${row.observedAt}, not rechecked`;
     expect(chipOf(mountGuide(day91 - 1), row).text()).not.toBe(stale);
@@ -266,7 +274,7 @@ describe("McpGuideView: what it says about a host", () => {
   });
 
   it("reads the browser's clock when it is mounted, not when it is loaded", () => {
-    const row = passingPrimaryRow("/mcp");
+    const row = primaryRow("/mcp");
     const day91 = utc(row.observedAt ?? "") + 91 * DAY_MS;
     const stale = `Observed on ${row.observedAt}, not rechecked`;
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -277,12 +285,35 @@ describe("McpGuideView: what it says about a host", () => {
   });
 
   it("calls nothing verified on an endpoint whose stage is not met", () => {
-    for (const { endpoint, host, attr } of GUIDE_ENTRIES) {
-      if (isStageMet(stageForEndpoint(endpoint))) continue;
-      const article = mountGuide(CLOCK).get(`article[${attr}=${host.id}]`);
-      expect(article.text()).not.toMatch(/\bVerified\b/);
-      expect(article.findAll("[data-status=verified], [data-state=verified]")).toHaveLength(0);
+    // The shipped stages, then the same ones with one criterion more that nobody observed, so that
+    // the rule is still exercised once both stages are recorded as met.
+    const unobserved: McpStage[] = (MCP_STAGES as readonly McpStage[]).map((stage) => ({
+      ...stage,
+      criteria: [
+        ...stage.criteria,
+        {
+          id: "fixture",
+          criterion: "fixture criterion",
+          result: "unknown",
+          observedAt: null,
+          release: null,
+          evidenceRef: null,
+        },
+      ],
+    }));
+    let checked = 0;
+    for (const stages of [null, unobserved]) {
+      override.stages = stages;
+      for (const { endpoint, host, attr } of GUIDE_ENTRIES) {
+        if (stages === null && isStageMet(stageForEndpoint(endpoint))) continue;
+        const time = utc(primaryRow(endpoint).observedAt ?? "");
+        const article = mountGuide(time).get(`article[${attr}=${host.id}]`);
+        expect(article.text()).not.toMatch(/\bVerified\b/);
+        expect(article.findAll("[data-status=verified], [data-state=verified]")).toHaveLength(0);
+        checked += 1;
+      }
     }
+    expect(checked).toBeGreaterThanOrEqual(GUIDE_ENTRIES.length);
   });
 
   it("calls a fresh pass verified only while every criterion of its stage is met", () => {
@@ -305,8 +336,8 @@ describe("McpGuideView: what it says about a host", () => {
             criteria: stage.criteria.map((c, i) => (i === 0 ? { ...c, result: "unknown" as const } : c)),
           },
     );
-    const publicRow = passingPrimaryRow("/mcp");
-    const personalRow = passingPrimaryRow("/mcp/me");
+    const publicRow = primaryRow("/mcp", passed);
+    const personalRow = primaryRow("/mcp/me", passed);
     const chipAt = (row: Readonly<McpCapabilityRow>) => chipOf(mountGuide(utc(row.observedAt ?? "")), row);
 
     override.stages = met;
