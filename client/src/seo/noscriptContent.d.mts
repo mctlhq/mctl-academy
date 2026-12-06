@@ -1,5 +1,6 @@
 // Types for noscriptContent.mjs (plain JavaScript so the server can import it).
 export const HOME_HEADING: string;
+export const HOME_LEAD: string;
 export const PRACTICE_HEADING: string;
 export const PRACTICE_LEAD: string;
 export const NOSCRIPT_NOTICE: string;
