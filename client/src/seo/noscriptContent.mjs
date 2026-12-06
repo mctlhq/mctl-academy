@@ -133,8 +133,12 @@ function supportHtml() {
  * Inner HTML of the `<noscript>` block for a page classified by
  * server/spa.mjs, or "" for pages that carry no public content (the
  * user-specific views and 404s). Only sitemap routes get content.
+ *
+ * `now` is the clock of this rendering, a Date or epoch milliseconds. This
+ * module never reads the time itself. No page's content depends on it yet.
  */
-export function noscriptBody(page, catalog) {
+// eslint-disable-next-line no-unused-vars -- passed through first; no page reads it yet
+export function noscriptBody(page, catalog, now) {
   switch (page.kind) {
     case "course":
       return courseBody(page.course, catalog);
@@ -184,8 +188,8 @@ const FIXED_TEXT_PATHS = Object.freeze([PRIVACY_PATH, SUPPORT_PATH]);
  * policy as written, and /support, whose wording is fixed as a whole: the
  * notice speaks of a course overview those pages lack.
  */
-export function noscriptBlock(page, catalog) {
-  const body = noscriptBody(page, catalog);
+export function noscriptBlock(page, catalog, now) {
+  const body = noscriptBody(page, catalog, now);
   if (!body) return "";
   const fixed = page.kind === "page" && FIXED_TEXT_PATHS.includes(page.path);
   const notice = fixed ? "" : `<p>${esc(NOSCRIPT_NOTICE)}</p>`;

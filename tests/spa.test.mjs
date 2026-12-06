@@ -385,6 +385,39 @@ describe("initial HTML carries content without JavaScript", () => {
   });
 });
 
+describe("the clock of a rendered page is injected", () => {
+  const SITEMAP = readFileSync(new URL("../client/public/sitemap.xml", import.meta.url), "utf8");
+  const paths = [...SITEMAP.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  const render = (path, now) =>
+    renderSpaPage(SOURCE_INDEX, classifySpaPath(path, catalog), catalog, new Date(now)).html;
+
+  test("the handler reads its clock once for every page it renders, never when it is built", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "academy-clock-"));
+    const indexPath = join(dir, "index.html");
+    writeFileSync(indexPath, SOURCE_INDEX);
+    let reads = 0;
+    const now = () => {
+      reads += 1;
+      return new Date("2026-12-06T12:00:00.000Z");
+    };
+    const probe = new Hono();
+    probe.get("/*", createSpaHandler({ indexPath, catalog, now }));
+    assert.equal(reads, 0, "building the handler reads no clock");
+    for (const [i, path] of ["/practice", "/mcp-guide", "/mcp-guide", "/nope"].entries()) {
+      await probe.request(path);
+      assert.equal(reads, i + 1, path);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("every sitemap route renders the same HTML at any time", () => {
+    assert.ok(paths.includes("/mcp-guide"));
+    for (const path of paths) {
+      assert.equal(render(path, "2026-12-06T00:00:00.000Z"), render(path, "2031-01-01T00:00:00.000Z"), path);
+    }
+  });
+});
+
 describe("home page description", () => {
   test("one string of at most 160 characters in description, og and twitter tags", () => {
     const re =
