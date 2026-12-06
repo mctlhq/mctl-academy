@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.135](https://github.com/mctlhq/mctl-academy/compare/0.1.134...0.1.135) (2026-12-06)
+
+
+### Features
+
+* **academy:** add the session policy (A4 slice 1c) ([3ac6cf3](https://github.com/mctlhq/mctl-academy/commit/3ac6cf3e6fcc89ade70f06bc4dcf4d95b62b2430))
+* **mcp:** let Cursor connect to /mcp/me by CIMD ([89cedc6](https://github.com/mctlhq/mctl-academy/commit/89cedc685d8ec9d5faf333feabcc9534ce3f56bd))
+* **mcp:** let Cursor connect to /mcp/me by CIMD ([1d7693a](https://github.com/mctlhq/mctl-academy/commit/1d7693a60f141bd2b1ce0ce1644936640dc0897e))
+
 ## [0.1.134](https://github.com/mctlhq/mctl-academy/compare/0.1.133...0.1.134) (2026-12-06)
 
 
