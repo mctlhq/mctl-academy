@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.132](https://github.com/mctlhq/mctl-academy/compare/0.1.131...0.1.132) (2026-12-06)
+
+
+### Features
+
+* **mcp-guide:** render host statements from the capability record ([014590c](https://github.com/mctlhq/mctl-academy/commit/014590c20a314ef0a9ab206a21ab5363ab4f0c4e))
+* **mcp-guide:** render host statements from the capability record ([6d38733](https://github.com/mctlhq/mctl-academy/commit/6d38733be66158aee46f919244d5e468af739dc8)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+
+
+### Bug Fixes
+
+* **mcp-guide:** state the verified rule exactly ([17b2e67](https://github.com/mctlhq/mctl-academy/commit/17b2e673a8cc398764f097df0e37608803007ed4)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+* **mcp:** use the shared recorded helper for the anonymous smoke entry ([21015b9](https://github.com/mctlhq/mctl-academy/commit/21015b9a45cfafc9604d419ad1fec64545b730fb)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+
 ## [0.1.131](https://github.com/mctlhq/mctl-academy/compare/0.1.130...0.1.131) (2026-12-06)
 
 
