@@ -11,6 +11,9 @@
 /** The privacy policy page: PRIVACY.md as written (client/src/seo/privacyPage.mjs). */
 export const PRIVACY_PATH = "/privacy";
 
+/** The support page: where to report a problem (client/src/seo/supportPage.mjs). */
+export const SUPPORT_PATH = "/support";
+
 export const STATIC_SPA_PATHS = Object.freeze([
   "/",
   "/practice",
@@ -20,6 +23,7 @@ export const STATIC_SPA_PATHS = Object.freeze([
   "/admin/stats",
   "/mcp-guide",
   PRIVACY_PATH,
+  SUPPORT_PATH,
 ]);
 
 /** The OAuth consent page the provider redirects to (server/academy/mcp-auth.mjs). */

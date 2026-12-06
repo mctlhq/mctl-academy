@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { h } from "vue";
+import { RouterView } from "vue-router";
+import { flushPromises, mount } from "@vue/test-utils";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,5 +128,18 @@ describe("PrivacyView head tags and route", () => {
     // of the main bundle; the server takes it from PRIVACY.md (PRIVACY_TITLE).
     expect(route.meta.title).toBe(PRIVACY_TITLE);
     expect(PRIVACY_TITLE).toBe(PRIVACY_MD.split("\n")[0].replace(/^# /, ""));
+  });
+
+  it("a visit to /privacy renders this view", async () => {
+    // Every other test here mounts the component itself, and a route's name and
+    // title say nothing about which view it loads.
+    // jsdom has no scrolling, and a real navigation asks for it.
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await router.push(PRIVACY_PATH);
+    const app = mount({ render: () => h(RouterView) }, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(app.findComponent(PrivacyView).exists()).toBe(true);
+    app.unmount();
+    scroll.mockRestore();
   });
 });
