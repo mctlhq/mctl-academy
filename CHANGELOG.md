@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.130](https://github.com/mctlhq/mctl-academy/compare/0.1.129...0.1.130) (2026-12-06)
+
+
+### Features
+
+* **privacy:** link Privacy to /privacy in the footer and the guide ([7682482](https://github.com/mctlhq/mctl-academy/commit/76824821c68ea5cd52e85339f67c97c16a8578fa)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+* **privacy:** serve PRIVACY.md as the /privacy page ([fb520bd](https://github.com/mctlhq/mctl-academy/commit/fb520bd8da4c7983bb49345a83e673eebfcfde84)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+* **privacy:** serve PRIVACY.md at /privacy ([14e06b1](https://github.com/mctlhq/mctl-academy/commit/14e06b1a98d15f99e70909dd9684a41a52cd41c9))
+* serve /llms.txt rendered from the course catalog ([79dd0be](https://github.com/mctlhq/mctl-academy/commit/79dd0be2f1053b57007488955ea07f752d53e20a))
+* serve /llms.txt rendered from the course catalog ([8ab7a59](https://github.com/mctlhq/mctl-academy/commit/8ab7a598770795b5fc1c790ca9d152c20566b11b)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+* **support:** link Support from the footer ([d1fda14](https://github.com/mctlhq/mctl-academy/commit/d1fda146c7d5620a16bce92742495b78704bb9a5)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+* **support:** serve the support page at /support ([351b294](https://github.com/mctlhq/mctl-academy/commit/351b294445edd94b789f3bbfbcff6c42508c6c62))
+* **support:** serve the support page at /support ([135af92](https://github.com/mctlhq/mctl-academy/commit/135af9205aa4bc0b50934f094555239c8bb914ed)), closes [#714](https://github.com/mctlhq/mctl-academy/issues/714)
+
+
+### Bug Fixes
+
+* **deps:** record the dependency versions the released image runs ([96778e4](https://github.com/mctlhq/mctl-academy/commit/96778e4a8dbc44477a6ec9ba58096f0f4dd0894b)), closes [#752](https://github.com/mctlhq/mctl-academy/issues/752)
+* **docker:** install runtime dependencies from the lockfile ([77c2603](https://github.com/mctlhq/mctl-academy/commit/77c26039c02622fd5a1fab6b3f9f910809f6c612))
+* **docker:** install runtime dependencies from the lockfile ([92beabc](https://github.com/mctlhq/mctl-academy/commit/92beabc7798b4b2b1e1da01e52fb1d499fdb1198)), closes [#752](https://github.com/mctlhq/mctl-academy/issues/752)
+
 ## [0.1.129](https://github.com/mctlhq/mctl-academy/compare/0.1.128...0.1.129) (2026-12-05)
 
 
