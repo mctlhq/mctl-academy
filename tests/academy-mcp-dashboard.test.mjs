@@ -15,6 +15,7 @@ import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
 import {
   DASHBOARD_APP_MIME,
   DASHBOARD_APP_URI,
+  DASHBOARD_FALLBACK_APP_URI,
   isDashboardEnabled,
   RECOMMENDATION_META_KEY,
 } from "../server/academy/dashboard-widget.mjs";
@@ -30,12 +31,20 @@ import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 // The personal dashboard view (issue #706), ACADEMY_MCP_DASHBOARD. The flag-off
 // pin was generated before the dashboard code existed.
 const FLAG_OFF = JSON.parse(readFileSync(FLAG_OFF_FIXTURE, "utf8"));
-const VIEW = readFileSync(new URL("../server/academy/dashboard-widget.html", import.meta.url), "utf8");
+const academy = (name) => readFileSync(new URL(`../server/academy/${name}`, import.meta.url), "utf8");
+// The view the tool links (1.0.1), and 1.0.0, still served for hosts that cached it.
+const VIEW = academy("dashboard-fallback-widget.html");
+const EARLIER_VIEW = academy("dashboard-widget.html");
+const VIEWS = { [DASHBOARD_APP_URI]: EARLIER_VIEW, [DASHBOARD_FALLBACK_APP_URI]: VIEW };
 // One digest per published URI. Changing the view means a new version in
 // dashboard-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
   "ui://academy/dashboard/1.0.0": "ba80fc5a2c5ab59e96c2e6af5585c53be58f9dbee1db954905e025e31aa01f59",
+  "ui://academy/dashboard/1.0.1": "56fc82b8204fb1ace214aae384914c5186a403570381ae7b67fd12ef5b771598",
 };
+// The flag-off pin has no read of 1.0.1: the capture appends one on both endpoints.
+/** @type {Array<[string, object, string]>} */
+const APPENDED = [["resources/read", { uri: DASHBOARD_FALLBACK_APP_URI }, DASHBOARD_FALLBACK_APP_URI]];
 const PROGRESS_VIEW = readFileSync(
   new URL("../server/academy/progress-widget.html", import.meta.url),
   "utf8",
@@ -57,19 +66,38 @@ describe("flag off", () => {
 describe("flag on, against the pin, both eras", () => {
   const personal = { dashboard: isDashboardEnabled({ ACADEMY_MCP_DASHBOARD: "on" }) };
 
-  test("only the view link, the new resource and the recommendation metadata differ", async () => {
+  test("only the view link, the new resources and the recommendation metadata differ", async () => {
     const previous = process.env.ACADEMY_MCP_DASHBOARD;
     process.env.ACADEMY_MCP_DASHBOARD = "on";
     let on;
     try {
-      on = await captureWire({ personal });
+      on = await captureWire({ personal, appended: APPENDED });
     } finally {
       if (previous === undefined) delete process.env.ACADEMY_MCP_DASHBOARD;
       else process.env.ACADEMY_MCP_DASHBOARD = previous;
     }
-    assert.deepEqual(Object.keys(on), Object.keys(FLAG_OFF));
+    const appended = Object.keys(on).filter((key) => !Object.hasOwn(FLAG_OFF, key));
+    // Two eras, each: /mcp with ACADEMY_MCP_APPS unset and on, then /mcp/me.
+    assert.equal(appended.length, 6);
+    assert.deepEqual(
+      Object.keys(on).filter((key) => !appended.includes(key)),
+      Object.keys(FLAG_OFF),
+    );
+    for (const key of appended) {
+      assert.ok(key.endsWith(` resources/read ${DASHBOARD_FALLBACK_APP_URI}`), key);
+      const body = JSON.parse(on[key].body);
+      if (key.includes(" /mcp/me ")) {
+        const [contents] = body.result.contents;
+        assert.deepEqual(
+          [contents.uri, contents.mimeType, contents.text, contents._meta.ui],
+          [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME, VIEW, UI],
+          key,
+        );
+      } else assert.ok(body.error, key);
+    }
     const seen = { list: 0, resources: 0, view: 0, progress: 0, same: 0, anonymous: 0 };
     for (const [key, now] of Object.entries(on)) {
+      if (appended.includes(key)) continue;
       const before = FLAG_OFF[key];
       assert.equal(now.status, before.status, key);
       assert.equal(now.contentType, before.contentType, key);
@@ -87,7 +115,7 @@ describe("flag on, against the pin, both eras", () => {
           ["academy_catalog", "academy_course", "academy_get_progress"],
         );
         const tool = body.result.tools[2];
-        assert.deepEqual(tool._meta, { ui: { resourceUri: DASHBOARD_APP_URI } });
+        assert.deepEqual(tool._meta, { ui: { resourceUri: DASHBOARD_FALLBACK_APP_URI } });
         tool._meta = { ui: { resourceUri: PROGRESS_WIDGET_URI } };
         assert.deepEqual(body, old, key);
       } else if (mine && key.endsWith(" resources/list")) {
@@ -98,10 +126,12 @@ describe("flag on, against the pin, both eras", () => {
           [
             [PROGRESS_WIDGET_URI, "text/html;profile=mcp-app"],
             [DASHBOARD_APP_URI, DASHBOARD_APP_MIME],
+            [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME],
           ],
         );
         assert.deepEqual(resources[1]._meta.ui, UI);
-        resources.pop();
+        assert.deepEqual(resources[2]._meta.ui, UI);
+        resources.splice(1);
         assert.deepEqual(body, old, key);
       } else if (mine && key.endsWith(` resources/read ${DASHBOARD_APP_URI}`)) {
         seen.view += 1;
@@ -110,7 +140,8 @@ describe("flag on, against the pin, both eras", () => {
         const [contents] = body.result.contents;
         assert.equal(contents.uri, DASHBOARD_APP_URI);
         assert.equal(contents.mimeType, DASHBOARD_APP_MIME);
-        assert.equal(contents.text, VIEW);
+        // 1.0.0 keeps its bytes.
+        assert.equal(contents.text, EARLIER_VIEW);
         assert.deepEqual(contents._meta.ui, UI);
       } else if (mine && old.result?._meta?.["ai.mctl.academy/course"]) {
         seen.progress += 1;
@@ -159,27 +190,32 @@ describe("flag on, against the pin, both eras", () => {
   });
 });
 
-describe("the view document", () => {
-  test("its bytes are pinned to its URI", () => {
-    assert.equal(createHash("sha256").update(VIEW).digest("hex"), PUBLISHED[DASHBOARD_APP_URI]);
+describe("the view documents", () => {
+  test("every published URI keeps its bytes", () => {
+    const digest = (text) => createHash("sha256").update(text).digest("hex");
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(VIEWS).map(([uri, text]) => [uri, digest(text)])),
+      PUBLISHED,
+    );
   });
 
-  test("one self-contained document within budget", () => {
-    assert.match(VIEW, /^<!doctype html>/);
-    assert.doesNotMatch(
-      VIEW,
-      /<script[^>]+src|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|localStorage|sessionStorage|indexedDB|document\.cookie|ui\/message|ui\/update-model-context|\s(src|href)=/,
-    );
-    // The only absolute URL is the site the "open" request names.
-    assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
-    // The only tools the view names.
-    assert.deepEqual([...new Set(VIEW.match(/academy_[a-z_]+/g))].sort(), [
-      "academy_catalog",
-      "academy_get_progress",
-    ]);
-    assert.ok(Buffer.byteLength(VIEW) <= 40_960, `raw ${Buffer.byteLength(VIEW)}`);
-    assert.ok(gzipSync(VIEW, { level: 9 }).length <= 12_288, `gzip ${gzipSync(VIEW, { level: 9 }).length}`);
-  });
+  for (const [uri, doc] of Object.entries(VIEWS))
+    test(`${uri}: one self-contained document within budget`, () => {
+      assert.match(doc, /^<!doctype html>/);
+      assert.doesNotMatch(
+        doc,
+        /<script[^>]+src|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|localStorage|sessionStorage|indexedDB|document\.cookie|ui\/message|ui\/update-model-context|\s(src|href)=/,
+      );
+      // The only absolute URL is the site the "open" request names.
+      assert.deepEqual(doc.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
+      // The only tools the view names.
+      assert.deepEqual([...new Set(doc.match(/academy_[a-z_]+/g))].sort(), [
+        "academy_catalog",
+        "academy_get_progress",
+      ]);
+      assert.ok(Buffer.byteLength(doc) <= 40_960, `raw ${Buffer.byteLength(doc)}`);
+      assert.ok(gzipSync(doc, { level: 9 }).length <= 12_288, `gzip ${gzipSync(doc, { level: 9 }).length}`);
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -249,7 +285,8 @@ function rpc(target, token, method, params) {
 }
 const callProgress = (target, token, args = { courseId: "course-one" }) =>
   rpc(target, token, "tools/call", { name: "academy_get_progress", arguments: args });
-const readView = (target, token) => rpc(target, token, "resources/read", { uri: DASHBOARD_APP_URI });
+const readView = (target, token, uri = DASHBOARD_FALLBACK_APP_URI) =>
+  rpc(target, token, "resources/read", { uri });
 async function result(target, token, args) {
   const res = await callProgress(target, token, args);
   assert.equal(res.status, 200);
@@ -345,8 +382,13 @@ test("each learner gets only their own numbers and recommendation", opt, async (
 test("the real application links and serves the view with the flag on", opt, async () => {
   const u = await tokenFor("dapp");
   const { tools } = (await (await rpc(app, u.token, "tools/list")).json()).result;
-  assert.equal(tools.find((t) => t.name === "academy_get_progress")._meta.ui.resourceUri, DASHBOARD_APP_URI);
-  assert.equal((await (await readView(app, u.token)).json()).result.contents[0].text, VIEW);
+  assert.equal(
+    tools.find((t) => t.name === "academy_get_progress")._meta.ui.resourceUri,
+    DASHBOARD_FALLBACK_APP_URI,
+  );
+  for (const [uri, text] of Object.entries(VIEWS)) {
+    assert.equal((await (await readView(app, u.token, uri)).json()).result.contents[0].text, text, uri);
+  }
 });
 
 test("userId or any extra argument is refused with no read", opt, async () => {

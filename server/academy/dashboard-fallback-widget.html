@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCTL Academy progress dashboard</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: var(--color-text-primary, light-dark(#17181c, #f1eee6));
+        --muted: var(--color-text-secondary, light-dark(#5c5e66, #a9a69d));
+        --line: var(--color-border-primary, light-dark(#d9d6cc, #3a3a3f));
+        --accent: light-dark(#a94432, #e0796a);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--fg);
+        font:
+          14px/1.45 var(--font-sans, system-ui),
+          sans-serif;
+      }
+      main,
+      #view {
+        display: grid;
+        gap: 12px;
+      }
+      main {
+        padding: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      p {
+        margin: 0;
+      }
+      #status:empty {
+        display: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .headline,
+      .row,
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .headline {
+        align-items: baseline;
+      }
+      .row {
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .percent {
+        font-size: 34px;
+        font-weight: 700;
+      }
+      dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      dd {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      li,
+      .next {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+      }
+      .track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        background: var(--accent);
+      }
+      button {
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .address {
+        flex-basis: 100%;
+        overflow-wrap: anywhere;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
+      <div id="view"></div>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        const SITE = "https://academy.mctl.ai/";
+        const PROTOCOL = "2026-01-26";
+        // A host may declare serverTools and openLinks and then answer neither
+        // request: the card stops waiting and says what the learner can do.
+        const CALL_TIMEOUT_MS = 10000;
+        const LINK_TIMEOUT_MS = 3000;
+        const INIT_TIMEOUT_MS = 10000;
+        const RESULT_WAIT_MS = 10000;
+        // One "Load progress" click reads at most this many courses: the
+        // personal endpoint allows 60 requests a minute per access token.
+        const BATCH_MAX = 10;
+        const FAILED =
+          "Progress could not be read. The service may be busy, or this app may need to be reconnected.";
+        const NOT_FOUND = "That course was not found.";
+        const CANCELLED = "The request was cancelled.";
+        const NO_ANSWER = "The assistant did not run this. ";
+        const unanswered = (title) =>
+          NO_ANSWER +
+          (title ? "Ask it to show your progress in " + title + "." : "Ask it to show your progress.");
+        const UNLISTED = NO_ANSWER + "Ask it to list the courses.";
+        const UNCONNECTED =
+          "This view could not connect to the assistant. Its text answer has the same information.";
+        const SCOPE = "server_recorded_attempts";
+        const COURSE_META = "ai.mctl.academy/course";
+        const RECOMMENDATION_META = "ai.mctl.academy/recommendation";
+        const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+        const byId = (id) => document.getElementById(id);
+        const view = byId("view");
+
+        let active = true;
+        let ready = false;
+        let canCall = false;
+        let canOpen = false;
+        let nextId = 1;
+        // Bumped by every learner action: an answer to an earlier one is dropped.
+        let turn = 0;
+        // Set by the first learner action. Until then the card shows what the
+        // host delivers about the call that created it; afterwards a host
+        // notification can only be an echo of the view's own call.
+        let navigated = false;
+        // One tool call at a time.
+        let busy = false;
+        // Progress lives in this frame's memory only.
+        let catalog = null;
+        const rows = new Map();
+        const notes = new Map();
+        // The originating call: its course argument and what the host sent for it.
+        let inputId;
+        let origin = null;
+        let screen = null;
+        const pending = new Map();
+
+        const send = (message) => window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*");
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            const id = nextId++;
+            pending.set(id, { resolve, reject });
+            send({ id, method, params });
+          });
+
+        // The rejection of a call the host did not answer in time; any other
+        // rejection is a refusal.
+        const TIMED_OUT = new Error("timeout");
+
+        // The answer is bound to its call by the JSON-RPC id of `request`.
+        function callTool(name, args) {
+          let timer;
+          const deadline = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(TIMED_OUT), CALL_TIMEOUT_MS);
+          });
+          // The id `request` is about to use: a call given up on is forgotten.
+          const id = nextId;
+          return Promise.race([request("tools/call", { name, arguments: args }), deadline]).finally(() => {
+            clearTimeout(timer);
+            pending.delete(id);
+          });
+        }
+
+        const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+        const text = (value) => typeof value === "string" && value.length > 0;
+        const slug = (value) => typeof value === "string" && value.length <= 64 && SLUG.test(value);
+        const count = (value) => Number.isInteger(value) && value >= 0;
+        const percent = (value) => count(value) && value <= 100;
+
+        const TOTALS = [
+          "totalBankQuestions",
+          "totalAttempted",
+          "totalCorrect",
+          "totalMistakes",
+          "totalUnseen",
+        ];
+
+        function readableDomain(d) {
+          return (
+            record(d) &&
+            slug(d.domainId) &&
+            typeof d.domainTitle === "string" &&
+            [d.totalQuestions, d.attemptedQuestions, d.correctQuestions, d.unseenQuestions].every(count) &&
+            [d.solvedPercent, d.accuracy].every(percent) &&
+            d.correctQuestions <= d.attemptedQuestions &&
+            d.attemptedQuestions <= d.totalQuestions &&
+            d.unseenQuestions === d.totalQuestions - d.attemptedQuestions
+          );
+        }
+
+        // Anything not exactly readable and consistent is shown as unreadable,
+        // never as zero and never in part.
+        function readableStats(data) {
+          if (!record(data) || data.scope !== SCOPE) return false;
+          if (!TOTALS.every((key) => count(data[key]))) return false;
+          if (![data.solvedPercent, data.overallAccuracy].every(percent)) return false;
+          if (data.totalUnseen !== data.totalBankQuestions - data.totalAttempted) return false;
+          const domains = data.domainProgress;
+          if (!Array.isArray(domains) || !domains.every(readableDomain)) return false;
+          if (new Set(domains.map((d) => d.domainId)).size !== domains.length) return false;
+          const sum = (pick) => domains.reduce((total, d) => total + pick(d), 0);
+          return (
+            sum((d) => d.totalQuestions) === data.totalBankQuestions &&
+            sum((d) => d.attemptedQuestions) === data.totalAttempted &&
+            sum((d) => d.correctQuestions) === data.totalCorrect &&
+            sum((d) => d.attemptedQuestions - d.correctQuestions) === data.totalMistakes
+          );
+        }
+
+        const listed = (id) => (catalog || []).find((c) => c.id === id);
+
+        /**
+         * One result of academy_get_progress. `requested` is the course the
+         * result must be about, when that is known.
+         */
+        function readProgress(result, requested) {
+          if (!record(result)) return { kind: "failed" };
+          const data = result.structuredContent;
+          if (result.isError) {
+            const code = record(data) && record(data.error) ? data.error.code : undefined;
+            return { kind: code === "not_found" ? "not_found" : "failed" };
+          }
+          if (!readableStats(data)) return { kind: "failed" };
+          const meta = record(result._meta) ? result._meta : {};
+          const course = record(meta[COURSE_META]) ? meta[COURSE_META] : {};
+          if (course.id !== undefined) {
+            if (!slug(course.id) || (requested && course.id !== requested)) return { kind: "failed" };
+          }
+          const id = requested || course.id;
+          const entry = listed(id);
+          const title = (text(course.title) && course.title) || (entry && entry.title) || id;
+          // Undefined means "not told", which is not the same as "all solved".
+          let recommended;
+          const advice = meta[RECOMMENDATION_META];
+          if (record(advice)) {
+            if (advice.domainId === null) recommended = null;
+            else recommended = data.domainProgress.find((d) => d.domainId === advice.domainId);
+          }
+          return { kind: "ok", row: { id, title, data, recommended, at: new Date() } };
+        }
+
+        const isEntry = (c) =>
+          record(c) &&
+          slug(c.id) &&
+          text(c.title) &&
+          typeof c.available === "boolean" &&
+          count(c.publishedQuestionCount);
+
+        function readCatalog(result) {
+          const data = record(result) && !result.isError ? result.structuredContent : undefined;
+          return record(data) && Array.isArray(data.courses) && data.courses.every(isEntry)
+            ? data.courses
+            : null;
+        }
+
+        // A failure other than "no such course" may mean another account or a
+        // withdrawn grant: nothing read before it stays beside it.
+        function forget() {
+          rows.clear();
+          notes.clear();
+        }
+
+        function element(tag, content, className) {
+          const node = document.createElement(tag);
+          if (content !== undefined) node.textContent = content;
+          if (className) node.className = className;
+          return node;
+        }
+
+        function button(label, onClick, name) {
+          const node = element("button", label);
+          node.type = "button";
+          if (name) node.setAttribute("aria-label", name);
+          node.addEventListener("click", onClick);
+          return node;
+        }
+
+        function actions(...nodes) {
+          const row = element("div", undefined, "actions");
+          row.append(...nodes.filter(Boolean));
+          return row;
+        }
+
+        function openLink(path, label) {
+          if (!canOpen) return null;
+          let address = null;
+          // The address as text the learner can select, next to the button,
+          // which stays: a slow host may still open the page.
+          const showAddress = () => {
+            if (address || !active) return;
+            address = element("span", "Open " + SITE + path, "address");
+            node.after(address);
+          };
+          const node = button(label, () => {
+            // The id `request` is about to use: a request given up on is forgotten.
+            const id = nextId;
+            const timer = setTimeout(() => {
+              pending.delete(id);
+              showAddress();
+            }, LINK_TIMEOUT_MS);
+            // A host refuses either with a JSON-RPC error or with isError.
+            request("ui/open-link", { url: SITE + path }).then(
+              (result) => {
+                clearTimeout(timer);
+                if (result && result.isError) showAddress();
+              },
+              () => {
+                clearTimeout(timer);
+                showAddress();
+              },
+            );
+          });
+          return node;
+        }
+
+        const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+        const mistakes = (n) => plural(n, "open mistake", "open mistakes");
+        const ratio = (percentage, correct, total) => percentage + "% · " + correct + "/" + total + " solved";
+        const received = (row) => "Received by this card at " + row.at.toLocaleTimeString() + ".";
+        const DISCLAIMER = "Counts cover attempts recorded on the server. This is not exam readiness.";
+
+        const allCourses = () => (canCall ? button("All courses", openList) : null);
+
+        function figure(label, value) {
+          const box = element("div");
+          box.append(element("dt", label), element("dd", value));
+          return box;
+        }
+
+        function domainNode(d) {
+          const item = element("li");
+          const head = element("div", undefined, "row");
+          head.append(
+            element("h2", d.domainTitle),
+            element(
+              "span",
+              ratio(d.solvedPercent, d.correctQuestions, d.totalQuestions) +
+                " · " +
+                mistakes(d.attemptedQuestions - d.correctQuestions),
+              "muted",
+            ),
+          );
+          const track = element("div", undefined, "track");
+          const fill = element("div", undefined, "fill");
+          fill.style.width = d.solvedPercent + "%";
+          track.append(fill);
+          item.append(head, track);
+          return item;
+        }
+
+        function recommendationNode(row) {
+          const data = row.data;
+          const d = row.recommended;
+          if (d) {
+            const box = element("div", undefined, "next");
+            box.append(element("span", "Recommended next", "muted"), element("h2", d.domainTitle));
+            if (row.id && canOpen) {
+              box.append(
+                actions(
+                  openLink("practice?course=" + row.id + "&domain=" + d.domainId, "Practise this domain"),
+                ),
+              );
+            }
+            return box;
+          }
+          if (d === null && data.totalBankQuestions > 0 && data.totalCorrect === data.totalBankQuestions) {
+            return element("p", "All published questions solved.");
+          }
+          return null;
+        }
+
+        function courseNodes(row) {
+          const data = row.data;
+          const headline = element("div", undefined, "headline");
+          headline.append(
+            element("span", data.solvedPercent + "%", "percent"),
+            element(
+              "span",
+              data.totalCorrect + " of " + data.totalBankQuestions + " questions solved correctly",
+              "muted",
+            ),
+          );
+          const figures = element("dl");
+          figures.append(
+            figure("Not answered", String(data.totalUnseen)),
+            figure("Open mistakes", String(data.totalMistakes)),
+            figure(
+              "Accuracy on latest attempts",
+              data.totalAttempted
+                ? data.overallAccuracy + "% (" + data.totalCorrect + "/" + data.totalAttempted + ")"
+                : "—",
+            ),
+          );
+          const domains = element("ul");
+          domains.append(...data.domainProgress.map(domainNode));
+          const links = row.id
+            ? [
+                openLink("dashboard?course=" + row.id, "Open progress in Academy"),
+                data.totalMistakes > 0
+                  ? openLink("mistakes?course=" + row.id, "Review mistakes in Academy")
+                  : null,
+              ]
+            : [];
+          return [
+            element("h1", row.title || "Course progress"),
+            headline,
+            figures,
+            domains,
+            recommendationNode(row),
+            element("p", received(row), "muted"),
+            element("p", DISCLAIMER, "muted"),
+            actions(
+              row.id && canCall ? button("Refresh", () => readCourse(row.id, true)) : null,
+              allCourses(),
+              ...links,
+            ),
+          ];
+        }
+
+        function listItem(c) {
+          const item = element("li");
+          const head = element("div", undefined, "row");
+          const row = c.available ? rows.get(c.id) : undefined;
+          let state = "Coming soon";
+          if (c.available) {
+            if (row) {
+              const d = row.data;
+              state =
+                ratio(d.solvedPercent, d.totalCorrect, d.totalBankQuestions) +
+                " · " +
+                mistakes(d.totalMistakes);
+            } else state = notes.get(c.id) || "Not loaded";
+          }
+          head.append(element("h2", c.title), element("span", state, "muted"));
+          item.append(head);
+          if (row) item.append(element("p", received(row), "muted"));
+          if (c.available && canCall) {
+            item.append(
+              actions(button("View progress", () => openCourse(c.id), "View progress: " + c.title)),
+            );
+          }
+          return item;
+        }
+
+        const available = () => catalog.filter((c) => c.available);
+
+        function batchLabel(n) {
+          if (n > BATCH_MAX)
+            return "Read progress for the first " + BATCH_MAX + " of " + n + " available courses";
+          return n === 1
+            ? "Read progress for the 1 available course"
+            : "Read progress for all " + n + " available courses";
+        }
+
+        function listNodes(failure) {
+          const list = element("ul");
+          list.append(...catalog.map(listItem));
+          const n = available().length;
+          return [
+            element("h1", "All courses"),
+            failure ? element("p", failure) : null,
+            canCall && n ? actions(button(batchLabel(n), loadAll)) : null,
+            catalog.length ? list : element("p", "No courses are listed.", "muted"),
+            element("p", DISCLAIMER, "muted"),
+          ];
+        }
+
+        // `moveFocus` only after a change the learner asked for in this view.
+        function draw(next, moveFocus) {
+          screen = next;
+          let nodes;
+          if (next.kind === "course") nodes = courseNodes(next.row);
+          else if (next.kind === "list") nodes = listNodes(next.failure);
+          else if (next.kind === "pending") nodes = [element("h1", next.title), actions(allCourses())];
+          else {
+            nodes = [
+              element("h1", next.text),
+              actions(canCall && next.retry ? button("Try again", next.retry) : null, allCourses()),
+            ];
+          }
+          view.replaceChildren(...nodes.filter(Boolean));
+          byId("status").textContent = next.progress || "";
+          if (busy) for (const node of view.querySelectorAll("button")) node.disabled = true;
+          if (moveFocus) {
+            const heading = view.querySelector("h1");
+            heading.tabIndex = -1;
+            heading.focus();
+          }
+        }
+
+        function wait(message) {
+          busy = true;
+          for (const node of view.querySelectorAll("button")) node.disabled = true;
+          byId("status").textContent = message;
+        }
+
+        // Every learner action starts here: false while a call is in flight.
+        function act() {
+          if (busy || !active) return false;
+          navigated = true;
+          turn++;
+          return true;
+        }
+
+        // Runs `work` unless the learner has moved on or the card is gone.
+        const stale = (mine) => mine !== turn || !active;
+
+        function openList() {
+          if (!act()) return;
+          if (catalog) return draw({ kind: "list" }, true);
+          const mine = turn;
+          wait("Loading…");
+          let timedOut = false;
+          callTool("academy_catalog", {})
+            .then(readCatalog, (error) => {
+              timedOut = error === TIMED_OUT;
+              return null;
+            })
+            .then((courses) => {
+              if (stale(mine)) return;
+              busy = false;
+              if (!courses) {
+                forget();
+                return draw({ kind: "error", text: timedOut ? UNLISTED : FAILED, retry: openList }, true);
+              }
+              catalog = courses;
+              draw({ kind: "list" }, true);
+            });
+        }
+
+        // A course already read in this card costs no further request until
+        // the learner asks for a refresh.
+        function openCourse(id) {
+          const row = rows.get(id);
+          if (!row) return readCourse(id, false);
+          if (act()) draw({ kind: "course", row }, true);
+        }
+
+        // `title` names the course in the message of a call the host did not answer.
+        function failureOf(outcome, id, title) {
+          if (outcome.kind === "not_found") {
+            rows.delete(id);
+            notes.set(id, NOT_FOUND);
+            return NOT_FOUND;
+          }
+          forget();
+          if (outcome.kind === "unanswered") {
+            notes.set(id, "Not run by the assistant");
+            return unanswered(title);
+          }
+          notes.set(id, "Could not be read");
+          return FAILED;
+        }
+
+        function read(id) {
+          return callTool("academy_get_progress", { courseId: id }).then(
+            (result) => readProgress(result, id),
+            (error) => ({ kind: error === TIMED_OUT ? "unanswered" : "failed" }),
+          );
+        }
+
+        function readCourse(id, refresh) {
+          if (!act()) return;
+          const mine = turn;
+          const entry = listed(id);
+          const previous = rows.get(id);
+          const title = (previous && previous.title) || (entry && entry.title) || id;
+          // The old numbers go before the new ones are asked for.
+          rows.delete(id);
+          notes.delete(id);
+          busy = true;
+          if (refresh) draw({ kind: "pending", title, progress: "Loading…" }, true);
+          else wait("Loading…");
+          read(id).then((outcome) => {
+            if (stale(mine)) return;
+            busy = false;
+            if (outcome.kind === "ok") {
+              rows.set(id, outcome.row);
+              return draw({ kind: "course", row: outcome.row }, true);
+            }
+            const message = failureOf(outcome, id, title);
+            draw({ kind: "error", text: message, retry: () => readCourse(id, false) }, true);
+          });
+        }
+
+        // The one action that makes more than one call: the available courses,
+        // one after another, up to the first failure.
+        async function loadAll() {
+          if (!act()) return;
+          const mine = turn;
+          const courses = available().slice(0, BATCH_MAX);
+          forget();
+          busy = true;
+          let failure;
+          for (let i = 0; i < courses.length && !failure; i++) {
+            const id = courses[i].id;
+            draw(
+              { kind: "list", progress: "Reading course " + (i + 1) + " of " + courses.length + "…" },
+              i === 0,
+            );
+            const outcome = await read(id);
+            if (stale(mine)) return;
+            if (outcome.kind === "ok") rows.set(id, outcome.row);
+            else failure = failureOf(outcome, id, courses[i].title);
+          }
+          busy = false;
+          draw({ kind: "list", failure }, true);
+        }
+
+        function drawOrigin() {
+          forget();
+          if (origin.cancelled) return draw({ kind: "error", text: CANCELLED }, false);
+          const outcome = readProgress(origin.result, origin.courseId);
+          if (outcome.kind === "ok") {
+            outcome.row.at = origin.at;
+            if (outcome.row.id) rows.set(outcome.row.id, outcome.row);
+            return draw({ kind: "course", row: outcome.row }, false);
+          }
+          const id = origin.courseId;
+          draw(
+            {
+              kind: "error",
+              text: outcome.kind === "not_found" ? NOT_FOUND : FAILED,
+              retry: id ? () => readCourse(id, false) : undefined,
+            },
+            false,
+          );
+        }
+
+        function onToolInput(params) {
+          const args = record(params) && record(params.arguments) ? params.arguments : {};
+          inputId = slug(args.courseId) ? args.courseId : undefined;
+          // A host that sends the arguments after the result.
+          if (origin && !origin.courseId && inputId) {
+            origin.courseId = inputId;
+            drawOrigin();
+          }
+        }
+
+        function onOrigin(next) {
+          origin = Object.assign({ courseId: inputId, at: new Date() }, next);
+          drawOrigin();
+        }
+
+        function applyContext(context) {
+          if (!context) return;
+          if (context.theme === "dark" || context.theme === "light") {
+            document.documentElement.dataset.theme = context.theme;
+          }
+          const variables = context.styles && context.styles.variables;
+          for (const key of Object.keys(variables || {})) {
+            if (key.startsWith("--") && typeof variables[key] === "string") {
+              document.documentElement.style.setProperty(key, variables[key]);
+            }
+          }
+        }
+
+        let lastSize = "";
+        function reportSize() {
+          if (!ready || !active) return;
+          const width = document.documentElement.clientWidth;
+          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          if (width + ":" + height === lastSize) return;
+          lastSize = width + ":" + height;
+          send({ method: "ui/notifications/size-changed", params: { width, height } });
+        }
+        const resize = window.ResizeObserver ? new ResizeObserver(reportSize) : null;
+
+        function onMessage(event) {
+          if (event.source !== window.parent || !active) return;
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+          if (!message.method) {
+            const call = pending.get(message.id);
+            if (!call || !("result" in message || "error" in message)) return;
+            pending.delete(message.id);
+            if (message.error) call.reject(new Error("declined"));
+            else call.resolve(message.result);
+            return;
+          }
+          if (message.id !== undefined && message.id !== null) {
+            if (message.method === "ping") send({ id: message.id, result: {} });
+            else if (message.method === "ui/resource-teardown") {
+              send({ id: message.id, result: {} });
+              active = false;
+              if (resize) resize.disconnect();
+              window.removeEventListener("message", onMessage);
+            } else send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+            return;
+          }
+          if (message.method === "ui/notifications/host-context-changed") applyContext(message.params);
+          else if (navigated) return;
+          else if (message.method === "ui/notifications/tool-input") onToolInput(message.params);
+          else if (message.method === "ui/notifications/tool-result") onOrigin({ result: message.params });
+          else if (message.method === "ui/notifications/tool-cancelled") onOrigin({ cancelled: true });
+        }
+        window.addEventListener("message", onMessage);
+
+        const unconnected = setTimeout(() => {
+          if (!ready && active) byId("status").textContent = UNCONNECTED;
+        }, INIT_TIMEOUT_MS);
+
+        // A host that remounts the card without handing the result over again
+        // leaves the learner a way to ask. Nothing is called by itself.
+        function offerList() {
+          if (!active || screen) return;
+          if (!canCall) {
+            byId("status").textContent = "No progress was received. Ask the assistant to show it again.";
+            return;
+          }
+          byId("status").textContent = "No progress was received.";
+          view.replaceChildren(actions(allCourses()));
+        }
+
+        request("ui/initialize", {
+          protocolVersion: PROTOCOL,
+          appInfo: { name: "mctl-academy-dashboard", version: "1.0.1" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+        }).then(
+          (result) => {
+            clearTimeout(unconnected);
+            applyContext(result && result.hostContext);
+            const host = (result && result.hostCapabilities) || {};
+            canCall = !!host.serverTools;
+            canOpen = !!host.openLinks;
+            if (screen) draw(screen, false);
+            else {
+              byId("status").textContent = "Waiting for your progress…";
+              setTimeout(offerList, RESULT_WAIT_MS);
+            }
+            ready = true;
+            send({ method: "ui/notifications/initialized", params: {} });
+            if (resize) resize.observe(document.querySelector("main"));
+          },
+          () => {
+            clearTimeout(unconnected);
+            byId("status").textContent = UNCONNECTED;
+          },
+        );
+      })();
+    </script>
+  </body>
+</html>

@@ -4,7 +4,9 @@
  * ACADEMY_STUDY_PLAN_WEB (the plan on the web Progress page) is "on".
  *
  * Both fixtures were generated from main at f623f6d, which has no study-plan
- * code and reads neither variable:
+ * code and reads neither variable. The wire fixture was regenerated when the
+ * tool came to link dashboard view 1.0.1 and to list it after 1.0.0: only the
+ * view link of tools/list and the resource list of /mcp/me changed.
  *
  * - tests/fixtures/mcp-study-plan-flag-off.json: the capture of
  *   mcp-dashboard-wire.mjs with ACADEMY_MCP_DASHBOARD on, the state the plan
@@ -31,7 +33,7 @@ import { captureWire } from "./mcp-dashboard-wire.mjs";
 export const WIRE_FIXTURE = new URL("../fixtures/mcp-study-plan-flag-off.json", import.meta.url);
 export const SIGN_IN_OPTIONS_FIXTURE = new URL("../fixtures/sign-in-options-flag-off.json", import.meta.url);
 
-/** The dashboard view version after 1.0.0, the one served today. */
+/** The dashboard view version with the study plan. */
 export const NEXT_DASHBOARD_URI = "ui://academy/dashboard/1.1.0";
 
 /** @type {Array<[string, object, string]>} */
