@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.133](https://github.com/mctlhq/mctl-academy/compare/0.1.132...0.1.133) (2026-12-06)
+
+
+### Features
+
+* **academy:** add the session question bank (A4 slice 1b) ([97513d8](https://github.com/mctlhq/mctl-academy/commit/97513d84a75189832252448b6958cf00f750bc23))
+* **academy:** add the session question bank (A4 slice 1b) ([74b5121](https://github.com/mctlhq/mctl-academy/commit/74b51217a8a3f48753b223de284cfe71f6cb9b45)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
 ## [0.1.132](https://github.com/mctlhq/mctl-academy/compare/0.1.131...0.1.132) (2026-12-06)
 
 
