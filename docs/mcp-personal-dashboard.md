@@ -48,7 +48,7 @@ whoever the bearer of the call belongs to; no argument selects one.
 | Resource | `ui://academy/dashboard/1.0.2` (linked), `1.0.1` and `1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
 | Source | `server/academy/dashboard-compact-widget.html` (1.0.2), `dashboard-fallback-widget.html` (1.0.1) and `dashboard-widget.html` (1.0.0), hand-written, shipped as is; SHA-256 pinned per URI in the server tests |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
-| Size | 1.0.2: 30.2 KB raw, 8.3 KB gzip -9 (1.0.1: 30.0 KB, 8.2 KB; 1.0.0: 28.1 KB, 7.7 KB); test budget 40,960 B / 12,288 B |
+| Size | 1.0.2: 30.2 KB raw, 8.2 KB gzip -9 (1.0.1: 30.0 KB, 8.2 KB; 1.0.0: 28.1 KB, 7.7 KB; 1 KB = 1,000 B); test budget 40,960 B / 12,288 B |
 | Tools it may call | `academy_catalog`, `academy_get_progress`, only on a learner's click, one at a time, no automatic retry |
 | Links (with `openLinks`) | `https://academy.mctl.ai/dashboard?course=<id>`, `/mistakes?course=<id>`, `/practice?course=<id>&domain=<domainId>` |
 
