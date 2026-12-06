@@ -13,7 +13,7 @@ import {
   setSyncEnabled,
   syncFromServer,
 } from "../progressStore";
-import { recommendDomain } from "../../../../shared/progress.mjs";
+import { recommendDomain, studyPlan } from "../../../../shared/progress.mjs";
 
 const stats = () => calculateProgressStats(fixture.scope, getStoredAttempts(), fixture.domainTitles);
 const recommended = (progress: ReturnType<typeof stats>, weights: Record<string, number>) =>
@@ -66,6 +66,34 @@ describe("web and MCP progress parity", () => {
     expect(openMistakes(progress)).toEqual(tie.expectedOpenMistakes);
     for (const { domainWeights, expectedRecommendation } of tie.weightCases) {
       expect(recommended(progress, domainWeights)).toBe(expectedRecommendation);
+    }
+  });
+
+  it("plans the same steps as the server test over the same fixture", async () => {
+    const cases = [
+      fixture,
+      ...fixture.tie.weightCases.map((w) => ({ ...fixture.tie, ...w })),
+      fixture.emptyDomain,
+    ];
+    expect(cases).toHaveLength(4);
+    for (const c of cases) {
+      resetMemoryFallback();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify({ attempts: c.apiAttempts }), { status: 200 })),
+      );
+      setSyncEnabled(true);
+      expect(await syncFromServer()).toBe("synced");
+      const progress = calculateProgressStats(c.scope, getStoredAttempts(), c.domainTitles);
+      // As StudyPlanSection calls it: the course's domains with their weights.
+      const domains = Object.entries(c.domainWeights as Record<string, number>);
+      const plan = studyPlan(
+        progress.domainProgress,
+        new Map(domains),
+        domains.map(([id]) => ({ id })),
+      );
+      expect(JSON.stringify(plan)).toBe(JSON.stringify(c.expectedPlan));
+      setSyncEnabled(false);
     }
   });
 

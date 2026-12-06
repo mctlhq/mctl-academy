@@ -11,7 +11,7 @@
  * could carry SQL details).
  */
 import * as z from "zod";
-import { calculateProgressStats, recommendDomain, studyPlan } from "../../shared/progress.mjs";
+import { calculateProgressStats, isAttemptLog, recommendDomain, studyPlan } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
@@ -27,21 +27,6 @@ import {
 export const PROGRESS_SCOPE = "server_recorded_attempts";
 
 const progressInput = z.object({ courseId: z.string().min(1).max(64).regex(COURSE_ID_PATTERN) }).strict();
-
-function validLog(log) {
-  return (
-    Array.isArray(log) &&
-    log.every(
-      (r) =>
-        r !== null &&
-        typeof r === "object" &&
-        typeof r.questionId === "string" &&
-        typeof r.correct === "boolean" &&
-        (typeof r.attemptedAt === "string" || r.attemptedAt instanceof Date) &&
-        Number.isFinite(new Date(r.attemptedAt).getTime()),
-    )
-  );
-}
 
 const INDEX_WARN_EVERY_MS = 60_000;
 
@@ -142,7 +127,7 @@ export function registerProgressTool(
       } catch {
         return unavailable();
       }
-      if (!validLog(log)) return unavailable();
+      if (!isAttemptLog(log)) return unavailable();
 
       const stats = calculateProgressStats(scope.questions, log, scope.domainTitles);
       // The course name and the recommendation are for the view only; the payload

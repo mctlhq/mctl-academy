@@ -87,6 +87,69 @@ equal to the web on a fresh browser profile after one successful sync, with the
 same bundle. A used device may differ: history cleared elsewhere, unsent or
 refused local rows, rows from before #208, clock skew, a stale cached SPA.
 
+## Study plan on the web Progress page (issue #712)
+
+Implemented behind `ACADEMY_STUDY_PLAN_WEB` (default off). The flag is
+independent of every MCP flag and changes nothing over MCP.
+
+| `ACADEMY_STUDY_PLAN_WEB` | `GET /api/sign-in-options` | Progress page of a signed-in learner |
+| --- | --- | --- |
+| not `on` | Body and headers as before: no `studyPlan` key | No plan, no plan read |
+| `on` | `studyPlan: true` appended, `Cache-Control: no-store` | The list, headed "From attempts saved to your account" |
+
+Write the value quoted in YAML (`"on"`); it is read at boot. No new route,
+table, scope, consent or PRIVACY text, stored data or inference.
+
+Requests. A guest makes none that is new. A signed-in Progress view asks for
+the sign-in options even with the flag off: that is how it learns the flag, it
+answers 200 and writes no `api_response` line. With the flag on the view also
+reads `GET /api/attempts`, and reads it again when a sync completes and after a
+clear, so there can be two reads right after sign-in.
+
+The list. One step per domain of the course, from `studyPlan`
+(`shared/progress.mjs`) over the body of `GET /api/attempts` and public course
+data, never over the device log. Domains with unsolved questions come first,
+ordered by the rule behind "Recommended next"; then solved domains and then
+domains with no published question, each group by domain id. A step to work on
+links to "Practise this domain" and, with an open mistake, to "Review mistakes",
+which lists the mistakes of the course as this device records them. The page's
+other numbers, including "Recommended next", still come from the device log, so
+on a used device they can differ from the plan. The plan orders a question bank;
+it says nothing about exam readiness, a pass or any official status.
+
+What is shown when something is not known:
+
+- A guest sees no plan. Options that cannot be read, or that do not say exactly
+  `true`, show none either.
+- A failed read, a body without an attempts array, or one with even a single row
+  that lacks a question id, a boolean correctness or a valid attempt time, says
+  "Plan unavailable", with no step and no number.
+- A change of account, a sign-out or a clear removes a shown plan and discards
+  a read that is still open. After a clear the next read starts only once the
+  `DELETE` has completed.
+- If the `DELETE` was refused or threw, later plans of that account say that
+  clearing could not be confirmed on the server. The mark lives in memory until
+  a clear succeeds or the page is reloaded. When clears overlap, only the
+  newest one of an account sets or removes it.
+
+Known limit: an account switch or a clear made in another tab or on another
+device is not fully observable. The stored clear marker catches a clear started
+in another tab during a read, not its unfinished `DELETE`, and the response names
+no owner. The sync has the same limit.
+
+| Layer | Where |
+| --- | --- |
+| Options with the flag off, byte for byte as pinned before the flag existed | `tests/study-plan-flag-off.test.mjs` |
+| Options with the flag on, no `api_response` line, the attempt row rule | `tests/study-plan-web.test.mjs` |
+| Guards of the read, clear ordering, the unconfirmed clear | `client/src/services/__tests__/accountRead.test.ts` |
+| The list: expected plans of `tests/fixtures/progress-parity.json`, device rows ignored, failures, requests with the flag off | `client/src/dashboard/__tests__/StudyPlanSection.test.ts` |
+| Keyboard order and a 320 px screen | `e2e/study-plan.spec.ts` |
+
+Turning the flag on is a separate, separately approved configuration change,
+after the privacy review of this read and of the `studyPlan` field is recorded.
+Rollback: the flag off; the list is gone on the next view, with no new build and
+no data change.
+
 ## Verification
 
 | Layer | Where |
