@@ -24,6 +24,21 @@ const ALLOWED_KEYS = new Set([
   // A refused CIMD client_id: a client's public document URL cut to origin and
   // path (describeRefusedClientId in cimd.mjs), never a user or a token.
   "client_url",
+  // mcp_request (mcp-request-log.mjs): how a host uses /mcp and /mcp/me. The
+  // client is a trusted CIMD URL or a fixed placeholder; method, tool and view
+  // names, never arguments; what the host says about itself on initialize.
+  "endpoint",
+  "client",
+  "method",
+  "tool",
+  "resource",
+  "ms",
+  "skipped",
+  "protocol_version",
+  "client_name",
+  "client_version",
+  "ui_extension",
+  "extensions",
 ]);
 
 /** @param {Record<string, unknown>} entry */

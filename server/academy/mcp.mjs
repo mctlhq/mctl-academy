@@ -17,8 +17,11 @@
  *
  * Guards, in order: method (POST only), credentials (any Authorization or
  * Cookie header is refused, never consumed), Origin (must be absent or the
- * site's own), rate limit, declared and actual body size. Logging is
- * path/status only via apiErrorLog; JSON-RPC params are never logged.
+ * site's own), rate limit, declared and actual body size. A refusal is
+ * logged path/status only via apiErrorLog; a request that passed them writes
+ * one `mcp_request` line per message (server/academy/mcp-request-log.mjs) with
+ * the client `anonymous`, the method, tool or view name and the outcome.
+ * JSON-RPC arguments are never logged.
  */
 import { Hono } from "hono";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -32,6 +35,7 @@ import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
+import { withMcpRequestLog } from "./mcp-request-log.mjs";
 
 export { originAllowed, MAX_BODY_BYTES };
 
@@ -117,6 +121,7 @@ export function createMcpRouter(catalog, options = {}) {
   router.use("*", apiErrorLog());
 
   router.all("*", async (c) => {
+    const started = performance.now();
     // Only the exact endpoint. The router is mounted at /mcp, so without this
     // /mcp/me (the personal transport, off until its own GO) and any other
     // sub-path would be answered by the anonymous catalog. With the personal
@@ -159,19 +164,21 @@ export function createMcpRouter(catalog, options = {}) {
       return reject(c, 400, "invalid_json");
     }
 
-    if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
+    return withMcpRequestLog({ endpoint: MCP_PATH, client: "anonymous", body, started }, async () => {
+      if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
 
-    const server = createAcademyMcpServer(catalog, McpServer, { apps });
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      enableJsonResponse: true,
-      maxRequestBodySize: MAX_BODY_BYTES,
+      const server = createAcademyMcpServer(catalog, McpServer, { apps });
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        enableJsonResponse: true,
+        maxRequestBodySize: MAX_BODY_BYTES,
+      });
+      await server.connect(transport);
+      try {
+        return await transport.handleRequest(c.req.raw, { parsedBody: body });
+      } finally {
+        await transport.close();
+      }
     });
-    await server.connect(transport);
-    try {
-      return await transport.handleRequest(c.req.raw, { parsedBody: body });
-    } finally {
-      await transport.close();
-    }
   });
 
   return router;

@@ -3,7 +3,9 @@
 Documentation only, for tier A of decision A11-D4: what existing data could say
 about the connector, what it cannot, which gates are recorded, and what a
 directory listing would still need. This file adds no collection, identifier,
-event, log line, grant or `PRIVACY.md` change.
+event, log line, grant or `PRIVACY.md` change. One log line was added later and
+is documented here: `mcp_request` (Q12), a diagnostic line per JSON-RPC message
+on `/mcp` and `/mcp/me` that departs from A11-D4 (see "Tier B: not approved").
 
 No query in this file was run against the deployment, and no reading is recorded
 here. A value that was not read is `unknown`. The repository is public: no
@@ -44,7 +46,7 @@ page is still current.
 | --- | --- | --- | --- |
 | Umami | 2 years | `PRIVACY.md`: a platform retention job deletes older telemetry | Q1 |
 | PostgreSQL | until the rows are deleted | `PRIVACY.md`: until account deletion; a learner can clear history earlier | Q2, Q3 |
-| Loki | 14 days | mctl-gitops `loki.yaml`: `retention_period: 336h` | Q4, Q5, Q6 |
+| Loki | 14 days | mctl-gitops `loki.yaml`: `retention_period: 336h` | Q4, Q5, Q6, Q12 |
 | Metric store (VictoriaMetrics) | 28 days | mctl-gitops `monitoring.yaml`: `retentionPeriod: "28d"` | Q5, Q7, Q8, Q9, Q10, Q11 |
 
 A window is complete only if its first midnight is younger than the source keeps
@@ -73,8 +75,9 @@ commit).
 | Completion: attempts per day | A: existing data | unknown | `attempts.attempted_at` read by the same role; the same dashboard | Attempt rows stamped on a UTC day that still exist when read | attempts per UTC day | A finished practice or mock session: this release stores none (finished sessions by mode and reason would be tier B once the A4 tables exist, with a column grant without `user_id`); completion per learner; practice without sign-in, which never reaches the server; the day of practice, because practice done before sign-in is stamped on the day it is synced; history cleared or accounts deleted later, which shrinks past days | A failed or refused query is `unknown`. In a successful result a day without a row is zero surviving rows | Q3 |
 | Return | C: per-learner linkage (not chosen, A11-D5) | not measured | none: it needs `user_id` linkage over time, which the read-only role is not granted | A learner coming back on a later day | learners | Anything, since it is not measured | Stays `not measured`. It is never zero and is not estimated from page views or attempt counts | none |
 | Cross-host resume | none | unavailable | none: no MCP answer write exists in this release, and the three MCP tools are read-only | A learning session answered both on the web and through an MCP host | sessions | Anything: a count would be zero by construction and say nothing. A web confirmation path would record `web` and still not show the host leg. A host round trip observed in a run (#747) is an observation, not a count | Shown as `unavailable`, never as zero. It becomes measurable only in a release that registers an MCP answer write: that needs a changed decision D2 of #707, the write built under #746 and enabled, and the A4 tables with a column grant. Closing #746 alone is not enough | none |
-| Render | A: existing data | see record | The rows of `client/src/seo/mcpCapabilities.mjs`, held to the matrices in `docs/mcp-public-launch.md` and `docs/mcp-personal-dashboard.md` by `tests/mcp-capabilities.test.mjs` | What was observed when a named client surface used a card, per endpoint, capability, day and release | one result per cell: pass, partial, fail or not run | A success rate; any host, surface or version that was not run; remount in a host, which no matrix has a column for. The server cannot observe that a host drew a card, and no view beacon exists. A count of `resources/read` would show fetches, not rendering (tier B) | A cell that was not run, or has no row, reads as not run; a row more than 90 days old reads as not rechecked. Neither means unsupported or working | none |
-| Errors: failure lines | A: existing data | unknown | `api_response` lines in the pod logs (`server/middleware/request-log.mjs`), read from Loki | Responses with status 400 or above under `/api/`, `/mcp` and `/mcp/me` | lines per path, status and error code in a window | Successful requests, which are not logged; a JSON-RPC or tool error inside a 200 answer; who called; people apart from probes, smoke runs and scans: while `/mcp/me` is on, its probe expects a 401 and writes a line each time; a line lost between a pod and Loki while its heartbeats arrived | A failed query, a window older than Loki keeps, or one that Q5 does not show as covered, is `unknown`. An empty result counts as no failures only in a covered window | Q4, Q5 |
+| Render | A: existing data | see record | The rows of `client/src/seo/mcpCapabilities.mjs`, held to the matrices in `docs/mcp-public-launch.md` and `docs/mcp-personal-dashboard.md` by `tests/mcp-capabilities.test.mjs` | What was observed when a named client surface used a card, per endpoint, capability, day and release | one result per cell: pass, partial, fail or not run | A success rate; any host, surface or version that was not run; remount in a host, which no matrix has a column for. The server cannot observe that a host drew a card, and no view beacon exists. A count of `resources/read` of a view (Q12) shows fetches, not rendering | A cell that was not run, or has no row, reads as not run; a row more than 90 days old reads as not rechecked. Neither means unsupported or working | none |
+| Errors: failure lines | A: existing data | unknown | `api_response` lines in the pod logs (`server/middleware/request-log.mjs`), read from Loki | Responses with status 400 or above under `/api/`, `/mcp` and `/mcp/me` | lines per path, status and error code in a window | Successful requests, which are not logged here; a JSON-RPC or tool error inside a 200 answer, which is in Q12; who called; people apart from probes, smoke runs and scans: while `/mcp/me` is on, its probe expects a 401 and writes a line each time; a line lost between a pod and Loki while its heartbeats arrived | A failed query, a window older than Loki keeps, or one that Q5 does not show as covered, is `unknown`. An empty result counts as no failures only in a covered window | Q4, Q5 |
+| Host usage: MCP request lines | A: existing data | unknown | `mcp_request` lines in the pod logs (`server/academy/mcp-request-log.mjs`), read from Loki | JSON-RPC messages that passed every guard of `/mcp` or `/mcp/me` and reached an SDK, one line each: endpoint; client (the trusted CIMD client_id URL of the token, `registered` for any other client, `anonymous` on `/mcp`); method; tool name of a `tools/call`; URI of a `resources/read` only for a `ui://` view; outcome (`ok`, `tool_error`, `rpc_error` with its code, `accepted`, `http_<status>`, `unknown`, `exception`); server time in ms. On `initialize`, and `server/discover` of 2026-07-28, also the protocol version, client name and version as the host states them, the keys of its declared extensions and whether it declares MCP Apps views (`ui_extension`) | lines per endpoint, client, method, tool and outcome in a window | Who called: no user id, e-mail, token, IP or user agent is logged; arguments, answers and results; requests refused before the SDK, the sign-in challenge of the `/mcp/me` probe among them, which are in Q4 only; which pre-registered client called; whether a host drew the card or showed its buttons, which happens in the host (a view that calls no tool writes nothing); a client name or version a host did not state truthfully; more than 16 messages of one batch, which are counted on one line; probes apart from people on `/mcp`, where `academy-mcp` writes a `tools/list` line each minute; a line lost between a pod and Loki while its heartbeats arrived | A failed query, a window older than Loki keeps, or one that Q5 does not show as covered, is `unknown`. An answer that could not be read is the outcome `unknown`, never `ok`. An empty result counts as no requests only in a covered window | Q5, Q12 |
 | Errors: event lines | A: existing data | unknown | Pod log lines in Loki, matched by the expressions of the four Academy counters in mctl-gitops `loki.yaml`: rate limiting, the progress tool, the OAuth request fence and database conflicts | Matching log lines in a window | lines per window | Exact numbers of refused requests: by default the rate limiter writes at most one rejection line a minute per pod, limiter and kind, so that count is only a lower bound; the fence line is written for any 5xx or `server_error` answer on a fenced path, so unless lines are lost that count is an upper bound on refused requests; a stale write that is skipped without an error writes no line; sign-in refusals on `/mcp/me`, which are not among the four and show in Q4 by status; a line lost between a pod and Loki while its heartbeats arrived | A failed query, a window older than Loki keeps, or one that Q5 does not show as covered, is `unknown`. An empty result counts as no lines only in a covered window | Q5, Q6 |
 | Errors: probe success | A: existing data | unknown | Blackbox probes `academy-mcp`, `academy-mcp-me` and `academy-mcp-prm` in mctl-gitops `vmprobes.yaml` | Share of probes that got the expected answer: `tools/list` on `/mcp`, the sign-in challenge on `/mcp/me`, and its metadata document | ratio from 0 to 1 per probe and window | Errors that users see; the website itself; whether a failure is at the edge, the ingress or in the application, since the probes go through Cloudflare; anything between two probes a minute apart. While the personal surface is off, `academy-mcp-me` and `academy-mcp-prm` record failure by design | A missing series is `unknown`. A window with fewer samples than one a minute is partly unobserved and is reported as such | Q7 |
 | Server latency: mean | A: existing data | unknown | Traefik `traefik_service_request_duration_seconds_sum` and `_count`; the per-service histogram buckets are dropped at scrape (mctl-gitops `traefik-podscrape.yaml`) | Mean duration Traefik measured over all requests to the Academy backend service | seconds | p95 or any percentile; MCP alone, because pages, static files, the API, MCP and probes are mixed; requests answered by Cloudflare without reaching Traefik; time spent beyond Traefik or inside a host; the 200 ms p95 target, which needs buckets (tier B) | Whether the series exists for this service was never queried. If the series or the service label is not found, or Q11 counts the window short, `unknown`. With no request in the window the mean is `unknown`, not zero | Q8, Q9, Q11 |
@@ -141,7 +144,7 @@ sum by (status, code) (count_over_time({namespace="labs", pod=~"labs-mctl-academ
 
 ### Q5. Is the window covered (PromQL, then LogQL)
 
-Q4 and Q6 count lines, and an empty count means nothing if the lines could not
+Q4, Q6 and Q12 count lines, and an empty count means nothing if the lines could not
 arrive. Run these over the same window, ending at the same time.
 
 ```promql
@@ -253,6 +256,20 @@ It is 1440 for each day of the window when the series was there throughout. A
 smaller figure, or an empty result, makes Q9 and Q10 `unknown` for that window.
 A gap of a few minutes can be filled by the store's look-back and not show.
 
+### Q12. MCP requests by host (LogQL)
+
+The first query is every message by endpoint, client, method, tool and outcome;
+the second the handshakes, by client, the name the host gave and whether it
+declared MCP Apps views. A host whose card shows buttons but whose client writes
+no `tools/call` line while a learner presses them is what this was added to
+see.
+
+```text
+sum by (endpoint, client, method, tool, status) (count_over_time({namespace="labs", pod=~"labs-mctl-academy-.*"} |= "\"msg\":\"mcp_request\"" | json [24h]))
+
+sum by (client, client_name, ui_extension) (count_over_time({namespace="labs", pod=~"labs-mctl-academy-.*"} |= "\"msg\":\"mcp_request\"" | json | method=~"initialize|server/discover" [24h]))
+```
+
 ## Tier B: not approved
 
 Decision A11-D4 is tier A now and tier B later; a log line per request was not
@@ -265,6 +282,14 @@ user, session, token, client id, argument, answer, address or user agent. It
 needs an owner approval, a privacy review, a `PRIVACY.md` sentence, a rule that
 shows a window with a silent pod as `unknown`, and first a decision between
 Promtail, which is end of life, and its successor.
+
+The `mcp_request` line (Q12) is a log line per request, and it names the OAuth
+client of a trusted CIMD vendor. It was added to tell how ChatGPT and Grok use
+the card of `/mcp/me` apart, and departs from the decision above in those two
+respects. It carries no user, token, argument, answer, address or user agent,
+and a pre-registered client is logged only as `registered`; whether it stays,
+and whether `PRIVACY.md` should say so, is an owner decision that this file
+does not record as taken.
 
 ## Gates
 

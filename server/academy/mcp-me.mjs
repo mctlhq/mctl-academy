@@ -24,7 +24,11 @@
  * above runs before the era is looked at, and both SDKs receive the same
  * stripped request and the same `authInfo`.
  *
- * Logging is apiErrorLog (method, path, status, error code) only.
+ * Logging is apiErrorLog (method, path, status, error code) for every refusal,
+ * and one `mcp_request` line per JSON-RPC message that passed every check
+ * (server/academy/mcp-request-log.mjs): the client as a trusted CIMD URL or
+ * `registered`, method, tool or view name and outcome, never a user id, token
+ * or argument.
  */
 import { Hono } from "hono";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -37,6 +41,7 @@ import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
 import { registerCatalogTools } from "./mcp.mjs";
+import { clientLabel, withMcpRequestLog } from "./mcp-request-log.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 import { registerProgressWidget } from "./progress-widget.mjs";
 import { registerDashboardWidget } from "./dashboard-widget.mjs";
@@ -123,6 +128,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
   router.use("*", apiErrorLog());
 
   router.all("*", async (c) => {
+    const started = performance.now();
     if (c.req.method !== "POST") return reject(c, 405, "method_not_allowed", { Allow: "POST" });
 
     // The resource authenticates with a bearer only; a cookie is refused.
@@ -185,24 +191,32 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.
     const forwarded = stripped(c.req.raw);
-    if (await isModernRequest(forwarded, body)) {
-      return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
-    }
+    const logContext = {
+      endpoint: MCP_ME_PATH,
+      client: clientLabel(result.authInfo.clientId),
+      body,
+      started,
+    };
+    return withMcpRequestLog(logContext, async () => {
+      if (await isModernRequest(forwarded, body)) {
+        return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
+      }
 
-    const server = buildServer(McpServer);
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      enableJsonResponse: true,
-      maxRequestBodySize: MAX_BODY_BYTES,
-    });
-    await server.connect(transport);
-    try {
-      return await transport.handleRequest(forwarded, {
-        parsedBody: body,
-        authInfo: result.authInfo,
+      const server = buildServer(McpServer);
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        enableJsonResponse: true,
+        maxRequestBodySize: MAX_BODY_BYTES,
       });
-    } finally {
-      await transport.close();
-    }
+      await server.connect(transport);
+      try {
+        return await transport.handleRequest(forwarded, {
+          parsedBody: body,
+          authInfo: result.authInfo,
+        });
+      } finally {
+        await transport.close();
+      }
+    });
   });
 
   return router;

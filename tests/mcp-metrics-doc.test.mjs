@@ -6,6 +6,7 @@ import { MCP_STAGES, isCriterionMet, isStageMet } from "../client/src/seo/mcpCap
 import { withConflictRetry } from "../server/academy/conflict-retry.mjs";
 import { registerProgressTool } from "../server/academy/progress-tool.mjs";
 import { emitLog, logFenceOutcome, runtimeReport } from "../server/academy/runtime-report.mjs";
+import { withMcpRequestLog } from "../server/academy/mcp-request-log.mjs";
 import { rateLimit } from "../server/middleware/rate-limit.mjs";
 import { writeRequestLog } from "../server/middleware/request-log.mjs";
 
@@ -83,6 +84,7 @@ const REQUIRED_METRICS = [
   "Cross-host resume",
   "Render",
   "Errors: failure lines",
+  "Host usage: MCP request lines",
   "Errors: event lines",
   "Errors: probe success",
   "Server latency: mean",
@@ -95,6 +97,7 @@ const REQUIRED_METRICS = [
 /** Figures whose empty or small answer means nothing unless this query shows the window was observed. */
 const COVERAGE = {
   "Errors: failure lines": "Q5",
+  "Host usage: MCP request lines": "Q5",
   "Errors: event lines": "Q5",
   "Server latency: mean": "Q11",
   "Server latency: request volume": "Q11",
@@ -505,6 +508,19 @@ async function applicationLines(t) {
   const deadlock = Object.assign(new Error("synthetic deadlock"), { code: "40P01" });
   await assert.rejects(withConflictRetry("revoke", () => Promise.reject(deadlock)));
 
+  const handshake = {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "h", version: "1" } },
+  };
+  const toolCall = { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "academy_catalog" } };
+  for (const body of [handshake, toolCall]) {
+    await withMcpRequestLog({ endpoint: "/mcp/me", client: "registered", body, write }, async () =>
+      Response.json({ jsonrpc: "2.0", id: body.id, result: {} }),
+    );
+  }
+
   const names = [
     "failure",
     "heartbeat",
@@ -514,6 +530,8 @@ async function applicationLines(t) {
     "progress unavailable",
     "conflict retried",
     "conflict failed",
+    "mcp handshake",
+    "mcp tool call",
   ];
   assert.equal(written.length, names.length, `one line of each kind: ${JSON.stringify(written)}`);
   return Object.fromEntries(names.map((name, i) => [name, written[i]]));
@@ -854,6 +872,10 @@ describe("a query never reaches past what was observed", () => {
       ["progress unavailable"],
       ["fence refused"],
       ["conflict failed"],
+    ]);
+    assert.deepEqual(logMatches(doc, "Q12", samples), [
+      ["mcp handshake", "mcp tool call"],
+      ["mcp handshake", "mcp tool call"],
     ]);
   });
 });
