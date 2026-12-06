@@ -25,8 +25,13 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
 
-COPY package*.json ./
-RUN bun install --production --frozen-lockfile
+# bun.lock by name: `package*.json` does not match it, and with no lockfile in
+# the stage `--frozen-lockfile` does not fail, it resolves the ranges of
+# package.json (#752). Hence the explicit refusal. scripts/ci-image-smoke.sh
+# compares what the built image holds with the lockfile.
+COPY package.json bun.lock ./
+RUN if [ ! -f bun.lock ]; then echo "no bun.lock in the runner stage: refusing to install" >&2; exit 1; fi \
+    && bun install --production --frozen-lockfile
 
 COPY server ./server
 # Pure progress projection (planned server use; the client consumes it today).

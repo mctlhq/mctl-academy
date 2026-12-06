@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Boots a built academy image six times (ACADEMY_MCP off, on, on with
 # ACADEMY_MCP_AUTH=on, on with ACADEMY_MCP_APPS=on, and ACADEMY_MCP_DASHBOARD=on
-# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres and
-# asserts the route surface. Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
+# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres,
+# asserts the route surface, and compares the installed dependencies with
+# bun.lock (scripts/check-image-lockfile.mjs, needs node on the host).
+# Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
 
 IMAGE="${1:?image}"
@@ -237,5 +239,21 @@ expect 8085 POST /mcp/me 404
 rc=0
 { [ "$(lines "$f" "$ON_LINE")" = 0 ] && [ "$(lines "$f" "$IGNORED_LINE")" = 1 ]; } || rc=1
 check "boot F (dashboard flag on, AUTH off): boots, one 'ignored' line" "$rc"
+
+# The image holds exactly what bun.lock records (#752). Exit 1: it differs;
+# exit 2: it could not be compared. Both fail the run. So does exit 0 without
+# the check's verdict on this image: a run that compared nothing prints none.
+rc=0
+out=$(node "$(dirname "$0")/check-image-lockfile.mjs" "$IMAGE") || rc=$?
+[ -z "$out" ] || echo "$out"
+label="installed dependencies match bun.lock (exit $rc)"
+case "$rc:$out" in
+  "0:check-image-lockfile: $IMAGE: "[1-9]*" installed packages, all as bun.lock records.") ;;
+  0:*)
+    rc=2
+    label="installed dependencies: exit 0 without a verdict, nothing was compared"
+    ;;
+esac
+check "$label" "$rc"
 
 exit "$fail"

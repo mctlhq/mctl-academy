@@ -135,6 +135,10 @@ npm run test:server      # server tests
 cd client && bun install && npm run dev   # client dev server
 ```
 
+The image's runtime stage installs its production dependencies from the same
+`bun.lock`, and the CI image job (`scripts/check-image-lockfile.mjs`, run by
+`scripts/ci-image-smoke.sh`) fails when the built image holds anything else.
+
 ## Licensing
 
 Split, deliberately:
