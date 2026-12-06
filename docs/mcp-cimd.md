@@ -14,7 +14,18 @@ id is typed and no operator registers anything. Off by default.
     public clients, PKCE only;
   - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
     ChatGPT uses this stable URL because the server returns `iss` on
-    authorization responses (RFC 9207). Its per-callback form is not accepted.
+    authorization responses (RFC 9207). Its per-callback form is not accepted;
+  - `https://grok.com/oauth/mcp-client.json` (Grok on grok.com and
+    console.x.ai): a public client, PKCE only. Before it was listed, Grok's
+    sign-in stopped at `invalid_client` ("client_id URL is not permitted by the
+    server's fetch policy").
+  - `https://vscode.dev/oauth/client-metadata.json` (VS Code),
+    `https://antigravity.google/oauth/client-metadata.json` (Google
+    Antigravity) and `https://www.town.com/.well-known/oauth-client-id` (Town):
+    public clients, PKCE only;
+  - `https://agentspodium.com/oauth/mcp/clients/<pod>/<server>.json` (Hermes
+    Agent): one document per pod, public client. Any pod may connect: the
+    redirect URIs sit on agentspodium.com, which AgentsPodium owns.
 
 ## Client authentication
 

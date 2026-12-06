@@ -51,12 +51,68 @@ const CHATGPT = {
   token_endpoint_auth_signing_alg: "RS256",
   jwks_uri: "https://chatgpt.com/oauth/jwks.json",
 };
+const GROK = {
+  client_id: "https://grok.com/oauth/mcp-client.json",
+  client_name: "Grok",
+  client_uri: "https://grok.com",
+  logo_uri: "https://grok.com/icon-512x512.png",
+  redirect_uris: [
+    "https://grok.com/connectors-oauth-exchange-code/",
+    "https://console.x.ai/connectors-oauth-exchange-code/",
+    "http://localhost:8787/callback",
+    "http://127.0.0.1:8787/callback",
+  ],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+// Served on 2026-12-06.
+const VSCODE = {
+  client_name: "Visual Studio Code",
+  grant_types: ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+  application_type: "native",
+  client_id: "https://vscode.dev/oauth/client-metadata.json",
+  client_uri: "https://vscode.dev/product",
+  redirect_uris: ["http://127.0.0.1:33418/", "https://vscode.dev/redirect"],
+};
+const ANTIGRAVITY = {
+  client_id: "https://antigravity.google/oauth/client-metadata.json",
+  client_name: "Google Antigravity",
+  client_uri: "https://antigravity.google",
+  redirect_uris: ["https://antigravity.google/oauth-callback"],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+const TOWN = {
+  application_type: "web",
+  client_id: "https://www.town.com/.well-known/oauth-client-id",
+  client_name: "Town",
+  client_uri: "https://www.town.com",
+  grant_types: ["authorization_code", "refresh_token"],
+  redirect_uris: ["https://www.town.com/api/mcp/oauth/callback"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+// Shape from mctl-telegram docs/platforms/compatibility.md; no pod served one
+// on 2026-12-06, so this document is synthetic.
+const HERMES = {
+  client_id: "https://agentspodium.com/oauth/mcp/clients/pod-1/academy.json",
+  client_name: "Hermes Agent",
+  redirect_uris: ["https://agentspodium.com/oauth/mcp/cb/pod-1/academy"],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+const PUBLIC_VENDORS = [GROK, VSCODE, ANTIGRAVITY, TOWN, HERMES];
 const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
 const vendorKey = rsa();
 const JWKS = {
   keys: [{ ...vendorKey.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }],
 };
-const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT].map((d) => [d.client_id, d]));
+const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT, ...PUBLIC_VENDORS].map((d) => [d.client_id, d]));
 documents.set(CHATGPT.jwks_uri, /** @type {any} */ (JWKS));
 /** @type {string[]} */
 const fetched = [];
@@ -123,7 +179,7 @@ test("only trusted vendor metadata URLs are accepted", () => {
   const head = "https://claude.ai/oauth/";
   const tail = "-client-metadata";
   const ofLength = (n) => head + "a".repeat(n - head.length - tail.length) + tail;
-  for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id, CHATGPT.client_id]) {
+  for (const ok of [CLAUDE, CLAUDE_CODE, CHATGPT, ...PUBLIC_VENDORS].map((d) => d.client_id)) {
     assert.equal(isTrustedClientIdUrl(ok), true, ok);
   }
   for (const bad of [
@@ -131,6 +187,19 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://chatgpt.com/oauth/abc123/client.json",
     "https://chatgpt.com/oauth/jwks.json",
     "https://chatgpt.com/oauth/x-client-metadata",
+    "https://grok.com/oauth/client.json",
+    "https://grok.com/oauth/mcp-client.json/x",
+    "https://console.x.ai/oauth/mcp-client.json",
+    "https://chatgpt.com/oauth/mcp-client.json",
+    "https://vscode.dev/oauth/client-metadata",
+    "https://insiders.vscode.dev/oauth/client-metadata.json",
+    "https://antigravity.google/oauth/jwks.json",
+    "https://town.com/.well-known/oauth-client-id",
+    "https://www.town.com/.well-known/openid-configuration",
+    "https://agentspodium.com/oauth/mcp/cb/pod-1/academy",
+    "https://agentspodium.com/oauth/mcp/clients/pod-1/a/b.json",
+    "https://agentspodium.com/oauth/mcp/clients/../x.json",
+    "https://agentspodium.com/oauth/mcp/clients/Pod/x.json",
     "https://claude.ai/oauth/client.json",
     "https://claude.ai.evil.example/oauth/x",
     "https://evil.claude.ai/oauth/x",
@@ -191,6 +260,40 @@ test("Claude connects with its metadata URL; revoke and operator disable hold", 
     CLAUDE.client_id,
   ]);
   assert.equal(still.rows[0].disabled, true);
+});
+
+for (const { doc, redirectUri } of [
+  { doc: GROK, redirectUri: GROK.redirect_uris[0] },
+  { doc: VSCODE, redirectUri: "https://vscode.dev/redirect" },
+  { doc: VSCODE, redirectUri: "http://127.0.0.1:33418/" },
+  { doc: ANTIGRAVITY, redirectUri: ANTIGRAVITY.redirect_uris[0] },
+  { doc: TOWN, redirectUri: TOWN.redirect_uris[0] },
+  { doc: HERMES, redirectUri: HERMES.redirect_uris[0] },
+]) {
+  test(`${doc.client_name} connects as a public client via ${redirectUri}`, opt, async () => {
+    const u = await authedUser({
+      githubLogin: `cimd-${doc.client_name.toLowerCase().replace(/\W+/g, "-")}-${new URL(redirectUri).port || "web"}`,
+    });
+    const t = await connect(u, doc.client_id, redirectUri);
+    assert.equal((await tools(t.access_token)).status, 200);
+    const row = (
+      await authPool.query(
+        `select "tokenEndpointAuthMethod" m, "clientSecret" k from "oauthClient" where "clientId" = $1`,
+        [doc.client_id],
+      )
+    ).rows[0];
+    assert.deepEqual([row.m, row.k], ["none", null]);
+  });
+}
+
+test("a trusted client cannot use a redirect URI its document does not name", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-bad-redirect" });
+  const a = await flow.authorize(u.cookie, TOWN.client_id, {
+    redirect_uri: "https://evil.example/callback",
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  assert.equal(a.params.get("code"), null);
 });
 
 test("Claude Code connects on a loopback port its document does not name", opt, async () => {
