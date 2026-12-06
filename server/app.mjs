@@ -138,6 +138,7 @@ try {
           pool: authPool,
           resource: mcpAuthConfig.resource,
           allowDiscovered: mcpAuthConfig.cimd === true,
+          allowDynamic: mcpAuthConfig.dcr === true,
         }),
       asServerMetadata,
       catalog: academyCatalog,
@@ -159,6 +160,17 @@ try {
       store: new Map(),
     });
     app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
+    // Registration is unauthenticated with ACADEMY_MCP_DCR=on; with it off the
+    // path answers as unknown and needs no limiter.
+    if (mcpAuthConfig.dcr === true) {
+      const registerLimiter = rateLimit({
+        windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
+        max: MCP_AUTH_INVARIANTS.registerRateMax,
+        store: new Map(),
+      });
+      app.on("POST", "/api/auth/oauth2/register", registerLimiter);
+      console.log("[mcp-auth] dynamic client registration: on");
+    }
   } else {
     if (dashboard) console.warn("[boot] ACADEMY_MCP_DASHBOARD=on ignored: /mcp/me is not mounted");
     if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted");

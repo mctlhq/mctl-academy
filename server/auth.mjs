@@ -5,6 +5,8 @@ import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
 import { academyCimdOptions } from "./academy/cimd.mjs";
+import { academyDcrPlugin } from "./academy/dcr.mjs";
+import { createAuthMiddleware, APIError } from "better-auth/api";
 import pg from "pg";
 import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
 import { dbSslConfig } from "./db-ssl.mjs";
@@ -22,7 +24,7 @@ import {
   readMcpAuthConfig,
   mcpAuthPlugins,
   advertisedAuthMetadata,
-  MCP_AUTH_INVARIANTS,
+  isBlockedAuthPath,
 } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
@@ -403,6 +405,10 @@ export const auth = betterAuth({
       oauthProvider,
       resourcePlugin: academyMcpResourcePlugin,
       cimdPlugin: () => cimd(academyCimdOptions()),
+      // The parameter is annotated so the arrow is not context-sensitive: an
+      // untyped one defers inference and loses the provider's endpoints from auth.api.
+      dcrPlugin: (/** @type {{ dcr?: boolean }} */ config) =>
+        academyDcrPlugin(config, { createAuthMiddleware, APIError }),
     }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
   ],
@@ -430,10 +436,7 @@ export function handleAuthRequest(request) {
   // unknown /api/auth path: clients are created only server-side.
   if (mcpAuth.config) {
     const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
-    if (
-      MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(rel) ||
-      MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((p) => rel.startsWith(p))
-    ) {
+    if (isBlockedAuthPath(rel, mcpAuth.config)) {
       url.pathname = "/api/auth/__blocked__";
       request = new Request(url, request);
     }
