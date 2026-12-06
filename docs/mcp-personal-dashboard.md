@@ -161,3 +161,143 @@ hold. A host that cached the new URI is expected to get resource-not-found and
 fall back to the text answer until its connector is refreshed (not observed in
 any host). There is no migration, so an image rollback is free; older images
 ignore the variable.
+
+## Study plan on the card (issue #712)
+
+Status: implemented behind `ACADEMY_MCP_STUDY_PLAN` (default off) and turned on
+nowhere. It stays off until the [latency gate](#latency-gate) is recorded as met
+from a quiet run and the privacy review of the plan is recorded; turning it on
+is a separately approved change.
+
+### Study plan flag
+
+Quoted like the flag above; anything but `"on"` is off.
+
+| `ACADEMY_MCP_STUDY_PLAN` | `ACADEMY_MCP_DASHBOARD` | `/mcp/me` mounted | Behaviour | Boot line |
+| --- | --- | --- | --- | --- |
+| not `on` | any | any | Both endpoints answer as without the variable, byte for byte | none |
+| `on` | `on` | yes | View `1.1.0` served and linked, plan sent | `[mcp] dashboard study plan: on` |
+| `on` | not `on` | yes | Inert: the pod boots and answers as without the variable | `[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: ACADEMY_MCP_DASHBOARD is not on` |
+| `on` | any | no | Inert: the pod boots, `/mcp/me` is 404 | `[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted` |
+
+Neither case stops a boot, so switching `ACADEMY_MCP_AUTH` or
+`ACADEMY_MCP_DASHBOARD` off stays a rollback with this variable left set.
+
+### What changes with the plan in effect
+
+- `academy_get_progress` links `ui://academy/dashboard/1.1.0`.
+  `ui://academy/dashboard/1.0.0` and `ui://mctl-academy/progress` stay listed
+  and readable with unchanged bytes.
+- Its success result gains view-facing `_meta["ai.mctl.academy/plan"]` =
+  `{ steps }`, one step per domain of the course. `content` and
+  `structuredContent` do not change.
+- No new tool, input argument, scope, route, consent or PRIVACY text, migration,
+  dependency, limit or database statement. `/mcp` does not change.
+
+A step has exactly these keys. It names no question or objective and holds no
+text of the course.
+
+| Key | Value | Source |
+| --- | --- | --- |
+| `domainId` | domain id of the course | course catalogue |
+| `weight` | mock weight of the domain | course catalogue |
+| `published` | published questions of the domain | eligible bundle |
+| `solved`, `openMistakes`, `unseen` | counts of that learner's questions | latest server-recorded attempt per published question, the read the numbers already use |
+| `state` | `work`, `solved` or `no_published_questions` | derived from the counts |
+| `next` | `review_mistakes`, `practice_unseen` or `null` | derived from the counts; set on a `work` step only |
+
+Order: the `work` steps as `recommendDomain` ranks them, so the first is the
+recommended domain; then the solved ones; then those without a published
+question. The key and its value serialize to at most 2 KiB for every course of
+`content/` and for a synthetic eight-domain course with 64-character ids.
+
+### The card with the plan
+
+| Item | Value |
+| --- | --- |
+| Resource | `ui://academy/dashboard/1.1.0`, `text/html;profile=mcp-app`; immutable |
+| Source | `server/academy/dashboard-plan-widget.html`; SHA-256 pinned per URI in `tests/academy-mcp-study-plan.test.mjs` |
+| CSP metadata | as `1.0.0` |
+| Size | 33.2 KB raw, 8.9 KB gzip -9; same budget as `1.0.0` |
+| Tools it may call | as `1.0.0`; the plan adds no call |
+| Links it adds (with `openLinks`) | per `work` step, one of `/mistakes?course=<id>` (the page has no domain filter) or `/practice?course=<id>&domain=<domainId>` |
+
+- "Study plan" sits under the recommendation and says what it is based on: "From
+  attempts saved to your account. It can differ from the numbers on your
+  device." A step shows its title (its id where the domain has no published
+  question), its counts and what to do next.
+- A plan that does not agree with the numbers of the same result is not drawn at
+  all: the card says "The study plan could not be read." and is otherwise
+  unchanged.
+- For a result without a plan, `1.1.0` renders and sends what `1.0.0` does.
+- The plan makes no readiness or certification claim; the card keeps its "This
+  is not exam readiness." line.
+
+**Text-only gap.** A host that renders no view, or declares no `openLinks`, gets
+no link to Academy from this change: the plan is only in `_meta`, and the text
+result is unchanged. The model has the per-domain counts as before, but neither
+the plan's order nor a new web link. Closing that gap would change `content` and
+needs its own decision.
+
+### Latency gate
+
+Fixed before measuring: server p95 of `academy_get_progress` with the plan on at
+most 200 ms, and at most 10 ms above p95 with it off. The method is in the
+header of `scripts/bench/progress-plan-latency.mjs`, which follows it: the
+in-process personal app against a local PostgreSQL, 100 synthetic learners with
+three attempts on every published question of every course, the course with
+most published questions, concurrency 1, five runs per state of 2000 calls each
+after 200 discarded ones, nearest-rank p95, median of the five. More than 10 ms
+between the five p95 values with the plan off makes the result inconclusive,
+which counts as not met.
+
+```
+DATABASE_URL=postgresql://... BETTER_AUTH_SECRET=... bun scripts/bench/progress-plan-latency.mjs
+```
+
+<!-- latency-result: begin (replace the whole block after a quiet run) -->
+
+**PROVISIONAL, MEASURED UNDER LOAD. NOT THE RESULT OF THE GATE.** The table
+below only shows that the script runs end to end: other work heavily loaded the
+machine while it ran. The gate is not recorded as met until a quiet run replaces
+this block.
+
+| Provisional run under load (commit `79dd965`) | Value |
+| --- | --- |
+| Runtime | Bun 1.3.14 |
+| PostgreSQL | 17.12 |
+| Protocol era of the calls | `legacy` |
+| Data | 100 learners, 93,600 attempts; 7 courses, 312 published questions |
+| Measured course | `agentic-ai-builder`, 90 published questions |
+| p95 with the plan off, runs 1 to 5, ms | 5.523, 7.312, 25.357, 16.272, 20.408 |
+| p95 with the plan on, runs 1 to 5, ms | 7.052, 19.985, 24.011, 6.201, 17.098 |
+| Median with the plan off / on, ms | 16.272 / 17.098 |
+| Added by the plan, ms (limit 10) | 0.826 |
+| p95 with the plan, ms (limit 200) | 17.098 |
+| Spread of the runs with the plan off, ms (limit 10) | 19.834 |
+| Verdict of the script | `inconclusive`, which counts as not met |
+
+<!-- latency-result: end -->
+
+### Study plan verification
+
+| Layer | Where |
+| --- | --- |
+| Flag off byte for byte against the pins taken before any plan code, with and without `/mcp/me` | `tests/study-plan-flag-off.test.mjs` |
+| Flag on against the same pins, view digest and budget, payload keys and size, parity with the web fixture, isolation, failed reads, boot, latency arithmetic and cleanup | `tests/academy-mcp-study-plan.test.mjs` |
+| Order and counts of the plan | `tests/progress-shared.test.mjs` |
+| View against a simulated host, with and without a plan | `client/src/__tests__/dashboardPlanWidget.test.ts` |
+| Reference host | `NOT_RUN`, see [`mcp-apps-conformance.md`](mcp-apps-conformance.md) |
+| Commercial hosts | `NOT_RUN` |
+| Shipped image | `scripts/ci-image-smoke.sh` boots G and H |
+
+### Study plan rollback
+
+mctl-gitops PR setting `ACADEMY_MCP_STUDY_PLAN: "off"` if the card reports an
+unreadable plan, the plan disagrees with the web beyond the
+[parity exceptions](#parity-with-the-web), or errors or latency of
+`academy_get_progress` rise. A host that cached
+`ui://academy/dashboard/1.1.0` is expected to get resource-not-found and fall
+back to the text answer until its connector is refreshed (not observed in any
+host). Nothing is stored, so there is nothing to undo, and older images ignore
+the variable.

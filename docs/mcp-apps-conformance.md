@@ -144,6 +144,22 @@ request from the iframe; a mutated view that fetches turned the CSP check red.
 The harness is not part of the repository. Not covered: the double-iframe proxy
 of web hosts, any commercial host, and the two timeouts (unit-tested only).
 
+## Reference host validation: dashboard with study plan (issue #712)
+
+`ui://academy/dashboard/1.1.0` (SHA-256 `89c2af95...2d6e6a`), behind
+`ACADEMY_MCP_STUDY_PLAN` together with `ACADEMY_MCP_DASHBOARD`; see
+[`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#study-plan-on-the-card-issue-712).
+
+Reference host: `NOT_RUN`. The harness of the runs above is not part of the
+repository and was not run for this version, and no commercial host was
+observed. What CI covers instead is a simulated host
+(`client/src/__tests__/dashboardPlanWidget.test.ts`): the same messages as to
+`1.0.0` give the same card and the same requests when no plan is sent, and the
+plan, its links and its unreadable forms are drawn as described. The server test
+checks the document's digest, size budget, CSP metadata and forbidden
+constructs. None of that validates a schema with the official `AppBridge`, runs
+a sandboxed iframe or has a browser enforce the CSP.
+
 ## Rate limit
 
 Anonymous `/mcp` stays at 60 requests per minute per client IP, and hosted
