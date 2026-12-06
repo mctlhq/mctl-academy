@@ -21,6 +21,9 @@ const ALLOWED_KEYS = new Set([
   "status",
   "state",
   "attempts_index",
+  // A refused CIMD client_id: a client's public document URL cut to origin and
+  // path (describeRefusedClientId in cimd.mjs), never a user or a token.
+  "client_url",
 ]);
 
 /** @param {Record<string, unknown>} entry */

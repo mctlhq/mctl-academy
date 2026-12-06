@@ -137,7 +137,8 @@ const fetched = [];
 
 const { app } = await import("../server/app.mjs");
 const { authPool } = await import("../server/auth.mjs");
-const { cimdTransport, isTrustedClientIdUrl } = await import("../server/academy/cimd.mjs");
+const { academyCimdOptions, cimdTransport, describeRefusedClientId, isTrustedClientIdUrl } =
+  await import("../server/academy/cimd.mjs");
 const { advertisedAuthMetadata } = await import("../server/academy/mcp-auth.mjs");
 const { runLedgerSweep } = await import("../server/academy/oauth-ledger-sweep.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
@@ -240,6 +241,28 @@ test("only trusted vendor metadata URLs are accepted", () => {
     assert.equal(isTrustedClientIdUrl(bad), false, bad);
   }
   assert.equal(isTrustedClientIdUrl(ofLength(512)), true);
+});
+
+test("a refused client_id is logged as origin and path only", () => {
+  const lines = [];
+  const real = console.log;
+  console.log = (line) => lines.push(String(line));
+  try {
+    const { isMetadataDocumentUrlAllowed: allowed } = academyCimdOptions();
+    assert.equal(allowed("https://evil.example/oauth/c.json?secret=1#frag"), false);
+    assert.equal(allowed(GROK.client_id), true);
+  } finally {
+    console.log = real;
+  }
+  assert.equal(lines.length, 1, "only the refusal is logged");
+  assert.deepEqual(JSON.parse(lines[0]), {
+    level: "warn",
+    msg: "oauth_cimd_refused",
+    client_url: "https://evil.example/oauth/c.json",
+  });
+  assert.equal(describeRefusedClientId("x".repeat(500)), "not-a-url");
+  assert.ok(describeRefusedClientId(`https://a.example/${"p".repeat(500)}`).length <= 200);
+  assert.equal(describeRefusedClientId(42), "not-a-string");
 });
 
 test("the AS metadata advertises CIMD and no registration endpoint", opt, async () => {
