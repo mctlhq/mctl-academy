@@ -4,13 +4,125 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import McpGuideView from "../McpGuideView.vue";
 import McpConnect from "../../components/McpConnect.vue";
 import { loadMcpStatus, mcpAvailability } from "../../services/mcpStatus";
-import { MCP_HOSTS, MCP_ME_URL, MCP_PERSONAL_HOSTS, MCP_TOOLS, MCP_URL } from "../../seo/mcpGuide.mjs";
+import {
+  MCP_CAPABILITY_ROWS,
+  MCP_STAGES,
+  isStageMet,
+  stageForEndpoint,
+  type McpCapabilityRow,
+  type McpEndpoint,
+  type McpStage,
+} from "../../seo/mcpCapabilities.mjs";
+import {
+  MCP_GUIDE_CAPABILITIES,
+  MCP_HOSTS,
+  MCP_ME_URL,
+  MCP_PERSONAL_HOSTS,
+  MCP_TOOLS,
+  MCP_URL,
+  MCP_VERIFIED_RULE,
+  mcpHostReport,
+} from "../../seo/mcpGuide.mjs";
+import { noscriptBlock } from "../../seo/noscriptContent.mjs";
+
+// The stage records the page reads can be swapped for one test: the shipped
+// ones are used unless a test hands in its own.
+const override = vi.hoisted(() => ({ stages: null as unknown }));
+vi.mock("../../seo/mcpCapabilities.mjs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../seo/mcpCapabilities.mjs")>();
+  return {
+    ...actual,
+    get MCP_STAGES() {
+      return (override.stages as typeof actual.MCP_STAGES | null) ?? actual.MCP_STAGES;
+    },
+  };
+});
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: {} }] });
 const statusFetch = (body: unknown, ok = true) =>
   vi.fn(async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  override.stages = null;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const DAY_MS = 86_400_000;
+/** A fixed clock for the cases whose answer does not turn on the day. */
+const CLOCK = Date.UTC(2026, 11, 6, 12);
+const utc = (day: string) => Date.parse(`${day}T00:00:00.000Z`);
+
+/** The guide with the given time as its clock, or with the browser's own. */
+function mountGuide(time?: number) {
+  vi.stubGlobal("fetch", statusFetch({ catalog: true }));
+  return mount(McpGuideView, {
+    props: time === undefined ? {} : { clock: () => time },
+    global: { plugins: [router] },
+  });
+}
+
+const GUIDE_ENTRIES = [
+  ...MCP_HOSTS.map((host) => ({ endpoint: "/mcp" as McpEndpoint, host, attr: "data-host" })),
+  ...MCP_PERSONAL_HOSTS.map((host) => ({
+    endpoint: "/mcp/me" as McpEndpoint,
+    host,
+    attr: "data-personal-host",
+  })),
+];
+
+const words = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** What the mounted view says about each host: its name, its label and its lines. */
+function viewEntries(w: ReturnType<typeof mountGuide>) {
+  return GUIDE_ENTRIES.map(({ endpoint, host, attr }) => {
+    const article = w.get(`article[${attr}=${host.id}]`);
+    return {
+      endpoint,
+      host: host.id,
+      name: words(article.get("h3").element.firstChild?.textContent ?? ""),
+      label: words(article.get(".mcp-chip").text()),
+      lines: article.findAll(".mcp-observed li").map((li) => words(li.text())),
+    };
+  }).sort((a, b) => `${a.endpoint} ${a.host}`.localeCompare(`${b.endpoint} ${b.host}`));
+}
+
+/** The same, read from the server's no-JavaScript block for the same time. */
+function noscriptEntries(time: number) {
+  const html = noscriptBlock({ kind: "page", path: "/mcp-guide" }, [], time).replace(/<\/?noscript>/g, "");
+  const page = new DOMParser().parseFromString(html, "text/html");
+  return [...page.querySelectorAll("section[data-endpoint]")]
+    .map((section) => ({
+      endpoint: section.getAttribute("data-endpoint") ?? "",
+      host: section.getAttribute("data-host") ?? "",
+      name: words(section.querySelector("h3, h4")?.firstChild?.textContent ?? "").replace(/:$/, ""),
+      label: words(section.querySelector("h3 span, h4 span")?.textContent ?? ""),
+      lines: [...section.querySelectorAll("li")].map((li) => words(li.textContent ?? "")),
+    }))
+    .sort((a, b) => `${a.endpoint} ${a.host}`.localeCompare(`${b.endpoint} ${b.host}`));
+}
+
+/**
+ * A passing run of an endpoint's primary capability in a host the guide lists.
+ * Chosen from the record, so that running a host again changes no test.
+ */
+function passingPrimaryRow(endpoint: McpEndpoint): Readonly<McpCapabilityRow> {
+  const hosts = GUIDE_ENTRIES.filter((e) => e.endpoint === endpoint).map((e) => e.host.id);
+  const row = MCP_CAPABILITY_ROWS.find(
+    (r) =>
+      r.endpoint === endpoint &&
+      r.capability === MCP_GUIDE_CAPABILITIES[endpoint][0] &&
+      r.result === "pass" &&
+      hosts.includes(r.client),
+  );
+  expect(row, `no passing primary row on ${endpoint}`).toBeDefined();
+  return row as Readonly<McpCapabilityRow>;
+}
+
+const chipOf = (w: ReturnType<typeof mountGuide>, row: Readonly<McpCapabilityRow>) => {
+  const attr = row.endpoint === "/mcp" ? "data-host" : "data-personal-host";
+  return w.get(`article[${attr}=${row.client}] .mcp-chip`);
+};
 
 describe("loadMcpStatus", () => {
   it("maps the server flag to live / off", async () => {
@@ -54,13 +166,13 @@ describe("McpConnect", () => {
 describe("McpGuideView", () => {
   it("explains the personal endpoint and reads its availability separately", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: false }));
-    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    const w = mount(McpGuideView, { props: { clock: () => CLOCK }, global: { plugins: [router] } });
     await flushPromises();
     expect(w.get("[data-testid=mcp-me-url]").text()).toBe(MCP_ME_URL);
     expect(w.get(".mcp-personal-state").attributes("data-state")).toBe("off");
     for (const h of MCP_PERSONAL_HOSTS) {
-      expect(w.get(`[data-personal-host=${h.id}]`).text()).toContain(
-        h.status === "verified" ? "Verified" : "Not yet verified",
+      expect(w.get(`[data-personal-host=${h.id}] .mcp-chip`).text()).toBe(
+        mcpHostReport(h.id, "/mcp/me", CLOCK).label,
       );
     }
   });
@@ -70,14 +182,13 @@ describe("McpGuideView", () => {
     await flushPromises();
     expect(w.get(".mcp-personal-state").attributes("data-state")).toBe("unknown");
   });
-  it("covers ChatGPT, Claude and Cursor and labels unverified hosts honestly", async () => {
-    vi.stubGlobal("fetch", statusFetch({ catalog: true }));
-    const w = mount(McpGuideView, { global: { plugins: [router] } });
+  it("covers ChatGPT, Claude and Cursor and labels each from the record", async () => {
+    const w = mountGuide(CLOCK);
     await flushPromises();
     for (const h of MCP_HOSTS) {
       const card = w.get(`[data-host=${h.id}]`);
       expect(card.text()).toContain(h.name);
-      expect(card.text()).toContain(h.status === "verified" ? "Verified" : "Not yet verified");
+      expect(card.get(".mcp-chip").text()).toBe(mcpHostReport(h.id, "/mcp", CLOCK).label);
     }
     expect(w.text()).not.toMatch(/\bapi key\b.*required|sign in to use/i);
     expect(w.get("[data-host=cursor] pre").text()).toContain(MCP_URL);
@@ -104,5 +215,120 @@ describe("McpGuideView", () => {
     expect(takenOver).toBe(false);
     expect(push).not.toHaveBeenCalled();
     push.mockRestore();
+  });
+});
+
+// The server suite (tests/mcp-guide.test.mjs) audits the words against the
+// record. This half holds the view to the same words as the server's page
+// without JavaScript, to the clock it is given, and to the stage records.
+describe("McpGuideView: what it says about a host", () => {
+  const days = [...new Set(MCP_CAPABILITY_ROWS.flatMap((r) => (r.observedAt ? [r.observedAt] : [])))];
+
+  it("shows the same labels and lines as the page without JavaScript, at every age", () => {
+    expect(days.length).toBeGreaterThan(0);
+    const clocks = [
+      CLOCK,
+      Date.UTC(2001, 0, 1),
+      Date.UTC(2040, 0, 1),
+      ...days.flatMap((day) => [utc(day) + 91 * DAY_MS - 1, utc(day) + 91 * DAY_MS]),
+    ];
+    for (const time of clocks) {
+      const w = mountGuide(time);
+      const shown = viewEntries(w);
+      expect(shown.every((e) => e.lines.length > 0)).toBe(true);
+      expect(shown, new Date(time).toISOString()).toEqual(noscriptEntries(time));
+      w.unmount();
+    }
+  });
+
+  it("states the verified rule above the hosts of both endpoints", () => {
+    const w = mountGuide(CLOCK);
+    for (const selector of ["#mcp-personal", "[aria-labelledby=mcp-hosts-title]"]) {
+      const section = w.get(selector).element;
+      const rule = [...section.querySelectorAll("p")].find((p) =>
+        words(p.textContent ?? "").includes(MCP_VERIFIED_RULE),
+      );
+      const firstHost = section.querySelector("article.mcp-host");
+      expect(rule, selector).toBeDefined();
+      expect(firstHost, selector).not.toBeNull();
+      expect(rule!.compareDocumentPosition(firstHost!), selector).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it("turns a run not rechecked on day 91 of the clock it is given", () => {
+    const row = passingPrimaryRow("/mcp");
+    const day91 = utc(row.observedAt ?? "") + 91 * DAY_MS;
+    const stale = `Observed on ${row.observedAt}, not rechecked`;
+    expect(chipOf(mountGuide(day91 - 1), row).text()).not.toBe(stale);
+    const after = chipOf(mountGuide(day91), row);
+    expect(after.text()).toBe(stale);
+    expect(after.attributes("data-status")).toBe("not_rechecked");
+  });
+
+  it("reads the browser's clock when it is mounted, not when it is loaded", () => {
+    const row = passingPrimaryRow("/mcp");
+    const day91 = utc(row.observedAt ?? "") + 91 * DAY_MS;
+    const stale = `Observed on ${row.observedAt}, not rechecked`;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(day91 - 1);
+    expect(chipOf(mountGuide(), row).text()).not.toBe(stale);
+    vi.setSystemTime(day91);
+    expect(chipOf(mountGuide(), row).text()).toBe(stale);
+  });
+
+  it("calls nothing verified on an endpoint whose stage is not met", () => {
+    for (const { endpoint, host, attr } of GUIDE_ENTRIES) {
+      if (isStageMet(stageForEndpoint(endpoint))) continue;
+      const article = mountGuide(CLOCK).get(`article[${attr}=${host.id}]`);
+      expect(article.text()).not.toMatch(/\bVerified\b/);
+      expect(article.findAll("[data-status=verified], [data-state=verified]")).toHaveLength(0);
+    }
+  });
+
+  it("calls a fresh pass verified only while every criterion of its stage is met", () => {
+    const shipped: readonly McpStage[] = MCP_STAGES;
+    const met: McpStage[] = shipped.map((stage) => ({
+      ...stage,
+      criteria: stage.criteria.map((c) => ({
+        ...c,
+        result: "met",
+        observedAt: "2026-12-05",
+        release: "0.1.127",
+        evidenceRef: "docs/fixture.md#fixture",
+      })),
+    }));
+    const anonymousUnknown = met.map((stage) =>
+      stage.endpoint !== "/mcp"
+        ? stage
+        : {
+            ...stage,
+            criteria: stage.criteria.map((c, i) => (i === 0 ? { ...c, result: "unknown" as const } : c)),
+          },
+    );
+    const publicRow = passingPrimaryRow("/mcp");
+    const personalRow = passingPrimaryRow("/mcp/me");
+    const chipAt = (row: Readonly<McpCapabilityRow>) => chipOf(mountGuide(utc(row.observedAt ?? "")), row);
+
+    override.stages = met;
+    for (const row of [publicRow, personalRow]) {
+      expect(chipAt(row).text()).toBe("Verified");
+      expect(chipAt(row).attributes("data-status")).toBe("verified");
+    }
+    override.stages = anonymousUnknown;
+    expect(chipAt(publicRow).text()).toBe("Unverified");
+    expect(chipAt(personalRow).text()).toBe("Verified");
+    override.stages = [];
+    expect(chipAt(publicRow).text()).toBe("Unverified");
+    expect(chipAt(personalRow).text()).toBe("Unverified");
+  });
+
+  it("never calls a capability unsupported or working", () => {
+    for (const time of [CLOCK, Date.UTC(2040, 0, 1)]) {
+      const w = mountGuide(time);
+      for (const article of w.findAll("article.mcp-host")) {
+        expect(article.get(".mcp-chip").text()).not.toMatch(/\b(unsupported|working|works)\b/i);
+        expect(article.get(".mcp-observed").text()).not.toMatch(/\b(unsupported|working|works)\b/i);
+      }
+    }
   });
 });

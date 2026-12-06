@@ -1,16 +1,10 @@
-// First, before server/app.mjs: it decides which dist the app serves.
-import "./helpers/client-dist-fixture.mjs";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import * as record from "../client/src/seo/mcpCapabilities.mjs";
 import { MCP_HOSTS, MCP_PERSONAL_HOSTS } from "../client/src/seo/mcpGuide.mjs";
-import { noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
 import { MCP_ME_PATH } from "../server/academy/mcp-auth.mjs";
 import { MCP_PATH } from "../server/academy/mcp.mjs";
-import { app } from "../server/app.mjs";
-import { assertSpaTemplate, loadCourseCatalog, renderSpaPage } from "../server/spa.mjs";
 
 /**
  * The capability record (client/src/seo/mcpCapabilities.mjs, issue #714).
@@ -26,6 +20,8 @@ import { assertSpaTemplate, loadCourseCatalog, renderSpaPage } from "../server/s
  * The broken copies are synthetic on purpose. Recording a run changes the
  * docs and the record together and must leave this file alone, so that an
  * edit here always means a rule changed, not the data.
+ *
+ * What /mcp-guide says from this record is held by tests/mcp-guide.test.mjs.
  */
 
 const {
@@ -627,23 +623,6 @@ function stageProblems(stages, { now, readDoc, docPaths }) {
   return problems;
 }
 
-/** Hosts the guide still marks verified by hand that the record cannot back with a pass row. */
-function unbackedHosts(hosts, endpoint, capability, rows) {
-  return hosts
-    .filter((h) => h.status === "verified")
-    .filter(
-      (h) =>
-        !rows.some(
-          (r) =>
-            r.client === h.id &&
-            r.endpoint === endpoint &&
-            r.capability === capability &&
-            r.result === "pass",
-        ),
-    )
-    .map((h) => h.id);
-}
-
 /** The guide host a docs surface is named after: its name, alone or qualified in parentheses. */
 const guideHostNamed = (hosts, surface) =>
   hosts.find((h) => surface === h.name || surface.startsWith(`${h.name} (`));
@@ -998,19 +977,6 @@ describe("the capability record as data", () => {
     assertNamed(dated({ observedAt: "2026-12-19" }), missing);
     const card = rowAt(CATALOGUE, "Alpha (web)", "card");
     assertNamed(rowProblems(rowsWith(card, { serverRelease: null }), FIXTURE_NOW), missing);
-  });
-
-  test("every host the guide still marks verified by hand has a pass row in the record", () => {
-    const rows = MCP_CAPABILITY_ROWS;
-    assert.deepEqual(unbackedHosts(MCP_HOSTS, "/mcp", "text", rows), []);
-    assert.deepEqual(unbackedHosts(MCP_PERSONAL_HOSTS, "/mcp/me", "personal_connection", rows), []);
-    // Red on a host nobody observed, on one whose row was never run, and on a pass for another capability.
-    const verified = (id) => [{ id, status: "verified" }];
-    assert.deepEqual(unbackedHosts(verified("gemini"), "/mcp", "text", FIXTURE_ROWS), ["gemini"]);
-    assert.deepEqual(unbackedHosts(verified("beta"), "/mcp", "text", FIXTURE_ROWS), ["beta"]);
-    assert.deepEqual(unbackedHosts(verified("alpha"), "/mcp/me", "text_with_card", FIXTURE_ROWS), ["alpha"]);
-    assert.deepEqual(unbackedHosts(verified("alpha"), "/mcp", "text", FIXTURE_ROWS), []);
-    assert.deepEqual(unbackedHosts([{ id: "gemini", status: "unverified" }], "/mcp", "text", rows), []);
   });
 
   test("a surface named after a guide host is filed under the guide's id for it", () => {
@@ -1691,104 +1657,5 @@ describe("what a guide may say about one row", () => {
     // The loop is not vacuous: under met stages a pass row is verified on each of its three current days.
     assert.ok(verified >= 3 * MCP_CAPABILITY_ROWS.filter((r) => r.result === "pass").length);
     assert.ok(verified > 0);
-  });
-});
-
-describe("nothing renders from the record yet", () => {
-  const SOURCE_DIRS = ["server", "client/src", "shared", "scripts"];
-  const OWN_FILES = [RECORD_PATH, "client/src/seo/mcpCapabilities.d.mts"];
-  const isSource = (path) => /\.(mjs|js|ts|mts|vue)$/.test(path) && !/(^|\/)node_modules\//.test(path);
-  const isTest = (path) => /(^|\/)__tests__\/|\.(test|spec)\.(ts|mjs)$/.test(path);
-
-  /** Source files, tests and the record itself aside, that mention the record module. */
-  const importersOf = (files) =>
-    [...files]
-      .filter(([path]) => isSource(path) && !isTest(path) && !OWN_FILES.includes(path))
-      .filter(([, text]) => text.includes("mcpCapabilities"))
-      .map(([path]) => path)
-      .sort();
-
-  test("no server, client, shared or script source imports the record", () => {
-    const files = new Map();
-    for (const dir of SOURCE_DIRS) {
-      for (const name of readdirSync(new URL(dir, ROOT), { recursive: true, encoding: "utf8" })) {
-        const path = `${dir}/${name.split("\\").join("/")}`;
-        if (isSource(path)) files.set(path, readRepoFile(path));
-      }
-    }
-    // The scan saw the tree: the record itself, the two renderers of the guide, and a file of
-    // every other source directory are in it.
-    for (const path of [
-      ...OWN_FILES,
-      "client/src/seo/noscriptContent.mjs",
-      "client/src/views/McpGuideView.vue",
-      "server/spa.mjs",
-      "shared/progress.mjs",
-      "scripts/build-content-bundle.mjs",
-    ]) {
-      assert.ok(files.has(path), `the scan did not reach ${path}`);
-    }
-    assert.deepEqual(importersOf(files), []);
-
-    const wired = new Map([
-      ["client/src/seo/noscriptContent.mjs", 'import { MCP_CAPABILITY_ROWS } from "./mcpCapabilities.mjs";'],
-      [
-        "client/src/views/McpGuideView.vue",
-        'import { capabilityStatement } from "../seo/mcpCapabilities.mjs";',
-      ],
-      ["client/src/__tests__/mcpCapabilities.test.ts", 'import "../seo/mcpCapabilities.mjs";'],
-      [RECORD_PATH, "// mcpCapabilities"],
-      ["client/src/content-bundle.json", '"mcpCapabilities"'],
-      ["server/spa.mjs", "// no mention"],
-    ]);
-    assert.deepEqual(importersOf(wired), [
-      "client/src/seo/noscriptContent.mjs",
-      "client/src/views/McpGuideView.vue",
-    ]);
-  });
-
-  // A page shell with the tags server/spa.mjs rewrites and nothing else, so the
-  // pin below moves only when the renderer or the guide's own data moves, not
-  // when client/index.html does.
-  const SHELL = [
-    "<!doctype html>",
-    '<html lang="en">',
-    "  <head>",
-    "    <title>Shell</title>",
-    '    <meta name="description" content="Shell description" />',
-    '    <meta name="robots" content="index, follow" />',
-    '    <link rel="canonical" href="https://academy.mctl.ai/" />',
-    '    <meta property="og:title" content="Shell" />',
-    '    <meta property="og:description" content="Shell description" />',
-    '    <meta property="og:url" content="https://academy.mctl.ai/" />',
-    '    <meta name="twitter:title" content="Shell" />',
-    '    <meta name="twitter:description" content="Shell description" />',
-    "  </head>",
-    "  <body>",
-    '    <div id="root"></div>',
-    "  </body>",
-    "</html>",
-    "",
-  ].join("\n");
-  const GUIDE_PAGE = { kind: "page", path: "/mcp-guide" };
-  const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
-
-  test("/mcp-guide and its no-JavaScript block are byte for byte what main served before the record", async () => {
-    // Both digests were taken from main at f623f6d, before this module existed.
-    // The change that renders the guide from the record (issue #714, task 1)
-    // changes these bytes on purpose and replaces this pin with its own tests.
-    const block = noscriptBlock(GUIDE_PAGE, []);
-    assert.equal(sha256(block), "a2390ee678fb2140fbc0994c0a952bc2e1532703d3600fda5f8219931876cb80");
-    const shell = renderSpaPage(assertSpaTemplate(SHELL), GUIDE_PAGE, []);
-    assert.equal(shell.status, 200);
-    assert.equal(sha256(shell.html), "2ddeff2f72fb957ec1ad0c7d7cdc2292ac26e7ebf9b0cbaecfc1b009c508a35c");
-
-    // The route adds nothing of its own: it serves the renderer's output for the shipped page.
-    const res = await app.request("/mcp-guide");
-    assert.equal(res.status, 200);
-    const served = await res.text();
-    const page = assertSpaTemplate(readRepoFile("client/index.html"));
-    assert.equal(served, renderSpaPage(page, GUIDE_PAGE, loadCourseCatalog()).html);
-    assert.ok(served.includes(block));
   });
 });

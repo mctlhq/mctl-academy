@@ -4,10 +4,9 @@
  * against which server release; and, per endpoint, which verified criteria of
  * its stage are recorded.
  *
- * Nothing renders from this module yet. /mcp-guide still shows the hand-set
- * `status` of mcpGuide.mjs, and tests/mcp-capabilities.test.mjs fails if a
- * renderer starts importing this file before the change that switches the
- * guide over.
+ * /mcp-guide and its no-JavaScript text render from this module, through
+ * mcpHostReport() in mcpGuide.mjs, for the time of each rendering. Recording a
+ * run or a stage criterion changes this file and the docs, and nothing else.
  *
  * The rows are the cells of the three host matrices in the repository docs
  * (docs/mcp-public-launch.md twice, docs/mcp-personal-dashboard.md once), one

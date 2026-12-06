@@ -14,7 +14,9 @@ import {
   MCP_SAMPLE_CALL,
   MCP_SDK_EVIDENCE,
   MCP_URL,
+  MCP_VERIFIED_RULE,
   mcpGuideHeadMeta,
+  mcpHostReport,
 } from "../seo/mcpGuide.mjs";
 import { applyHeadMeta, restoreHeadMeta, type SavedHeadDefaults } from "../seo/headTags";
 // The Privacy link is a plain link, not a RouterLink. /privacy is a lazy route:
@@ -22,6 +24,14 @@ import { applyHeadMeta, restoreHeadMeta, type SavedHeadDefaults } from "../seo/h
 // chunk it no longer has, and the click would go nowhere. A page load always
 // works, as it does from the footer.
 import { PRIVACY_PATH } from "../seo/spaRoutes.mjs";
+
+// The age of every observed run is decided here, each time the page is
+// mounted: not when the module is loaded and not when the client is built. The
+// clock is a prop so that a test can hand in its own; the router passes none.
+const props = withDefaults(defineProps<{ clock?: () => number | Date }>(), { clock: () => Date.now() });
+const now = props.clock();
+const publicHosts = MCP_HOSTS.map((h) => ({ ...h, report: mcpHostReport(h.id, "/mcp", now) }));
+const personalHosts = MCP_PERSONAL_HOSTS.map((h) => ({ ...h, report: mcpHostReport(h.id, "/mcp/me", now) }));
 
 // Same head strings server/spa.mjs renders for /mcp-guide, restored on leaving.
 const saved: SavedHeadDefaults = new Map();
@@ -51,8 +61,6 @@ async function copyPersonalUrl() {
     copied.value = "Copy failed, select the URL by hand";
   }
 }
-
-const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet verified");
 </script>
 
 <template>
@@ -100,10 +108,16 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
       <ul>
         <li v-for="f in MCP_PERSONAL_FACTS" :key="f">{{ f }}</li>
       </ul>
-      <article v-for="h in MCP_PERSONAL_HOSTS" :key="h.id" class="mcp-host" :data-personal-host="h.id">
+      <p>{{ MCP_VERIFIED_RULE }}</p>
+      <article v-for="h in personalHosts" :key="h.id" class="mcp-host" :data-personal-host="h.id">
         <h3>
-          {{ h.name }} <span class="mcp-chip" :data-status="h.status">{{ statusLabel(h.status) }}</span>
+          {{ h.name }} <span class="mcp-chip" :data-status="h.report.state">{{ h.report.label }}</span>
         </h3>
+        <ul class="mcp-observed">
+          <li v-for="(l, i) in h.report.lines" :key="i" :data-capability="l.capability" :data-state="l.state">
+            {{ l.text }}
+          </li>
+        </ul>
         <ol>
           <li v-for="s in h.steps" :key="s">{{ s }}</li>
         </ol>
@@ -114,12 +128,17 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
       <h2 id="mcp-hosts-title">Public endpoint: host setup</h2>
       <p>
         {{ MCP_SDK_EVIDENCE }} The steps below follow each host's generic "add a custom MCP server by URL"
-        flow; menu names change between versions. A host is marked verified only after an observed run.
+        flow; menu names change between versions. {{ MCP_VERIFIED_RULE }}
       </p>
-      <article v-for="h in MCP_HOSTS" :key="h.id" class="mcp-host" :data-host="h.id">
+      <article v-for="h in publicHosts" :key="h.id" class="mcp-host" :data-host="h.id">
         <h3>
-          {{ h.name }} <span class="mcp-chip" :data-status="h.status">{{ statusLabel(h.status) }}</span>
+          {{ h.name }} <span class="mcp-chip" :data-status="h.report.state">{{ h.report.label }}</span>
         </h3>
+        <ul class="mcp-observed">
+          <li v-for="(l, i) in h.report.lines" :key="i" :data-capability="l.capability" :data-state="l.state">
+            {{ l.text }}
+          </li>
+        </ul>
         <ol>
           <li v-for="s in h.steps" :key="s">{{ s }}</li>
         </ol>
@@ -195,6 +214,14 @@ const statusLabel = (s: string) => (s === "verified" ? "Verified" : "Not yet ver
 }
 .mcp-chip[data-status="verified"] {
   border-color: var(--accent);
+}
+.mcp-observed {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  color: var(--surface-fg-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 pre {
   overflow-x: auto;

@@ -7,8 +7,17 @@ requires the exact string `on`, and stays off (fail closed) otherwise.
 ## Host compatibility matrix
 
 Only an observed run counts. Record it as a line `verified: <host id>` with
-client name, version, date and what was observed. Until then a host is
-"unverified" and the website says so.
+client name, version, date, server release and what was observed. Until then a
+host is "unverified" here.
+
+The website does not repeat this table's status. It words every host from the
+capability record (`client/src/seo/mcpCapabilities.mjs`), which a test holds to
+the matrices in the docs. A host, or one capability of it, reads as "Verified"
+there only for a run observed no more than 90 days ago on an endpoint whose
+verification criteria are all recorded as met. A run observed while they are not
+reads as "Unverified" with its date, a partial one as "Partly observed", a run
+past that age as "not rechecked" with its date, and anything not observed as
+"Not run". "verified (live)" below says only that a live run was observed.
 
 | Host | Status | Evidence |
 | --- | --- | --- |
@@ -147,7 +156,8 @@ endpoint `/mcp/me`, read-only, in the owner's browser, driven by the agent:
   come from the generated catalog, never from literals.
 - `/mcp-guide` (indexable, in the sitemap, linked from the main navigation)
   holds the URL, the two tools, what is never returned, host steps and a curl
-  example. Host status is data in `client/src/seo/mcpGuide.mjs`.
+  example. Host steps are data in `client/src/seo/mcpGuide.mjs`; what the page
+  says about each host comes from `client/src/seo/mcpCapabilities.mjs`.
 - `GET /api/mcp-status` reports `{ catalog, personal }` from the same flags
   that mount the routes, so the pages say "live" or "not enabled" truthfully
   and without spending the caller's `/mcp` rate quota. A failed read is shown

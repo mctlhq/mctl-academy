@@ -410,10 +410,12 @@ describe("the clock of a rendered page is injected", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("every sitemap route renders the same HTML at any time", () => {
+  test("of the sitemap routes only the MCP guide depends on the time", () => {
+    // The guide dates what was observed in each host (tests/mcp-guide.test.mjs).
     assert.ok(paths.includes("/mcp-guide"));
     for (const path of paths) {
-      assert.equal(render(path, "2026-12-06T00:00:00.000Z"), render(path, "2031-01-01T00:00:00.000Z"), path);
+      const same = render(path, "2026-12-06T00:00:00.000Z") === render(path, "2031-01-01T00:00:00.000Z");
+      assert.equal(same, path !== "/mcp-guide", path);
     }
   });
 });
