@@ -51,12 +51,27 @@ const CHATGPT = {
   token_endpoint_auth_signing_alg: "RS256",
   jwks_uri: "https://chatgpt.com/oauth/jwks.json",
 };
+const GROK = {
+  client_id: "https://grok.com/oauth/mcp-client.json",
+  client_name: "Grok",
+  client_uri: "https://grok.com",
+  logo_uri: "https://grok.com/icon-512x512.png",
+  redirect_uris: [
+    "https://grok.com/connectors-oauth-exchange-code/",
+    "https://console.x.ai/connectors-oauth-exchange-code/",
+    "http://localhost:8787/callback",
+    "http://127.0.0.1:8787/callback",
+  ],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
 const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
 const vendorKey = rsa();
 const JWKS = {
   keys: [{ ...vendorKey.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }],
 };
-const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT].map((d) => [d.client_id, d]));
+const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT, GROK].map((d) => [d.client_id, d]));
 documents.set(CHATGPT.jwks_uri, /** @type {any} */ (JWKS));
 /** @type {string[]} */
 const fetched = [];
@@ -123,7 +138,7 @@ test("only trusted vendor metadata URLs are accepted", () => {
   const head = "https://claude.ai/oauth/";
   const tail = "-client-metadata";
   const ofLength = (n) => head + "a".repeat(n - head.length - tail.length) + tail;
-  for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id, CHATGPT.client_id]) {
+  for (const ok of [CLAUDE.client_id, CLAUDE_CODE.client_id, CHATGPT.client_id, GROK.client_id]) {
     assert.equal(isTrustedClientIdUrl(ok), true, ok);
   }
   for (const bad of [
@@ -131,6 +146,10 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://chatgpt.com/oauth/abc123/client.json",
     "https://chatgpt.com/oauth/jwks.json",
     "https://chatgpt.com/oauth/x-client-metadata",
+    "https://grok.com/oauth/client.json",
+    "https://grok.com/oauth/mcp-client.json/x",
+    "https://console.x.ai/oauth/mcp-client.json",
+    "https://chatgpt.com/oauth/mcp-client.json",
     "https://claude.ai/oauth/client.json",
     "https://claude.ai.evil.example/oauth/x",
     "https://evil.claude.ai/oauth/x",
@@ -191,6 +210,19 @@ test("Claude connects with its metadata URL; revoke and operator disable hold", 
     CLAUDE.client_id,
   ]);
   assert.equal(still.rows[0].disabled, true);
+});
+
+test("Grok connects with its metadata URL as a public client", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-grok" });
+  const t = await connect(u, GROK.client_id, GROK.redirect_uris[0]);
+  assert.equal((await tools(t.access_token)).status, 200);
+  const row = (
+    await authPool.query(
+      `select "tokenEndpointAuthMethod" m, "clientSecret" k from "oauthClient" where "clientId" = $1`,
+      [GROK.client_id],
+    )
+  ).rows[0];
+  assert.deepEqual([row.m, row.k], ["none", null]);
 });
 
 test("Claude Code connects on a loopback port its document does not name", opt, async () => {

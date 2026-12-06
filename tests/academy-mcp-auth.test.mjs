@@ -86,7 +86,7 @@ describe("T2 invariants and the seam", () => {
       accessTokenFormat: "opaque",
       disableJwtPlugin: true,
       allowDynamicClientRegistration: false,
-      cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com"],
+      cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com", "https://grok.com"],
       cimdTokenEndpointAuthMethods: ["none", "private_key_jwt"],
       codeChallengeMethods: ["S256"],
       scopes: ["academy:progress.read", "offline_access"],

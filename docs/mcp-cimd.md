@@ -14,7 +14,11 @@ id is typed and no operator registers anything. Off by default.
     public clients, PKCE only;
   - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
     ChatGPT uses this stable URL because the server returns `iss` on
-    authorization responses (RFC 9207). Its per-callback form is not accepted.
+    authorization responses (RFC 9207). Its per-callback form is not accepted;
+  - `https://grok.com/oauth/mcp-client.json` (Grok on grok.com and
+    console.x.ai): a public client, PKCE only. Before it was listed, Grok's
+    sign-in stopped at `invalid_client` ("client_id URL is not permitted by the
+    server's fetch policy").
 
 ## Client authentication
 

@@ -27,7 +27,7 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // Origins whose Client ID Metadata Documents are accepted when
   // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR; the owner chose Claude and
   // ChatGPT (2026-12-04).
-  cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com"],
+  cimdTrustedOrigins: ["https://claude.ai", "https://chatgpt.com", "https://grok.com"],
   // What a discovered client may use at the token endpoint. private_key_jwt is
   // ChatGPT's preference; its keys come from a jwks_uri on the document's own
   // origin. Shared secrets are never accepted.

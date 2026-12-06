@@ -19,11 +19,13 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
 /**
  * Where each vendor publishes its documents; keeps a request from probing other
  * paths. ChatGPT sends the stable URL to a server that returns `iss`
- * (RFC 9207), as this one does; the per-callback form is not accepted.
+ * (RFC 9207), as this one does; the per-callback form is not accepted. Grok
+ * publishes one document for grok.com and console.x.ai.
  */
 const METADATA_PATHS = Object.freeze({
   "https://claude.ai": /^\/oauth\/[a-z0-9-]+-client-metadata$/,
   "https://chatgpt.com": /^\/oauth\/client\.json$/,
+  "https://grok.com": /^\/oauth\/mcp-client\.json$/,
 });
 
 /** Exact origin from the list and that vendor's document path, nothing else. */
