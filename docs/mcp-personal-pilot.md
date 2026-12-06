@@ -129,8 +129,8 @@ verification run"). It was created through the gated `oauthOps` Jobs of
 mctl-gitops (dry run mctl-gitops#3268, create mctl-gitops#3269 at
 2026-12-06T06:12:09Z, create gate switched off again in mctl-gitops#3270). The
 consent was given by the owner, signed in with a disposable GitHub account in a
-separate browser profile; the agent gave no consent and made no revocation or
-deletion, and no token went through argv, stdout or a chat. The learner answered
+separate browser profile; the agent gave no consent, and no token went through
+argv, stdout or a chat. The learner answered
 five questions of one course (5 attempts, 2 correct, 3 open mistakes). Times are
 UTC.
 
@@ -196,8 +196,27 @@ Personal stage (`/mcp/me`):
   of the consent page to `PRIVACY.md`; it passed in the checks of the release
   commit of 0.1.131 and in a local run on 2026-12-06.
 
-Not recorded yet: `revoke_gives_401` and `synthetic_account_deleted_zero_rows`,
-which wait for the owner's revocation and account deletion.
+Revocation and deletion of the same run (the owner decided on 2026-12-06 that the
+browser steps may be done by the agent in the owner's Chrome profile; the
+disposable account, signed in there, was disconnected and deleted that way after
+the owner confirmed the deletion in chat):
+
+- `criterion: personal/revoke_gives_401. met, 2026-12-06, release 0.1.131`
+  The authenticated smoke passed 13 checks at 09:49:34 with a token valid until
+  about 09:56. The grant was disconnected in the "Connected apps" dialog and
+  confirmed; at 09:49:50 the progress call and the smoke answered 401 with the same,
+  still unexpired token (8 checks passed, 5 failed, all 401), and the dialog then
+  read "No apps are connected". The client was disabled afterwards by the gated Job
+  (mctl-gitops#3276, receipt `result: disabled`, `pairs: 1`, every token and
+  consent count 0, 10:05).
+- `criterion: personal/synthetic_account_deleted_zero_rows. met, 2026-12-06, release 0.1.131`
+  After "Delete account permanently" (about 10:06) the page showed the signed-out
+  state with 0 answers, the old token still answered 401, and the owner ran the
+  read-only script `after` at 10:09:59: 0 rows in all 13 places that name the
+  learner (user, academy_oauth_grant, academy_oauth_pair_fence, account, attempts,
+  oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, question_reports,
+  question_votes, session, and mentions in verification), 0 learners paired with the
+  test client, which stays registered and disabled (`disabled` true).
 
 Parity of the web Progress page and `academy_get_progress` for the same learner and
 course (`agentic-ai-builder`): both gave 90 questions, 5 attempted, 2 correct, 3

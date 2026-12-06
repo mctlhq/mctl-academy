@@ -183,16 +183,6 @@ export const MCP_CAPABILITY_ROWS = Object.freeze([
   ...dashboardLine({ client: "grok", surface: "Grok" }, NOT_RUN_6),
 ]);
 
-const notRecorded = (id, criterion) =>
-  Object.freeze({
-    id,
-    criterion,
-    result: "not_recorded",
-    observedAt: null,
-    release: null,
-    evidenceRef: null,
-  });
-
 /** A criterion with its run: the result, the day, the release and where the docs record it. */
 const recorded = (id, criterion, run) => Object.freeze({ id, criterion, ...run });
 
@@ -217,8 +207,9 @@ const ALERT_QUIET =
  * docs record is filled in: the verification run of 2026-12-06 on release
  * 0.1.131 (docs/mcp-personal-pilot.md). Earlier public smokes on 0.1.126 and
  * 0.1.127 stay in docs/mcp-public-launch.md and docs/mcp-personal-dashboard.md
- * as history; the record holds the latest run of each criterion. What a run
- * did not reach stays not recorded.
+ * as history; the record holds the latest run of each criterion. A criterion
+ * that a later run did not reach is entered as not recorded again, never kept
+ * as met from an older run.
  *
  * Recording a result is a change in two places, and the record test fails on
  * either alone: the entry here, and a marker
@@ -281,10 +272,15 @@ export const MCP_STAGES = Object.freeze([
         "with a synthetic learner, the 40-minute soak meets its criteria: no failed call or refresh, at least one refresh, p95 at most 1500 ms",
         RUN_2026_12_06,
       ),
-      notRecorded("revoke_gives_401", "revoking the synthetic learner's grant gives 401 on the next call"),
-      notRecorded(
+      recorded(
+        "revoke_gives_401",
+        "revoking the synthetic learner's grant gives 401 on the next call",
+        RUN_2026_12_06,
+      ),
+      recorded(
         "synthetic_account_deleted_zero_rows",
         "deleting the synthetic account leaves zero rows of that account",
+        RUN_2026_12_06,
       ),
       recorded(
         "alert_me_challenge_broken_quiet",
