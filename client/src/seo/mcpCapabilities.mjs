@@ -193,16 +193,32 @@ const notRecorded = (id, criterion) =>
     evidenceRef: null,
   });
 
+/** A criterion with its run: the result, the day, the release and where the docs record it. */
+const recorded = (id, criterion, run) => Object.freeze({ id, criterion, ...run });
+
+/**
+ * The verification run of 2026-12-06 on release 0.1.131: the public and personal
+ * checks, the synthetic learner's smoke and soak, and the read-only database and
+ * metrics readings, all recorded in the docs section below.
+ */
+const RUN_2026_12_06 = Object.freeze({
+  result: "met",
+  observedAt: "2026-12-06",
+  release: "0.1.131",
+  evidenceRef: "docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131",
+});
+
 const ALERT_QUIET =
   "not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown)";
 
 /**
  * The verified criteria of each stage ("Public and personal gates" in the
  * design of issue #714), one entry per criterion. Only what the repository
- * docs record is filled in: the public smoke, last recorded on release
- * 0.1.127 (an earlier run on 0.1.126 is in docs/mcp-public-launch.md). That
- * smoke also reads /api/mcp-status, but the docs record no separate result
- * for it, so it stays not recorded. Everything else waits for a recorded run.
+ * docs record is filled in: the verification run of 2026-12-06 on release
+ * 0.1.131 (docs/mcp-personal-pilot.md). Earlier public smokes on 0.1.126 and
+ * 0.1.127 stay in docs/mcp-public-launch.md and docs/mcp-personal-dashboard.md
+ * as history; the record holds the latest run of each criterion. What a run
+ * did not reach stays not recorded.
  *
  * Recording a result is a change in two places, and the record test fails on
  * either alone: the entry here, and a marker
@@ -219,52 +235,72 @@ export const MCP_STAGES = Object.freeze([
     id: "anonymous",
     endpoint: "/mcp",
     criteria: Object.freeze([
-      Object.freeze({
-        id: "public_smoke",
-        criterion:
-          "`node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0",
-        result: "met",
-        observedAt: "2026-12-05",
-        release: "0.1.127",
-        evidenceRef: "docs/mcp-personal-dashboard.md#observations-of-2026-12-05-release-01127-flag-on",
-      }),
-      notRecorded("mcp_status_catalog", "`GET /api/mcp-status` reports `catalog: true`"),
-      notRecorded(
+      recorded(
+        "public_smoke",
+        "`node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0",
+        RUN_2026_12_06,
+      ),
+      recorded("mcp_status_catalog", "`GET /api/mcp-status` reports `catalog: true`", RUN_2026_12_06),
+      recorded(
         "runtime_mcp_on_every_pod",
         "every running pod writes `academy_runtime` with `mcp_on:1` (rollout check, `docs/mcp-release-runbook.md`)",
+        RUN_2026_12_06,
       ),
-      notRecorded("alert_mcp_unavailable_quiet", `\`AcademyMcpUnavailable\` ${ALERT_QUIET}`),
+      recorded("alert_mcp_unavailable_quiet", `\`AcademyMcpUnavailable\` ${ALERT_QUIET}`, RUN_2026_12_06),
     ]),
   }),
   Object.freeze({
     id: "personal",
     endpoint: "/mcp/me",
     criteria: Object.freeze([
-      notRecorded("pods_run_registry_digest", "every pod runs the registry digest"),
-      notRecorded(
+      recorded("pods_run_registry_digest", "every pod runs the registry digest", RUN_2026_12_06),
+      recorded(
         "attempts_index_valid",
         "database, read-only: `attempts_user_question_latest_idx` is valid",
+        RUN_2026_12_06,
       ),
-      notRecorded("ledger_migration_applied", "database, read-only: migration `1755600000000` is applied"),
-      notRecorded("no_waiting_locks", "database, read-only: no waiting locks"),
-      notRecorded("runtime_series_every_pod", "`academy_runtime_*` series exist for every running pod"),
-      notRecorded("personal_smoke_expect_on", "`mcp-personal-smoke.mjs --expect on` exits 0"),
-      notRecorded(
+      recorded(
+        "ledger_migration_applied",
+        "database, read-only: migration `1755600000000` is applied",
+        RUN_2026_12_06,
+      ),
+      recorded("no_waiting_locks", "database, read-only: no waiting locks", RUN_2026_12_06),
+      recorded(
+        "runtime_series_every_pod",
+        "`academy_runtime_*` series exist for every running pod",
+        RUN_2026_12_06,
+      ),
+      recorded("personal_smoke_expect_on", "`mcp-personal-smoke.mjs --expect on` exits 0", RUN_2026_12_06),
+      recorded(
         "personal_smoke_authed",
         "with a synthetic learner, `mcp-personal-smoke.mjs --expect on --authed` passes",
+        RUN_2026_12_06,
       ),
-      notRecorded(
+      recorded(
         "soak_40_minutes",
         "with a synthetic learner, the 40-minute soak meets its criteria: no failed call or refresh, at least one refresh, p95 at most 1500 ms",
+        RUN_2026_12_06,
       ),
       notRecorded("revoke_gives_401", "revoking the synthetic learner's grant gives 401 on the next call"),
       notRecorded(
         "synthetic_account_deleted_zero_rows",
         "deleting the synthetic account leaves zero rows of that account",
       ),
-      notRecorded("alert_me_challenge_broken_quiet", `\`AcademyMcpMeChallengeBroken\` ${ALERT_QUIET}`),
-      notRecorded("alert_runtime_report_missing_quiet", `\`AcademyRuntimeReportMissing\` ${ALERT_QUIET}`),
-      notRecorded("disclosure_equals_privacy", "the disclosure text equals `PRIVACY.md` (existing test)"),
+      recorded(
+        "alert_me_challenge_broken_quiet",
+        `\`AcademyMcpMeChallengeBroken\` ${ALERT_QUIET}`,
+        RUN_2026_12_06,
+      ),
+      recorded(
+        "alert_runtime_report_missing_quiet",
+        `\`AcademyRuntimeReportMissing\` ${ALERT_QUIET}`,
+        RUN_2026_12_06,
+      ),
+      recorded(
+        "disclosure_equals_privacy",
+        "the disclosure text equals `PRIVACY.md` (existing test)",
+        RUN_2026_12_06,
+      ),
     ]),
   }),
 ]);

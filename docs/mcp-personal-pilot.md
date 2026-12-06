@@ -119,6 +119,92 @@ Then the closing checks: revoke the grant from the connected-apps page, expect t
 smoke `--authed` to turn red; delete the synthetic account and expect zero rows for it in the OAuth tables and in
 `attempts`.
 
+## Verification run of 2026-12-06 (release 0.1.131)
+
+The anonymous and personal stages were run against production on release 0.1.131
+(pod image `ghcr.io/mctlhq/mctl-academy:0.1.131@sha256:d9e6b8072f966864bb8825b159a0673ad8e0a54bea7a95963dbbde419d8af2dd`,
+linux/amd64 manifest `sha256:ce5ec7d04ed785214fa8f883f7c30b7e648456f9dbb9b9aa43cd3d7faaf222f0`).
+The synthetic learner used the test client `academy-verify-2026-12` ("Academy
+verification run"). It was created through the gated `oauthOps` Jobs of
+mctl-gitops (dry run mctl-gitops#3268, create mctl-gitops#3269 at
+2026-12-06T06:12:09Z, create gate switched off again in mctl-gitops#3270). The
+consent was given by the owner, signed in with a disposable GitHub account in a
+separate browser profile; the agent gave no consent and made no revocation or
+deletion, and no token went through argv, stdout or a chat. The learner answered
+five questions of one course (5 attempts, 2 correct, 3 open mistakes). Times are
+UTC.
+
+Each line below carries the marker that `tests/mcp-capabilities.test.mjs` compares
+with the capability record (`client/src/seo/mcpCapabilities.mjs`).
+
+Anonymous stage (`/mcp`):
+
+- `criterion: anonymous/public_smoke. met, 2026-12-06, release 0.1.131`
+  Production smoke with `--apps on --personal on`: 28 checks passed, none failed,
+  exit 0 (08:57). It replaces the runs on 0.1.126 and 0.1.127, which stay in
+  `docs/mcp-public-launch.md` and `docs/mcp-personal-dashboard.md` as history.
+- `criterion: anonymous/mcp_status_catalog. met, 2026-12-06, release 0.1.131`
+  `GET /api/mcp-status` answered `{"catalog":true,"personal":true}` (08:57).
+- `criterion: anonymous/runtime_mcp_on_every_pod. met, 2026-12-06, release 0.1.131`
+  One running pod, and `academy_runtime_mcp_on`, `academy_runtime_mcp_auth_on` and
+  `academy_runtime_fence` read 1 for it; no running pod was without them (06:20 and
+  09:00). The rollout check of `docs/mcp-release-runbook.md` held for two minutes
+  at the rollout of 01:41.
+- `criterion: anonymous/alert_mcp_unavailable_quiet. met, 2026-12-06, release 0.1.131`
+  The rule `AcademyMcpUnavailable` was loaded (group `mctl-academy.mcp`, health
+  ok, inactive, evaluated at 09:00); its series `probe_success{job="academy-mcp"}`
+  had 60 samples in the last hour; `ALERTS` held no entry for it in 24 hours.
+
+Personal stage (`/mcp/me`):
+
+- `criterion: personal/pods_run_registry_digest. met, 2026-12-06, release 0.1.131`
+  The pod runs `ghcr.io/mctlhq/mctl-academy:0.1.131@sha256:d9e6b807...`, which is
+  the registry digest of that tag at 09:44. At the rollout (01:41) the image
+  config digest of the pod equalled that of the linux/amd64 manifest.
+- `criterion: personal/attempts_index_valid. met, 2026-12-06, release 0.1.131`
+  `attempts_user_question_latest_idx` was valid and ready (read-only script run by
+  the owner, 09:00).
+- `criterion: personal/ledger_migration_applied. met, 2026-12-06, release 0.1.131`
+  Migration `1755600000000_oauth-ledger-lifecycle` was recorded as run (09:00).
+- `criterion: personal/no_waiting_locks. met, 2026-12-06, release 0.1.131`
+  No session was waiting for a lock and no lock was ungranted (09:00).
+- `criterion: personal/runtime_series_every_pod. met, 2026-12-06, release 0.1.131`
+  The `academy_runtime_*` gauges had a series for the one running pod, 120 samples
+  of each in the last hour (09:00).
+- `criterion: personal/personal_smoke_expect_on. met, 2026-12-06, release 0.1.131`
+  `mcp-personal-smoke.mjs --expect on`: 6 checks passed, exit 0 (08:57).
+- `criterion: personal/personal_smoke_authed. met, 2026-12-06, release 0.1.131`
+  `--expect on --authed`: 13 checks passed, exit 0 (08:58), and again after the
+  soak, right before the revocation (09:42). A run at 09:41 had answered 401
+  because the 15-minute access token had lapsed after the soak; it was not a
+  revocation, and a one-minute soak refreshed the token before the passing run.
+- `criterion: personal/soak_40_minutes. met, 2026-12-06, release 0.1.131`
+  08:58:19 to 09:38:22: 235 calls, all ok, 2 refreshes, no refresh or persist
+  failure, latency p50 216 ms, p95 279 ms, maximum 307 ms against the 1500 ms
+  budget.
+- `criterion: personal/alert_me_challenge_broken_quiet. met, 2026-12-06, release 0.1.131`
+  The rule `AcademyMcpMeChallengeBroken` was loaded (same group, health ok,
+  inactive); its series `probe_success{job="academy-mcp-me"}` had 60 samples in
+  the last hour; `ALERTS` held no entry for it in 24 hours (09:00).
+- `criterion: personal/alert_runtime_report_missing_quiet. met, 2026-12-06, release 0.1.131`
+  The rule `AcademyRuntimeReportMissing` was loaded (same group, health ok,
+  inactive), the `academy_runtime_*` series were present, and it was not firing
+  at 06:20 or 09:00. In the 24 hours before, its alert had been pending once and
+  never fired.
+- `criterion: personal/disclosure_equals_privacy. met, 2026-12-06, release 0.1.131`
+  `client/src/content/__tests__/consentCopy.test.ts` holds every disclosure sentence
+  of the consent page to `PRIVACY.md`; it passed in the checks of the release
+  commit of 0.1.131 and in a local run on 2026-12-06.
+
+Not recorded yet: `revoke_gives_401` and `synthetic_account_deleted_zero_rows`,
+which wait for the owner's revocation and account deletion.
+
+Parity of the web Progress page and `academy_get_progress` for the same learner and
+course (`agentic-ai-builder`): both gave 90 questions, 5 attempted, 2 correct, 3
+open mistakes, 85 not answered, accuracy 40 %, and per-domain solved counts
+1 of 19, 0 of 22, 0 of 23 and 1 of 26. No host such as claude.ai or ChatGPT used
+this client, so no capability row changes.
+
 ## Rate limits
 
 Per minute, in memory, per pod. "Address" is `CF-Connecting-IP`, for the app's limiter and for
