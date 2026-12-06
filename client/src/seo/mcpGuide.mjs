@@ -181,7 +181,7 @@ export const MCP_CAPABILITY_NAMES = Object.freeze({
 });
 
 /** When the guide says "Verified", in words; both renderers show it above the host entries. */
-export const MCP_VERIFIED_RULE = `A host, or one capability of it, is marked verified only when the run was observed no more than ${STALENESS_DAYS} days ago and every verification criterion of that endpoint is recorded as met. The label beside a host's name covers the first line under it.`;
+export const MCP_VERIFIED_RULE = `A host, or one capability of it, is marked verified only when the run passed, was observed no more than ${STALENESS_DAYS} days ago, and every verification criterion of that endpoint is recorded as met. The label beside a host's name is for the first capability listed under it.`;
 
 /**
  * The words for a statement of the record. A run that failed is "Unverified"

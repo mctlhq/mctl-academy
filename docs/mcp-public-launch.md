@@ -13,11 +13,12 @@ host is "unverified" here.
 The website does not repeat this table's status. It words every host from the
 capability record (`client/src/seo/mcpCapabilities.mjs`), which a test holds to
 the matrices in the docs. A host, or one capability of it, reads as "Verified"
-there only for a run observed no more than 90 days ago on an endpoint whose
-verification criteria are all recorded as met. A run observed while they are not
-reads as "Unverified" with its date, a partial one as "Partly observed", a run
-past that age as "not rechecked" with its date, and anything not observed as
-"Not run". "verified (live)" below says only that a live run was observed.
+there only for a passing run observed no more than 90 days ago on an endpoint
+whose verification criteria are all recorded as met. A run observed while they
+are not reads as "Unverified" with its date, a partial one as "Partly
+observed", a run past that age as "not rechecked" with its date, and anything
+not observed as "Not run". "verified (live)" below says only that a live run
+was observed.
 
 | Host | Status | Evidence |
 | --- | --- | --- |

@@ -342,6 +342,16 @@ describe("the guide says about a host only what the record justifies", () => {
     );
   });
 
+  test("the verified rule says all that a reader needs to judge a label by", () => {
+    // Public wording, pinned whole like the names: a dropped condition would promise more.
+    assert.equal(
+      MCP_VERIFIED_RULE,
+      "A host, or one capability of it, is marked verified only when the run passed, was observed no more " +
+        "than 90 days ago, and every verification criterion of that endpoint is recorded as met. " +
+        "The label beside a host's name is for the first capability listed under it.",
+    );
+  });
+
   test("the served guide states the verified rule above the hosts of each endpoint", () => {
     // Without JavaScript this paragraph is all that says what the labels under it mean.
     const ruled = [
