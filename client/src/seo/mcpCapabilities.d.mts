@@ -42,8 +42,9 @@ export interface McpCapabilityRow {
    * Deviation from the design of issue #714, whose row makes only
    * `clientVersion` nullable: this is null for a row observed before the
    * record existed whose docs line names no release (the rows of 2026-12-03
-   * and 2026-12-04), and for a row that was not run. A release is never
-   * invented; a guide words null as "release not recorded".
+   * and 2026-12-04), and for a row that was not run. A run observed after
+   * 2026-12-04 names its release (the record test requires it). A release is
+   * never invented; a guide words null as "release not recorded".
    */
   serverRelease: string | null;
   /** `<docs path>#<heading anchor>` of the matrix that carries the cell. */

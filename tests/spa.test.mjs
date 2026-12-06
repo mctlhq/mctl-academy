@@ -16,6 +16,8 @@ import {
   renderSpaPage,
 } from "../server/spa.mjs";
 import { courseHeadMeta } from "../client/src/seo/courseMeta.mjs";
+import { MCP_CAPABILITY_ROWS } from "../client/src/seo/mcpCapabilities.mjs";
+import { MCP_HOSTS, MCP_PERSONAL_HOSTS } from "../client/src/seo/mcpGuide.mjs";
 
 // The real head of the shipped page; tests/helpers/client-dist-fixture.mjs
 // serves this same file as the fixture dist's index.html.
@@ -382,6 +384,53 @@ describe("initial HTML carries content without JavaScript", () => {
 
   test("a template without the mount point fails loudly", () => {
     assert.throws(() => assertSpaTemplate(SOURCE_INDEX.replace('<div id="root"></div>', "")), /id="root"/);
+  });
+});
+
+describe("the clock of a rendered page is injected", () => {
+  const SITEMAP = readFileSync(new URL("../client/public/sitemap.xml", import.meta.url), "utf8");
+  const paths = [...SITEMAP.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  const render = (path, now) =>
+    renderSpaPage(SOURCE_INDEX, classifySpaPath(path, catalog), catalog, new Date(now)).html;
+
+  test("the handler reads its clock once for every page it renders, never when it is built", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "academy-clock-"));
+    const indexPath = join(dir, "index.html");
+    writeFileSync(indexPath, SOURCE_INDEX);
+    let reads = 0;
+    const now = () => {
+      reads += 1;
+      return new Date("2026-12-06T12:00:00.000Z");
+    };
+    const probe = new Hono();
+    probe.get("/*", createSpaHandler({ indexPath, catalog, now }));
+    assert.equal(reads, 0, "building the handler reads no clock");
+    for (const [i, path] of ["/practice", "/mcp-guide", "/mcp-guide", "/nope"].entries()) {
+      await probe.request(path);
+      assert.equal(reads, i + 1, path);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("of the sitemap routes only the MCP guide depends on the time", () => {
+    // The guide dates what was observed in each host (tests/mcp-guide.test.mjs). The two clocks
+    // are the day of the latest run it shows and long after it: both taken from the record, so
+    // that dating a run anew changes nothing here.
+    const listed = new Set([
+      ...MCP_HOSTS.map((h) => `/mcp ${h.id}`),
+      ...MCP_PERSONAL_HOSTS.map((h) => `/mcp/me ${h.id}`),
+    ]);
+    const latest = MCP_CAPABILITY_ROWS.filter((r) => r.observedAt && listed.has(`${r.endpoint} ${r.client}`))
+      .map((r) => r.observedAt)
+      .sort()
+      .at(-1);
+    assert.ok(latest, "the guide dates no run: nothing would depend on the time");
+    const fresh = Date.parse(`${latest}T12:00:00.000Z`);
+    const longAfter = fresh + 400 * 86_400_000;
+    assert.ok(paths.includes("/mcp-guide"));
+    for (const path of paths) {
+      assert.equal(render(path, fresh) === render(path, longAfter), path !== "/mcp-guide", path);
+    }
   });
 });
 

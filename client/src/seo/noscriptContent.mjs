@@ -10,18 +10,23 @@
  * unchanged. Plain .mjs and pure (no DOM, no Node APIs), like courseMeta.mjs.
  *
  * Every value comes from the course catalog, the constants below, the shared
- * page modules or the generated privacy policy, and is HTML-escaped here.
+ * page modules, the MCP guide's data and capability record or the generated
+ * privacy policy, and is HTML-escaped here.
  */
 
 import { PRACTICE_DESCRIPTION } from "./courseMeta.mjs";
 import {
   MCP_GUIDE_DESCRIPTION,
+  MCP_HOSTS,
   MCP_ME_URL,
   MCP_NEVER,
   MCP_PERSONAL_FACTS,
+  MCP_PERSONAL_HOSTS,
   MCP_PERSONAL_TOOL,
   MCP_TOOLS,
   MCP_URL,
+  MCP_VERIFIED_RULE,
+  mcpHostReport,
 } from "./mcpGuide.mjs";
 import { PRIVACY_POLICY } from "./privacyPage.mjs";
 import { PRIVACY_PATH, SUPPORT_PATH } from "./spaRoutes.mjs";
@@ -129,12 +134,66 @@ function supportHtml() {
   return `<h1>${esc(SUPPORT_TITLE)}</h1><p>${esc(SUPPORT_LEAD)}</p>${sections}<p>${esc(SUPPORT_INDEPENDENCE)}</p>`;
 }
 
+/** The hosts of each endpoint's section of the guide, and the level of their headings there. */
+const GUIDE_SECTIONS = Object.freeze({
+  "/mcp": { hosts: MCP_HOSTS, heading: "h3" },
+  "/mcp/me": { hosts: MCP_PERSONAL_HOSTS, heading: "h4" },
+});
+
+/**
+ * The host entries of one endpoint as plain HTML: each host's label and one
+ * line per capability, worded by mcpHostReport() for the clock of this
+ * rendering. McpGuideView.vue shows the same labels and lines. `record` is the
+ * shipped capability record unless a caller hands in another.
+ */
+export function mcpGuideHostsHtml(endpoint, now, record) {
+  const section = GUIDE_SECTIONS[endpoint];
+  if (!section) throw new Error(`MCP guide: no host section for the endpoint ${endpoint}`);
+  return section.hosts
+    .map((host) => {
+      const report = mcpHostReport(host.id, endpoint, now, record);
+      const lines = report.lines
+        .map(
+          (line) =>
+            `<li data-capability="${esc(line.capability)}" data-state="${esc(line.state)}">${esc(line.text)}</li>`,
+        )
+        .join("");
+      return (
+        `<section data-endpoint="${esc(endpoint)}" data-host="${esc(host.id)}">` +
+        `<${section.heading}>${esc(host.name)}: <span data-state="${esc(report.state)}">${esc(report.label)}</span></${section.heading}>` +
+        `<ul>${lines}</ul></section>`
+      );
+    })
+    .join("");
+}
+
+function mcpGuideBody(now) {
+  const tools = MCP_TOOLS.map((t) => `<li><code>${esc(t.name)}</code>: ${esc(t.returns)}</li>`).join("");
+  const never = MCP_NEVER.map((n) => `<li>${esc(n)}</li>`).join("");
+  const facts = MCP_PERSONAL_FACTS.map((f) => `<li>${esc(f)}</li>`).join("");
+  const rule = `<p>${esc(MCP_VERIFIED_RULE)}</p>`;
+  return (
+    `<h1>Connect MCTL Academy over MCP</h1><p>${esc(MCP_GUIDE_DESCRIPTION)}</p>` +
+    `<p>Server URL: <code>${esc(MCP_URL)}</code></p><h2>Tools</h2><ul>${tools}</ul>` +
+    `<h2>Never returned by the public endpoint</h2><ul>${never}</ul>` +
+    `<h2>Hosts on the public server</h2>${rule}${mcpGuideHostsHtml("/mcp", now)}` +
+    `<h2>Your progress</h2><p>Personal server URL: <code>${esc(MCP_ME_URL)}</code>. ` +
+    `It adds <code>${esc(MCP_PERSONAL_TOOL.name)}</code> after you sign in.</p><ul>${facts}</ul>` +
+    `<h3>Hosts on the personal server</h3>${rule}${mcpGuideHostsHtml("/mcp/me", now)}` +
+    `<p><a href="/">mctl academy home</a></p>`
+  );
+}
+
 /**
  * Inner HTML of the `<noscript>` block for a page classified by
  * server/spa.mjs, or "" for pages that carry no public content (the
  * user-specific views and 404s). Only sitemap routes get content.
+ *
+ * `now` is the clock of this rendering, a Date or epoch milliseconds. This
+ * module never reads the time itself. The MCP guide dates its host entries by
+ * it, so that page cannot be rendered without one.
  */
-export function noscriptBody(page, catalog) {
+export function noscriptBody(page, catalog, now) {
   switch (page.kind) {
     case "course":
       return courseBody(page.course, catalog);
@@ -145,21 +204,7 @@ export function noscriptBody(page, catalog) {
       if (page.path === "/practice") {
         return `<h1>${esc(PRACTICE_HEADING)}</h1><p>${esc(PRACTICE_LEAD)}</p><h2>Choose a course</h2>${courseLinks(catalog, null)}<p><a href="/">mctl academy home</a></p>`;
       }
-      if (page.path === "/mcp-guide") {
-        const tools = MCP_TOOLS.map((t) => `<li><code>${esc(t.name)}</code>: ${esc(t.returns)}</li>`).join(
-          "",
-        );
-        const never = MCP_NEVER.map((n) => `<li>${esc(n)}</li>`).join("");
-        const facts = MCP_PERSONAL_FACTS.map((f) => `<li>${esc(f)}</li>`).join("");
-        return (
-          `<h1>Connect MCTL Academy over MCP</h1><p>${esc(MCP_GUIDE_DESCRIPTION)}</p>` +
-          `<p>Server URL: <code>${esc(MCP_URL)}</code></p><h2>Tools</h2><ul>${tools}</ul>` +
-          `<h2>Never returned by the public endpoint</h2><ul>${never}</ul>` +
-          `<h2>Your progress</h2><p>Personal server URL: <code>${esc(MCP_ME_URL)}</code>. ` +
-          `It adds <code>${esc(MCP_PERSONAL_TOOL.name)}</code> after you sign in.</p><ul>${facts}</ul>` +
-          `<p><a href="/">mctl academy home</a></p>`
-        );
-      }
+      if (page.path === "/mcp-guide") return mcpGuideBody(now);
       if (page.path === PRIVACY_PATH) {
         // The policy and a way back, nothing more: this page adds no wording
         // to PRIVACY.md (tests/privacy-page.test.mjs).
@@ -184,8 +229,8 @@ const FIXED_TEXT_PATHS = Object.freeze([PRIVACY_PATH, SUPPORT_PATH]);
  * policy as written, and /support, whose wording is fixed as a whole: the
  * notice speaks of a course overview those pages lack.
  */
-export function noscriptBlock(page, catalog) {
-  const body = noscriptBody(page, catalog);
+export function noscriptBlock(page, catalog, now) {
+  const body = noscriptBody(page, catalog, now);
   if (!body) return "";
   const fixed = page.kind === "page" && FIXED_TEXT_PATHS.includes(page.path);
   const notice = fixed ? "" : `<p>${esc(NOSCRIPT_NOTICE)}</p>`;

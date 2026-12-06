@@ -169,10 +169,19 @@ function notFound(html, title) {
  * index.html as it should be served for one classified path: head tags per
  * route (renderHead) plus, for public pages, a static <noscript> content
  * block after the mount point so the initial HTML is not empty.
+ *
+ * `now` is the clock of this one rendering, handed on to the content block so
+ * that anything dated is decided when the page is rendered. The default reads
+ * the time at each call, never when this module is loaded.
+ *
+ * @param {string} template
+ * @param {any} page
+ * @param {Array<any>} [catalog]
+ * @param {Date | number} [now]
  */
-export function renderSpaPage(template, page, catalog = []) {
+export function renderSpaPage(template, page, catalog = [], now = new Date()) {
   const out = renderHead(template, page);
-  const block = noscriptBlock(page, catalog);
+  const block = noscriptBlock(page, catalog, now);
   if (!block) return out;
   // Home only: a hidden plain-text summary inside the mount point, for
   // fetchers that drop <noscript> when counting content. Vue empties #root on
@@ -259,9 +268,18 @@ export const NOINDEX_ROBOTS_TAG = "noindex";
  * other read failure, or a template missing a tag renderSpaPage rewrites,
  * still throws to app.onError: those are bugs, not a missing build.
  *
- * @param {{ indexPath: string, catalog: Array<{ id: string }>, log?: { error(message: string): void }, extraPaths?: readonly string[] }} options
+ * `now` is the clock, read once for every page rendered: only the template is
+ * kept between requests, never anything that depends on the time.
+ *
+ * @param {{ indexPath: string, catalog: Array<{ id: string }>, log?: { error(message: string): void }, extraPaths?: readonly string[], now?: () => Date | number }} options
  */
-export function createSpaHandler({ indexPath, catalog, log = console, extraPaths = [] }) {
+export function createSpaHandler({
+  indexPath,
+  catalog,
+  log = console,
+  extraPaths = [],
+  now = () => new Date(),
+}) {
   let template = null;
   let reportedMissing = false;
   return async (c) => {
@@ -283,6 +301,7 @@ export function createSpaHandler({ indexPath, catalog, log = console, extraPaths
       template,
       classifySpaPath(c.req.path, catalog, extraPaths),
       catalog,
+      now(),
     );
     if (status === 404) c.header("X-Robots-Tag", NOINDEX_ROBOTS_TAG);
     return c.html(html, status);

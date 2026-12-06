@@ -280,9 +280,8 @@ tables below copy them, and the test fails when they differ. Recording a run
 changes the record, the `criterion` marker in the docs section it cites, and
 these tables, in one change.
 
-At `a062e5b`, `/mcp-guide` does not apply this rule yet: it still shows the
-hand-set statuses of `client/src/seo/mcpGuide.mjs`. The change that renders the
-guide from the record applies it (A11-D9).
+`/mcp-guide` renders its host statements from the same record and applies this
+rule (A11-D9).
 
 ### Stage states
 

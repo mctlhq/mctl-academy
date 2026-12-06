@@ -1,16 +1,10 @@
-// First, before server/app.mjs: it decides which dist the app serves.
-import "./helpers/client-dist-fixture.mjs";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import * as record from "../client/src/seo/mcpCapabilities.mjs";
 import { MCP_HOSTS, MCP_PERSONAL_HOSTS } from "../client/src/seo/mcpGuide.mjs";
-import { noscriptBlock } from "../client/src/seo/noscriptContent.mjs";
 import { MCP_ME_PATH } from "../server/academy/mcp-auth.mjs";
 import { MCP_PATH } from "../server/academy/mcp.mjs";
-import { app } from "../server/app.mjs";
-import { assertSpaTemplate, loadCourseCatalog, renderSpaPage } from "../server/spa.mjs";
 
 /**
  * The capability record (client/src/seo/mcpCapabilities.mjs, issue #714).
@@ -26,6 +20,8 @@ import { assertSpaTemplate, loadCourseCatalog, renderSpaPage } from "../server/s
  * The broken copies are synthetic on purpose. Recording a run changes the
  * docs and the record together and must leave this file alone, so that an
  * edit here always means a rule changed, not the data.
+ *
+ * What /mcp-guide says from this record is held by tests/mcp-guide.test.mjs.
  */
 
 const {
@@ -209,7 +205,39 @@ const [CATALOGUE, DASHBOARD] = CARD_MATRICES;
 
 const CARD_CELL_RE = /^(PASS|PARTIAL|FAIL|NOT_RUN)(?: \(.+\))?$/;
 const LIVE_EVIDENCE_RE = /^verified: ([a-z0-9-]+)\. (\d{4}-\d{2}-\d{2}), /;
-const releasesIn = (text) => [...text.matchAll(/\brelease (\d+\.\d+\.\d+)\b/g)].map((m) => m[1]);
+// Any case: a sentence that opens with "Release 0.1.117" names a release as much as "release 0.1.117" does.
+const RELEASE_MENTION_RE = /\brelease (\d+\.\d+\.\d+)\b/gi;
+const releasesIn = (text) => [...text.matchAll(RELEASE_MENTION_RE)].map((m) => m[1]);
+
+/**
+ * The status of a live line of the text matrix, and the result of the record
+ * row it is tied to. A run that did not fully pass is recorded in the same way
+ * as one that passed, so recording it is a data and docs change.
+ */
+const LIVE_STATUS_RESULT = Object.freeze({
+  "verified (live)": "pass",
+  "partial (live)": "partial",
+  "failed (live)": "fail",
+});
+
+/**
+ * Words that, in the clause naming a release, say the run was not on it, or on
+ * another one. Docs cells are free text: what a sentence means cannot be
+ * checked, so this is a consistency guard that catches the plain ways to name
+ * the record's release and deny it, not an adversarial one.
+ */
+const RELEASE_QUALIFIER_RE =
+  /\b(?:not|never|unknown|previous|earlier|instead|except|without|older|newer|before|after|rather)\b|n't\b/i;
+
+/** Every release a text names, with the clause that names it: the text between the sentence ends or semicolons around it. */
+function releaseClauses(text) {
+  const ends = [...text.matchAll(/[;!?]|\.(?=\s|$)/g)].map((m) => m.index);
+  return [...text.matchAll(RELEASE_MENTION_RE)].map((m) => {
+    const start = ends.filter((at) => at < m.index).pop();
+    const end = ends.find((at) => at >= m.index);
+    return { release: m[1], clause: text.slice(start === undefined ? 0 : start + 1, end).trim() };
+  });
+}
 
 /** The first cell of the docs line a row stands for. */
 const docsLineOf = (row) => (row.clientVersion ? `${row.surface} ${row.clientVersion}` : row.surface);
@@ -313,7 +341,7 @@ function matrixDrift({ rows, readDoc, serverTests }) {
         problems.push(`${where}: docs say unverified, record says ${row.result}`);
       continue;
     }
-    if (status !== "verified (live)") {
+    if (!Object.hasOwn(LIVE_STATUS_RESULT, status)) {
       problems.push(`${where}: unknown status "${status}"`);
       continue;
     }
@@ -327,11 +355,19 @@ function matrixDrift({ rows, readDoc, serverTests }) {
     const marker = `${personal ? "personal-" : ""}${row.client}`;
     if (m[1] !== marker)
       problems.push(`${where}: docs marker "verified: ${m[1]}", record gives "verified: ${marker}"`);
-    if (row.result !== "pass") problems.push(`${where}: docs say verified (live), record says ${row.result}`);
+    if (row.result !== LIVE_STATUS_RESULT[status]) {
+      problems.push(`${where}: docs say ${status}, record says ${row.result}`);
+    }
     if (row.observedAt !== m[2]) problems.push(`${where}: docs date ${m[2]}, record ${row.observedAt}`);
-    const releases = releasesIn(evidence);
+    const named = releaseClauses(evidence);
+    const releases = named.map((n) => n.release);
     if (releases.length > 1 || (releases[0] ?? null) !== row.serverRelease) {
       problems.push(`${where}: docs name release [${releases.join(", ")}], record ${row.serverRelease}`);
+    } else if (named.length === 1) {
+      // The one release is the record's own; its clause may not take it back.
+      const [{ release, clause }] = named;
+      const word = RELEASE_QUALIFIER_RE.exec(clause)?.[0];
+      if (word) problems.push(`${where}: the clause naming release ${release} holds "${word}" ("${clause}")`);
     }
   }
 
@@ -381,6 +417,13 @@ function matrixDrift({ rows, readDoc, serverTests }) {
   }
   return problems;
 }
+
+/**
+ * The last day an observed row may lack its server release: the runs of
+ * 2026-12-03 and 2026-12-04 happened before the record existed and their docs
+ * lines name none. Every later run has to say what it ran against.
+ */
+const LAST_DAY_WITHOUT_RELEASE = "2026-12-04";
 
 const CLIENT_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const VERSION_RE = /^\d+(\.\d+)+$/;
@@ -440,6 +483,9 @@ function rowProblems(rows, now) {
     } else {
       const problem = dayProblem(row.observedAt, now);
       if (problem) bad(`observedAt ${problem}`);
+      else if (row.observedAt > LAST_DAY_WITHOUT_RELEASE && row.serverRelease === null) {
+        bad(`observed after ${LAST_DAY_WITHOUT_RELEASE} without a server release`);
+      }
     }
     if (row.serverRelease !== null && !RELEASE_RE.test(row.serverRelease))
       bad("serverRelease is not a release");
@@ -615,23 +661,6 @@ function stageProblems(stages, { now, readDoc, docPaths }) {
   for (const mark of unclaimed)
     problems.push(`${mark.path}: ${mark.marker} names no criterion of the record`);
   return problems;
-}
-
-/** Hosts the guide still marks verified by hand that the record cannot back with a pass row. */
-function unbackedHosts(hosts, endpoint, capability, rows) {
-  return hosts
-    .filter((h) => h.status === "verified")
-    .filter(
-      (h) =>
-        !rows.some(
-          (r) =>
-            r.client === h.id &&
-            r.endpoint === endpoint &&
-            r.capability === capability &&
-            r.result === "pass",
-        ),
-    )
-    .map((h) => h.id);
 }
 
 /** The guide host a docs surface is named after: its name, alone or qualified in parentheses. */
@@ -974,17 +1003,20 @@ describe("the capability record as data", () => {
     for (const [rows, expected] of cases) assertNamed(rowProblems(rows, FIXTURE_NOW), expected);
   });
 
-  test("every host the guide still marks verified by hand has a pass row in the record", () => {
-    const rows = MCP_CAPABILITY_ROWS;
-    assert.deepEqual(unbackedHosts(MCP_HOSTS, "/mcp", "text", rows), []);
-    assert.deepEqual(unbackedHosts(MCP_PERSONAL_HOSTS, "/mcp/me", "personal_connection", rows), []);
-    // Red on a host nobody observed, on one whose row was never run, and on a pass for another capability.
-    const verified = (id) => [{ id, status: "verified" }];
-    assert.deepEqual(unbackedHosts(verified("gemini"), "/mcp", "text", FIXTURE_ROWS), ["gemini"]);
-    assert.deepEqual(unbackedHosts(verified("beta"), "/mcp", "text", FIXTURE_ROWS), ["beta"]);
-    assert.deepEqual(unbackedHosts(verified("alpha"), "/mcp/me", "text_with_card", FIXTURE_ROWS), ["alpha"]);
-    assert.deepEqual(unbackedHosts(verified("alpha"), "/mcp", "text", FIXTURE_ROWS), []);
-    assert.deepEqual(unbackedHosts([{ id: "gemini", status: "unverified" }], "/mcp", "text", rows), []);
+  test("a run observed after 2026-12-04 names its server release", () => {
+    const personal = rowAt(TEXT_MATRIX, "Alpha (personal endpoint `/mcp/me`)", "personal_connection");
+    assert.deepEqual([personal.observedAt, personal.serverRelease], ["2026-12-04", null]);
+    const missing = /observed after 2026-12-04 without a server release/;
+    const dated = (patch) => rowProblems(rowsWith(personal, patch), FIXTURE_NOW);
+    // The last day without one is accepted as it stands, and a later day with its release.
+    assert.deepEqual(dated({}), []);
+    assert.deepEqual(dated({ observedAt: "2026-12-05", serverRelease: "0.1.129" }), []);
+    for (const result of ["pass", "partial", "fail"]) {
+      assertNamed(dated({ observedAt: "2026-12-05", result }), missing);
+    }
+    assertNamed(dated({ observedAt: "2026-12-19" }), missing);
+    const card = rowAt(CATALOGUE, "Alpha (web)", "card");
+    assertNamed(rowProblems(rowsWith(card, { serverRelease: null }), FIXTURE_NOW), missing);
   });
 
   test("a surface named after a guide host is filed under the guide's id for it", () => {
@@ -1161,6 +1193,150 @@ describe("docs matrices and record agree, in both directions", () => {
     assertNamed(
       drift(launch("verified: personal-alpha.", "verified: alpha.")),
       /docs marker "verified: alpha", record gives "verified: personal-alpha"/,
+    );
+  });
+
+  test("a partial or failed live run has a status of its own, tied to its result", () => {
+    const cli = rowAt(TEXT_MATRIX, "Alpha CLI", "text");
+    const where = `${TEXT_MATRIX.ref} "Alpha CLI 1.2.3"`;
+    const live = "| Alpha CLI 1.2.3 | verified (live) |";
+    const mark = "verified: alpha-cli. 2026-12-03,";
+    /** The row with its result, and the docs line with its status. */
+    const recorded = (result, status, rowPatch = {}) => ({
+      ...patched(cli, { result, ...rowPatch }),
+      ...launch(live, `| Alpha CLI 1.2.3 | ${status} |`),
+    });
+
+    // Recording a run that did not fully pass needs no change to the checks.
+    assert.deepEqual(drift(recorded("partial", "partial (live)")), []);
+    assert.deepEqual(drift(recorded("fail", "failed (live)")), []);
+    assert.deepEqual(drift(recorded("pass", "verified (live)")), []);
+
+    // Each status is tied to its own result, and the problem names both sides.
+    /** @type {Array<[any, string]>} */
+    const mismatches = [
+      [recorded("pass", "failed (live)"), "docs say failed (live), record says pass"],
+      [recorded("pass", "partial (live)"), "docs say partial (live), record says pass"],
+      [recorded("fail", "verified (live)"), "docs say verified (live), record says fail"],
+      [recorded("fail", "partial (live)"), "docs say partial (live), record says fail"],
+      [recorded("partial", "failed (live)"), "docs say failed (live), record says partial"],
+      [recorded("partial", "verified (live)"), "docs say verified (live), record says partial"],
+      [recorded("not_run", "partial (live)"), "docs say partial (live), record says not_run"],
+      [recorded("not_run", "failed (live)"), "docs say failed (live), record says not_run"],
+    ];
+    for (const [input, expected] of mismatches) assert.deepEqual(drift(input), [`${where}: ${expected}`]);
+
+    // The live-evidence rules are those of "verified (live)": the marker, the day and the release.
+    for (const [result, status] of [
+      ["partial", "partial (live)"],
+      ["fail", "failed (live)"],
+    ]) {
+      const as = (docsLine, rowPatch = {}) => ({
+        ...patched(cli, { result, ...rowPatch }),
+        ...launch(`${live} ${mark}`, `| Alpha CLI 1.2.3 | ${status} | ${docsLine}`),
+      });
+      assert.deepEqual(drift(as(mark)), [], status);
+      assertNamed(
+        drift(as("verified: alpha-cli. 2026-12-02,")),
+        `${where}: docs date 2026-12-02, record 2026-12-03`,
+      );
+      assertNamed(
+        drift(as("verified: alpha-ide. 2026-12-03,")),
+        `${where}: docs marker "verified: alpha-ide", record gives "verified: alpha-cli"`,
+      );
+      assertNamed(
+        drift(as("seen on 2026-12-03,")),
+        `${where}: a live line must start with "verified: <id>. <YYYY-MM-DD>, "`,
+      );
+      assertNamed(
+        drift(as(`${mark} release 0.1.117,`)),
+        `${where}: docs name release [0.1.117], record null`,
+      );
+      assertNamed(
+        drift(as(mark, { serverRelease: "0.1.117" })),
+        `${where}: docs name release [], record 0.1.117`,
+      );
+    }
+    // Only these three statuses are live; a near miss is unknown, not a pass.
+    for (const status of ["failed", "partial", "fail (live)", "partially verified (live)"]) {
+      assertNamed(
+        drift(launch(live, `| Alpha CLI 1.2.3 | ${status} |`)),
+        `${where}: unknown status "${status}"`,
+      );
+    }
+  });
+
+  test("a live line may not deny the release it names (a consistency guard, not an adversarial one)", () => {
+    // Docs cells are free text, so what a sentence means cannot be checked. This catches the plain ways
+    // a cell can name the record's release and still say the run was not on it.
+    const chat = `${TEXT_MATRIX.ref} "Alpha (chat)"`;
+    const named = "release 0.1.117, a chat called both tools";
+    const withCell = (cell) => drift(launch(named, cell));
+    assert.deepEqual(withCell(named), []);
+    // The reviewer's fixture: the release is named, in a clause that says it was not used.
+    const denied = (clause, word) =>
+      assertNamed(
+        withCell(`server release unknown. ${clause}`),
+        `${chat}: the clause naming release 0.1.117 holds "${word}" ("${clause}")`,
+      );
+    denied("The previous release 0.1.117 was not used", "previous");
+    for (const word of [
+      "not",
+      "never",
+      "unknown",
+      "previous",
+      "earlier",
+      "instead",
+      "except",
+      "without",
+      "older",
+      "newer",
+      "before",
+      "after",
+      "rather",
+    ]) {
+      denied(`The run was ${word} release 0.1.117`, word);
+      denied(`The run was ${word.toUpperCase()} release 0.1.117`, word.toUpperCase());
+    }
+    denied("It wasn't on release 0.1.117", "n't");
+    // The words of another clause are not held against the release.
+    assert.deepEqual(withCell("client version not shown; release 0.1.117, a chat called both tools"), []);
+    assert.deepEqual(withCell("a chat was not slow. It ran on release 0.1.117."), []);
+    assert.deepEqual(withCell("release 0.1.117. Nothing was unknown or noted about it"), []);
+    // A word that only contains one is no negation.
+    assert.deepEqual(withCell("release 0.1.117, a chat noted a knot and a beforehand note"), []);
+    // The release is still compared with the record, and named once.
+    assertNamed(
+      withCell("release 0.1.117 and release 0.1.117"),
+      `${chat}: docs name release [0.1.117, 0.1.117], record 0.1.117`,
+    );
+    assertNamed(withCell("release unknown"), `${chat}: docs name release [], record 0.1.117`);
+    // A comma ends no clause: what follows it still speaks of the release.
+    denied("Release 0.1.117, which was never deployed", "never");
+    // The word "release" is read in any case.
+    assertNamed(
+      withCell("Release 0.1.117 ran. Release 0.1.116 was the one"),
+      `${chat}: docs name release [0.1.117, 0.1.116], record 0.1.117`,
+    );
+    // A record without a release takes none from the docs, whatever the clause says.
+    const cli = `${TEXT_MATRIX.ref} "Alpha CLI 1.2.3"`;
+    const mark = "verified: alpha-cli. 2026-12-03, ran both tools";
+    assertNamed(
+      drift(launch(mark, "verified: alpha-cli. 2026-12-03, ran on release 0.1.117")),
+      `${cli}: docs name release [0.1.117], record null`,
+    );
+    assertNamed(
+      drift(
+        launch(
+          mark,
+          "verified: alpha-cli. 2026-12-03, ran both tools. The previous release 0.1.117 was not used",
+        ),
+      ),
+      `${cli}: docs name release [0.1.117], record null`,
+    );
+    assertNamed(
+      drift(launch(mark, "verified: alpha-cli. 2026-12-03, ran both tools. Release 0.1.117 ran")),
+      `${cli}: docs name release [0.1.117], record null`,
     );
   });
 
@@ -1665,104 +1841,5 @@ describe("what a guide may say about one row", () => {
     // The loop is not vacuous: under met stages a pass row is verified on each of its three current days.
     assert.ok(verified >= 3 * MCP_CAPABILITY_ROWS.filter((r) => r.result === "pass").length);
     assert.ok(verified > 0);
-  });
-});
-
-describe("nothing renders from the record yet", () => {
-  const SOURCE_DIRS = ["server", "client/src", "shared", "scripts"];
-  const OWN_FILES = [RECORD_PATH, "client/src/seo/mcpCapabilities.d.mts"];
-  const isSource = (path) => /\.(mjs|js|ts|mts|vue)$/.test(path) && !/(^|\/)node_modules\//.test(path);
-  const isTest = (path) => /(^|\/)__tests__\/|\.(test|spec)\.(ts|mjs)$/.test(path);
-
-  /** Source files, tests and the record itself aside, that mention the record module. */
-  const importersOf = (files) =>
-    [...files]
-      .filter(([path]) => isSource(path) && !isTest(path) && !OWN_FILES.includes(path))
-      .filter(([, text]) => text.includes("mcpCapabilities"))
-      .map(([path]) => path)
-      .sort();
-
-  test("no server, client, shared or script source imports the record", () => {
-    const files = new Map();
-    for (const dir of SOURCE_DIRS) {
-      for (const name of readdirSync(new URL(dir, ROOT), { recursive: true, encoding: "utf8" })) {
-        const path = `${dir}/${name.split("\\").join("/")}`;
-        if (isSource(path)) files.set(path, readRepoFile(path));
-      }
-    }
-    // The scan saw the tree: the record itself, the two renderers of the guide, and a file of
-    // every other source directory are in it.
-    for (const path of [
-      ...OWN_FILES,
-      "client/src/seo/noscriptContent.mjs",
-      "client/src/views/McpGuideView.vue",
-      "server/spa.mjs",
-      "shared/progress.mjs",
-      "scripts/build-content-bundle.mjs",
-    ]) {
-      assert.ok(files.has(path), `the scan did not reach ${path}`);
-    }
-    assert.deepEqual(importersOf(files), []);
-
-    const wired = new Map([
-      ["client/src/seo/noscriptContent.mjs", 'import { MCP_CAPABILITY_ROWS } from "./mcpCapabilities.mjs";'],
-      [
-        "client/src/views/McpGuideView.vue",
-        'import { capabilityStatement } from "../seo/mcpCapabilities.mjs";',
-      ],
-      ["client/src/__tests__/mcpCapabilities.test.ts", 'import "../seo/mcpCapabilities.mjs";'],
-      [RECORD_PATH, "// mcpCapabilities"],
-      ["client/src/content-bundle.json", '"mcpCapabilities"'],
-      ["server/spa.mjs", "// no mention"],
-    ]);
-    assert.deepEqual(importersOf(wired), [
-      "client/src/seo/noscriptContent.mjs",
-      "client/src/views/McpGuideView.vue",
-    ]);
-  });
-
-  // A page shell with the tags server/spa.mjs rewrites and nothing else, so the
-  // pin below moves only when the renderer or the guide's own data moves, not
-  // when client/index.html does.
-  const SHELL = [
-    "<!doctype html>",
-    '<html lang="en">',
-    "  <head>",
-    "    <title>Shell</title>",
-    '    <meta name="description" content="Shell description" />',
-    '    <meta name="robots" content="index, follow" />',
-    '    <link rel="canonical" href="https://academy.mctl.ai/" />',
-    '    <meta property="og:title" content="Shell" />',
-    '    <meta property="og:description" content="Shell description" />',
-    '    <meta property="og:url" content="https://academy.mctl.ai/" />',
-    '    <meta name="twitter:title" content="Shell" />',
-    '    <meta name="twitter:description" content="Shell description" />',
-    "  </head>",
-    "  <body>",
-    '    <div id="root"></div>',
-    "  </body>",
-    "</html>",
-    "",
-  ].join("\n");
-  const GUIDE_PAGE = { kind: "page", path: "/mcp-guide" };
-  const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
-
-  test("/mcp-guide and its no-JavaScript block are byte for byte what main served before the record", async () => {
-    // Both digests were taken from main at f623f6d, before this module existed.
-    // The change that renders the guide from the record (issue #714, task 1)
-    // changes these bytes on purpose and replaces this pin with its own tests.
-    const block = noscriptBlock(GUIDE_PAGE, []);
-    assert.equal(sha256(block), "a2390ee678fb2140fbc0994c0a952bc2e1532703d3600fda5f8219931876cb80");
-    const shell = renderSpaPage(assertSpaTemplate(SHELL), GUIDE_PAGE, []);
-    assert.equal(shell.status, 200);
-    assert.equal(sha256(shell.html), "2ddeff2f72fb957ec1ad0c7d7cdc2292ac26e7ebf9b0cbaecfc1b009c508a35c");
-
-    // The route adds nothing of its own: it serves the renderer's output for the shipped page.
-    const res = await app.request("/mcp-guide");
-    assert.equal(res.status, 200);
-    const served = await res.text();
-    const page = assertSpaTemplate(readRepoFile("client/index.html"));
-    assert.equal(served, renderSpaPage(page, GUIDE_PAGE, loadCourseCatalog()).html);
-    assert.ok(served.includes(block));
   });
 });

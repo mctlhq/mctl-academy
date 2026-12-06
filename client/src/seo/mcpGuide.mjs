@@ -4,11 +4,13 @@
  * server renders the same head tags and no-JavaScript text the client shows.
  *
  * Nothing here claims the endpoint is live: availability comes from the
- * server at runtime (GET /api/mcp-status). Host compatibility is data, and a
- * host is "verified" only after an observed run is recorded in
- * docs/mcp-public-launch.md; the default for every host is "unverified".
+ * server at runtime (GET /api/mcp-status). Nor is any host compatibility
+ * written here: what the guide says about a host is read from the capability
+ * record (mcpCapabilities.mjs) by mcpHostReport() below, for the clock of the
+ * page being rendered. No clock is read in this module.
  */
 import { SITE_ORIGIN, pageTitle } from "./courseMeta.mjs";
+import { MCP_CAPABILITY_ROWS, MCP_STAGES, STALENESS_DAYS, capabilityStatement } from "./mcpCapabilities.mjs";
 
 export const MCP_GUIDE_PATH = "/mcp-guide";
 export const MCP_URL = `${SITE_ORIGIN}/mcp`;
@@ -49,12 +51,15 @@ export const MCP_PERSONAL_TOOL = Object.freeze({
     "Your counts in one course, overall and per domain: attempted, correct, open mistakes and unseen. Assistants that support MCP Apps also draw them as a card in the chat.",
 });
 
-/** Same status rule as MCP_HOSTS; the evidence line is `verified: personal-<id>`. */
+/**
+ * The hosts with setup steps for the personal endpoint. `id` is the client id
+ * of the capability record's rows; what was observed in the host is read from
+ * those rows (mcpHostReport), never set here.
+ */
 export const MCP_PERSONAL_HOSTS = Object.freeze([
   {
     id: "claude",
     name: "Claude",
-    status: "verified",
     steps: [
       "Open Settings, then Connectors, and choose Add custom connector.",
       "Paste the personal server URL and leave the OAuth Client ID and secret fields empty.",
@@ -65,7 +70,6 @@ export const MCP_PERSONAL_HOSTS = Object.freeze([
   {
     id: "chatgpt",
     name: "ChatGPT",
-    status: "verified",
     steps: [
       "Open Plugins (or Settings, then Apps), and enable developer mode if your plan requires it.",
       "Add a custom MCP server, paste the personal server URL and keep Authentication set to OAuth. Do not enter a client ID or secret.",
@@ -90,16 +94,14 @@ export const MCP_NEVER = Object.freeze([
 ]);
 
 /**
- * Host matrix. status: "verified" only with an observed run recorded in
- * docs/mcp-public-launch.md (client name, version, date); otherwise
- * "unverified". The steps are generic "add a custom MCP server by URL" flows
- * and may differ between host versions.
+ * The hosts with setup steps for the public endpoint, identified like
+ * MCP_PERSONAL_HOSTS. The steps are generic "add a custom MCP server by URL"
+ * flows and may differ between host versions.
  */
 export const MCP_HOSTS = Object.freeze([
   {
     id: "chatgpt",
     name: "ChatGPT",
-    status: "verified",
     steps: [
       "Open Settings, then Apps (or Connectors), and enable developer mode if your plan requires it.",
       "Choose Add custom MCP server (or create a custom app) and paste the server URL below.",
@@ -110,7 +112,6 @@ export const MCP_HOSTS = Object.freeze([
   {
     id: "claude",
     name: "Claude",
-    status: "verified",
     steps: [
       "Open Settings, then Connectors, and choose Add custom connector.",
       "Paste the server URL below and add it. No sign-in step is needed.",
@@ -120,7 +121,6 @@ export const MCP_HOSTS = Object.freeze([
   {
     id: "cursor",
     name: "Cursor",
-    status: "verified",
     steps: [
       "Open Settings, then MCP, and choose Add new MCP server (this edits mcp.json).",
       "Add the JSON below, save, and confirm the server shows two tools.",
@@ -138,3 +138,143 @@ export const MCP_SAMPLE_CALL = `curl -s ${MCP_URL} \\
   -H 'content-type: application/json' \\
   -H 'accept: application/json, text/event-stream' \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"academy_catalog","arguments":{}}}'`;
+
+/**
+ * What a host entry speaks about on each endpoint, in the order shown, whether
+ * or not it was observed: a capability without a row reads as "Not run". The
+ * first one is the endpoint's primary capability, and its statement is the
+ * label beside the host's name.
+ */
+export const MCP_GUIDE_CAPABILITIES = Object.freeze({
+  "/mcp": Object.freeze(["text", "card", "in_card_call", "card_back", "text_with_card", "remount"]),
+  "/mcp/me": Object.freeze([
+    "personal_connection",
+    "card",
+    "card_open_course",
+    "card_load_progress",
+    "card_matches_web",
+    "text_with_card",
+    "card_flag_off_fallback",
+    "remount",
+  ]),
+});
+
+/**
+ * The name of each capability on a host entry. A name claims no more than its
+ * docs column records, because a dated line is read as an observation of it:
+ * "text_with_card" is a text answer while the server had the card feature on,
+ * not one beside a card the host drew, and "card_matches_web" compared some
+ * courses, not every course.
+ */
+export const MCP_CAPABILITY_NAMES = Object.freeze({
+  text: "Text answer",
+  personal_connection: "Personal connection",
+  card: "Card",
+  in_card_call: "Tool call from inside the card",
+  card_back: "Back inside the card",
+  text_with_card: "Text answer with the card feature switched on",
+  card_open_course: "Opening another course in the card",
+  card_load_progress: "Loading progress in the card",
+  card_matches_web: "Same figures in the card as on the website, for the courses compared",
+  card_flag_off_fallback: "Fallback after the card is switched off",
+  remount: "Card remount",
+});
+
+/** When the guide says "Verified", in words; both renderers show it above the host entries. */
+export const MCP_VERIFIED_RULE = `A host, or one capability of it, is marked verified only when the run passed, was observed no more than ${STALENESS_DAYS} days ago, and every verification criterion of that endpoint is recorded as met. The label beside a host's name is for the first capability listed under it.`;
+
+/**
+ * The words for a statement of the record. A run that failed is "Unverified"
+ * like a run under an unmet stage, and its line says that it did not pass. No
+ * state is ever worded as "unsupported" or "working".
+ */
+const STATE_LABELS = Object.freeze({
+  verified: "Verified",
+  unverified: "Unverified",
+  partial: "Partly observed",
+  failed: "Unverified",
+  not_run: "Not run",
+});
+
+function statementLabel({ state, observedAt }) {
+  if (state === "not_rechecked") return `Observed on ${observedAt}, not rechecked`;
+  const label = STATE_LABELS[state];
+  if (!label) throw new Error(`MCP guide: no wording for the state "${state}"`);
+  return label;
+}
+
+/** The record quotes the docs, which mark a path as code; a page shows the words alone. */
+const surfaceName = (row) => row.surface.replaceAll("`", "");
+
+/** Where and against what a run was observed. A missing version or release is said to be missing. */
+function runDetail(row, state) {
+  const version =
+    row.clientVersion === null ? "client version not recorded" : `client version ${row.clientVersion}`;
+  const release = row.serverRelease === null ? "release not recorded" : `release ${row.serverRelease}`;
+  // A stale label already carries the day.
+  const where = state === "not_rechecked" ? "In" : `Observed on ${row.observedAt} in`;
+  let outcome = "";
+  if (row.result === "fail") outcome = " The run did not pass.";
+  else if (row.result === "partial" && state === "not_rechecked") outcome = " The run passed only in part.";
+  return `${where} ${surfaceName(row)}; ${version}; ${release}.${outcome}`;
+}
+
+/**
+ * When the primary capability has a line for more than one surface of a host,
+ * the host's label is the first of these that any of them has, so that one
+ * surface never speaks for a weaker one. A surface that was never run is
+ * weaker than a verified one: the host is not "Verified" while one of its
+ * surfaces was not observed.
+ */
+const WEAKEST_FIRST = Object.freeze([
+  "failed",
+  "partial",
+  "not_rechecked",
+  "unverified",
+  "not_run",
+  "verified",
+]);
+
+/**
+ * What the guide says about one host on one endpoint at `now`: one line per
+ * capability of MCP_GUIDE_CAPABILITIES (one per surface where the record has
+ * several), and the label beside the host's name. The server's no-JavaScript
+ * text (noscriptContent.mjs) and McpGuideView.vue both show exactly this.
+ *
+ * `now` is the caller's clock; capabilityStatement() throws without one. The
+ * record is the shipped one unless a caller hands in another. A row of this
+ * host with a capability the guide does not list throws: leaving it out would
+ * shorten the page with nothing to show for it.
+ */
+export function mcpHostReport(
+  hostId,
+  endpoint,
+  now,
+  { rows = MCP_CAPABILITY_ROWS, stages = MCP_STAGES } = {},
+) {
+  const capabilities = MCP_GUIDE_CAPABILITIES[endpoint];
+  if (!capabilities) throw new Error(`MCP guide: no capabilities listed for the endpoint ${endpoint}`);
+  const own = rows.filter((row) => row.client === hostId && row.endpoint === endpoint);
+  const unlisted = own.find((row) => !capabilities.includes(row.capability));
+  if (unlisted) {
+    throw new Error(
+      `MCP guide: ${hostId} on ${endpoint} has a row for "${unlisted.capability}", which the guide does not list`,
+    );
+  }
+  const lines = capabilities.flatMap((capability) => {
+    const found = own.filter((row) => row.capability === capability);
+    return (found.length > 0 ? found : [undefined]).map((row) => {
+      const statement = capabilityStatement(row, now, stages);
+      const label = statementLabel(statement);
+      let detail = "";
+      if (statement.state !== "not_run") detail = runDetail(row, statement.state);
+      else if (found.length > 1) detail = `In ${surfaceName(row)}.`;
+      const text = `${MCP_CAPABILITY_NAMES[capability]}: ${label}.${detail ? ` ${detail}` : ""}`;
+      return Object.freeze({ capability, state: statement.state, label, text });
+    });
+  });
+  const primary = lines.filter((line) => line.capability === capabilities[0]);
+  const weakestFirst = WEAKEST_FIRST.flatMap((state) => primary.filter((line) => line.state === state));
+  const { state, label } = weakestFirst[0] ?? primary[0];
+  return Object.freeze({ state, label, lines: Object.freeze(lines) });
+}
