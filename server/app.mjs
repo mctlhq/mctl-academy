@@ -42,6 +42,7 @@ import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
 import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widget.mjs";
+import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
@@ -129,6 +130,8 @@ try {
   // ACADEMY_MCP_AUTH flag off.
   const dashboard = isDashboardEnabled(process.env);
   const plan = isStudyPlanEnabled(process.env);
+  const requestLog = isRequestLogEnabled(process.env);
+  let personalMounted = false;
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
@@ -145,8 +148,10 @@ try {
       attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
       dashboard,
       plan,
+      requestLog,
     })
   ) {
+    personalMounted = true;
     // The only evidence of the flag in a deployed pod: /mcp/me needs a token.
     if (dashboard) console.log("[mcp] dashboard view: on");
     // The plan is part of the dashboard card: without it, one warning and a boot.
@@ -164,6 +169,9 @@ try {
     if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted");
   }
   catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
+  // Diagnostic only, off by default: the boot line is the evidence of it in a pod.
+  if (requestLog && (personalMounted || catalogMcpMounted)) console.log("[mcp] request log: on");
+  else if (requestLog) console.warn(`[boot] ${REQUEST_LOG_FLAG}=on ignored: no MCP endpoint is mounted`);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
