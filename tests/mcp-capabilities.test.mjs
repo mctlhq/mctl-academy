@@ -382,6 +382,13 @@ function matrixDrift({ rows, readDoc, serverTests }) {
   return problems;
 }
 
+/**
+ * The last day an observed row may lack its server release: the runs of
+ * 2026-12-03 and 2026-12-04 happened before the record existed and their docs
+ * lines name none. Every later run has to say what it ran against.
+ */
+const LAST_DAY_WITHOUT_RELEASE = "2026-12-04";
+
 const CLIENT_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const VERSION_RE = /^\d+(\.\d+)+$/;
 const RELEASE_RE = /^\d+\.\d+\.\d+$/;
@@ -440,6 +447,9 @@ function rowProblems(rows, now) {
     } else {
       const problem = dayProblem(row.observedAt, now);
       if (problem) bad(`observedAt ${problem}`);
+      else if (row.observedAt > LAST_DAY_WITHOUT_RELEASE && row.serverRelease === null) {
+        bad(`observed after ${LAST_DAY_WITHOUT_RELEASE} without a server release`);
+      }
     }
     if (row.serverRelease !== null && !RELEASE_RE.test(row.serverRelease))
       bad("serverRelease is not a release");
@@ -972,6 +982,22 @@ describe("the capability record as data", () => {
       [[...FIXTURE_ROWS], /the row list is not frozen/],
     ];
     for (const [rows, expected] of cases) assertNamed(rowProblems(rows, FIXTURE_NOW), expected);
+  });
+
+  test("a run observed after 2026-12-04 names its server release", () => {
+    const personal = rowAt(TEXT_MATRIX, "Alpha (personal endpoint `/mcp/me`)", "personal_connection");
+    assert.deepEqual([personal.observedAt, personal.serverRelease], ["2026-12-04", null]);
+    const missing = /observed after 2026-12-04 without a server release/;
+    const dated = (patch) => rowProblems(rowsWith(personal, patch), FIXTURE_NOW);
+    // The last day without one is accepted as it stands, and a later day with its release.
+    assert.deepEqual(dated({}), []);
+    assert.deepEqual(dated({ observedAt: "2026-12-05", serverRelease: "0.1.129" }), []);
+    for (const result of ["pass", "partial", "fail"]) {
+      assertNamed(dated({ observedAt: "2026-12-05", result }), missing);
+    }
+    assertNamed(dated({ observedAt: "2026-12-19" }), missing);
+    const card = rowAt(CATALOGUE, "Alpha (web)", "card");
+    assertNamed(rowProblems(rowsWith(card, { serverRelease: null }), FIXTURE_NOW), missing);
   });
 
   test("every host the guide still marks verified by hand has a pass row in the record", () => {

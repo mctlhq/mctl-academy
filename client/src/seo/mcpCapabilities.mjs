@@ -18,7 +18,9 @@
  * line, and one naming the column for a cell observed on another run). A row
  * is never refined beyond its docs row: `surface` is that row's first cell,
  * a missing version or release stays null, and a capability with no column in
- * any matrix (`remount`) has no row at all, which reads as "not run".
+ * any matrix (`remount`) has no row at all, which reads as "not run". Only the
+ * runs of 2026-12-03 and 2026-12-04, observed before this record existed, may
+ * lack a release: a run observed later names it, or the record test fails.
  *
  * Plain .mjs and pure, like courseMeta.mjs: no DOM, no Node APIs, and no
  * clock. Every function that depends on time takes `now` from its caller, so
@@ -90,12 +92,21 @@ function matrixLine(
 
 /**
  * A line of the text matrix: an observed run of the text path on /mcp, or of
- * the personal connection on /mcp/me. None of these rows names the server
- * release it ran against, so `serverRelease` is null: seven releases were cut
- * on each of the two days, and a guessed one would be a false record.
+ * the personal connection on /mcp/me. The runs of 2026-12-03 and 2026-12-04
+ * name no server release, so `serverRelease` stays null for them: seven
+ * releases were cut on each of the two days, and a guessed one would be a
+ * false record. A line run again later passes the release its docs line names.
  */
-function textLine(client, surface, endpoint, clientVersion, observedAt) {
-  const subject = { client, surface, endpoint, clientVersion, observedAt, evidenceRef: TEXT_MATRIX };
+function textLine(client, surface, endpoint, clientVersion, observedAt, serverRelease = null) {
+  const subject = {
+    client,
+    surface,
+    endpoint,
+    clientVersion,
+    observedAt,
+    serverRelease,
+    evidenceRef: TEXT_MATRIX,
+  };
   return matrixLine(subject, { [endpoint === "/mcp/me" ? "personal_connection" : "text"]: "pass" });
 }
 
@@ -212,7 +223,8 @@ const ALERT_QUIET =
  * as met from an older run.
  *
  * Recording a result is a change in two places, and the record test fails on
- * either alone: the entry here, and a marker
+ * either alone: the entry here (`notRecorded(...)` becomes `recorded(...)`),
+ * and a marker
  * `criterion: <stage id>/<criterion id>. <result>, <day>, release <release>`
  * in the docs section the entry cites. The ids and the wording of the
  * criteria are pinned in that test, so the list cannot be cut or reworded on
