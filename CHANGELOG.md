@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.131](https://github.com/mctlhq/mctl-academy/compare/0.1.130...0.1.131) (2026-12-06)
+
+
+### Features
+
+* **api:** offer the web study plan behind ACADEMY_STUDY_PLAN_WEB ([bb1eeef](https://github.com/mctlhq/mctl-academy/commit/bb1eeef1b446f86eb2257d19d643a390c4b32c89)), closes [#712](https://github.com/mctlhq/mctl-academy/issues/712)
+* **client:** list the study plan on the Progress page ([af2342f](https://github.com/mctlhq/mctl-academy/commit/af2342f49595020ee789fe00720be89c83716e9e)), closes [#712](https://github.com/mctlhq/mctl-academy/issues/712)
+* **client:** read account attempts for the study plan, with guards ([2ab279f](https://github.com/mctlhq/mctl-academy/commit/2ab279fbb723676e929b8cb3556f8c05d89f934a)), closes [#712](https://github.com/mctlhq/mctl-academy/issues/712)
+* **client:** show the study plan on Progress behind a flag ([0628eea](https://github.com/mctlhq/mctl-academy/commit/0628eeaafa39848c178aaf0cdf3fa26d66ac7a88))
+* **mcp:** show the study plan on the dashboard card behind a flag ([cebc0fc](https://github.com/mctlhq/mctl-academy/commit/cebc0fcf9871ad857e870b42a710d2d6bd0ed622))
+* **progress:** add the counts-only study plan function ([a062e5b](https://github.com/mctlhq/mctl-academy/commit/a062e5b9dbeac7d0ccd64824d860b2220daab079))
+
 ## [0.1.130](https://github.com/mctlhq/mctl-academy/compare/0.1.129...0.1.130) (2026-12-06)
 
 
