@@ -15,6 +15,7 @@ import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
 import {
   DASHBOARD_APP_MIME,
   DASHBOARD_APP_URI,
+  DASHBOARD_COMPACT_APP_URI,
   DASHBOARD_FALLBACK_APP_URI,
   isDashboardEnabled,
   RECOMMENDATION_META_KEY,
@@ -32,19 +33,26 @@ import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 // pin was generated before the dashboard code existed.
 const FLAG_OFF = JSON.parse(readFileSync(FLAG_OFF_FIXTURE, "utf8"));
 const academy = (name) => readFileSync(new URL(`../server/academy/${name}`, import.meta.url), "utf8");
-// The view the tool links (1.0.1), and 1.0.0, still served for hosts that cached it.
-const VIEW = academy("dashboard-fallback-widget.html");
+// The view the tool links (1.0.2), and 1.0.0 and 1.0.1, still served for hosts that cached them.
+const VIEW = academy("dashboard-compact-widget.html");
 const EARLIER_VIEW = academy("dashboard-widget.html");
-const VIEWS = { [DASHBOARD_APP_URI]: EARLIER_VIEW, [DASHBOARD_FALLBACK_APP_URI]: VIEW };
+const FALLBACK_VIEW = academy("dashboard-fallback-widget.html");
+const VIEWS = {
+  [DASHBOARD_APP_URI]: EARLIER_VIEW,
+  [DASHBOARD_FALLBACK_APP_URI]: FALLBACK_VIEW,
+  [DASHBOARD_COMPACT_APP_URI]: VIEW,
+};
 // One digest per published URI. Changing the view means a new version in
 // dashboard-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
   "ui://academy/dashboard/1.0.0": "ba80fc5a2c5ab59e96c2e6af5585c53be58f9dbee1db954905e025e31aa01f59",
   "ui://academy/dashboard/1.0.1": "65cadfc3d2e2a49d125eeefad9c9ea154ce10c342ce6aaaae2c83453a3a5c2cf",
+  "ui://academy/dashboard/1.0.2": "d19efea9c4c8700bedd399b7bdba5a0a97f3919194c8104351fa265421f9dc78",
 };
-// The flag-off pin has no read of 1.0.1: the capture appends one on both endpoints.
+// The flag-off pin has no read of 1.0.1 or 1.0.2: the capture appends one of each on both endpoints.
+const LATER = [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_COMPACT_APP_URI];
 /** @type {Array<[string, object, string]>} */
-const APPENDED = [["resources/read", { uri: DASHBOARD_FALLBACK_APP_URI }, DASHBOARD_FALLBACK_APP_URI]];
+const APPENDED = LATER.map((uri) => ["resources/read", { uri }, uri]);
 const PROGRESS_VIEW = readFileSync(
   new URL("../server/academy/progress-widget.html", import.meta.url),
   "utf8",
@@ -78,19 +86,20 @@ describe("flag on, against the pin, both eras", () => {
     }
     const appended = Object.keys(on).filter((key) => !Object.hasOwn(FLAG_OFF, key));
     // Two eras, each: /mcp with ACADEMY_MCP_APPS unset and on, then /mcp/me.
-    assert.equal(appended.length, 6);
+    assert.equal(appended.length, 12);
     assert.deepEqual(
       Object.keys(on).filter((key) => !appended.includes(key)),
       Object.keys(FLAG_OFF),
     );
     for (const key of appended) {
-      assert.ok(key.endsWith(` resources/read ${DASHBOARD_FALLBACK_APP_URI}`), key);
+      const uri = LATER.find((u) => key.endsWith(` resources/read ${u}`));
+      assert.ok(uri, key);
       const body = JSON.parse(on[key].body);
       if (key.includes(" /mcp/me ")) {
         const [contents] = body.result.contents;
         assert.deepEqual(
           [contents.uri, contents.mimeType, contents.text, contents._meta.ui],
-          [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME, VIEW, UI],
+          [uri, DASHBOARD_APP_MIME, VIEWS[uri], UI],
           key,
         );
       } else assert.ok(body.error, key);
@@ -115,7 +124,7 @@ describe("flag on, against the pin, both eras", () => {
           ["academy_catalog", "academy_course", "academy_get_progress"],
         );
         const tool = body.result.tools[2];
-        assert.deepEqual(tool._meta, { ui: { resourceUri: DASHBOARD_FALLBACK_APP_URI } });
+        assert.deepEqual(tool._meta, { ui: { resourceUri: DASHBOARD_COMPACT_APP_URI } });
         tool._meta = { ui: { resourceUri: PROGRESS_WIDGET_URI } };
         assert.deepEqual(body, old, key);
       } else if (mine && key.endsWith(" resources/list")) {
@@ -127,10 +136,12 @@ describe("flag on, against the pin, both eras", () => {
             [PROGRESS_WIDGET_URI, "text/html;profile=mcp-app"],
             [DASHBOARD_APP_URI, DASHBOARD_APP_MIME],
             [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME],
+            [DASHBOARD_COMPACT_APP_URI, DASHBOARD_APP_MIME],
           ],
         );
         assert.deepEqual(resources[1]._meta.ui, UI);
         assert.deepEqual(resources[2]._meta.ui, UI);
+        assert.deepEqual(resources[3]._meta.ui, UI);
         resources.splice(1);
         assert.deepEqual(body, old, key);
       } else if (mine && key.endsWith(` resources/read ${DASHBOARD_APP_URI}`)) {
@@ -285,7 +296,7 @@ function rpc(target, token, method, params) {
 }
 const callProgress = (target, token, args = { courseId: "course-one" }) =>
   rpc(target, token, "tools/call", { name: "academy_get_progress", arguments: args });
-const readView = (target, token, uri = DASHBOARD_FALLBACK_APP_URI) =>
+const readView = (target, token, uri = DASHBOARD_COMPACT_APP_URI) =>
   rpc(target, token, "resources/read", { uri });
 async function result(target, token, args) {
   const res = await callProgress(target, token, args);
@@ -384,7 +395,7 @@ test("the real application links and serves the view with the flag on", opt, asy
   const { tools } = (await (await rpc(app, u.token, "tools/list")).json()).result;
   assert.equal(
     tools.find((t) => t.name === "academy_get_progress")._meta.ui.resourceUri,
-    DASHBOARD_FALLBACK_APP_URI,
+    DASHBOARD_COMPACT_APP_URI,
   );
   for (const [uri, text] of Object.entries(VIEWS)) {
     assert.equal((await (await readView(app, u.token, uri)).json()).result.contents[0].text, text, uri);

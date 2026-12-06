@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,9 +11,15 @@ import { calculateProgressStats } from "../../../shared/progress.mjs";
 // and for one that does not, it says what the learner can do instead. The
 // behaviour the two versions share is described case by case in
 // dashboardWidget.test.ts.
+//
+// The view the tool links since, ui://academy/dashboard/1.0.2, is 1.0.1 with
+// the actions of a course right under its headline: a host may show the card
+// at a fixed height and cut off its end (Grok on Android). It sends what 1.0.1
+// sends and shows the same nodes; the 1.0.1 cases below run against both.
 const load = (file: string) => readFileSync(resolve(process.cwd(), `../server/academy/${file}`), "utf8");
 const EARLIER = { html: load("dashboard-widget.html"), version: "1.0.0" };
 const FALLBACK = { html: load("dashboard-fallback-widget.html"), version: "1.0.1" };
+const COMPACT = { html: load("dashboard-compact-widget.html"), version: "1.0.2" };
 
 type Message = {
   jsonrpc: string;
@@ -369,7 +375,62 @@ describe("dashboard view 1.0.1 with a host that answers", () => {
 // ---------------------------------------------------------------------------
 // Opening an Academy page.
 
-describe("dashboard view 1.0.1: ui/open-link", () => {
+// ---------------------------------------------------------------------------
+// 1.0.2: the actions of a course first.
+
+/** The frame with the children of each element in a fixed order: what is shown, not where. */
+function unordered(frame: { theme: string; body: string; sent: Message[] }) {
+  const doc = new DOMParser().parseFromString(frame.body, "text/html");
+  const sort = (node: Element) => {
+    const children = Array.from(node.children);
+    children.forEach(sort);
+    children.sort((a, b) => a.outerHTML.localeCompare(b.outerHTML));
+    node.replaceChildren(...children);
+  };
+  sort(doc.body);
+  return { ...frame, body: doc.body.innerHTML };
+}
+
+describe("dashboard view 1.0.2", () => {
+  it.each(SCENARIOS)("shows the nodes and sends what 1.0.1 does: %s", async (_, scenario) => {
+    const before = await trace(FALLBACK, scenario);
+    const after = await trace(COMPACT, scenario);
+    expect(before.at(-1)!.sent.length).toBeGreaterThan(0);
+    expect(after.map(unordered)).toEqual(before.map(unordered));
+  });
+
+  it("puts the actions of a course right under the headline", async () => {
+    const order = () =>
+      Array.from(document.querySelectorAll("#view > *")).map(
+        (n) => n.tagName.toLowerCase() + (n.className ? "." + n.className : ""),
+      );
+    mounted = COMPACT;
+    await onCourse();
+    expect(order()).toEqual([
+      "h1",
+      "div.headline",
+      "div.actions",
+      "dl",
+      "ul",
+      "div.next",
+      "p.muted",
+      "p.muted",
+    ]);
+    expect(
+      Array.from(document.querySelectorAll("#view > .actions button")).map((b) => b.textContent),
+    ).toEqual(["Refresh", "All courses", "Open progress in Academy", "Review mistakes in Academy"]);
+    unmount();
+    mounted = FALLBACK;
+    await onCourse();
+    expect(order().at(-1)).toBe("div.actions");
+  });
+});
+
+describe.each([FALLBACK, COMPACT])("dashboard view $version: ui/open-link", (version) => {
+  beforeEach(() => {
+    mounted = version;
+  });
+
   it("shows the address as text when the host never answers, and ignores a late answer", async () => {
     await onCourse();
     await press("Open progress in Academy");
@@ -380,7 +441,7 @@ describe("dashboard view 1.0.1: ui/open-link", () => {
     expect(addresses()).toEqual(["Open " + DASHBOARD]);
     // The address is text the learner can select, and the button stays.
     expect(document.querySelector("#view .address")!.tagName).toBe("SPAN");
-    expect(FALLBACK.html).toMatch(/\.address \{[^}]*\buser-select: text;/);
+    expect(mounted.html).toMatch(/\.address \{[^}]*\buser-select: text;/);
     expect(button("Open progress in Academy")).toBeDefined();
     const before = document.body.innerHTML;
     await answer(links().at(-1)!, { isError: true });
@@ -426,7 +487,11 @@ describe("dashboard view 1.0.1: ui/open-link", () => {
 // ---------------------------------------------------------------------------
 // Calling a tool.
 
-describe("dashboard view 1.0.1: tools/call", () => {
+describe.each([FALLBACK, COMPACT])("dashboard view $version: tools/call", (version) => {
+  beforeEach(() => {
+    mounted = version;
+  });
+
   it("asks the learner to ask the assistant when the host never runs a refresh", async () => {
     await onCourse();
     await press("Refresh");

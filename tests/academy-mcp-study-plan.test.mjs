@@ -18,6 +18,7 @@ import { registerProgressTool } from "../server/academy/progress-tool.mjs";
 import {
   DASHBOARD_APP_MIME,
   DASHBOARD_APP_URI,
+  DASHBOARD_COMPACT_APP_URI,
   DASHBOARD_FALLBACK_APP_URI,
   isStudyPlanEnabled,
   PLAN_META_KEY,
@@ -48,12 +49,14 @@ const EARLIER_VIEWS = {
   [PROGRESS_WIDGET_URI]: academy("progress-widget.html"),
   [DASHBOARD_APP_URI]: academy("dashboard-widget.html"),
   [DASHBOARD_FALLBACK_APP_URI]: academy("dashboard-fallback-widget.html"),
+  [DASHBOARD_COMPACT_APP_URI]: academy("dashboard-compact-widget.html"),
 };
 // One digest per published URI. Changing a view means a new version in
 // dashboard-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
   "ui://academy/dashboard/1.0.0": "ba80fc5a2c5ab59e96c2e6af5585c53be58f9dbee1db954905e025e31aa01f59",
   "ui://academy/dashboard/1.0.1": "65cadfc3d2e2a49d125eeefad9c9ea154ce10c342ce6aaaae2c83453a3a5c2cf",
+  "ui://academy/dashboard/1.0.2": "d19efea9c4c8700bedd399b7bdba5a0a97f3919194c8104351fa265421f9dc78",
   "ui://academy/dashboard/1.1.0": "89c2af95ba5bf0ec140b07e27a7474d234881dee49d086cb3a021b324d2d6e6a",
 };
 const UI = {
@@ -110,7 +113,7 @@ describe("on the wire, against the pin, both eras", () => {
         const tool = body.result.tools[2];
         assert.equal(tool.name, "academy_get_progress");
         assert.deepEqual(tool._meta, { ui: { resourceUri: STUDY_PLAN_APP_URI } });
-        tool._meta = { ui: { resourceUri: DASHBOARD_FALLBACK_APP_URI } };
+        tool._meta = { ui: { resourceUri: DASHBOARD_COMPACT_APP_URI } };
         assert.deepEqual(body, old, key);
       } else if (key.endsWith(" resources/list")) {
         seen.resources += 1;
@@ -121,10 +124,11 @@ describe("on the wire, against the pin, both eras", () => {
             [PROGRESS_WIDGET_URI, DASHBOARD_APP_MIME],
             [DASHBOARD_APP_URI, DASHBOARD_APP_MIME],
             [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME],
+            [DASHBOARD_COMPACT_APP_URI, DASHBOARD_APP_MIME],
             [STUDY_PLAN_APP_URI, DASHBOARD_APP_MIME],
           ],
         );
-        assert.deepEqual(resources[3]._meta.ui, UI);
+        assert.deepEqual(resources[4]._meta.ui, UI);
         resources.pop();
         assert.deepEqual(body, old, key);
       } else if (key.endsWith(` resources/read ${STUDY_PLAN_APP_URI}`)) {
@@ -186,8 +190,12 @@ describe("on the wire, against the pin, both eras", () => {
 
   test("the earlier views are listed and served with unchanged bytes", async () => {
     const wire = await captureStudyPlanWire({ plan: on });
-    // The capture reads no 1.0.1; the real application below does.
-    const { [DASHBOARD_FALLBACK_APP_URI]: _unread, ...read } = EARLIER_VIEWS;
+    // The capture reads no 1.0.1 or 1.0.2; the real application below does.
+    const {
+      [DASHBOARD_FALLBACK_APP_URI]: _unread,
+      [DASHBOARD_COMPACT_APP_URI]: _unreadCompact,
+      ...read
+    } = EARLIER_VIEWS;
     for (const [uri, bytes] of Object.entries(read)) {
       const reads = Object.entries(wire).filter(
         ([key]) => key.includes(" /mcp/me ") && key.endsWith(` resources/read ${uri}`),
@@ -205,6 +213,7 @@ describe("the view document", () => {
       {
         [DASHBOARD_APP_URI]: digest(EARLIER_VIEWS[DASHBOARD_APP_URI]),
         [DASHBOARD_FALLBACK_APP_URI]: digest(EARLIER_VIEWS[DASHBOARD_FALLBACK_APP_URI]),
+        [DASHBOARD_COMPACT_APP_URI]: digest(EARLIER_VIEWS[DASHBOARD_COMPACT_APP_URI]),
         [STUDY_PLAN_APP_URI]: digest(VIEW),
       },
       PUBLISHED,
@@ -702,7 +711,13 @@ test("the real application links the new view and keeps the earlier ones readabl
   const { resources } = (await (await rpc(app, u.token, "resources/list")).json()).result;
   assert.deepEqual(
     resources.map((r) => r.uri),
-    [PROGRESS_WIDGET_URI, DASHBOARD_APP_URI, DASHBOARD_FALLBACK_APP_URI, STUDY_PLAN_APP_URI],
+    [
+      PROGRESS_WIDGET_URI,
+      DASHBOARD_APP_URI,
+      DASHBOARD_FALLBACK_APP_URI,
+      DASHBOARD_COMPACT_APP_URI,
+      STUDY_PLAN_APP_URI,
+    ],
   );
   for (const [uri, bytes] of Object.entries({ ...EARLIER_VIEWS, [STUDY_PLAN_APP_URI]: VIEW })) {
     const read = await (await rpc(app, u.token, "resources/read", { uri })).json();
@@ -852,14 +867,20 @@ describe("boot", () => {
     assert.deepEqual(r.probe, {
       status: 200,
       linked: [STUDY_PLAN_APP_URI],
-      served: [PROGRESS_WIDGET_URI, DASHBOARD_APP_URI, DASHBOARD_FALLBACK_APP_URI, STUDY_PLAN_APP_URI],
+      served: [
+        PROGRESS_WIDGET_URI,
+        DASHBOARD_APP_URI,
+        DASHBOARD_FALLBACK_APP_URI,
+        DASHBOARD_COMPACT_APP_URI,
+        STUDY_PLAN_APP_URI,
+      ],
     });
     assert.deepEqual([r.plan, r.mentions, r.dashboardOn], [[1, 0, 0], 1, 1]);
   });
 
   for (const value of [undefined, "true", "ON", "1", " on"]) {
     test(
-      `ACADEMY_MCP_STUDY_PLAN=${JSON.stringify(value)}: the application keeps the 1.0.1 view and says nothing`,
+      `ACADEMY_MCP_STUDY_PLAN=${JSON.stringify(value)}: the application keeps the 1.0.2 view and says nothing`,
       opt,
       async () => {
         const u = await tokenFor(`pbootoff${randomUUID().slice(0, 8)}`);
@@ -871,8 +892,13 @@ describe("boot", () => {
         });
         assert.deepEqual(r.probe, {
           status: 200,
-          linked: [DASHBOARD_FALLBACK_APP_URI],
-          served: [PROGRESS_WIDGET_URI, DASHBOARD_APP_URI, DASHBOARD_FALLBACK_APP_URI],
+          linked: [DASHBOARD_COMPACT_APP_URI],
+          served: [
+            PROGRESS_WIDGET_URI,
+            DASHBOARD_APP_URI,
+            DASHBOARD_FALLBACK_APP_URI,
+            DASHBOARD_COMPACT_APP_URI,
+          ],
         });
         assert.deepEqual([r.plan, r.mentions, r.dashboardOn], [[0, 0, 0], 0, 1]);
       },

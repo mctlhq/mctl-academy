@@ -23,11 +23,12 @@ smoke without a token cannot see `/mcp/me`.
 
 ## What changes with the flag on
 
-- `academy_get_progress` links `ui://academy/dashboard/1.0.1`. The three tools,
+- `academy_get_progress` links `ui://academy/dashboard/1.0.2`. The three tools,
   their input schemas and annotations are the same.
-- `ui://academy/dashboard/1.0.0`, the version linked before
-  [1.0.1](#version-101-hosts-that-do-not-answer), stays listed and readable with
-  unchanged bytes, for hosts that cached its URI.
+- `ui://academy/dashboard/1.0.0` and `1.0.1`, the versions linked before
+  [1.0.1](#version-101-hosts-that-do-not-answer) and
+  [1.0.2](#version-102-hosts-that-cut-the-card-off), stay listed and readable
+  with unchanged bytes, for hosts that cached their URI.
 - Its success result gains view-facing `_meta["ai.mctl.academy/recommendation"]`
   = `{ domainId }` (`null` when every domain is solved). `content` and
   `structuredContent` do not change.
@@ -44,10 +45,10 @@ whoever the bearer of the call belongs to; no argument selects one.
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/dashboard/1.0.1` (linked) and `1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
-| Source | `server/academy/dashboard-fallback-widget.html` (1.0.1) and `dashboard-widget.html` (1.0.0), hand-written, shipped as is; SHA-256 pinned per URI in the server tests |
+| Resource | `ui://academy/dashboard/1.0.2` (linked), `1.0.1` and `1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Source | `server/academy/dashboard-compact-widget.html` (1.0.2), `dashboard-fallback-widget.html` (1.0.1) and `dashboard-widget.html` (1.0.0), hand-written, shipped as is; SHA-256 pinned per URI in the server tests |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
-| Size | 1.0.1: 30.0 KB raw, 8.2 KB gzip -9 (1.0.0: 28.1 KB, 7.7 KB); test budget 40,960 B / 12,288 B |
+| Size | 1.0.2: 30.2 KB raw, 8.3 KB gzip -9 (1.0.1: 30.0 KB, 8.2 KB; 1.0.0: 28.1 KB, 7.7 KB); test budget 40,960 B / 12,288 B |
 | Tools it may call | `academy_catalog`, `academy_get_progress`, only on a learner's click, one at a time, no automatic retry |
 | Links (with `openLinks`) | `https://academy.mctl.ai/dashboard?course=<id>`, `/mistakes?course=<id>`, `/practice?course=<id>&domain=<domainId>` |
 
@@ -89,6 +90,29 @@ the generic failure after 30 s. 1.0.1 differs from 1.0.0 only in this:
 For a host that answers, 1.0.1 renders and sends what 1.0.0 does
 (`client/src/__tests__/dashboardFallbackWidget.test.ts`). The study plan view
 `1.1.0` is a fork of 1.0.0 and does not have this change yet.
+
+Later the same day the Grok symptom turned out to have a second cause: Grok had
+cached the tool list from before the release and kept rendering `1.0.0`. After
+the connector was reconnected, the buttons of `1.0.1` reached the server
+(`tools/call` from the client `connectors-manager`) and the links opened.
+
+### Version 1.0.2: hosts that cut the card off
+
+Grok on Android (app 1.29.0, 2026-12-06) shows the card at a fixed height,
+cuts off its end and does not let it scroll; the `ui/notifications/size-changed`
+the view sends has no effect there. The actions of a course were the last row of
+the card, so a learner on the phone never saw Refresh, All courses or the links.
+1.0.2 differs from 1.0.1 only in this:
+
+- On a course, the row of actions (Refresh, All courses, Open progress, Review
+  mistakes) comes right under the headline, before the figures, the domains,
+  the recommendation and the two footnotes. Every other screen is unchanged.
+- `appInfo.version` is `1.0.2`.
+
+It sends what 1.0.1 sends and shows the same nodes in every scenario of
+`client/src/__tests__/dashboardFallbackWidget.test.ts`, where the 1.0.1
+timeout cases run against both versions. The study plan view `1.1.0` keeps its
+actions at the end.
 
 ## Load budget
 
@@ -287,8 +311,9 @@ Neither case stops a boot, so switching `ACADEMY_MCP_AUTH` or
 ### What changes with the plan in effect
 
 - `academy_get_progress` links `ui://academy/dashboard/1.1.0`.
-  `ui://academy/dashboard/1.0.0`, `ui://academy/dashboard/1.0.1` and
-  `ui://mctl-academy/progress` stay listed and readable with unchanged bytes.
+  `ui://academy/dashboard/1.0.0`, `ui://academy/dashboard/1.0.1`,
+  `ui://academy/dashboard/1.0.2` and `ui://mctl-academy/progress` stay listed
+  and readable with unchanged bytes.
 - Its success result gains view-facing `_meta["ai.mctl.academy/plan"]` =
   `{ steps }`, one step per domain of the course. `content` and
   `structuredContent` do not change.

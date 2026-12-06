@@ -18,7 +18,7 @@ import { emitLog } from "./runtime-report.mjs";
 import { authInfoOf } from "./mcp-protocol.mjs";
 import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
 import {
-  DASHBOARD_FALLBACK_APP_URI,
+  DASHBOARD_COMPACT_APP_URI,
   PLAN_META_KEY,
   RECOMMENDATION_META_KEY,
   STUDY_PLAN_APP_URI,
@@ -83,7 +83,7 @@ export function registerProgressTool(
 ) {
   const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
   const planned = Boolean(dashboard && plan);
-  const dashboardUri = planned ? STUDY_PLAN_APP_URI : DASHBOARD_FALLBACK_APP_URI;
+  const dashboardUri = planned ? STUDY_PLAN_APP_URI : DASHBOARD_COMPACT_APP_URI;
   server.registerTool(
     "academy_get_progress",
     {

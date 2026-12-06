@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   DASHBOARD_APP_URI,
+  DASHBOARD_COMPACT_APP_URI,
   DASHBOARD_FALLBACK_APP_URI,
   isStudyPlanEnabled,
   RECOMMENDATION_META_KEY,
@@ -156,12 +157,12 @@ describe("MCP wire", () => {
       if (key.endsWith(" tools/list")) {
         seen.list += 1;
         assert.equal(result.tools[2].name, "academy_get_progress");
-        assert.deepEqual(result.tools[2]._meta, { ui: { resourceUri: DASHBOARD_FALLBACK_APP_URI } });
+        assert.deepEqual(result.tools[2]._meta, { ui: { resourceUri: DASHBOARD_COMPACT_APP_URI } });
       } else if (key.endsWith(" resources/list")) {
         seen.resources += 1;
         assert.deepEqual(
           result.resources.slice(1).map((r) => r.uri),
-          [DASHBOARD_APP_URI, DASHBOARD_FALLBACK_APP_URI],
+          [DASHBOARD_APP_URI, DASHBOARD_FALLBACK_APP_URI, DASHBOARD_COMPACT_APP_URI],
         );
       } else if (appended.includes(key)) {
         seen.nextView += 1;

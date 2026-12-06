@@ -9,9 +9,11 @@
  * for hosts that cached its URI.
  *
  * Version 1.0.0 of the view, the document next to this module, stays served
- * unchanged for the same reason; the tool links 1.0.1 (dashboard-fallback-widget.mjs),
+ * unchanged for the same reason, and so does 1.0.1 (dashboard-fallback-widget.mjs),
  * which stops waiting for a host that declares a capability and never answers
- * the request.
+ * the request. The tool links 1.0.2 (dashboard-compact-widget.mjs): 1.0.1 with
+ * the actions right under the headline, for a host that shows the card at a
+ * fixed height and cuts off its end.
  *
  * With ACADEMY_MCP_STUDY_PLAN=on as well, a second version of the view, the one
  * that also renders the study plan (#712), is served and linked next to it. Its
@@ -29,8 +31,10 @@ export const STUDY_PLAN_FLAG = "ACADEMY_MCP_STUDY_PLAN";
  * change of the view gets a new version here (tests pin the digest per URI).
  */
 export const DASHBOARD_APP_URI = "ui://academy/dashboard/1.0.0";
-/** The view the tool links without the study plan: a new version, so the one above keeps its bytes. */
+/** The view the tool linked without the study plan before 1.0.2: a new version, so the one above keeps its bytes. */
 export const DASHBOARD_FALLBACK_APP_URI = "ui://academy/dashboard/1.0.1";
+/** The view the tool links without the study plan since 1.0.1: actions first, for hosts that cut the card off. */
+export const DASHBOARD_COMPACT_APP_URI = "ui://academy/dashboard/1.0.2";
 export const DASHBOARD_APP_MIME = "text/html;profile=mcp-app";
 /** The view with the study plan: a new version, so the one above keeps its bytes. */
 export const STUDY_PLAN_APP_URI = "ui://academy/dashboard/1.1.0";
