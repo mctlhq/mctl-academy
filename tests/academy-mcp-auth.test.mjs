@@ -90,6 +90,7 @@ describe("T2 invariants and the seam", () => {
         "https://claude.ai",
         "https://chatgpt.com",
         "https://grok.com",
+        "https://cursor.com",
         "https://vscode.dev",
         "https://antigravity.google",
         "https://www.town.com",

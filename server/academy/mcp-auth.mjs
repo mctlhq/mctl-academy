@@ -27,11 +27,13 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // Origins whose Client ID Metadata Documents are accepted when
   // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR; the owner chose Claude and
   // ChatGPT (2026-12-04), then Grok, VS Code, Antigravity, Town and Hermes Agent
-  // (2026-12-06), the CIMD clients api.mctl.ai and tg.mctl.ai already admit.
+  // (2026-12-06), the CIMD clients api.mctl.ai and tg.mctl.ai already admit,
+  // and Cursor (2026-12-06), whose agents and bot the owner signs in from.
   cimdTrustedOrigins: [
     "https://claude.ai",
     "https://chatgpt.com",
     "https://grok.com",
+    "https://cursor.com",
     "https://vscode.dev",
     "https://antigravity.google",
     "https://www.town.com",

@@ -66,6 +66,24 @@ const GROK = {
   response_types: ["code"],
   token_endpoint_auth_method: "none",
 };
+// Served on 2026-12-06. The extra client_ip_ranges_uri is Cursor's own field.
+const CURSOR = {
+  client_id: "https://cursor.com/oauth/mcp-client.json",
+  client_name: "Cursor",
+  client_uri: "https://cursor.com",
+  logo_uri: "https://ptht05hbb1ssoooe.public.blob.vercel-storage.com/assets/uploads/cursorlogomcpv3.svg",
+  redirect_uris: [
+    "https://www.cursor.com/agents/mcp/oauth/callback",
+    "https://www.cursor.com/bot/mcp/oauth/callback",
+    "https://grok.com/connectors-oauth-exchange-code/",
+    "http://localhost:8787/callback",
+    "http://127.0.0.1:8787/callback",
+  ],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+  client_ip_ranges_uri: "https://cursor.com/oauth/mcp-client-ip-ranges.json",
+};
 // Served on 2026-12-06.
 const VSCODE = {
   client_name: "Visual Studio Code",
@@ -106,7 +124,7 @@ const HERMES = {
   response_types: ["code"],
   token_endpoint_auth_method: "none",
 };
-const PUBLIC_VENDORS = [GROK, VSCODE, ANTIGRAVITY, TOWN, HERMES];
+const PUBLIC_VENDORS = [GROK, CURSOR, VSCODE, ANTIGRAVITY, TOWN, HERMES];
 const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
 const vendorKey = rsa();
 const JWKS = {
@@ -190,6 +208,9 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://grok.com/oauth/client.json",
     "https://grok.com/oauth/mcp-client.json/x",
     "https://console.x.ai/oauth/mcp-client.json",
+    "https://www.cursor.com/oauth/mcp-client.json",
+    "https://cursor.com/oauth/mcp-client-ip-ranges.json",
+    "https://cursor.com/oauth/client.json",
     "https://chatgpt.com/oauth/mcp-client.json",
     "https://vscode.dev/oauth/client-metadata",
     "https://insiders.vscode.dev/oauth/client-metadata.json",
@@ -264,6 +285,8 @@ test("Claude connects with its metadata URL; revoke and operator disable hold", 
 
 for (const { doc, redirectUri } of [
   { doc: GROK, redirectUri: GROK.redirect_uris[0] },
+  { doc: CURSOR, redirectUri: CURSOR.redirect_uris[0] },
+  { doc: CURSOR, redirectUri: CURSOR.redirect_uris[1] },
   { doc: VSCODE, redirectUri: "https://vscode.dev/redirect" },
   { doc: VSCODE, redirectUri: "http://127.0.0.1:33418/" },
   { doc: ANTIGRAVITY, redirectUri: ANTIGRAVITY.redirect_uris[0] },
@@ -272,7 +295,8 @@ for (const { doc, redirectUri } of [
 ]) {
   test(`${doc.client_name} connects as a public client via ${redirectUri}`, opt, async () => {
     const u = await authedUser({
-      githubLogin: `cimd-${doc.client_name.toLowerCase().replace(/\W+/g, "-")}-${new URL(redirectUri).port || "web"}`,
+      // Port, else the first path segment: Cursor has two web callbacks.
+      githubLogin: `cimd-${doc.client_name.toLowerCase().replace(/\W+/g, "-")}-${new URL(redirectUri).port || new URL(redirectUri).pathname.split("/")[1]}`,
     });
     const t = await connect(u, doc.client_id, redirectUri);
     assert.equal((await tools(t.access_token)).status, 200);
