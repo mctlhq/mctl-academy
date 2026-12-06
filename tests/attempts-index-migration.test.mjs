@@ -19,9 +19,11 @@ const DEFINITION =
   `(user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`;
 
 const up = (url) => migrateMain(url, "up");
-// The two CIMD constraint migrations (1755800000000, 1755700000000) and the ledger
-// lifecycle one (#669, 1755600000000) sit on top of this one: they go down first.
+// The practice-session tables (1755900000000), the two CIMD constraint migrations
+// (1755800000000, 1755700000000) and the ledger lifecycle one (#669, 1755600000000)
+// sit on top of this one: they go down first.
 const down = async (url) => {
+  await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");
@@ -154,7 +156,19 @@ test("T1 a valid index built out of band is kept without taking any lock, even b
       [userId],
     );
     const started = Date.now();
-    await up(db.url);
+    // Only the index migration is pending behind the writer: the later ones are not this test's
+    // business, and the practice-session tables (1755900000000) take a lock of their own on
+    // attempts, which an open writer holds up by design.
+    await runner({
+      databaseUrl: db.url,
+      dir: path.join(root, "migrations"),
+      migrationsTable: "pgmigrations",
+      direction: "up",
+      count: 1,
+      singleTransaction: true,
+      advisoryLockMode: "wait",
+      log: () => {},
+    });
     assert.ok(Date.now() - started < 3000, "did not wait for the writer");
     assert.equal((await c.query(`select '${NAME}'::regclass::oid::int o`)).rows[0].o, oid);
     assert.equal(await recorded(c), 1);
@@ -359,7 +373,7 @@ test("T1 the lock_timeout of the build does not leak into later migrations or th
   try {
     cpSync(path.join(root, "migrations"), dir, { recursive: true });
     writeFileSync(
-      path.join(dir, "1755900000000_probe-lock-timeout.mjs"),
+      path.join(dir, "1755900000001_probe-lock-timeout.mjs"),
       `export const shorthands = undefined;
 export function up(pgm) {
   pgm.sql("DO $$ BEGIN IF current_setting('lock_timeout') <> '0' THEN RAISE EXCEPTION 'lock_timeout leaked: %', current_setting('lock_timeout'); END IF; END $$;");
