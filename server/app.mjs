@@ -34,7 +34,8 @@ import {
   applySecurityHeaders,
   applySecurityHeadersToResponse,
 } from "./middleware/security-headers.mjs";
-import { createSpaHandler, loadCourseCatalog } from "./spa.mjs";
+import { NOINDEX_ROBOTS_TAG, createSpaHandler, loadCourseCatalog } from "./spa.mjs";
+import { LLMS_TXT_CONTENT_TYPE, LLMS_TXT_PATH, buildLlmsTxt } from "./llms-txt.mjs";
 import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
@@ -113,6 +114,9 @@ try {
 // What mountAcademyMcp actually did, for GET /api/mcp-status: the status must
 // follow the route table, not re-read the environment.
 let catalogMcpMounted = false;
+// The one mount state, read by GET /api/mcp-status and by /llms.txt, so the
+// file cannot name an endpoint the status reports as off.
+const mcpMountState = () => ({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
@@ -193,7 +197,7 @@ app.get("/api/sign-in-options", (c) =>
  */
 app.get("/api/mcp-status", (c) => {
   c.header("Cache-Control", "no-store");
-  return c.json({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
+  return c.json(mcpMountState());
 });
 
 // Mount attempt sync router (issue #57)
@@ -386,6 +390,33 @@ app.get("/api/admin/stats", async (c) => {
 // Unmatched API paths answer like an API: JSON and a real 404, never the SPA
 // shell with 200 (a typo'd endpoint used to "succeed" with an HTML body).
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
+
+// /llms.txt: public facts about the site for AI agents, built on every request
+// from the course catalog loaded at boot (server/llms-txt.mjs). Registered
+// before the static middleware so this route is the only thing that can
+// answer the path: there is no llms.txt in client/public, and a stray copy in
+// client/dist would never be served in its place.
+//
+// It advertises an MCP endpoint only while that endpoint is mounted, from the
+// same state GET /api/mcp-status reports. A catalog entry the builder cannot
+// read throws, and errorHandler answers 500: no partial file is served.
+//
+// X-Robots-Tag keeps the file out of search results (see server/llms-txt.mjs).
+// No Cache-Control is set: the body follows the running release's catalog and
+// flags, so a caching rule must be added on purpose; the tests pin its absence.
+//
+// The Content-Type is given explicitly. c.text(body) alone builds a Response
+// with none and leaves it to the runtime; on Bun, which the image runs, that
+// implicit type is lost when securityHeaders adds its headers afterwards, and
+// the file went out as application/octet-stream. Node keeps it, so the server
+// suite cannot see the difference: scripts/ci-image-smoke.sh checks the type
+// on the built image.
+app.get(LLMS_TXT_PATH, (c) =>
+  c.text(buildLlmsTxt(courseCatalog, mcpMountState()), 200, {
+    "Content-Type": LLMS_TXT_CONTENT_TYPE,
+    "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+  }),
+);
 
 // Static frontend assets from client/dist, then index.html for everything
 // else -- 200 for the router's pages and catalog courses (with the course's

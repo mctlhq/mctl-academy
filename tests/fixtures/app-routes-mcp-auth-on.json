@@ -39,6 +39,7 @@
   "GET /api/reports",
   "GET /api/admin/stats",
   "ALL /api/*",
+  "GET /llms.txt",
   "ALL /*",
   "GET /*"
 ]

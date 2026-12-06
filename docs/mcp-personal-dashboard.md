@@ -123,13 +123,24 @@ text answer.
 | Cursor | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Grok | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 
+Each observed line has one marker below with its day and server release, and a
+cell observed on another run has one that also names its column.
+`tests/mcp-capabilities.test.mjs` compares the markers with the capability
+record (`client/src/seo/mcpCapabilities.mjs`).
+
+- `observed: Claude (claude.ai). 2026-12-05, release 0.1.127`
+- `observed: ChatGPT. 2026-12-05, release 0.1.128`
+
 ### Observations of 2026-12-05 (release 0.1.127, flag on)
 
 Observed read-only in the owner's browser, driven by the agent, on the personal
 connector `/mcp/me`; client versions are not shown by either product.
 
 - Production smoke `--apps on --personal on`: 28 checks passed, none failed,
-  both before and after the flag.
+  both before and after the flag. The capability record cites this run for a
+  criterion of the anonymous stage of the guide, and
+  `tests/mcp-capabilities.test.mjs` compares this marker with it:
+  `criterion: anonymous/public_smoke. met, 2026-12-05, release 0.1.127`
 - claude.ai: the first chat after the flag still drew the old progress view; a
   chat a few minutes later drew the dashboard. For `ai-cloudops-engineer` the
   card matched the web Progress page of the same account: 0 of 37 solved, 30 not

@@ -36,3 +36,6 @@ content/
 tests/fixtures/auth-options-fingerprint.json
 tests/fixtures/auth-options-fingerprint-mcp-auth-on.json
 tests/fixtures/oauth-provider-endpoints.json
+# Generated from PRIVACY.md by scripts/build-privacy-page.mjs and compared
+# byte for byte by tests/privacy-page.test.mjs; regenerate, never reformat.
+client/src/seo/privacyPolicy.mjs
