@@ -133,7 +133,8 @@ describe("OAuth provider migration is part of the boot chain", () => {
       await migrateMain(db.url);
       cpSync(path.join(root, "migrations"), dir, { recursive: true });
       // Every OAuth migration is removed, and with them the later attempts
-      // index migration (#667, no OAuth table): only trailing files may be missing.
+      // index migration (#667) and the practice-session tables (no OAuth table):
+      // only trailing files may be missing.
       const oauthFiles = readdirSync(dir).filter((f) =>
         /oauth-(provider-schema|revocation|request-fence|ledger-lifecycle|cimd-contacts|cimd-client-assertion)/.test(
           f,
@@ -143,7 +144,7 @@ describe("OAuth provider migration is part of the boot chain", () => {
       const trailing = readdirSync(dir).filter((f) => f >= "1755200000000");
       assert.deepEqual(
         trailing.filter((f) => !oauthFiles.includes(f)),
-        ["1755500000000_attempts-user-question-latest-index.mjs"],
+        ["1755500000000_attempts-user-question-latest-index.mjs", "1755900000000_practice-sessions.mjs"],
       );
       for (const f of trailing) rmSync(path.join(dir, f));
       const run = () =>
