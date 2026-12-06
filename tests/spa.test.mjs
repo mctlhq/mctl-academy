@@ -16,6 +16,8 @@ import {
   renderSpaPage,
 } from "../server/spa.mjs";
 import { courseHeadMeta } from "../client/src/seo/courseMeta.mjs";
+import { MCP_CAPABILITY_ROWS } from "../client/src/seo/mcpCapabilities.mjs";
+import { MCP_HOSTS, MCP_PERSONAL_HOSTS } from "../client/src/seo/mcpGuide.mjs";
 
 // The real head of the shipped page; tests/helpers/client-dist-fixture.mjs
 // serves this same file as the fixture dist's index.html.
@@ -411,11 +413,23 @@ describe("the clock of a rendered page is injected", () => {
   });
 
   test("of the sitemap routes only the MCP guide depends on the time", () => {
-    // The guide dates what was observed in each host (tests/mcp-guide.test.mjs).
+    // The guide dates what was observed in each host (tests/mcp-guide.test.mjs). The two clocks
+    // are the day of the latest run it shows and long after it: both taken from the record, so
+    // that dating a run anew changes nothing here.
+    const listed = new Set([
+      ...MCP_HOSTS.map((h) => `/mcp ${h.id}`),
+      ...MCP_PERSONAL_HOSTS.map((h) => `/mcp/me ${h.id}`),
+    ]);
+    const latest = MCP_CAPABILITY_ROWS.filter((r) => r.observedAt && listed.has(`${r.endpoint} ${r.client}`))
+      .map((r) => r.observedAt)
+      .sort()
+      .at(-1);
+    assert.ok(latest, "the guide dates no run: nothing would depend on the time");
+    const fresh = Date.parse(`${latest}T12:00:00.000Z`);
+    const longAfter = fresh + 400 * 86_400_000;
     assert.ok(paths.includes("/mcp-guide"));
     for (const path of paths) {
-      const same = render(path, "2026-12-06T00:00:00.000Z") === render(path, "2031-01-01T00:00:00.000Z");
-      assert.equal(same, path !== "/mcp-guide", path);
+      assert.equal(render(path, fresh) === render(path, longAfter), path !== "/mcp-guide", path);
     }
   });
 });
