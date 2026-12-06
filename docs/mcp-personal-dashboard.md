@@ -79,9 +79,9 @@ the generic failure after 30 s. 1.0.1 differs from 1.0.0 only in this:
   button as selectable text, "Open https://academy.mctl.ai/...". The button
   stays, since a slow host may still open the page; a late answer changes
   nothing. (1.0.0 replaces the button label on a refusal.)
-- `tools/call` unanswered after 10 s (`CALL_TIMEOUT_MS`): "The assistant did not
-  run this. Ask it to show your progress in <course title>." (for the
-  catalogue: "... Ask it to list the courses."), and "Not run by the assistant"
+- `tools/call` unanswered after 10 s (`CALL_TIMEOUT_MS`): "The assistant has not
+  answered. Ask it to show your progress in <course title>." (for the
+  catalogue: "... Ask it to list the courses."), and "No answer from the assistant"
   in the course list. A refused, failed or unreadable call keeps the generic
   failure text.
 - `appInfo.version` is `1.0.1`.

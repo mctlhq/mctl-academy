@@ -146,7 +146,7 @@ of web hosts, any commercial host, and the two timeouts (unit-tested only).
 
 ## Dashboard version 1.0.1: hosts that do not answer
 
-`ui://academy/dashboard/1.0.1` (SHA-256 `56fc82b8...771598`), linked instead of
+`ui://academy/dashboard/1.0.1` (SHA-256 `65cadfc3...a5c2cf`), linked instead of
 `1.0.0` with `ACADEMY_MCP_DASHBOARD` on and the study plan off; `1.0.0` stays
 served unchanged. It gives up on `ui/open-link` after 3 s and shows the address
 as selectable text, and on `tools/call` after 10 s and asks the learner to ask

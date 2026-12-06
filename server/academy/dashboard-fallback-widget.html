@@ -153,7 +153,7 @@
           "Progress could not be read. The service may be busy, or this app may need to be reconnected.";
         const NOT_FOUND = "That course was not found.";
         const CANCELLED = "The request was cancelled.";
-        const NO_ANSWER = "The assistant did not run this. ";
+        const NO_ANSWER = "The assistant has not answered. ";
         const unanswered = (title) =>
           NO_ANSWER +
           (title ? "Ask it to show your progress in " + title + "." : "Ask it to show your progress.");
@@ -600,7 +600,7 @@
           }
           forget();
           if (outcome.kind === "unanswered") {
-            notes.set(id, "Not run by the assistant");
+            notes.set(id, "No answer from the assistant");
             return unanswered(title);
           }
           notes.set(id, "Could not be read");

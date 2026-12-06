@@ -29,8 +29,8 @@ type Message = {
 };
 
 const FAILED = "Progress could not be read. The service may be busy, or this app may need to be reconnected.";
-const NOT_RUN = "The assistant did not run this. Ask it to show your progress in ";
-const UNLISTED = "The assistant did not run this. Ask it to list the courses.";
+const NOT_RUN = "The assistant has not answered. Ask it to show your progress in ";
+const UNLISTED = "The assistant has not answered. Ask it to list the courses.";
 const COURSE = "ai.mctl.academy/course";
 const ADVICE = "ai.mctl.academy/recommendation";
 const DASHBOARD = "https://academy.mctl.ai/dashboard?course=course-one";
@@ -452,7 +452,7 @@ describe("dashboard view 1.0.1: tools/call", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(heading()).toBe(NOT_RUN + "Two.");
     await press("All courses");
-    expect(page()).toContain("Not run by the assistant");
+    expect(page()).toContain("No answer from the assistant");
     await press("Read progress for all 2 available courses");
     await vi.advanceTimersByTimeAsync(10_000);
     expect(page()).toContain(NOT_RUN + "<b>One</b>.");

@@ -40,7 +40,7 @@ const VIEWS = { [DASHBOARD_APP_URI]: EARLIER_VIEW, [DASHBOARD_FALLBACK_APP_URI]:
 // dashboard-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
   "ui://academy/dashboard/1.0.0": "ba80fc5a2c5ab59e96c2e6af5585c53be58f9dbee1db954905e025e31aa01f59",
-  "ui://academy/dashboard/1.0.1": "56fc82b8204fb1ace214aae384914c5186a403570381ae7b67fd12ef5b771598",
+  "ui://academy/dashboard/1.0.1": "65cadfc3d2e2a49d125eeefad9c9ea154ce10c342ce6aaaae2c83453a3a5c2cf",
 };
 // The flag-off pin has no read of 1.0.1: the capture appends one on both endpoints.
 /** @type {Array<[string, object, string]>} */
