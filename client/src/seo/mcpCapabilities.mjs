@@ -222,8 +222,8 @@ const ALERT_QUIET =
  * as met from an older run.
  *
  * Recording a result is a change in two places, and the record test fails on
- * either alone: the entry here (`notRecorded(...)` becomes `recorded(...)`),
- * and a marker
+ * either alone: the entry here gets its run as a third argument, and the docs
+ * get a marker
  * `criterion: <stage id>/<criterion id>. <result>, <day>, release <release>`
  * in the docs section the entry cites. The ids and the wording of the
  * criteria are pinned in that test, so the list cannot be cut or reworded on
@@ -237,7 +237,7 @@ export const MCP_STAGES = Object.freeze([
     id: "anonymous",
     endpoint: "/mcp",
     criteria: Object.freeze([
-      recorded(
+      stageCriterion(
         "public_smoke",
         "`node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0",
         RUN_2026_12_06,
