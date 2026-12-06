@@ -474,6 +474,12 @@ describe("study plan: the account moves", () => {
     ["only the log owner changes", () => setProgressOwner("account-b")],
     ["only sync is switched off", () => setSyncEnabled(false)],
     [
+      "only the session user goes",
+      ({ currentUser }) => {
+        currentUser.value = null;
+      },
+    ],
+    [
       "the learner signs out",
       ({ currentUser }) => {
         currentUser.value = null;
