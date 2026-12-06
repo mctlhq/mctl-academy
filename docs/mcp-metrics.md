@@ -289,7 +289,7 @@ guide from the record applies it (A11-D9).
 | Stage | Endpoint | Criteria met | Stage state | A host may be named verified |
 | --- | --- | --- | --- | --- |
 | anonymous | `/mcp` | 4 of 4 | met | only with a fresh capability row |
-| personal | `/mcp/me` | 11 of 13 | not met | no |
+| personal | `/mcp/me` | 13 of 13 | met | only with a fresh capability row |
 
 ### Verified criteria
 
@@ -307,8 +307,8 @@ guide from the record applies it (A11-D9).
 | personal | `personal_smoke_expect_on` | `mcp-personal-smoke.mjs --expect on` exits 0 | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `personal_smoke_authed` | with a synthetic learner, `mcp-personal-smoke.mjs --expect on --authed` passes | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `soak_40_minutes` | with a synthetic learner, the 40-minute soak meets its criteria: no failed call or refresh, at least one refresh, p95 at most 1500 ms | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
-| personal | `revoke_gives_401` | revoking the synthetic learner's grant gives 401 on the next call | not met (not recorded) | not recorded | not recorded | none |
-| personal | `synthetic_account_deleted_zero_rows` | deleting the synthetic account leaves zero rows of that account | not met (not recorded) | not recorded | not recorded | none |
+| personal | `revoke_gives_401` | revoking the synthetic learner's grant gives 401 on the next call | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `synthetic_account_deleted_zero_rows` | deleting the synthetic account leaves zero rows of that account | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `alert_me_challenge_broken_quiet` | `AcademyMcpMeChallengeBroken` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `alert_runtime_report_missing_quiet` | `AcademyRuntimeReportMissing` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `disclosure_equals_privacy` | the disclosure text equals `PRIVACY.md` (existing test) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
