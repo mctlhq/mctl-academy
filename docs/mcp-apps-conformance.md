@@ -175,6 +175,11 @@ in every scenario, and the order of a course screen
 `ACADEMY_MCP_STUDY_PLAN` together with `ACADEMY_MCP_DASHBOARD`; see
 [`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#study-plan-on-the-card-issue-712).
 
+`ui://academy/dashboard/1.1.1` (SHA-256 `87aee012...169fe2b`) is the one the tool
+links: `1.0.2` with the plan section. CI checks that without a plan it renders
+and sends what `1.0.2` does, that the `1.0.1` timeout cases and the plan cases
+hold for it, and that the actions of a course come first.
+
 Reference host: `NOT_RUN`. The harness of the runs above is not part of the
 repository and was not run for this version, and no commercial host was
 observed. What CI covers instead is a simulated host

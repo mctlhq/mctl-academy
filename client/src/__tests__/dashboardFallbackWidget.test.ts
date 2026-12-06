@@ -20,6 +20,8 @@ const load = (file: string) => readFileSync(resolve(process.cwd(), `../server/ac
 const EARLIER = { html: load("dashboard-widget.html"), version: "1.0.0" };
 const FALLBACK = { html: load("dashboard-fallback-widget.html"), version: "1.0.1" };
 const COMPACT = { html: load("dashboard-compact-widget.html"), version: "1.0.2" };
+// 1.0.2 with the study plan: the same timeouts, so the cases below run against it too.
+const PLANNED_COMPACT = { html: load("dashboard-plan-compact-widget.html"), version: "1.1.1" };
 
 type Message = {
   jsonrpc: string;
@@ -426,7 +428,7 @@ describe("dashboard view 1.0.2", () => {
   });
 });
 
-describe.each([FALLBACK, COMPACT])("dashboard view $version: ui/open-link", (version) => {
+describe.each([FALLBACK, COMPACT, PLANNED_COMPACT])("dashboard view $version: ui/open-link", (version) => {
   beforeEach(() => {
     mounted = version;
   });
@@ -487,7 +489,7 @@ describe.each([FALLBACK, COMPACT])("dashboard view $version: ui/open-link", (ver
 // ---------------------------------------------------------------------------
 // Calling a tool.
 
-describe.each([FALLBACK, COMPACT])("dashboard view $version: tools/call", (version) => {
+describe.each([FALLBACK, COMPACT, PLANNED_COMPACT])("dashboard view $version: tools/call", (version) => {
   beforeEach(() => {
     mounted = version;
   });

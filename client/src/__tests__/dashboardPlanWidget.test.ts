@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -8,9 +8,15 @@ import { calculateProgressStats, studyPlan, type StudyPlanStep } from "../../../
 // Two things are checked here: for a host that sends no plan it behaves as 1.0.0
 // does, and a plan it is sent is drawn whole or not at all. The behaviour the two
 // versions share is described case by case in dashboardWidget.test.ts.
+//
+// The view the tool links with the plan since, ui://academy/dashboard/1.1.1, is
+// 1.0.2 with the same plan section: without a plan it renders and sends exactly
+// what 1.0.2 does, and the plan cases below run against both 1.1.0 and 1.1.1.
 const load = (file: string) => readFileSync(resolve(process.cwd(), `../server/academy/${file}`), "utf8");
 const EARLIER = { html: load("dashboard-widget.html"), version: "1.0.0" };
 const PLANNED = { html: load("dashboard-plan-widget.html"), version: "1.1.0" };
+const COMPACT = { html: load("dashboard-compact-widget.html"), version: "1.0.2" };
+const PLANNED_COMPACT = { html: load("dashboard-plan-compact-widget.html"), version: "1.1.1" };
 
 type Message = {
   jsonrpc: string;
@@ -401,10 +407,23 @@ describe("dashboard view 1.1.0 without a plan", () => {
   });
 });
 
+describe("dashboard view 1.1.1 without a plan", () => {
+  it.each(SCENARIOS)("renders and sends what 1.0.2 does: %s", async (_, scenario) => {
+    const before = await trace(COMPACT, scenario);
+    const after = await trace(PLANNED_COMPACT, scenario);
+    expect(before.at(-1)!.sent.length).toBeGreaterThan(0);
+    expect(after).toEqual(before);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // With a plan.
 
-describe("dashboard view 1.1.0 with a plan", () => {
+describe.each([PLANNED, PLANNED_COMPACT])("dashboard view $version with a plan", (version) => {
+  beforeEach(() => {
+    mounted = version;
+  });
+
   it("draws every step in the order given, with its counts and its advice", async () => {
     await boot();
     input("course-one");
@@ -431,6 +450,21 @@ describe("dashboard view 1.1.0 with a plan", () => {
     expect(parts.indexOf(section()!)).toBe(parts.indexOf(document.querySelector("#view .next")!) + 1);
     expect(parts[parts.indexOf(section()!) + 1].textContent).toContain("Received by this card at ");
     expect(section()!.textContent).not.toMatch(/ready|readiness|likely|predict|score|chance/i);
+  });
+
+  it("puts the actions of a course first only from 1.1.1 on", async () => {
+    await boot();
+    input("course-one");
+    deliver(planned());
+    const order = Array.from(view().children).map(
+      (n) => n.tagName.toLowerCase() + (n.className ? "." + n.className : ""),
+    );
+    const rest = ["dl", "ul", "div.next", "section.plan", "p.muted", "p.muted"];
+    expect(order).toEqual(
+      version === PLANNED
+        ? ["h1", "div.headline", ...rest, "div.actions"]
+        : ["h1", "div.headline", "div.actions", ...rest],
+    );
   });
 
   it("links each step with work to its page and no other step", async () => {
@@ -470,8 +504,16 @@ describe("dashboard view 1.1.0 with a plan", () => {
     const link = section()!.querySelector("button")!;
     link.click();
     await refuse(sent.at(-1)!);
-    expect(link.textContent).toBe("Open https://academy.mctl.ai/practice?course=course-one&domain=domain-2");
-    expect(link.getAttribute("aria-label")).toBeNull();
+    const address = "Open https://academy.mctl.ai/practice?course=course-one&domain=domain-2";
+    if (version === PLANNED) {
+      expect(link.textContent).toBe(address);
+      expect(link.getAttribute("aria-label")).toBeNull();
+    } else {
+      // 1.1.1: the address as selectable text next to the button, which stays.
+      expect(link.textContent).toBe("Practise this domain");
+      expect(link.nextElementSibling!.textContent).toBe(address);
+      expect(link.nextElementSibling!.className).toBe("address");
+    }
   });
 
   it("draws the steps without links when the host opens none or the course is unknown", async () => {
