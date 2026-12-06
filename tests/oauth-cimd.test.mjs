@@ -262,13 +262,13 @@ test("Claude connects with its metadata URL; revoke and operator disable hold", 
   assert.equal(still.rows[0].disabled, true);
 });
 
-for (const [doc, redirectUri] of [
-  [GROK, GROK.redirect_uris[0]],
-  [VSCODE, "https://vscode.dev/redirect"],
-  [VSCODE, "http://127.0.0.1:33418/"],
-  [ANTIGRAVITY, ANTIGRAVITY.redirect_uris[0]],
-  [TOWN, TOWN.redirect_uris[0]],
-  [HERMES, HERMES.redirect_uris[0]],
+for (const { doc, redirectUri } of [
+  { doc: GROK, redirectUri: GROK.redirect_uris[0] },
+  { doc: VSCODE, redirectUri: "https://vscode.dev/redirect" },
+  { doc: VSCODE, redirectUri: "http://127.0.0.1:33418/" },
+  { doc: ANTIGRAVITY, redirectUri: ANTIGRAVITY.redirect_uris[0] },
+  { doc: TOWN, redirectUri: TOWN.redirect_uris[0] },
+  { doc: HERMES, redirectUri: HERMES.redirect_uris[0] },
 ]) {
   test(`${doc.client_name} connects as a public client via ${redirectUri}`, opt, async () => {
     const u = await authedUser({
