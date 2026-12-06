@@ -18,12 +18,14 @@ const links = [
 </script>
 
 <template>
+  <!-- The disclaimer closes the footer, under the copyright line and on the
+       same surface, instead of floating above the footer's top border. -->
   <div class="app-footer-safe">
+    <MFooter :links="links" copyright="mctl Academy" />
     <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
       mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
       vendor.
     </p>
-    <MFooter :links="links" copyright="mctl Academy" />
   </div>
 </template>
 
@@ -32,15 +34,23 @@ const links = [
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+  /* The footer's own surface, so the disclaimer below it reads as part of it. */
+  background: color-mix(in srgb, var(--surface-elevated) 85%, transparent);
+}
+
+/* The disclaimer takes over the footer's bottom spacing. */
+.app-footer-safe :deep(.m-footer) {
+  padding-block-end: 20px;
 }
 
 .app-footer-disclaimer {
-  max-width: 72ch;
+  max-width: 100ch;
   margin: 0 auto;
-  padding: 0.75rem 1rem 0;
+  padding: 0 1rem 48px;
   color: var(--surface-fg-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
   text-align: center;
+  text-wrap: balance;
 }
 </style>
