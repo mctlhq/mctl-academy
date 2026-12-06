@@ -200,10 +200,9 @@ Observed read-only in the owner's browser, driven by the agent, on the personal
 connector `/mcp/me`; client versions are not shown by either product.
 
 - Production smoke `--apps on --personal on`: 28 checks passed, none failed,
-  both before and after the flag. The capability record cites this run for a
-  criterion of the anonymous stage of the guide, and
-  `tests/mcp-capabilities.test.mjs` compares this marker with it:
-  `criterion: anonymous/public_smoke. met, 2026-12-05, release 0.1.127`
+  both before and after the flag. The capability record cited this run for a
+  criterion of the anonymous stage of the guide until the run of 2026-12-06 on
+  release 0.1.131 (`docs/mcp-personal-pilot.md`) replaced it.
 - claude.ai: the first chat after the flag still drew the old progress view; a
   chat a few minutes later drew the dashboard. For `ai-cloudops-engineer` the
   card matched the web Progress page of the same account: 0 of 37 solved, 30 not

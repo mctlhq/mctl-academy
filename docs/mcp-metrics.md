@@ -288,35 +288,36 @@ guide from the record applies it (A11-D9).
 
 | Stage | Endpoint | Criteria met | Stage state | A host may be named verified |
 | --- | --- | --- | --- | --- |
-| anonymous | `/mcp` | 1 of 4 | not met | no |
-| personal | `/mcp/me` | 0 of 13 | not met | no |
+| anonymous | `/mcp` | 4 of 4 | met | only with a fresh capability row |
+| personal | `/mcp/me` | 11 of 13 | not met | no |
 
 ### Verified criteria
 
 | Stage | Criterion id | Criterion | State | Day | Release | Record |
 | --- | --- | --- | --- | --- | --- | --- |
-| anonymous | `public_smoke` | `node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0 | met | 2026-12-05 | 0.1.127 | `docs/mcp-personal-dashboard.md#observations-of-2026-12-05-release-01127-flag-on` |
-| anonymous | `mcp_status_catalog` | `GET /api/mcp-status` reports `catalog: true` | not met (not recorded) | not recorded | not recorded | none |
-| anonymous | `runtime_mcp_on_every_pod` | every running pod writes `academy_runtime` with `mcp_on:1` (rollout check, `docs/mcp-release-runbook.md`) | not met (not recorded) | not recorded | not recorded | none |
-| anonymous | `alert_mcp_unavailable_quiet` | `AcademyMcpUnavailable` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | not met (not recorded) | not recorded | not recorded | none |
-| personal | `pods_run_registry_digest` | every pod runs the registry digest | not met (not recorded) | not recorded | not recorded | none |
-| personal | `attempts_index_valid` | database, read-only: `attempts_user_question_latest_idx` is valid | not met (not recorded) | not recorded | not recorded | none |
-| personal | `ledger_migration_applied` | database, read-only: migration `1755600000000` is applied | not met (not recorded) | not recorded | not recorded | none |
-| personal | `no_waiting_locks` | database, read-only: no waiting locks | not met (not recorded) | not recorded | not recorded | none |
-| personal | `runtime_series_every_pod` | `academy_runtime_*` series exist for every running pod | not met (not recorded) | not recorded | not recorded | none |
-| personal | `personal_smoke_expect_on` | `mcp-personal-smoke.mjs --expect on` exits 0 | not met (not recorded) | not recorded | not recorded | none |
-| personal | `personal_smoke_authed` | with a synthetic learner, `mcp-personal-smoke.mjs --expect on --authed` passes | not met (not recorded) | not recorded | not recorded | none |
-| personal | `soak_40_minutes` | with a synthetic learner, the 40-minute soak meets its criteria: no failed call or refresh, at least one refresh, p95 at most 1500 ms | not met (not recorded) | not recorded | not recorded | none |
+| anonymous | `public_smoke` | `node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0 | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| anonymous | `mcp_status_catalog` | `GET /api/mcp-status` reports `catalog: true` | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| anonymous | `runtime_mcp_on_every_pod` | every running pod writes `academy_runtime` with `mcp_on:1` (rollout check, `docs/mcp-release-runbook.md`) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| anonymous | `alert_mcp_unavailable_quiet` | `AcademyMcpUnavailable` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `pods_run_registry_digest` | every pod runs the registry digest | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `attempts_index_valid` | database, read-only: `attempts_user_question_latest_idx` is valid | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `ledger_migration_applied` | database, read-only: migration `1755600000000` is applied | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `no_waiting_locks` | database, read-only: no waiting locks | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `runtime_series_every_pod` | `academy_runtime_*` series exist for every running pod | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `personal_smoke_expect_on` | `mcp-personal-smoke.mjs --expect on` exits 0 | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `personal_smoke_authed` | with a synthetic learner, `mcp-personal-smoke.mjs --expect on --authed` passes | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `soak_40_minutes` | with a synthetic learner, the 40-minute soak meets its criteria: no failed call or refresh, at least one refresh, p95 at most 1500 ms | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 | personal | `revoke_gives_401` | revoking the synthetic learner's grant gives 401 on the next call | not met (not recorded) | not recorded | not recorded | none |
 | personal | `synthetic_account_deleted_zero_rows` | deleting the synthetic account leaves zero rows of that account | not met (not recorded) | not recorded | not recorded | none |
-| personal | `alert_me_challenge_broken_quiet` | `AcademyMcpMeChallengeBroken` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | not met (not recorded) | not recorded | not recorded | none |
-| personal | `alert_runtime_report_missing_quiet` | `AcademyRuntimeReportMissing` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | not met (not recorded) | not recorded | not recorded | none |
-| personal | `disclosure_equals_privacy` | the disclosure text equals `PRIVACY.md` (existing test) | not met (not recorded) | not recorded | not recorded | none |
+| personal | `alert_me_challenge_broken_quiet` | `AcademyMcpMeChallengeBroken` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `alert_runtime_report_missing_quiet` | `AcademyRuntimeReportMissing` not firing, with its rule observed loaded and the series it evaluates present in the observed window (otherwise unknown) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
+| personal | `disclosure_equals_privacy` | the disclosure text equals `PRIVACY.md` (existing test) | met | 2026-12-06 | 0.1.131 | `docs/mcp-personal-pilot.md#verification-run-of-2026-12-06-release-01131` |
 
 "Not recorded" means no dated record with a release is in `docs/`. It does not
 mean that a check was run and failed. The public smoke is also recorded as
-passing on release 0.1.126 (`docs/mcp-public-launch.md`, the observations of
-2026-12-05); the record holds the later run.
+passing on releases 0.1.126 and 0.1.127 (`docs/mcp-public-launch.md` and
+`docs/mcp-personal-dashboard.md`, the observations of 2026-12-05); the record
+holds the latest run, of 2026-12-06 on release 0.1.131.
 
 ### Other gates
 
