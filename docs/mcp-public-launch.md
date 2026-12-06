@@ -43,6 +43,16 @@ The rows above are the text path. The card is a separate observation; see
 | Grok Bot | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | MCTL Workspace | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 
+Each observed line has one marker below with its day and server release, and a
+cell observed on another run has one that also names its column.
+`tests/mcp-capabilities.test.mjs` compares the markers with the capability
+record (`client/src/seo/mcpCapabilities.mjs`). The ChatGPT text answer is the
+one of the first observation below; the later run records none.
+
+- `observed: ChatGPT (web, Chat mode). 2026-12-05, release 0.1.127`
+- `observed: ChatGPT (web, Chat mode) / Text answer with the flag on. 2026-12-05, release 0.1.126`
+- `observed: Claude (claude.ai). 2026-12-05, release 0.1.127`
+
 #### Observations of 2026-12-05 (issue #705, release 0.1.126, flag on since 02:30Z)
 
 - Production smoke `--apps on --personal on`: 28 checks passed, none failed.
