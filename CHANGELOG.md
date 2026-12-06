@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.139](https://github.com/mctlhq/mctl-academy/compare/0.1.138...0.1.139) (2026-12-06)
+
+
+### Features
+
+* **academy:** add the practice-session tables and trigger (A4 slice 1a) ([e9d608f](https://github.com/mctlhq/mctl-academy/commit/e9d608f8dd9f501e6b9ba8166bf2f5a3830063fd))
+* **academy:** add the practice-session tables and trigger (A4 slice 1a) ([c1707c8](https://github.com/mctlhq/mctl-academy/commit/c1707c8bc947434a7edcaf1e04070d5199358a9c)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+
+### Bug Fixes
+
+* **client:** move the independence disclaimer into the footer ([d91c6c8](https://github.com/mctlhq/mctl-academy/commit/d91c6c8c9a60383a0e4320c07b33585937bbb5af))
+* **client:** move the independence disclaimer into the footer ([2722c38](https://github.com/mctlhq/mctl-academy/commit/2722c386fd896baff4c36f4f5b2ea2cc4bf748cc))
+* **mcp:** dashboard 1.0.2 puts course actions under the headline ([b2890d2](https://github.com/mctlhq/mctl-academy/commit/b2890d2f98031fe83a9dfb747bea094bd5541eb5))
+* **mcp:** dashboard 1.0.2 puts course actions under the headline ([05d9422](https://github.com/mctlhq/mctl-academy/commit/05d94220386c93003605190e089756488959b1f6))
+* **mcp:** study plan view 1.1.1 with the 1.0.x host fixes ([ea57f21](https://github.com/mctlhq/mctl-academy/commit/ea57f21b5a89fa3a364ba14e891c668c01b966a6))
+* **mcp:** study plan view 1.1.1 with the 1.0.x host fixes ([4b4c97e](https://github.com/mctlhq/mctl-academy/commit/4b4c97e62a96962bf424a9e283fa0dca9a695b1c))
+
 ## [0.1.138](https://github.com/mctlhq/mctl-academy/compare/0.1.137...0.1.138) (2026-12-06)
 
 
