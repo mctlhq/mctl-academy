@@ -16,9 +16,12 @@ id is typed and no operator registers anything. Off by default.
     ChatGPT uses this stable URL because the server returns `iss` on
     authorization responses (RFC 9207). Its per-callback form is not accepted;
   - `https://grok.com/oauth/mcp-client.json` (Grok on grok.com and
-    console.x.ai): a public client, PKCE only. Before it was listed, Grok's
-    sign-in stopped at `invalid_client` ("client_id URL is not permitted by the
-    server's fetch policy").
+    console.x.ai): a public client, PKCE only;
+  - `https://cursor.com/oauth/mcp-client.json` (Cursor agents and bot, callbacks
+    on www.cursor.com): a public client, PKCE only. Its sign-ins of 2026-12-06
+    stopped at `invalid_client` ("client_id URL is not permitted by the
+    server's fetch policy") until this entry; the first of them was taken for
+    Grok's and led to the Grok entry above.
   - `https://vscode.dev/oauth/client-metadata.json` (VS Code),
     `https://antigravity.google/oauth/client-metadata.json` (Google
     Antigravity) and `https://www.town.com/.well-known/oauth-client-id` (Town):

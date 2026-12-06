@@ -20,13 +20,15 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
  * Where each vendor publishes its documents; keeps a request from probing other
  * paths. ChatGPT sends the stable URL to a server that returns `iss`
  * (RFC 9207), as this one does; the per-callback form is not accepted. Grok
- * publishes one document for grok.com and console.x.ai. Hermes Agent publishes
+ * publishes one document for grok.com and console.x.ai; Cursor one for its
+ * agents and bot on www.cursor.com, on the bare origin. Hermes Agent publishes
  * one document per pod and server on AgentsPodium, which owns the callbacks.
  */
 const METADATA_PATHS = Object.freeze({
   "https://claude.ai": /^\/oauth\/[a-z0-9-]+-client-metadata$/,
   "https://chatgpt.com": /^\/oauth\/client\.json$/,
   "https://grok.com": /^\/oauth\/mcp-client\.json$/,
+  "https://cursor.com": /^\/oauth\/mcp-client\.json$/,
   "https://vscode.dev": /^\/oauth\/client-metadata\.json$/,
   "https://antigravity.google": /^\/oauth\/client-metadata\.json$/,
   "https://www.town.com": /^\/\.well-known\/oauth-client-id$/,
