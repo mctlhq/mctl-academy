@@ -20,7 +20,9 @@ emergency path used below is `mctl_deploy_service action=update-config`; afterwa
 that gitops holds the same quoted value, because a gitops sync would otherwise undo it (their
 interaction has not been observed on this service). `ACADEMY_MCP_DASHBOARD`
 ([`mcp-personal-dashboard.md`](mcp-personal-dashboard.md)) is inert without
-`ACADEMY_MCP_AUTH="on"`: step 1 below needs no change to it and the pod boots. An `action=deploy` tag bump has erased a
+`ACADEMY_MCP_AUTH="on"`: step 1 below needs no change to it and the pod boots. `ACADEMY_MCP_STUDY_PLAN`
+(same document) is likewise inert without both `ACADEMY_MCP_AUTH="on"` and
+`ACADEMY_MCP_DASHBOARD="on"`, so no rollback has to touch it. An `action=deploy` tag bump has erased a
 populated `env:` block before, so after every tag bump run the per-pod flag check below
 before assuming the flags held.
 

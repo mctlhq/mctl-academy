@@ -1,7 +1,11 @@
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DASHBOARD_APP_URI, RECOMMENDATION_META_KEY } from "../server/academy/dashboard-widget.mjs";
+import {
+  DASHBOARD_APP_URI,
+  isStudyPlanEnabled,
+  RECOMMENDATION_META_KEY,
+} from "../server/academy/dashboard-widget.mjs";
 import { FLAG_OFF_FIXTURE } from "./helpers/mcp-dashboard-wire.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import {
@@ -31,6 +35,15 @@ const NOT_ON = [undefined, "true", "ON", "1", "off", " on"];
 const flag = (name, value) => (value === undefined ? {} : { [name]: value });
 /** The state the card flag requires. */
 const DASHBOARD = { ACADEMY_MCP_DASHBOARD: "on" };
+/**
+ * Boots without /mcp/me, which the card flag also requires. `undefined` removes
+ * a variable bootedWire would otherwise set.
+ */
+const UNMOUNTED = {
+  "ACADEMY_MCP_AUTH=off": { ACADEMY_MCP_AUTH: "off" },
+  "ACADEMY_MCP_AUTH unset": { ACADEMY_MCP_AUTH: undefined },
+  "neither MCP flag": { ACADEMY_MCP: undefined, ACADEMY_MCP_AUTH: undefined },
+};
 
 // The booted application verifies a real token, so its learner needs a
 // database: a throwaway one, synthetic rows only.
@@ -40,14 +53,18 @@ after(() => db.drop());
 const withDb = { skip: db.skip ?? false };
 
 describe("MCP wire", () => {
-  // The capture the pin was written from. No flag takes part in it: the change
-  // that adds a reader of ACADEMY_MCP_STUDY_PLAN also puts every value of
-  // NOT_ON through that reader here, as tests/academy-mcp-dashboard.test.mjs
-  // does for its own flag:
-  //   captureStudyPlanWire({ plan: reader({ ACADEMY_MCP_STUDY_PLAN: value }) })
+  // The capture the pin was written from. No flag takes part in it.
   test("the routers, mounted with the dashboard on, answer the pinned bytes", async () => {
     assert.deepEqual(await captureStudyPlanWire(), WIRE);
   });
+
+  // And with every value that is not "on" put through the reader of the flag.
+  for (const value of NOT_ON) {
+    test(`the routers, with ACADEMY_MCP_STUDY_PLAN=${JSON.stringify(value)} as its reader sees it: the pinned bytes`, async () => {
+      const plan = isStudyPlanEnabled(flag("ACADEMY_MCP_STUDY_PLAN", value));
+      assert.deepEqual(await captureStudyPlanWire({ plan }), WIRE);
+    });
+  }
 
   for (const value of NOT_ON) {
     test(
@@ -86,6 +103,29 @@ describe("MCP wire", () => {
       assert.deepEqual(bootedWire({ DATABASE_URL: db.url, ACADEMY_MCP_STUDY_PLAN: "on" }), expected);
     },
   );
+
+  // Where /mcp/me is not mounted, no value of the card flag changes an answer,
+  // "on" included. With ACADEMY_MCP on, the anonymous endpoint also answers the
+  // pinned bytes.
+  for (const [state, unmounted] of Object.entries(UNMOUNTED)) {
+    test(
+      `booted without /mcp/me (${state}): no value of ACADEMY_MCP_STUDY_PLAN changes an answer`,
+      withDb,
+      () => {
+        const env = { DATABASE_URL: db.url, ...DASHBOARD, ...unmounted };
+        const without = bootedWire(env);
+        const anonymousMounted = !Object.hasOwn(unmounted, "ACADEMY_MCP");
+        assert.deepEqual(Object.keys(without), Object.keys(bootable(WIRE)));
+        for (const [key, answer] of Object.entries(without)) {
+          if (key.includes(" /mcp/me ") || !anonymousMounted) assert.equal(answer.status, 404, key);
+          else assert.deepEqual(answer, WIRE[key], key);
+        }
+        for (const value of ["true", "on"]) {
+          assert.deepEqual(bootedWire({ ...env, ...flag("ACADEMY_MCP_STUDY_PLAN", value) }), without, value);
+        }
+      },
+    );
+  }
 
   // The pin cannot be regenerated into something else: it is the dashboard-on
   // capture, it serves no next view version and its results carry no plan.

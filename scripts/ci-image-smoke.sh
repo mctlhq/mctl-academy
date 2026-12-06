@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Boots a built academy image six times (ACADEMY_MCP off, on, on with
-# ACADEMY_MCP_AUTH=on, on with ACADEMY_MCP_APPS=on, and ACADEMY_MCP_DASHBOARD=on
-# with ACADEMY_MCP_AUTH on and off) against an already-running Postgres,
-# asserts the route surface, and compares the installed dependencies with
-# bun.lock (scripts/check-image-lockfile.mjs, needs node on the host).
+# Boots a built academy image eight times (ACADEMY_MCP off, on, on with
+# ACADEMY_MCP_AUTH=on, on with ACADEMY_MCP_APPS=on, ACADEMY_MCP_DASHBOARD=on
+# with ACADEMY_MCP_AUTH on and off, and ACADEMY_MCP_STUDY_PLAN=on with the
+# dashboard flag and without it) against an already-running Postgres, asserts
+# the route surface, and compares the installed dependencies with bun.lock
+# (scripts/check-image-lockfile.mjs, needs node on the host).
 # Synthetic secrets only. Usage: scripts/ci-image-smoke.sh <image> <database-url>
 set -euo pipefail
 
@@ -239,6 +240,35 @@ expect 8085 POST /mcp/me 404
 rc=0
 { [ "$(lines "$f" "$ON_LINE")" = 0 ] && [ "$(lines "$f" "$IGNORED_LINE")" = 1 ]; } || rc=1
 check "boot F (dashboard flag on, AUTH off): boots, one 'ignored' line" "$rc"
+
+# Boots G and H: the study plan on the dashboard card. It acts only together with
+# the dashboard flag; without it the pod boots and says so. The view the plan
+# links is a file of its own, which boot G reads from the image.
+PLAN_ON_LINE='[mcp] dashboard study plan: on'
+PLAN_NO_DASHBOARD_LINE='[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: ACADEMY_MCP_DASHBOARD is not on'
+plan_mentions() { # container id
+  docker logs "$1" 2>&1 | grep -ciE 'study.?plan' || true
+}
+
+rc=0
+{ [ "$(plan_mentions "$c")" = 0 ] && [ "$(plan_mentions "$e")" = 0 ] && [ "$(plan_mentions "$f")" = 0 ]; } || rc=1
+check "boots C, E and F (ACADEMY_MCP_STUDY_PLAN unset): no study plan line" "$rc"
+
+g=$(boot 8086 -e ACADEMY_MCP=on -e ACADEMY_MCP_AUTH=on -e ACADEMY_MCP_DASHBOARD=on -e ACADEMY_MCP_STUDY_PLAN=on \
+  -e BETTER_AUTH_URL="$ORIGIN" -e PUBLIC_BASE_URL="$ORIGIN"); cids+=("$g")
+wait_up 8086
+expect 8086 POST /mcp/me 401
+rc=0
+{ [ "$(lines "$g" "$ON_LINE")" = 1 ] && [ "$(lines "$g" "$PLAN_ON_LINE")" = 1 ] && [ "$(plan_mentions "$g")" = 1 ]; } || rc=1
+check "boot G (study plan on with the dashboard): one 'dashboard study plan: on' line" "$rc"
+
+h=$(boot 8087 -e ACADEMY_MCP=on -e ACADEMY_MCP_AUTH=on -e ACADEMY_MCP_STUDY_PLAN=on \
+  -e BETTER_AUTH_URL="$ORIGIN" -e PUBLIC_BASE_URL="$ORIGIN"); cids+=("$h")
+wait_up 8087
+expect 8087 POST /mcp/me 401
+rc=0
+{ [ "$(lines "$h" "$ON_LINE")" = 0 ] && [ "$(lines "$h" "$PLAN_NO_DASHBOARD_LINE")" = 1 ] && [ "$(plan_mentions "$h")" = 1 ]; } || rc=1
+check "boot H (study plan on, no dashboard flag): boots, one 'ignored' line" "$rc"
 
 # The image holds exactly what bun.lock records (#752). Exit 1: it differs;
 # exit 2: it could not be compared. Both fail the run. So does exit 0 without

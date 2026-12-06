@@ -14,7 +14,9 @@
  * (server/academy/progress-tool.mjs), plus the static view resource of the
  * latter (server/academy/progress-widget.mjs) and, with
  * ACADEMY_MCP_DASHBOARD=on, the dashboard view it then links
- * (server/academy/dashboard-widget.mjs); `registerTools` is a test
+ * (server/academy/dashboard-widget.mjs), with ACADEMY_MCP_STUDY_PLAN=on as
+ * well the version of that view with the study plan
+ * (server/academy/dashboard-plan-widget.mjs); `registerTools` is a test
  * override that replaces all of it. Everything here needs the bearer, the
  * catalogue tools too.
  *
@@ -38,6 +40,7 @@ import { registerCatalogTools } from "./mcp.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 import { registerProgressWidget } from "./progress-widget.mjs";
 import { registerDashboardWidget } from "./dashboard-widget.mjs";
+import { readStudyPlanView, registerStudyPlanWidget } from "./dashboard-plan-widget.mjs";
 
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
@@ -221,6 +224,8 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {() => number} [deps.now] clock for the warning throttle; test seam
  * @param {(server: McpServer) => void} [deps.registerTools] test override
  * @param {boolean} [deps.dashboard] serve and link the dashboard view (ACADEMY_MCP_DASHBOARD)
+ * @param {boolean} [deps.plan] with `dashboard`, serve and link the view with the study plan and send
+ *   the plan (ACADEMY_MCP_STUDY_PLAN); nothing without it
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @returns {boolean} whether anything was mounted
  */
@@ -233,18 +238,21 @@ export function mountPersonalMcp(app, deps) {
   }
   // One throttle for the life of the mount: registerTools runs once per request.
   const indexWarnThrottle = createIndexWarnThrottle(deps.now);
+  const planView = deps.dashboard && deps.plan ? readStudyPlanView() : undefined;
   const registerTools =
     deps.registerTools ??
     ((server) => {
       registerCatalogTools(server, catalog);
       registerProgressWidget(server);
       if (deps.dashboard) registerDashboardWidget(server);
+      if (planView !== undefined) registerStudyPlanWidget(server, planView);
       registerProgressTool(server, {
         catalog,
         getUserLatestAttemptsIn,
         attemptsIndexState: deps.attemptsIndexState,
         indexWarnThrottle,
         dashboard: deps.dashboard,
+        plan: deps.plan,
       });
     });
   const json = (c, doc) => {

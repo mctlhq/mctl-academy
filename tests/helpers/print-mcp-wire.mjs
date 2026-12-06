@@ -5,9 +5,10 @@
 // flag state needs a process of its own, and here a flag reaches the routers
 // only through the code that reads it.
 //
-// Needs ACADEMY_MCP and ACADEMY_MCP_AUTH on, and the DATABASE_URL of a migrated
-// database it may write to: it stores one synthetic learner, the capture's
-// "alice", unless an earlier run on the same database already has.
+// Needs the DATABASE_URL of a migrated database. With ACADEMY_MCP_AUTH on it
+// writes to it: one synthetic learner, the capture's "alice", unless an earlier
+// run on the same database already has. Without that flag /mcp/me is not mounted
+// and there is no token to store.
 import "./client-dist-fixture.mjs";
 import { randomUUID } from "node:crypto";
 import { FIXTURE_BUNDLE, writeGeneratedFixture } from "./academy-generated-fixture.mjs";
@@ -26,10 +27,13 @@ const { hashBearer } = await import("../../server/academy/bearer.mjs");
 const { authedUser } = await import("./auth-test-helper.mjs");
 const { RESOURCE, SCOPE, makeFlow } = await import("./mcp-oauth-flow.mjs");
 
-const stored = await authPool.query(`select 1 from "oauthAccessToken" where token = $1`, [
-  hashBearer(BEARER),
-]);
-if (stored.rows.length === 0) {
+const seeded = async () => {
+  const stored = await authPool.query(`select 1 from "oauthAccessToken" where token = $1`, [
+    hashBearer(BEARER),
+  ]);
+  return stored.rows.length > 0;
+};
+if (process.env.ACADEMY_MCP_AUTH === "on" && !(await seeded())) {
   // A client refers to the provider's resource row, which the provider stores
   // while better-auth builds its context (on a migrated database).
   await auth.$context;
