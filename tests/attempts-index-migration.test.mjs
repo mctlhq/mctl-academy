@@ -19,9 +19,11 @@ const DEFINITION =
   `(user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`;
 
 const up = (url) => migrateMain(url, "up");
-// The two CIMD constraint migrations (1755800000000, 1755700000000) and the ledger
+// The DCR class migration (1755900000000), the two CIMD constraint migrations
+// (1755800000000, 1755700000000) and the ledger
 // lifecycle one (#669, 1755600000000) sit on top of this one: they go down first.
 const down = async (url) => {
+  await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");

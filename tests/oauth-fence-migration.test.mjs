@@ -160,6 +160,11 @@ test("M2 down restores the previous schema exactly, with rows present, and up ap
     // top of the fence one and change the schema snapshot: they go down first.
     await migrate(db.url, NEW, {
       direction: "down",
+      file: "1755900000000_oauth-dcr-class",
+      count: 1,
+    });
+    await migrate(db.url, NEW, {
+      direction: "down",
       file: "1755800000000_oauth-cimd-client-assertion",
       count: 1,
     });

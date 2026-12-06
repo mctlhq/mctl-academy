@@ -58,6 +58,7 @@ SELECT t.id, t."userId", t."clientId", t.scopes
 FROM "oauthAccessToken" t
 JOIN "oauthClient" c ON c."clientId" = t."clientId" AND c.disabled IS NOT TRUE
   AND ($4::boolean OR c."clientDiscoveryId" IS NULL)
+  AND ($5::boolean OR left(c."clientId", 4) <> 'dcr_')
 JOIN "user" u ON u.id = t."userId"
 LEFT JOIN "oauthRefreshToken" r ON r.id = t."refreshId"
 LEFT JOIN "session" s ON s.id = t."sessionId"
@@ -77,12 +78,13 @@ WHERE t.token = $1
 /**
  * `allowDiscovered`: whether tokens of a CIMD-discovered client are accepted.
  * False unless the CIMD flag is on, so turning the flag off cuts those clients
- * off at once, not only when their access tokens expire.
+ * off at once, not only when their access tokens expire. `allowDynamic` does the
+ * same for clients registered by DCR (the `dcr_` class, server/academy/dcr.mjs).
  *
  * @param {{ pool: { query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> },
- *   resource: string, allowDiscovered?: boolean }} deps
+ *   resource: string, allowDiscovered?: boolean, allowDynamic?: boolean }} deps
  */
-export function createBearerVerifier({ pool, resource, allowDiscovered = false }) {
+export function createBearerVerifier({ pool, resource, allowDiscovered = false, allowDynamic = false }) {
   const requiredScope = MCP_AUTH_INVARIANTS.requiredScope;
   /**
    * @param {string} token a syntactically valid bearer
@@ -97,6 +99,7 @@ export function createBearerVerifier({ pool, resource, allowDiscovered = false }
         resource,
         requiredScope,
         allowDiscovered,
+        allowDynamic,
       ]);
       if (rows.length === 0) return { ok: false, status: 401, error: "invalid_token" };
       const row = rows[0];

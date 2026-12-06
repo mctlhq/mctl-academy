@@ -107,6 +107,7 @@ describe("T2 invariants and the seam", () => {
       meRateMax: 600,
       meTokenRateMax: 60,
       tokenEndpointRateMax: 300,
+      registerRateMax: 10,
       resourcePath: "/mcp/me",
       resourceCount: 1,
       subjectSource: "user.id",
