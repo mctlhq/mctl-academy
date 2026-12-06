@@ -24,6 +24,7 @@ import {
   PLAN_META_KEY,
   RECOMMENDATION_META_KEY,
   STUDY_PLAN_APP_URI,
+  STUDY_PLAN_COMPACT_APP_URI,
 } from "../server/academy/dashboard-widget.mjs";
 import { PROGRESS_WIDGET_URI } from "../server/academy/progress-widget.mjs";
 import { judge, median, METHOD, nearestRankP95 } from "../scripts/bench/progress-plan-latency.mjs";
@@ -44,7 +45,10 @@ const PIN_NO_DASHBOARD = JSON.parse(readFileSync(FLAG_OFF_FIXTURE, "utf8"));
 const PARITY = JSON.parse(readFileSync(new URL("./fixtures/progress-parity.json", import.meta.url), "utf8"));
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const academy = (name) => readFileSync(new URL(`../server/academy/${name}`, import.meta.url), "utf8");
+// 1.1.0, the first view with the plan, and 1.1.1, the one the tool links.
 const VIEW = academy("dashboard-plan-widget.html");
+const COMPACT_VIEW = academy("dashboard-plan-compact-widget.html");
+const PLAN_VIEW_110 = VIEW;
 const EARLIER_VIEWS = {
   [PROGRESS_WIDGET_URI]: academy("progress-widget.html"),
   [DASHBOARD_APP_URI]: academy("dashboard-widget.html"),
@@ -58,6 +62,7 @@ const PUBLISHED = {
   "ui://academy/dashboard/1.0.1": "65cadfc3d2e2a49d125eeefad9c9ea154ce10c342ce6aaaae2c83453a3a5c2cf",
   "ui://academy/dashboard/1.0.2": "d19efea9c4c8700bedd399b7bdba5a0a97f3919194c8104351fa265421f9dc78",
   "ui://academy/dashboard/1.1.0": "89c2af95ba5bf0ec140b07e27a7474d234881dee49d086cb3a021b324d2d6e6a",
+  "ui://academy/dashboard/1.1.1": "87aee01283dfed20c590e73949e308d84818bad75bc876c01f07ffeab169fe2b",
 };
 const UI = {
   prefersBorder: true,
@@ -112,7 +117,7 @@ describe("on the wire, against the pin, both eras", () => {
         seen.list += 1;
         const tool = body.result.tools[2];
         assert.equal(tool.name, "academy_get_progress");
-        assert.deepEqual(tool._meta, { ui: { resourceUri: STUDY_PLAN_APP_URI } });
+        assert.deepEqual(tool._meta, { ui: { resourceUri: STUDY_PLAN_COMPACT_APP_URI } });
         tool._meta = { ui: { resourceUri: DASHBOARD_COMPACT_APP_URI } };
         assert.deepEqual(body, old, key);
       } else if (key.endsWith(" resources/list")) {
@@ -126,10 +131,12 @@ describe("on the wire, against the pin, both eras", () => {
             [DASHBOARD_FALLBACK_APP_URI, DASHBOARD_APP_MIME],
             [DASHBOARD_COMPACT_APP_URI, DASHBOARD_APP_MIME],
             [STUDY_PLAN_APP_URI, DASHBOARD_APP_MIME],
+            [STUDY_PLAN_COMPACT_APP_URI, DASHBOARD_APP_MIME],
           ],
         );
         assert.deepEqual(resources[4]._meta.ui, UI);
-        resources.pop();
+        assert.deepEqual(resources[5]._meta.ui, UI);
+        resources.splice(4);
         assert.deepEqual(body, old, key);
       } else if (key.endsWith(` resources/read ${STUDY_PLAN_APP_URI}`)) {
         seen.view += 1;
@@ -215,27 +222,32 @@ describe("the view document", () => {
         [DASHBOARD_FALLBACK_APP_URI]: digest(EARLIER_VIEWS[DASHBOARD_FALLBACK_APP_URI]),
         [DASHBOARD_COMPACT_APP_URI]: digest(EARLIER_VIEWS[DASHBOARD_COMPACT_APP_URI]),
         [STUDY_PLAN_APP_URI]: digest(VIEW),
+        [STUDY_PLAN_COMPACT_APP_URI]: digest(COMPACT_VIEW),
       },
       PUBLISHED,
     );
   });
 
-  test("one self-contained document within budget", () => {
-    assert.match(VIEW, /^<!doctype html>/);
-    assert.doesNotMatch(
-      VIEW,
-      /<script[^>]+src|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|localStorage|sessionStorage|indexedDB|document\.cookie|ui\/message|ui\/update-model-context|\s(src|href)=/,
-    );
-    // The only absolute URL is the site the "open" request names.
-    assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
-    // The only tools the view names.
-    assert.deepEqual([...new Set(VIEW.match(/academy_[a-z_]+/g))].sort(), [
-      "academy_catalog",
-      "academy_get_progress",
-    ]);
-    assert.ok(Buffer.byteLength(VIEW) <= 40_960, `raw ${Buffer.byteLength(VIEW)}`);
-    assert.ok(gzipSync(VIEW, { level: 9 }).length <= 12_288, `gzip ${gzipSync(VIEW, { level: 9 }).length}`);
-  });
+  for (const [name, VIEW] of [
+    ["1.1.0", PLAN_VIEW_110],
+    ["1.1.1", COMPACT_VIEW],
+  ])
+    test(`${name}: one self-contained document within budget`, () => {
+      assert.match(VIEW, /^<!doctype html>/);
+      assert.doesNotMatch(
+        VIEW,
+        /<script[^>]+src|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|localStorage|sessionStorage|indexedDB|document\.cookie|ui\/message|ui\/update-model-context|\s(src|href)=/,
+      );
+      // The only absolute URL is the site the "open" request names.
+      assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
+      // The only tools the view names.
+      assert.deepEqual([...new Set(VIEW.match(/academy_[a-z_]+/g))].sort(), [
+        "academy_catalog",
+        "academy_get_progress",
+      ]);
+      assert.ok(Buffer.byteLength(VIEW) <= 40_960, `raw ${Buffer.byteLength(VIEW)}`);
+      assert.ok(gzipSync(VIEW, { level: 9 }).length <= 12_288, `gzip ${gzipSync(VIEW, { level: 9 }).length}`);
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -707,7 +719,10 @@ test("a failed or malformed read and an invalid index give an error and no plan"
 test("the real application links the new view and keeps the earlier ones readable", opt, async () => {
   const u = await tokenFor("papp");
   const { tools } = (await (await rpc(app, u.token, "tools/list")).json()).result;
-  assert.equal(tools.find((t) => t.name === "academy_get_progress")._meta.ui.resourceUri, STUDY_PLAN_APP_URI);
+  assert.equal(
+    tools.find((t) => t.name === "academy_get_progress")._meta.ui.resourceUri,
+    STUDY_PLAN_COMPACT_APP_URI,
+  );
   const { resources } = (await (await rpc(app, u.token, "resources/list")).json()).result;
   assert.deepEqual(
     resources.map((r) => r.uri),
@@ -717,9 +732,11 @@ test("the real application links the new view and keeps the earlier ones readabl
       DASHBOARD_FALLBACK_APP_URI,
       DASHBOARD_COMPACT_APP_URI,
       STUDY_PLAN_APP_URI,
+      STUDY_PLAN_COMPACT_APP_URI,
     ],
   );
-  for (const [uri, bytes] of Object.entries({ ...EARLIER_VIEWS, [STUDY_PLAN_APP_URI]: VIEW })) {
+  const all = { ...EARLIER_VIEWS, [STUDY_PLAN_APP_URI]: VIEW, [STUDY_PLAN_COMPACT_APP_URI]: COMPACT_VIEW };
+  for (const [uri, bytes] of Object.entries(all)) {
     const read = await (await rpc(app, u.token, "resources/read", { uri })).json();
     assert.equal(read.result.contents[0].text, bytes, uri);
   }
@@ -866,13 +883,14 @@ describe("boot", () => {
     const r = boot({ ...env, PROBE_BEARER: u.token });
     assert.deepEqual(r.probe, {
       status: 200,
-      linked: [STUDY_PLAN_APP_URI],
+      linked: [STUDY_PLAN_COMPACT_APP_URI],
       served: [
         PROGRESS_WIDGET_URI,
         DASHBOARD_APP_URI,
         DASHBOARD_FALLBACK_APP_URI,
         DASHBOARD_COMPACT_APP_URI,
         STUDY_PLAN_APP_URI,
+        STUDY_PLAN_COMPACT_APP_URI,
       ],
     });
     assert.deepEqual([r.plan, r.mentions, r.dashboardOn], [[1, 0, 0], 1, 1]);

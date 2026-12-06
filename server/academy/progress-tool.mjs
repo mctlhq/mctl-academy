@@ -21,7 +21,7 @@ import {
   DASHBOARD_COMPACT_APP_URI,
   PLAN_META_KEY,
   RECOMMENDATION_META_KEY,
-  STUDY_PLAN_APP_URI,
+  STUDY_PLAN_COMPACT_APP_URI,
 } from "./dashboard-widget.mjs";
 
 export const PROGRESS_SCOPE = "server_recorded_attempts";
@@ -83,7 +83,7 @@ export function registerProgressTool(
 ) {
   const mayWarn = indexWarnThrottle ?? createIndexWarnThrottle(now);
   const planned = Boolean(dashboard && plan);
-  const dashboardUri = planned ? STUDY_PLAN_APP_URI : DASHBOARD_COMPACT_APP_URI;
+  const dashboardUri = planned ? STUDY_PLAN_COMPACT_APP_URI : DASHBOARD_COMPACT_APP_URI;
   server.registerTool(
     "academy_get_progress",
     {

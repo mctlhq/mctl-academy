@@ -33,11 +33,13 @@ export const STUDY_PLAN_FLAG = "ACADEMY_MCP_STUDY_PLAN";
 export const DASHBOARD_APP_URI = "ui://academy/dashboard/1.0.0";
 /** The view the tool linked without the study plan before 1.0.2: a new version, so the one above keeps its bytes. */
 export const DASHBOARD_FALLBACK_APP_URI = "ui://academy/dashboard/1.0.1";
-/** The view the tool links without the study plan since 1.0.1: actions first, for hosts that cut the card off. */
+/** The view the tool links without the study plan, in place of 1.0.1: actions first, for hosts that cut the card off. */
 export const DASHBOARD_COMPACT_APP_URI = "ui://academy/dashboard/1.0.2";
 export const DASHBOARD_APP_MIME = "text/html;profile=mcp-app";
 /** The view with the study plan: a new version, so the one above keeps its bytes. */
 export const STUDY_PLAN_APP_URI = "ui://academy/dashboard/1.1.0";
+/** The view the tool links with the study plan, in place of 1.1.0: the 1.0.1 timeouts and the 1.0.2 order. */
+export const STUDY_PLAN_COMPACT_APP_URI = "ui://academy/dashboard/1.1.1";
 
 /** View-facing result metadata of academy_get_progress: `{ domainId }`. */
 export const RECOMMENDATION_META_KEY = "ai.mctl.academy/recommendation";
