@@ -13,7 +13,7 @@ quoted in YAML (`"on"`); anything else is off. `ACADEMY_MCP_APPS=on` without
 | Linked tools | `academy_catalog`, `academy_course` on anonymous `/mcp` only |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
 | Spec revision of the bridge | MCP Apps (SEP-1865) `2026-01-26` |
-| Size | 15.8 KB raw, 4.7 KB gzip; test budget 32 KiB / 10 KiB |
+| Size | 16.3 KB raw, 4.8 KB gzip -9 (1 KB = 1,000 B); test budget 32 KiB / 10 KiB |
 | Protocol eras | 2025-11-25 and older (v1 SDK), 2026-07-28 (v2 SDK) |
 
 No extension capability and no client capability negotiation. In the legacy era
@@ -168,6 +168,33 @@ off its end (Grok on Android); see
 Reference host: `NOT_RUN`. CI: the same requests and the same nodes as `1.0.1`
 in every scenario, and the order of a course screen
 (`client/src/__tests__/dashboardFallbackWidget.test.ts`).
+
+### Observed on commercial hosts: Android, 2026-12-06
+
+This is a manual observation on production, not a reference-host run: no schema
+validation, no CSP check, no harness. Same learner account on all three hosts,
+course `agentic-ai-builder`, release 0.1.139 with the study plan off, so the
+tool linked `1.0.2`.
+
+| Host (Android app) | Card | Refresh | Open progress in Academy |
+| --- | --- | --- | --- |
+| ChatGPT | rendered, actions under the headline | card shows Loading, then the same figures, no new assistant message | host asks "Check this link is safe", then opens `https://academy.mctl.ai/dashboard?course=agentic-ai-builder` |
+| Claude | rendered, actions under the headline | as ChatGPT | host asks "Open this website?", then opens the same page |
+| Grok | rendered; the title is the slug `agentic-ai-builder` because the host drops `_meta` | as ChatGPT | opens the same page in the browser without a prompt |
+
+All three cards and the opened page showed the same figures: 73 %, 66 of 90
+solved, 3 open mistakes, 96 % accuracy on latest attempts. The server log shows
+`resources/read` of `ui://academy/dashboard/1.0.2` from each of the three hosts.
+
+ChatGPT and Grok had cached the earlier tool list and template URI and kept
+rendering the older view until the connector was refreshed by hand: ChatGPT
+"Refresh tools" in the app settings, Grok "Reauthenticate" in its connected
+apps. A new view version therefore reaches these hosts only after that step.
+Claude was reconnected too, because its connector was signed in to a different
+Academy account and showed that account's 0 %.
+
+Not observed: All courses, Review mistakes, the study-plan view `1.1.1`,
+refusal and timeout paths, iOS, desktop and web clients.
 
 ## Reference host validation: dashboard with study plan (issue #712)
 
