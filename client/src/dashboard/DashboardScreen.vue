@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router";
 import { MButton } from "@mctlhq/ui";
 import DomainBar from "../components/DomainBar.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
+import StudyPlanSection from "./StudyPlanSection.vue";
 import type { UserProfile } from "../types/user";
 import { recommendDomain } from "../../../shared/progress.mjs";
 import { calculateProgressStats, clearProgress } from "../services/progressStore";
@@ -154,6 +155,8 @@ async function handleClearHistory() {
         </p>
       </aside>
     </div>
+
+    <StudyPlanSection :course-id="currentCourseId" />
 
     <section class="data-section" aria-labelledby="your-data-title">
       <h2 id="your-data-title">Your data</h2>

@@ -2,6 +2,7 @@ import { ref } from "vue";
 import { getItem, removeItem, resetStorage, setItem } from "./storage";
 import {
   calculateProgressStats as sharedCalculateProgressStats,
+  isAttemptLog,
   latestPerQuestion as sharedLatestPerQuestion,
   type DomainProgress,
   type OverallProgress,
@@ -14,9 +15,12 @@ export function latestPerQuestion(attempts: QuestionAttempt[]): QuestionAttempt[
   return sharedLatestPerQuestion(attempts);
 }
 
+/** Moved by every clear. Stored, so a clear made in another tab can be noticed. */
+const CLEAR_EPOCH_KEY = "academy.progress.epoch";
+
 /** Shared invalidation for every learning surface, including the navigation badge. */
 export const progressVersion = ref(0);
-export const progressEpoch = ref(getItem("academy.progress.epoch") ?? "0");
+export const progressEpoch = ref(getItem(CLEAR_EPOCH_KEY) ?? "0");
 
 export interface QuestionAttempt {
   questionId: string;
@@ -158,6 +162,36 @@ let queuedWrites: Array<{ epoch: number; send: () => void }> = [];
 /** The clear whose DELETE is still unresolved, holding new writes back (null otherwise). */
 let writesHeldBy: Promise<void> | null = null;
 
+/**
+ * Bumped when what was read from the account stops being showable: the log
+ * owner changes, sync is switched (every sign-in and sign-out) or a clear
+ * starts. isCurrentAccountRead() and isSyncEnabled() depend on it, so a view
+ * built on them drops what it shows at once.
+ */
+const accountVersion = ref(0);
+
+/** Bumped when a signed-in clear starts, so a view that read the account can read it again. */
+export const clearsStarted = ref(0);
+
+/**
+ * Every clear whose server round-trip has not finished. `clearInFlight` names
+ * only the latest one; a read of the account has to outwait them all, and
+ * overlapping clears can finish in either order.
+ */
+const openClears = new Set<Promise<void>>();
+
+/**
+ * Owners whose last clear the server did not confirm. In memory only: a reload
+ * forgets it, and a clear the server confirms removes it.
+ */
+const unconfirmedClears = new Set<string>();
+
+/**
+ * The newest clear of each owner. Overlapping clears can answer in either
+ * order, and only the newest one says how clearing that history ended.
+ */
+const latestClear = new Map<string, Promise<void>>();
+
 /** Sends the writes held back by `clear`, unless a later overlapping clear has taken over. */
 function releaseQueuedWrites(clear: Promise<void>): void {
   if (writesHeldBy !== clear) return;
@@ -189,8 +223,12 @@ export function resetMemoryFallback(): void {
   pendingWrites.clear();
   queuedWrites = [];
   writesHeldBy = null;
+  openClears.clear();
+  unconfirmedClears.clear();
+  latestClear.clear();
   progressOwner = GUEST_OWNER;
   syncEpoch += 1;
+  accountVersion.value += 1;
   syncStatus.value = "off";
   progressVersion.value += 1;
   progressEpoch.value = "0";
@@ -249,6 +287,7 @@ export function setProgressOwner(userId: string | null): void {
   }
   if (owner !== progressOwner) {
     progressOwner = owner;
+    accountVersion.value += 1;
     progressVersion.value += 1;
   }
 }
@@ -291,7 +330,14 @@ export function calculateStudyStreak(
 export function setSyncEnabled(enabled: boolean): void {
   syncEnabled = enabled;
   syncEpoch += 1;
+  accountVersion.value += 1;
   syncStatus.value = enabled ? "syncing" : "off";
+}
+
+/** Whether server sync is on, that is, a learner is signed in. Reactive. */
+export function isSyncEnabled(): boolean {
+  void accountVersion.value;
+  return syncEnabled;
 }
 
 /**
@@ -565,6 +611,8 @@ export function getMistakeQuestionIds(): string[] {
  * and sent after it, so the DELETE cannot erase it on the server.
  */
 export async function clearProgress(): Promise<{ serverCleared: boolean }> {
+  // Whose history this clears; the owner can change while it runs.
+  const owner = progressOwner;
   clearGeneration += 1;
   // Answers held back by an earlier, overlapping clear belong to rows this
   // clear is about to wipe locally; sending them later would resurrect them.
@@ -573,7 +621,7 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
     removeItem(logKey());
     progressVersion.value += 1;
     progressEpoch.value = String(Date.now());
-    setItem("academy.progress.epoch", progressEpoch.value);
+    setItem(CLEAR_EPOCH_KEY, progressEpoch.value);
   } catch {
     // Ignore
   }
@@ -595,6 +643,13 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
   });
   clearInFlight = thisClear;
   writesHeldBy = thisClear;
+  openClears.add(thisClear);
+  latestClear.set(owner, thisClear);
+  // Only now that the clear is registered: a read started from here on waits
+  // for its DELETE.
+  accountVersion.value += 1;
+  clearsStarted.value += 1;
+  let confirmed = false;
 
   try {
     // A while loop, not a one-time snapshot: recordAttempt() can add a new
@@ -606,6 +661,7 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
       await Promise.allSettled([...pendingWrites]);
     }
     const res = await fetch(ATTEMPTS_ENDPOINT, { method: "DELETE", credentials: "same-origin" });
+    confirmed = res.ok;
     // The server has now ordered the DELETE, so answers recorded during the
     // clear can be sent without being erased by it.
     releaseQueuedWrites(thisClear);
@@ -625,6 +681,13 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
     setSyncStatusFor(epoch, "failed");
     return { serverCleared: false };
   } finally {
+    // Recorded before the clear is released, so a read that waited for it
+    // reports how it ended.
+    if (latestClear.get(owner) === thisClear) {
+      if (confirmed) unconfirmedClears.delete(owner);
+      else unconfirmedClears.add(owner);
+    }
+    openClears.delete(thisClear);
     markDone();
     // Only clear the lock if a later, overlapping clearProgress() call
     // hasn't already replaced it with its own — otherwise a rapid
@@ -636,6 +699,101 @@ export async function clearProgress(): Promise<{ serverCleared: boolean }> {
     // A DELETE that threw never reached the release above.
     releaseQueuedWrites(thisClear);
   }
+}
+
+/** One row of GET /api/attempts: the learner's latest attempt of a question. */
+export interface AccountAttempt {
+  questionId: string;
+  correct: boolean;
+  attemptedAt: string | Date;
+}
+
+/** What has to be unchanged for an answer about the account to still hold. */
+interface AccountSnapshot {
+  epoch: number;
+  generation: number;
+  owner: string;
+  clearMarker: string | null;
+}
+
+function takeSnapshot(): AccountSnapshot {
+  return {
+    epoch: syncEpoch,
+    generation: clearGeneration,
+    owner: progressOwner,
+    clearMarker: getItem(CLEAR_EPOCH_KEY),
+  };
+}
+
+function stillHolds(taken: AccountSnapshot): boolean {
+  return (
+    taken.epoch === syncEpoch &&
+    taken.generation === clearGeneration &&
+    taken.owner === progressOwner &&
+    taken.clearMarker === getItem(CLEAR_EPOCH_KEY)
+  );
+}
+
+/**
+ * What one read of the account's attempts learned. "unavailable" is a read
+ * that failed or whose body is not an attempt log: never an empty history.
+ * "discarded" says nothing at all: sync is off, or the account or its history
+ * moved while the read ran.
+ */
+export type AccountRead =
+  | {
+      status: "read";
+      attempts: AccountAttempt[];
+      /** The server did not confirm the last clear of this account. */
+      clearUnconfirmed: boolean;
+      taken: AccountSnapshot;
+    }
+  | { status: "unavailable"; taken: AccountSnapshot }
+  | { status: "discarded" };
+
+/**
+ * Reads the signed-in learner's server-recorded attempts for the study plan
+ * (#712). Unlike syncFromServer() it writes nothing on this device, takes
+ * nothing from it and hands the rows to the caller.
+ *
+ * It asks only while sync is on, and only once no clear is in flight, so a read
+ * that follows a clear starts after its DELETE. The answer is discarded if the
+ * sync session, the clear count, the log owner or the stored clear marker moved
+ * while it was being read. An account switch or a clear in another tab or
+ * device is not fully observable here: only the marker shows a clear started in
+ * another tab.
+ */
+export async function readAccountAttempts(): Promise<AccountRead> {
+  // A loop, not one wait: another clear can start while these are awaited.
+  while (openClears.size > 0) await Promise.all(openClears);
+  if (!syncEnabled) return { status: "discarded" };
+
+  const taken = takeSnapshot();
+  let attempts: unknown;
+  try {
+    const res = await fetch(ATTEMPTS_ENDPOINT, { credentials: "same-origin" });
+    if (res.ok) attempts = ((await res.json()) as { attempts?: unknown } | null)?.attempts;
+  } catch {
+    // A failed request or an unreadable body leaves no attempts.
+  }
+
+  if (!stillHolds(taken)) return { status: "discarded" };
+  // A refused or failed request, a body without an attempts array and a single
+  // row that is not an attempt all end here: rows are never skipped.
+  if (!isAttemptLog(attempts)) return { status: "unavailable", taken };
+  return { status: "read", attempts, clearUnconfirmed: unconfirmedClears.has(taken.owner), taken };
+}
+
+/**
+ * Whether `read` still describes the signed-in account: nothing that would have
+ * discarded it in flight has happened since. Reactive, so a view drops a read
+ * as soon as the owner changes, the learner signs out or a clear starts.
+ */
+export function isCurrentAccountRead(
+  read: AccountRead,
+): read is Exclude<AccountRead, { status: "discarded" }> {
+  void accountVersion.value;
+  return read.status !== "discarded" && stillHolds(read.taken);
 }
 
 /**

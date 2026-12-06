@@ -171,15 +171,26 @@ warnIgnoredAllowlistEntries(process.env);
 app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
 
 /**
- * GET /api/sign-in-options - which optional sign-in buttons to show.
+ * GET /api/sign-in-options - which optional sign-in buttons to show, and
+ * whether a signed-in Progress view offers the study plan (#712).
  *
  * GitHub's button is always rendered; ZITADEL's only when the server has it
  * configured, so a deployment without the ZITADEL_* variables looks exactly
  * as before. Outside /api/auth/* because better-auth owns that prefix.
+ *
+ * With ACADEMY_STUDY_PLAN_WEB exactly "on" the body gains `studyPlan: true`
+ * and is not cached, so switching the flag off takes the list away on the
+ * next view. Otherwise neither the field nor the header is added.
  */
-app.get("/api/sign-in-options", (c) =>
-  c.json(mcpAuthConfig ? { zitadel: zitadelSignIn(), connectedApps: true } : { zitadel: zitadelSignIn() }),
-);
+const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
+app.get("/api/sign-in-options", (c) => {
+  const options = mcpAuthConfig
+    ? { zitadel: zitadelSignIn(), connectedApps: true }
+    : { zitadel: zitadelSignIn() };
+  if (!studyPlanWeb) return c.json(options);
+  c.header("Cache-Control", "no-store");
+  return c.json({ ...options, studyPlan: true });
+});
 
 /**
  * GET /api/mcp-status - whether the anonymous catalog MCP is mounted.

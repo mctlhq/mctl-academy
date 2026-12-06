@@ -6,6 +6,32 @@
  */
 
 /**
+ * What an attempt log read from the server has to be to count as read: an
+ * array of rows, each an object with a string question id, a boolean
+ * correctness and a finite attempt time. One row that fails fails the whole
+ * log: a reader never skips rows one by one, which would turn a damaged
+ * answer into a shorter history. academy_get_progress applies it to its
+ * database read, the web study plan to the body of GET /api/attempts.
+ *
+ * @param {unknown} log
+ * @returns {log is Array<{ questionId: string, correct: boolean, attemptedAt: string | Date }>}
+ */
+export function isAttemptLog(log) {
+  return (
+    Array.isArray(log) &&
+    log.every(
+      (r) =>
+        r !== null &&
+        typeof r === "object" &&
+        typeof r.questionId === "string" &&
+        typeof r.correct === "boolean" &&
+        (typeof r.attemptedAt === "string" || r.attemptedAt instanceof Date) &&
+        Number.isFinite(new Date(r.attemptedAt).getTime()),
+    )
+  );
+}
+
+/**
  * Reduces a raw attempt log (possibly several attempts per question, in any
  * order) down to one row per question: the most recent by `attemptedAt`.
  * On equal timestamps the later item in the input wins (`>=`).

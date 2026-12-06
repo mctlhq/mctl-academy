@@ -20,6 +20,10 @@ export interface OverallProgress {
   domainProgress: DomainProgress[];
 }
 
+export function isAttemptLog(
+  log: unknown,
+): log is Array<{ questionId: string; correct: boolean; attemptedAt: string | Date }>;
+
 export function latestPerQuestion<A extends { questionId: string; attemptedAt: string | Date }>(
   attempts: A[],
 ): A[];
