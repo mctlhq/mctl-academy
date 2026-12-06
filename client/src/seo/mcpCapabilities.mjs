@@ -237,7 +237,7 @@ export const MCP_STAGES = Object.freeze([
     id: "anonymous",
     endpoint: "/mcp",
     criteria: Object.freeze([
-      stageCriterion(
+      recorded(
         "public_smoke",
         "`node scripts/mcp-public-smoke.mjs https://academy.mctl.ai --apps <as deployed> --personal <as deployed>` exits 0",
         RUN_2026_12_06,
