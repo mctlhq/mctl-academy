@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.137](https://github.com/mctlhq/mctl-academy/compare/0.1.136...0.1.137) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** fall back when a host ignores the card's requests ([b8963cf](https://github.com/mctlhq/mctl-academy/commit/b8963cfbeb78fab39eff954a7dd49258dea07126))
+* **mcp:** fall back when a host ignores the card's requests ([3c74e6a](https://github.com/mctlhq/mctl-academy/commit/3c74e6ac2cf09632704dfa4d1a6ca068fb9be7e7))
+* **mcp:** say the host has not answered, not that it did not run ([54fd992](https://github.com/mctlhq/mctl-academy/commit/54fd992ac4f7f6f87335d44aa0d9aad8735d518f))
+
 ## [0.1.136](https://github.com/mctlhq/mctl-academy/compare/0.1.135...0.1.136) (2026-12-06)
 
 
