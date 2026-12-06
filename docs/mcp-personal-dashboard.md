@@ -23,8 +23,11 @@ smoke without a token cannot see `/mcp/me`.
 
 ## What changes with the flag on
 
-- `academy_get_progress` links `ui://academy/dashboard/1.0.0`. The three tools,
+- `academy_get_progress` links `ui://academy/dashboard/1.0.1`. The three tools,
   their input schemas and annotations are the same.
+- `ui://academy/dashboard/1.0.0`, the version linked before
+  [1.0.1](#version-101-hosts-that-do-not-answer), stays listed and readable with
+  unchanged bytes, for hosts that cached its URI.
 - Its success result gains view-facing `_meta["ai.mctl.academy/recommendation"]`
   = `{ domainId }` (`null` when every domain is solved). `content` and
   `structuredContent` do not change.
@@ -41,10 +44,10 @@ whoever the bearer of the call belongs to; no argument selects one.
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/dashboard/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
-| Source | `server/academy/dashboard-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
+| Resource | `ui://academy/dashboard/1.0.1` (linked) and `1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Source | `server/academy/dashboard-fallback-widget.html` (1.0.1) and `dashboard-widget.html` (1.0.0), hand-written, shipped as is; SHA-256 pinned per URI in the server tests |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
-| Size | 28.1 KB raw, 7.7 KB gzip -9; test budget 40,960 B / 12,288 B |
+| Size | 1.0.1: 30.0 KB raw, 8.2 KB gzip -9 (1.0.0: 28.1 KB, 7.7 KB); test budget 40,960 B / 12,288 B |
 | Tools it may call | `academy_catalog`, `academy_get_progress`, only on a learner's click, one at a time, no automatic retry |
 | Links (with `openLinks`) | `https://academy.mctl.ai/dashboard?course=<id>`, `/mistakes?course=<id>`, `/practice?course=<id>&domain=<domainId>` |
 
@@ -55,12 +58,37 @@ whoever the bearer of the call belongs to; no argument selects one.
   stops at the first failure.
 - A course already read in the card opens without a call; "Refresh" drops its
   numbers before asking again. Every row says when the card received it.
-- An error, a declined or timed-out (30 s) call, an unreadable or inconsistent
-  result or one about another course shows no number. `not_found` marks that
-  course only; any other failure drops every row read before.
+- An error, a declined or timed-out call (10 s; 30 s in 1.0.0), an unreadable
+  or inconsistent result or one about another course shows no number.
+  `not_found` marks that course only; any other failure drops every row read
+  before.
 - Without `serverTools` the card shows the delivered course and no navigation.
   A host that strips result `_meta` gets no recommendation; without a tool input
   too, no course name, Refresh or links.
+
+### Version 1.0.1: hosts that do not answer
+
+A host can declare `serverTools` and `openLinks` in its `ui/initialize` result
+and then answer neither request. Grok did so on 2026-12-06: the card showed its
+buttons, and a tap reached the server as no `tools/call` and opened no page.
+1.0.0 then leaves a link button dead (`ui/open-link` has no timeout) and shows
+the generic failure after 30 s. 1.0.1 differs from 1.0.0 only in this:
+
+- `ui/open-link` unanswered after 3 s (`LINK_TIMEOUT_MS`), refused with a
+  JSON-RPC error or answered with `isError`: the address appears under the
+  button as selectable text, "Open https://academy.mctl.ai/...". The button
+  stays, since a slow host may still open the page; a late answer changes
+  nothing. (1.0.0 replaces the button label on a refusal.)
+- `tools/call` unanswered after 10 s (`CALL_TIMEOUT_MS`): "The assistant has not
+  answered. Ask it to show your progress in <course title>." (for the
+  catalogue: "... Ask it to list the courses."), and "No answer from the assistant"
+  in the course list. A refused, failed or unreadable call keeps the generic
+  failure text.
+- `appInfo.version` is `1.0.1`.
+
+For a host that answers, 1.0.1 renders and sends what 1.0.0 does
+(`client/src/__tests__/dashboardFallbackWidget.test.ts`). The study plan view
+`1.1.0` is a fork of 1.0.0 and does not have this change yet.
 
 ## Load budget
 
@@ -259,8 +287,8 @@ Neither case stops a boot, so switching `ACADEMY_MCP_AUTH` or
 ### What changes with the plan in effect
 
 - `academy_get_progress` links `ui://academy/dashboard/1.1.0`.
-  `ui://academy/dashboard/1.0.0` and `ui://mctl-academy/progress` stay listed
-  and readable with unchanged bytes.
+  `ui://academy/dashboard/1.0.0`, `ui://academy/dashboard/1.0.1` and
+  `ui://mctl-academy/progress` stay listed and readable with unchanged bytes.
 - Its success result gains view-facing `_meta["ai.mctl.academy/plan"]` =
   `{ steps }`, one step per domain of the course. `content` and
   `structuredContent` do not change.

@@ -8,6 +8,11 @@
  * The earlier single-course view (progress-widget.mjs) stays served unchanged
  * for hosts that cached its URI.
  *
+ * Version 1.0.0 of the view, the document next to this module, stays served
+ * unchanged for the same reason; the tool links 1.0.1 (dashboard-fallback-widget.mjs),
+ * which stops waiting for a host that declares a capability and never answers
+ * the request.
+ *
  * With ACADEMY_MCP_STUDY_PLAN=on as well, a second version of the view, the one
  * that also renders the study plan (#712), is served and linked next to it. Its
  * document is registered by the module next to it (dashboard-plan-widget.mjs);
@@ -24,6 +29,8 @@ export const STUDY_PLAN_FLAG = "ACADEMY_MCP_STUDY_PLAN";
  * change of the view gets a new version here (tests pin the digest per URI).
  */
 export const DASHBOARD_APP_URI = "ui://academy/dashboard/1.0.0";
+/** The view the tool links without the study plan: a new version, so the one above keeps its bytes. */
+export const DASHBOARD_FALLBACK_APP_URI = "ui://academy/dashboard/1.0.1";
 export const DASHBOARD_APP_MIME = "text/html;profile=mcp-app";
 /** The view with the study plan: a new version, so the one above keeps its bytes. */
 export const STUDY_PLAN_APP_URI = "ui://academy/dashboard/1.1.0";
