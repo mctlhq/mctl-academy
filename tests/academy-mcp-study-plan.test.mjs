@@ -706,15 +706,19 @@ test("the real application links the new view and keeps the earlier ones readabl
 
 test("a call with the plan on logs nothing a call without it does not", opt, async () => {
   const u = await tokenFor("plog");
-  // Each call writes its one mcp_request line (server/academy/mcp-request-log.mjs);
-  // the flag adds nothing to it and no line of its own. Only the duration differs.
   const linesOf = async (target) => {
     const from = captured.length;
     await result(target, u.token);
     return captured.slice(from).map((line) => line.replace(/"ms":\d+/, '"ms":0'));
   };
-  const on = await linesOf(spied().router);
-  assert.deepEqual(on, await linesOf(spied({ plan: false }).router));
+  // The default: ACADEMY_MCP_REQUEST_LOG off writes nothing at all.
+  assert.deepEqual(await linesOf(spied().router), []);
+  assert.deepEqual(await linesOf(spied({ plan: false }).router), []);
+  // With the request log on, each call writes its one mcp_request line
+  // (server/academy/mcp-request-log.mjs); the flag adds nothing to it and no
+  // line of its own. Only the duration differs.
+  const on = await linesOf(spied({ requestLog: true }).router);
+  assert.deepEqual(on, await linesOf(spied({ plan: false, requestLog: true }).router));
   assert.equal(on.length, 1);
   assert.deepEqual(
     { ...JSON.parse(on[0]), client: undefined },

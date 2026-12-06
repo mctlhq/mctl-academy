@@ -1,14 +1,17 @@
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { loadAcademyCatalog } from "../server/academy/catalog.mjs";
-import { createMcpRouter } from "../server/academy/mcp.mjs";
+import { createMcpRouter, mountAcademyMcp } from "../server/academy/mcp.mjs";
 import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
 import {
   MAX_LINES_PER_REQUEST,
   UI_EXTENSION_ID,
   clientLabel,
   describeMessage,
+  isRequestLogEnabled,
   withMcpRequestLog,
   uiSupportOf,
 } from "../server/academy/mcp-request-log.mjs";
@@ -16,11 +19,12 @@ import { PROGRESS_WIDGET_URI } from "../server/academy/progress-widget.mjs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 
 // The mcp_request line: one per JSON-RPC message that reached an SDK on /mcp or
-// /mcp/me. No database: the bearer verifier and the attempt reader are
+// /mcp/me, only with ACADEMY_MCP_REQUEST_LOG=on. No database for the routers: the bearer verifier and the attempt reader are
 // doubles, so the identity of each token is under the test's control.
 const ORIGIN = "http://localhost:8080";
 const MODERN = "2026-07-28";
-const catalog = loadAcademyCatalog(writeGeneratedFixture());
+const generatedDir = writeGeneratedFixture();
+const catalog = loadAcademyCatalog(generatedDir);
 const CONFIG = /** @type {any} */ ({ publicBaseUrl: ORIGIN, resource: `${ORIGIN}/mcp/me` });
 
 // What must never reach a line: the learner's id (shaped like an e-mail so
@@ -47,7 +51,13 @@ const verifier = {
       : { ok: false, status: 401, error: "invalid_token" },
 };
 
-function app() {
+/**
+ * Both endpoints. The request log is on unless `requestLog` is given; given as
+ * undefined, the option is left out, which is the routers' default.
+ * @param {{ requestLog?: boolean }} [options]
+ */
+function app(options = {}) {
+  const requestLog = "requestLog" in options ? options.requestLog : true;
   const a = new Hono();
   mountPersonalMcp(a, {
     config: CONFIG,
@@ -55,8 +65,16 @@ function app() {
     asServerMetadata: async () => ({}),
     catalog,
     getUserLatestAttemptsIn: async () => [],
+    ...(requestLog === undefined ? {} : { requestLog }),
   });
-  a.route("/mcp", createMcpRouter(catalog, { expectedOrigin: () => ORIGIN, apps: true }));
+  a.route(
+    "/mcp",
+    createMcpRouter(catalog, {
+      expectedOrigin: () => ORIGIN,
+      apps: true,
+      ...(requestLog === undefined ? {} : { requestLog }),
+    }),
+  );
   return a;
 }
 
@@ -109,6 +127,64 @@ afterEach(() => {
 
 /** The mcp_request lines written so far, parsed. */
 const lines = () => written.filter((l) => l.includes('"msg":"mcp_request"')).map((l) => JSON.parse(l));
+
+/** The same traffic as the tests below: every kind of message on both endpoints. */
+async function traffic(a) {
+  await post(a, "/mcp/me", initialize(UI_CAPS), { token: "bearer-cursor" });
+  await post(a, "/mcp/me", call("academy_get_progress", { courseId: ARG_SENTINEL }), {
+    token: "bearer-chatgpt",
+  });
+  await post(a, "/mcp/me", read(PROGRESS_WIDGET_URI), { token: "bearer-registered" });
+  await post(
+    a,
+    "/mcp/me",
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    { token: "bearer-cursor" },
+  );
+  await post(a, "/mcp", call("academy_catalog", {}));
+}
+
+describe("ACADEMY_MCP_REQUEST_LOG", () => {
+  test("off, the default of both routers, writes no mcp_request line for any message", async () => {
+    await traffic(app({ requestLog: undefined }));
+    await traffic(app({ requestLog: false }));
+    assert.deepEqual(lines(), []);
+    assert.deepEqual(written, []);
+  });
+
+  test("on, the same traffic writes one line per message", async () => {
+    await traffic(app());
+    assert.equal(lines().length, 5);
+  });
+
+  test("only the exact value on enables it, on the anonymous mount too", async () => {
+    for (const value of [undefined, "", "off", "ON", "true", "1", " on"]) {
+      assert.equal(isRequestLogEnabled({ ACADEMY_MCP_REQUEST_LOG: value }), false, String(value));
+    }
+    assert.equal(isRequestLogEnabled({ ACADEMY_MCP_REQUEST_LOG: "on" }), true);
+    const mounted = (env) => {
+      const a = new Hono();
+      mountAcademyMcp(a, () => catalog, { ACADEMY_MCP: "on", ...env });
+      return a;
+    };
+    const anonymous = async (env) => {
+      const from = written.length;
+      await mounted(env).request("/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          host: "localhost",
+        },
+        body: JSON.stringify(call("academy_catalog", {})),
+      });
+      return written.slice(from).filter((l) => l.includes('"msg":"mcp_request"')).length;
+    };
+    assert.equal(await anonymous({}), 0);
+    assert.equal(await anonymous({ ACADEMY_MCP_REQUEST_LOG: "ON" }), 0);
+    assert.equal(await anonymous({ ACADEMY_MCP_REQUEST_LOG: "on" }), 1);
+  });
+});
 
 describe("mcp_request on /mcp/me", () => {
   test("initialize from a host with MCP Apps logs the handshake and the CIMD client", async () => {
@@ -312,5 +388,71 @@ describe("the fields, from a request a client controls", () => {
     assert.equal(out.length, MAX_LINES_PER_REQUEST + 1);
     assert.ok(out.slice(0, -1).every((l) => l.status === "accepted"));
     assert.deepEqual([out.at(-1).status, out.at(-1).skipped], ["not_logged", 3]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Boot, in processes of their own: server/app.mjs reads the flags at import.
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+const PROBE = `
+const { app } = await import("./server/app.mjs");
+const res = await app.request("/mcp", {
+  method: "POST",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream", host: "localhost" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+});
+console.log("PROBE " + res.status);
+process.exit(0);
+`;
+
+function boot(env) {
+  const base = { ...process.env, NODE_ENV: "test" };
+  for (const k of ["ACADEMY_MCP", "ACADEMY_MCP_AUTH", "ACADEMY_MCP_REQUEST_LOG", "PUBLIC_BASE_URL"])
+    delete base[k];
+  const r = spawnSync(
+    process.execPath,
+    ["--import", "./tests/helpers/client-dist-fixture.mjs", "--input-type=module", "-e", PROBE],
+    {
+      cwd: repoRoot,
+      env: { ...base, ACADEMY_MCP_GENERATED_DIR: generatedDir, ...env },
+      timeout: 30_000,
+      encoding: "utf8",
+    },
+  );
+  const out = (r.stdout + r.stderr).split("\n");
+  assert.equal(r.status, 0, out.join("\n"));
+  return {
+    probe: out.find((l) => l.startsWith("PROBE ")),
+    on: out.filter((l) => l === "[mcp] request log: on").length,
+    ignored: out.filter((l) => l === "[boot] ACADEMY_MCP_REQUEST_LOG=on ignored: no MCP endpoint is mounted")
+      .length,
+    requests: out.filter((l) => l.includes('"msg":"mcp_request"')).length,
+  };
+}
+
+const opt = { skip: !process.env.DATABASE_URL && "DATABASE_URL not set" };
+
+describe("boot", () => {
+  test("unset: boots, no boot line and no mcp_request line", opt, () => {
+    assert.deepEqual(boot({ ACADEMY_MCP: "on" }), { probe: "PROBE 200", on: 0, ignored: 0, requests: 0 });
+  });
+
+  test("on: boots, one boot line and one mcp_request line", opt, () => {
+    assert.deepEqual(boot({ ACADEMY_MCP: "on", ACADEMY_MCP_REQUEST_LOG: "on" }), {
+      probe: "PROBE 200",
+      on: 1,
+      ignored: 0,
+      requests: 1,
+    });
+  });
+
+  test("on without any MCP endpoint: boots and warns once", opt, () => {
+    assert.deepEqual(boot({ ACADEMY_MCP_REQUEST_LOG: "on" }), {
+      probe: "PROBE 404",
+      on: 0,
+      ignored: 1,
+      requests: 0,
+    });
   });
 });

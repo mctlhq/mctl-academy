@@ -18,7 +18,8 @@
  * Guards, in order: method (POST only), credentials (any Authorization or
  * Cookie header is refused, never consumed), Origin (must be absent or the
  * site's own), rate limit, declared and actual body size. A refusal is
- * logged path/status only via apiErrorLog; a request that passed them writes
+ * logged path/status only via apiErrorLog; with ACADEMY_MCP_REQUEST_LOG=on, a
+ * request that passed them writes
  * one `mcp_request` line per message (server/academy/mcp-request-log.mjs) with
  * the client `anonymous`, the method, tool or view name and the outcome.
  * JSON-RPC arguments are never logged.
@@ -35,7 +36,7 @@ import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { apiErrorLog } from "../middleware/request-log.mjs";
-import { withMcpRequestLog } from "./mcp-request-log.mjs";
+import { isRequestLogEnabled, withMcpRequestLog } from "./mcp-request-log.mjs";
 
 export { originAllowed, MAX_BODY_BYTES };
 
@@ -105,11 +106,12 @@ function reject(c, status, code, headers = {}) {
 
 /**
  * @param {ReturnType<import("./catalog.mjs").loadAcademyCatalog>} catalog
- * @param {{ apps?: boolean, rateMax?: number, rateWindowMs?: number,
+ * @param {{ apps?: boolean, requestLog?: boolean, rateMax?: number, rateWindowMs?: number,
  *   expectedOrigin?: () => string | undefined }} [options]
  */
 export function createMcpRouter(catalog, options = {}) {
   const apps = options.apps === true;
+  const requestLog = options.requestLog === true;
   const modern = createModernMcp((Server) => createAcademyMcpServer(catalog, Server, { apps }));
   const router = new Hono();
   const limiter = rateLimit({
@@ -164,7 +166,7 @@ export function createMcpRouter(catalog, options = {}) {
       return reject(c, 400, "invalid_json");
     }
 
-    return withMcpRequestLog({ endpoint: MCP_PATH, client: "anonymous", body, started }, async () => {
+    const handle = async () => {
       if (await isModernRequest(c.req.raw, body)) return modern(c.req.raw, { parsedBody: body });
 
       const server = createAcademyMcpServer(catalog, McpServer, { apps });
@@ -178,7 +180,9 @@ export function createMcpRouter(catalog, options = {}) {
       } finally {
         await transport.close();
       }
-    });
+    };
+    if (!requestLog) return handle();
+    return withMcpRequestLog({ endpoint: MCP_PATH, client: "anonymous", body, started }, handle);
   });
 
   return router;
@@ -199,6 +203,6 @@ export function mountAcademyMcp(app, loadCatalog, env = process.env) {
     if (apps) throw new Error("ACADEMY_MCP_APPS=on requires ACADEMY_MCP=on");
     return false;
   }
-  app.route(MCP_PATH, createMcpRouter(loadCatalog(), { apps }));
+  app.route(MCP_PATH, createMcpRouter(loadCatalog(), { apps, requestLog: isRequestLogEnabled(env) }));
   return true;
 }

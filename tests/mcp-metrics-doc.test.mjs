@@ -876,6 +876,8 @@ describe("a query never reaches past what was observed", () => {
     assert.deepEqual(logMatches(doc, "Q12", samples), [
       ["mcp handshake", "mcp tool call"],
       ["mcp handshake", "mcp tool call"],
+      // The boot line of the flag, written by server/app.mjs, is none of these samples.
+      [],
     ]);
   });
 });

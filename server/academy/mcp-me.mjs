@@ -25,7 +25,8 @@
  * stripped request and the same `authInfo`.
  *
  * Logging is apiErrorLog (method, path, status, error code) for every refusal,
- * and one `mcp_request` line per JSON-RPC message that passed every check
+ * and, only with ACADEMY_MCP_REQUEST_LOG=on, one `mcp_request` line per
+ * JSON-RPC message that passed every check
  * (server/academy/mcp-request-log.mjs): the client as a trusted CIMD URL or
  * `registered`, method, tool or view name and outcome, never a user id, token
  * or argument.
@@ -99,8 +100,16 @@ function stripped(request) {
  * @param {(server: McpServer) => void} [deps.registerTools] test seam; unset in production
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {() => string | undefined} [deps.expectedOrigin]
+ * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
  */
-export function createPersonalMcpRouter({ verifier, config, registerTools, limits = {}, expectedOrigin }) {
+export function createPersonalMcpRouter({
+  verifier,
+  config,
+  registerTools,
+  limits = {},
+  expectedOrigin,
+  requestLog = false,
+}) {
   /** @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server */
   const buildServer = (Server) => {
     const server = new Server(
@@ -191,13 +200,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.
     const forwarded = stripped(c.req.raw);
-    const logContext = {
-      endpoint: MCP_ME_PATH,
-      client: clientLabel(result.authInfo.clientId),
-      body,
-      started,
-    };
-    return withMcpRequestLog(logContext, async () => {
+    const handle = async () => {
       if (await isModernRequest(forwarded, body)) {
         return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
       }
@@ -216,7 +219,10 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
       } finally {
         await transport.close();
       }
-    });
+    };
+    if (!requestLog) return handle();
+    const client = clientLabel(result.authInfo.clientId);
+    return withMcpRequestLog({ endpoint: MCP_ME_PATH, client, body, started }, handle);
   });
 
   return router;
@@ -241,6 +247,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {boolean} [deps.plan] with `dashboard`, serve and link the view with the study plan and send
  *   the plan (ACADEMY_MCP_STUDY_PLAN); nothing without it
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
+ * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
  * @returns {boolean} whether anything was mounted
  */
 export function mountPersonalMcp(app, deps) {
@@ -278,6 +285,15 @@ export function mountPersonalMcp(app, deps) {
     return json(c, protectedResourceMetadata({ config, issuer }));
   });
   app.get(MCP_AUTH_INVARIANTS.asMetadataPath, async (c) => json(c, await asServerMetadata()));
-  app.route(MCP_ME_PATH, createPersonalMcpRouter({ verifier, config, registerTools, limits: deps.limits }));
+  app.route(
+    MCP_ME_PATH,
+    createPersonalMcpRouter({
+      verifier,
+      config,
+      registerTools,
+      limits: deps.limits,
+      requestLog: deps.requestLog === true,
+    }),
+  );
   return true;
 }

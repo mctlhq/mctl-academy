@@ -19,6 +19,11 @@
  *   keys of its declared extensions and whether it declares MCP Apps views;
  * - no IP, user agent, question, answer, argument or result.
  *
+ * Off unless ACADEMY_MCP_REQUEST_LOG is exactly "on" (owner decision of
+ * 2026-12-06): a time-boxed diagnostic exception to A11-D4, which chose no log
+ * line per request (docs/mcp-metrics.md). With the flag off the routers do not
+ * call into this module at all.
+ *
  * Every string taken from a request is client-controlled: code-shaped values
  * are kept, anything else is replaced by a marker, and free text (the client
  * name and version) is stripped of control characters and cut to 64.
@@ -26,6 +31,18 @@
 import { emitLog } from "./runtime-report.mjs";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 import { CATALOG_APP_MIME } from "./catalog-widget.mjs";
+
+export const REQUEST_LOG_FLAG = "ACADEMY_MCP_REQUEST_LOG";
+
+/**
+ * Only the exact value "on". Anything else, unset included, is off and boots:
+ * switching it off is how the diagnosis window ends.
+ *
+ * @param {Record<string, string | undefined>} env
+ */
+export function isRequestLogEnabled(env) {
+  return env[REQUEST_LOG_FLAG] === "on";
+}
 
 /** The MCP Apps extension id and the MIME type of the views this server serves (SEP-1865). */
 export const UI_EXTENSION_ID = "io.modelcontextprotocol/ui";

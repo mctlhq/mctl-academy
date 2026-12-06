@@ -22,7 +22,10 @@ interaction has not been observed on this service). `ACADEMY_MCP_DASHBOARD`
 ([`mcp-personal-dashboard.md`](mcp-personal-dashboard.md)) is inert without
 `ACADEMY_MCP_AUTH="on"`: step 1 below needs no change to it and the pod boots. `ACADEMY_MCP_STUDY_PLAN`
 (same document) is likewise inert without both `ACADEMY_MCP_AUTH="on"` and
-`ACADEMY_MCP_DASHBOARD="on"`, so no rollback has to touch it. An `action=deploy` tag bump has erased a
+`ACADEMY_MCP_DASHBOARD="on"`, so no rollback has to touch it. `ACADEMY_MCP_REQUEST_LOG`
+(the `mcp_request` line of [`mcp-metrics.md`](mcp-metrics.md)) only adds log lines and boots
+whatever its value; it is `"on"` only during an approved diagnosis window and `"off"` otherwise,
+and no rollback has to touch it. An `action=deploy` tag bump has erased a
 populated `env:` block before, so after every tag bump run the per-pod flag check below
 before assuming the flags held.
 
