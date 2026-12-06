@@ -239,9 +239,9 @@ ignore the variable.
 ## Study plan on the card (issue #712)
 
 Status: implemented behind `ACADEMY_MCP_STUDY_PLAN` (default off) and turned on
-nowhere. It stays off until the [latency gate](#latency-gate) is recorded as met
-from a quiet run and the privacy review of the plan is recorded; turning it on
-is a separately approved change.
+nowhere. The [latency gate](#latency-gate) is recorded as met below, and the
+privacy review of the plan on the card is posted on pull request #771. Turning
+the flag on is a separately approved change.
 
 ### Study plan flag
 
@@ -329,27 +329,29 @@ which counts as not met.
 DATABASE_URL=postgresql://... BETTER_AUTH_SECRET=... bun scripts/bench/progress-plan-latency.mjs
 ```
 
-<!-- latency-result: begin (replace the whole block after a quiet run) -->
+<!-- latency-result: begin (replace the whole block after a new run) -->
 
-**PROVISIONAL, MEASURED UNDER LOAD. NOT THE RESULT OF THE GATE.** The table
-below only shows that the script runs end to end: other work heavily loaded the
-machine while it ran. The gate is not recorded as met until a quiet run replaces
-this block.
+**Met**, from a quiet run on 2026-12-06 against `main` at `af16dd2`, whose
+server code is that of release 0.1.131. No build, test or review run of this
+work was active during it; other processes of the machine were left alone. The
+runs with the plan off spread over less than 0.4 ms in each protocol era,
+against a limit of 10 ms. This is the in-process app against a local database:
+it bounds what the plan adds and is not a reading of production latency.
+PostgreSQL 16 was not measured.
 
-| Provisional run under load (commit `79dd965`) | Value |
-| --- | --- |
-| Runtime | Bun 1.3.14 |
-| PostgreSQL | 17.12 |
-| Protocol era of the calls | `legacy` |
-| Data | 100 learners, 93,600 attempts; 7 courses, 312 published questions |
-| Measured course | `agentic-ai-builder`, 90 published questions |
-| p95 with the plan off, runs 1 to 5, ms | 5.523, 7.312, 25.357, 16.272, 20.408 |
-| p95 with the plan on, runs 1 to 5, ms | 7.052, 19.985, 24.011, 6.201, 17.098 |
-| Median with the plan off / on, ms | 16.272 / 17.098 |
-| Added by the plan, ms (limit 10) | 0.826 |
-| p95 with the plan, ms (limit 200) | 17.098 |
-| Spread of the runs with the plan off, ms (limit 10) | 19.834 |
-| Verdict of the script | `inconclusive`, which counts as not met |
+| Quiet run, commit `af16dd2` | `legacy` calls | `modern` calls |
+| --- | --- | --- |
+| Runtime | Bun 1.3.14 | Bun 1.3.14 |
+| PostgreSQL | 17.12 | 17.12 |
+| Data | 100 learners, 93,600 attempts; 7 courses, 312 published questions | the same |
+| Measured course | `agentic-ai-builder`, 90 published questions | the same |
+| p95 with the plan off, runs 1 to 5, ms | 4.238, 3.886, 3.852, 3.906, 4.052 | 4.109, 3.920, 4.003, 3.937, 3.802 |
+| p95 with the plan on, runs 1 to 5, ms | 3.968, 3.908, 3.908, 3.816, 3.872 | 4.068, 5.177, 3.896, 3.866, 3.863 |
+| Median with the plan off / on, ms | 3.906 / 3.908 | 3.937 / 3.896 |
+| Added by the plan, ms (limit 10) | 0.002 | -0.041 |
+| p95 with the plan, ms (limit 200) | 3.908 | 3.896 |
+| Spread of the runs with the plan off, ms (limit 10) | 0.386 | 0.306 |
+| Verdict of the script | `met` | `met` |
 
 <!-- latency-result: end -->
 
