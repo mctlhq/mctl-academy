@@ -37,19 +37,23 @@ function fail(message) {
   throw new Error(`academy catalog: ${message}`);
 }
 
-function readText(dir, name) {
+/** @typedef {(message: string) => never} FailWith */
+
+/** @param {string} dir @param {string} name @param {FailWith} failWith */
+function readText(dir, name, failWith) {
   try {
     return readFileSync(join(dir, name), "utf8");
   } catch (err) {
-    return fail(`cannot read ${name} in ${dir}: ${err.code ?? err.message}`);
+    return failWith(`cannot read ${name} in ${dir}: ${err.code ?? err.message}`);
   }
 }
 
-function parseJson(text, name) {
+/** @param {string} text @param {string} name @param {FailWith} failWith */
+function parseJson(text, name, failWith) {
   try {
     return JSON.parse(text);
   } catch {
-    return fail(`${name} is not valid JSON`);
+    return failWith(`${name} is not valid JSON`);
   }
 }
 
@@ -57,29 +61,63 @@ const isNonEmptyString = (v) => typeof v === "string" && v.length > 0;
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 
 /**
- * @param {string} [dir] directory holding the three generated files
+ * The manifest check, shared with the session question bank
+ * (server/academy/session/question-bank.mjs) so that both read the generated
+ * files under one rule: the manifest must have a supported shape and list the
+ * eligible bundle and the course catalogue, and each file must match its
+ * listed SHA-256 and byte size. A file that cannot be read or parsed is an
+ * error, never an empty bundle. Everything it throws goes through `failWith`,
+ * so each caller keeps its own message prefix.
+ *
+ * @param {string} dir directory holding the three generated files
+ * @param {FailWith} [failWith]
+ * @returns {{ manifest: any, bundle: any[], catalog: any[], bundleSha256: string }}
  */
-export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR || DEFAULT_GENERATED_DIR) {
-  const manifestText = readText(dir, MANIFEST_FILE);
-  const manifest = parseJson(manifestText, MANIFEST_FILE);
+export function readVerifiedArtefacts(dir, failWith = fail) {
+  const manifestText = readText(dir, MANIFEST_FILE, failWith);
+  const manifest = parseJson(manifestText, MANIFEST_FILE, failWith);
   if (manifest?.schema_version !== 1 || typeof manifest.files !== "object" || manifest.files === null) {
-    fail("manifest has an unsupported shape");
+    failWith("manifest has an unsupported shape");
   }
 
   const texts = {};
   for (const name of [BUNDLE_FILE, CATALOG_FILE]) {
-    const text = readText(dir, name);
+    const text = readText(dir, name, failWith);
     const expected = manifest.files[name];
-    if (!expected || typeof expected.sha256 !== "string") fail(`manifest does not list ${name}`);
+    if (!expected || typeof expected.sha256 !== "string") failWith(`manifest does not list ${name}`);
     const actual = createHash("sha256").update(text).digest("hex");
-    if (actual !== expected.sha256) fail(`${name} does not match its manifest hash`);
-    if (expected.bytes !== Buffer.byteLength(text)) fail(`${name} does not match its manifest size`);
+    if (actual !== expected.sha256) failWith(`${name} does not match its manifest hash`);
+    if (expected.bytes !== Buffer.byteLength(text)) failWith(`${name} does not match its manifest size`);
     texts[name] = text;
   }
 
-  const bundle = parseJson(texts[BUNDLE_FILE], BUNDLE_FILE);
-  const catalog = parseJson(texts[CATALOG_FILE], CATALOG_FILE);
-  if (!Array.isArray(bundle) || !Array.isArray(catalog)) fail("bundle and catalogue must be arrays");
+  const bundle = parseJson(texts[BUNDLE_FILE], BUNDLE_FILE, failWith);
+  const catalog = parseJson(texts[CATALOG_FILE], CATALOG_FILE, failWith);
+  if (!Array.isArray(bundle) || !Array.isArray(catalog)) failWith("bundle and catalogue must be arrays");
+  return { manifest, bundle, catalog, bundleSha256: manifest.files[BUNDLE_FILE].sha256 };
+}
+
+/**
+ * The counts the manifest records against the artefacts it describes. Kept
+ * apart from readVerifiedArtefacts because loadAcademyCatalog runs it after
+ * its own per-item checks, which is the order its errors have always had.
+ *
+ * @param {any} manifest
+ * @param {any[]} bundle
+ * @param {any[]} catalog
+ * @param {FailWith} [failWith]
+ */
+export function checkManifestCounts(manifest, bundle, catalog, failWith = fail) {
+  if (manifest.counts?.questions !== bundle.length || manifest.counts?.courses !== catalog.length) {
+    failWith("manifest counts do not match the artefacts");
+  }
+}
+
+/**
+ * @param {string} [dir] directory holding the three generated files
+ */
+export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR || DEFAULT_GENERATED_DIR) {
+  const { manifest, bundle, catalog } = readVerifiedArtefacts(dir);
 
   // Counts come from the eligible bundle, so an excluded or retired question
   // cannot be in any denominator here.
@@ -99,9 +137,7 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
     const key = `${q.course_id}/${q.domain}`;
     perDomain.set(key, (perDomain.get(key) ?? 0) + 1);
   }
-  if (manifest.counts?.questions !== bundle.length || manifest.counts?.courses !== catalog.length) {
-    fail("manifest counts do not match the artefacts");
-  }
+  checkManifestCounts(manifest, bundle, catalog);
 
   const courses = new Map();
   const scopes = new Map();
