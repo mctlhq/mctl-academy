@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.136](https://github.com/mctlhq/mctl-academy/compare/0.1.135...0.1.136) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** log which client_id the CIMD policy refused ([fdb5605](https://github.com/mctlhq/mctl-academy/commit/fdb5605b67ca9cc6d0b4fad9e67d0eb626720e50))
+
 ## [0.1.135](https://github.com/mctlhq/mctl-academy/compare/0.1.134...0.1.135) (2026-12-06)
 
 
