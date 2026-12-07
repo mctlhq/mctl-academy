@@ -208,7 +208,11 @@ const selectionLabel = computed(() =>
     <h1>Practice</h1>
     <p>The questions left in this session are no longer available.</p>
     <div class="completion-actions">
-      <MButton type="button" :disabled="busy" data-testid="session-end" @click="session.endSession()"
+      <MButton
+        type="button"
+        :disabled="busy || unconfirmed"
+        data-testid="session-end"
+        @click="session.endSession()"
         >End session</MButton
       >
     </div>

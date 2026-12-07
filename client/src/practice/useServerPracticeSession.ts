@@ -154,6 +154,22 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
     }
   }
 
+  /**
+   * An active session that is not the one the page asked for (another filter or domain) is offered for replacing
+   * (A6-D8), whether a read or a start that resumed it returned it; anything else is shown as it is.
+   */
+  function showOrOfferReplace(s: SessionSnapshot) {
+    if (s.status === "active" && mismatch(s)) {
+      snapshot.value = s;
+      remember(s.sessionId);
+      shown.value = null;
+      replaceTarget.value = s;
+      phase.value = "replace";
+    } else {
+      show(s);
+    }
+  }
+
   const snapshotOf = (answer: ServerAnswer): SessionSnapshot | null => {
     const body = answer.body as { snapshot?: unknown } | null | undefined;
     return readSnapshot(body?.snapshot);
@@ -213,7 +229,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         return true;
       case "unknown":
         // Keep what is on the screen; the retry is the learner's, with the same key and payload.
-        if (phase.value !== "ready" && phase.value !== "terminal") phase.value = "error";
+        if (phase.value !== "ready" && phase.value !== "terminal" && phase.value !== "blocked")
+          phase.value = "error";
         else unconfirmed.value = true;
         retryAction = retry;
         return true;
@@ -252,15 +269,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
       const r = recover(answer);
       if (r.kind === "applied" || r.kind === "blocked") {
         const s = snapshotOf(answer)!;
-        if (s.status === "active" && mismatch(s)) {
-          snapshot.value = s;
-          remember(s.sessionId);
-          shown.value = null;
-          replaceTarget.value = s;
-          phase.value = "replace";
-        } else {
-          show(s);
-        }
+        showOrOfferReplace(s);
         // Resumed: the device log may lack an answer whose response was lost.
         void resumeSync(g);
         return;
@@ -371,7 +380,9 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
     pending = null;
     notice.value = null;
     if (action.kind !== "submit") {
-      show(next);
+      // A start that resumed an existing session returns it whatever selection was asked for.
+      if (action.kind === "start") showOrOfferReplace(next);
+      else show(next);
       return;
     }
     const body = answer.body as { feedback: unknown; replayed: boolean };

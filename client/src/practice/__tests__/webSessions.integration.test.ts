@@ -37,6 +37,9 @@ import {
 //
 // Needs DATABASE_URL (a server, not a database); skips without one, throws under CI.
 
+// The integration tests run a real server and database: CI machines are slower than the 5 s default allows.
+vi.setConfig({ testTimeout: 30_000 });
+
 let server: RealServer | null = null;
 const BANK = syntheticBank();
 const qNumber = (id: string) => Number(id.slice(-3));
@@ -1224,6 +1227,28 @@ describe("an answer in flight when the history is cleared in this browser", () =
       expect(postedToAttempts()).toEqual([]);
     },
   );
+});
+
+describe("a start that resumes a session of another selection", () => {
+  ok()("offers the replacement instead of silently opening the other selection", async () => {
+    const a = mount(user);
+    await settle(a.session);
+    a.session.endSession();
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("terminal"), { timeout: 10_000 });
+    // Another device starts a session of every question (filter "all") while this screen shows the end.
+    const other = await live().api(user, "POST", "/api/practice-sessions/start", {
+      idempotencyKey: crypto.randomUUID(),
+      courseId: COURSE,
+      filter: "all",
+      size: 50,
+    });
+    expect(other.status).toBeLessThan(300);
+    // "Start next" of the page's own selection (remaining): the server returns the existing active session.
+    a.session.startNext();
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("replace"), { timeout: 10_000 });
+    expect(a.session.replaceTarget.value!.filter).toBe("all");
+    expect(a.session.replaceTarget.value!.sessionId).toBe(other.body.snapshot.sessionId);
+  });
 });
 
 describe("a start whose outcome is unknown, from the end screen", () => {
