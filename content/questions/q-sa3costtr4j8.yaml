@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa3costtr4j8
-status: needs_review
+status: review_ready
 domain: domain-3
 objective: domain-3/sa-cost-tradeoffs
 stem: "A batch-inference workload checkpoints its progress to persistent network
@@ -40,12 +40,12 @@ options:
       either way."
 evidence:
   - source_id: src-nb-compute-virtual-machines-preemptible
-    source_sha256: 9eb717193224bc7702f49b1b4c242543b58c33c1270193eb348eb60527a7cd72
+    source_sha256: 8b7352164d371d76fe152a647e2f291af28867aeb7b75a01192f00d1de64543c
     excerpt: "Preemptible VMs can help reduce computing costs for workloads that
       tolerate interruptions, but they don't provide guaranteed availability."
     locator: "Preemptible virtual machines"
   - source_id: src-nb-compute-virtual-machines-preemptible
-    source_sha256: 9eb717193224bc7702f49b1b4c242543b58c33c1270193eb348eb60527a7cd72
+    source_sha256: 8b7352164d371d76fe152a647e2f291af28867aeb7b75a01192f00d1de64543c
     excerpt: "Local SSD disks are ephemeral, meaning any data stored on them will be
       lost when the preemptible VM stops."
     locator: "Preemptible virtual machines, How to continue working with a stopped
@@ -54,7 +54,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 77557010b6c5258b7104f7e5d62c4acd7108fa35d8b76f6b58a068ed8054994d

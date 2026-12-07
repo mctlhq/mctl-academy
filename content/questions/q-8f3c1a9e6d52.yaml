@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8f3c1a9e6d52
-status: needs_review
+status: review_ready
 domain: domain-1
 objective: domain-1/sa-orchestration-overlays
 stem: "A platform team wants researchers to develop, train and deploy AI models
@@ -43,7 +43,7 @@ options:
       operate Kubernetes infrastructure."
 evidence:
   - source_id: src-nb-3p-integrations-dstack
-    source_sha256: a88252764290e05bef10515c8df25dffe07e5090e18656ebe13c956ab570ff5b
+    source_sha256: 6c238e7bd3d99caa462d89bc71dd994a395a6dc4c7bcc8633b15a1ca3460ffe6
     excerpt: "This is an open-source container orchestrator for AI workload
       management. It is a streamlined alternative to
       [Slurm](https://slurm.schedmd.com/documentation.html) and
@@ -54,7 +54,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T10:45:49Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 295131443e2596fcb2685583a8cdec74c1588011e22431aaa30815c3f5b7b835

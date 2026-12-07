@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4b9f2e6a8c17
-status: needs_review
+status: review_ready
 domain: domain-3
 objective: domain-3/ie-inference-pipelines
 stem: "A platform team runs several inference workloads from different users on
@@ -40,7 +40,7 @@ options:
       Run:ai, not this operator."
 evidence:
   - source_id: src-nb-3p-integrations-run-ai
-    source_sha256: 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4
+    source_sha256: 59721954c0ede747d0edf81e5f98730227094c5ba86858fb7749f87864d97ed0
     excerpt: "It dynamically allocates GPU resources, prevents idle GPUs, and
       enables GPU sharing across multiple workloads and users to make full use
       of available resources."
@@ -49,7 +49,3 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-30T19:34:59Z"
 course_id: ai-infrastructure-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: ebf8cccdac37a342d717c3a1c685a683ad11a8ebbdd55d356f84f7477a8aae36

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-c6e2a4918fd3
-status: needs_review
+status: review_ready
 domain: domain-3
 objective: domain-3/sa-finops
 stem: "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold
@@ -38,11 +38,11 @@ options:
       entire pay-as-you-go spending, not as a setting that limits usage."
 evidence:
   - source_id: src-nb-signup-billing-budgets
-    source_sha256: d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0
+    source_sha256: c118cca6cae3280c50dadceb0544cf3c46ac0c5b312a3b759c7087f7ba8bf9e5
     excerpt: "A budget does not stop or cap your usage."
     locator: "Budgets in Nebius AI Cloud"
   - source_id: src-nb-signup-billing-budgets
-    source_sha256: d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0
+    source_sha256: c118cca6cae3280c50dadceb0544cf3c46ac0c5b312a3b759c7087f7ba8bf9e5
     excerpt: "To limit usage, you can [request a quota
       decrease](https://docs.nebius.com/overview/quotas.md)."
     locator: "Budgets in Nebius AI Cloud"
@@ -50,7 +50,3 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:codex-fix-reviewer
-  at: 2026-12-05T09:38:14Z
-  content_sha256: 24aa2f5a4ae469850a51de7954113c9541fdff007364672a2ea9971528d3c23f
