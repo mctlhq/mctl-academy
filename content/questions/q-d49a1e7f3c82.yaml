@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-d49a1e7f3c82
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/chat-completions
 stem: If a Chat Completions request omits the `max_tokens` parameter, what does
@@ -36,3 +36,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
+reviewed:
+  by: mashkovd
+  at: 2026-12-07T19:07:15Z
+  content_sha256: 0b0a1b0def982f506a0f90aa8231eb0eef548b40192729a12897f3e8f5043a40

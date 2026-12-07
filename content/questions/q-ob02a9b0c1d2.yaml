@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-ob02a9b0c1d2
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/observability
 stem: Which token counts does the `usage` object of a Chat Completions response
@@ -37,3 +37,7 @@ authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:52:37Z
 course_id: agentic-ai-builder
+reviewed:
+  by: mashkovd
+  at: 2026-12-07T19:07:15Z
+  content_sha256: f5300125d491b428f04c51c68262cc3c237ea24441903edf93f888f7f1443119

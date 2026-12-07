@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b58e3f9a2c71
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/observability
 stem: In a Chat Completions response, what is the documented purpose of the
@@ -49,3 +49,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
+reviewed:
+  by: mashkovd
+  at: 2026-12-07T19:07:15Z
+  content_sha256: 5ba6d8e3274661756833226eda0b861e3ac32dee8192e30e4515c0511afef6d4
