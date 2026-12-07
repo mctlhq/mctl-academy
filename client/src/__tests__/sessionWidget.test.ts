@@ -1,0 +1,1087 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// The session view of issue #708 (slice A5a) lives under tests/ and is registered nowhere in the server.
+const html = readFileSync(resolve(process.cwd(), "../tests/session-app/session-widget.html"), "utf8");
+
+// JSON.parse is typed any: the shape of a wire message is the test's own business.
+type Loose = ReturnType<typeof JSON.parse>;
+type Message = { jsonrpc: string; id?: number; method?: string; params?: Loose; result?: unknown };
+
+const ANSWERABLE = "ai.mctl.academy/answerable";
+const SID = "11111111-1111-4111-8111-111111111111";
+const REV = "ab".repeat(32);
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const LIVE = { [ANSWERABLE]: true };
+
+const item = (n = 0) => ({
+  position: n,
+  questionId: `q-synth000000${n}`,
+  questionRevision: REV,
+  domainTitle: "First <i>domain</i>",
+  stem: `Which \`setting${n}\` is <b>right</b>?`,
+  options: [
+    { id: "c", text: "Option C" },
+    { id: "a", text: "Option A with `code`" },
+    { id: "d", text: "Option D" },
+    { id: "b", text: "Option B" },
+  ],
+});
+const counts = (o: object = {}) => ({
+  total: 3,
+  answered: 0,
+  correct: 0,
+  skipped: 0,
+  withdrawn: 0,
+  remaining: 3,
+  ...o,
+});
+const snapshot = (o: object = {}): Loose => ({
+  sessionId: SID,
+  mode: "practice",
+  courseId: "course-one",
+  domainId: null,
+  filter: "remaining",
+  status: "active",
+  sessionVersion: 1,
+  expiresAt: "2026-12-31T00:00:00.000Z",
+  counts: counts(),
+  currentItem: item(0),
+  ...o,
+});
+const finished = (o: object = {}) =>
+  snapshot({
+    status: "finished",
+    finishedReason: "completed",
+    sessionVersion: 4,
+    counts: counts({ answered: 3, correct: 2, remaining: 0 }),
+    currentItem: null,
+    ...o,
+  });
+const feedback = (o: object = {}): Loose => ({
+  position: 0,
+  questionId: "q-synth0000000",
+  stem: "Which `setting0` is <b>right</b>?",
+  options: ["c", "a", "d", "b"].map((id) => ({
+    id,
+    text: `Option ${id}`,
+    explanation: `Because ${id} <u>so</u>`,
+  })),
+  selectedOptionId: "a",
+  correct: false,
+  correctOptionId: "b",
+  sources: [{ title: "Synthetic source", url: "https://example.test/x", excerpt: "Synthetic excerpt" }],
+  attemptedAt: "2026-12-10T12:00:00.000Z",
+  ...o,
+});
+const submitOk = (o: object = {}) => ({
+  structuredContent: {
+    feedback: feedback(),
+    snapshot: snapshot({
+      sessionVersion: 2,
+      counts: counts({ answered: 1, remaining: 2 }),
+      currentItem: item(1),
+    }),
+    replayed: false,
+    ...o,
+  },
+  _meta: LIVE,
+});
+const typedErr = (code: string, extra: object = {}, meta: object = LIVE) => ({
+  isError: true,
+  structuredContent: { error: { code }, ...extra },
+  _meta: meta,
+});
+
+const fromHost = (data: object, source: unknown = window.parent) =>
+  window.dispatchEvent(
+    new MessageEvent("message", { data: { jsonrpc: "2.0", ...data }, source: source as Window }),
+  );
+const deliver = (structuredContent: unknown, meta: object | null = LIVE, extra: object = {}) =>
+  fromHost({
+    method: "ui/notifications/tool-result",
+    params: { structuredContent, ...(meta ? { _meta: meta } : {}), ...extra },
+  });
+
+async function boot(hostCapabilities: object = { serverTools: {}, openLinks: {} }) {
+  const sent: Message[] = [];
+  vi.spyOn(window, "postMessage").mockImplementation(((m: Message) => void sent.push(m)) as never);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const script = doc.querySelector("script")!.textContent!;
+  doc.querySelector("script")!.remove();
+  document.body.replaceChildren(...Array.from(doc.body.childNodes).map((n) => document.importNode(n, true)));
+  new Function(script)();
+  fromHost({ id: sent[0].id, result: { hostCapabilities, hostContext: { theme: "dark" } } });
+  await flushPromises();
+  return sent;
+}
+
+const heading = () => document.querySelector("#view h1")?.textContent;
+const page = () => document.getElementById("view")!.textContent!;
+const status = () => document.getElementById("status")!.textContent;
+const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>("#view button"));
+const button = (label: string) => buttons().find((b) => b.textContent === label);
+const radios = () => Array.from(document.querySelectorAll<HTMLInputElement>("#view input[type=radio]"));
+const calls = (sent: Message[]) => sent.filter((m) => m.method === "tools/call");
+const answer = async (message: Message, result: object) => {
+  fromHost({ id: message.id, result });
+  await flushPromises();
+};
+const fail = async (message: Message, error: object) => {
+  fromHost({ id: message.id, error });
+  await flushPromises();
+};
+const teardown = () => fromHost({ id: 999, method: "ui/resource-teardown", params: {} });
+const choose = (id: string) =>
+  radios()
+    .find((r) => r.value === id)!
+    .click();
+
+/** A live card: delivered, then read through Continue. */
+async function liveCard(snap: Loose = snapshot()) {
+  const sent = await boot();
+  deliver({ snapshot: snap });
+  button("Continue")!.click();
+  await answer(calls(sent)[0], { structuredContent: { snapshot: snap }, _meta: LIVE });
+  return sent;
+}
+
+afterEach(() => {
+  teardown();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("session view: handshake and delivery", () => {
+  it("performs the MCP Apps handshake and calls nothing on mount", async () => {
+    const sent = await boot();
+    expect(sent[0]).toMatchObject({ method: "ui/initialize", params: { protocolVersion: "2026-01-26" } });
+    expect(sent[1]).toMatchObject({ method: "ui/notifications/initialized" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    deliver({ snapshot: snapshot() });
+    expect(calls(sent)).toHaveLength(0);
+  });
+
+  it("never calls ui/message, ui/update-model-context or storage, whatever the learner does", async () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk());
+    button("Next")!.click();
+    expect(sent.some((m) => m.method === "ui/message" || m.method === "ui/update-model-context")).toBe(false);
+    expect(getItem).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+    expect(document.cookie).toBe("");
+  });
+
+  it("draws stems, options and domain as text nodes with only code spans", async () => {
+    await boot();
+    deliver({ snapshot: snapshot() }, {});
+    expect(page()).toContain("<b>right</b>");
+    expect(page()).toContain("First <i>domain</i>");
+    expect(document.querySelector("#view b, #view i")).toBeNull();
+    expect(Array.from(document.querySelectorAll("#view code")).map((c) => c.textContent)).toEqual([
+      "setting0",
+      "code",
+    ]);
+  });
+
+  it("shows an unreadable delivered result as unreadable, never as a finished or empty session", async () => {
+    await boot();
+    const bad = [
+      undefined,
+      {},
+      { snapshot: {} },
+      { snapshot: snapshot({ counts: { total: 1 } }) },
+      { snapshot: snapshot({ currentItem: null }) },
+      { snapshot: finished({ currentItem: item(0) }) },
+      { snapshot: snapshot({ sessionVersion: 0 }) },
+      { snapshot: snapshot({ currentItem: { ...item(0), options: [item(0).options[0]] } }) },
+      { snapshot: snapshot({ courseId: "../x" }) },
+    ];
+    for (const data of bad) {
+      deliver(data);
+      expect(heading()).toBe("The practice session could not be read.");
+      expect(page()).not.toContain("Practice complete");
+      expect(page()).not.toContain("Answered");
+      expect(buttons()).toHaveLength(0);
+    }
+  });
+});
+
+describe("T0: the answerable flag", () => {
+  const forms: Array<[string, object | null]> = [
+    ["absent", {}],
+    ["false", { [ANSWERABLE]: false }],
+    ["a string", { [ANSWERABLE]: "true" }],
+    ["a number", { [ANSWERABLE]: 1 }],
+    ["stripped _meta", null],
+  ];
+  for (const [name, meta] of forms) {
+    it(`${name}: a read-only card with no radio, Start, Skip, End or Continue`, async () => {
+      const sent = await boot();
+      deliver({ snapshot: snapshot() }, meta);
+      expect(page()).toContain("Which setting0 is <b>right</b>?");
+      expect(radios()).toHaveLength(0);
+      for (const label of ["Start practice", "Skip", "End session", "Check answer", "Continue"]) {
+        expect(button(label)).toBeUndefined();
+      }
+      expect(button("Open practice in Academy")).toBeDefined();
+      deliver({ error: { code: "not_found" } }, meta, { isError: true });
+      expect(button("Start practice")).toBeUndefined();
+      expect(calls(sent)).toHaveLength(0);
+    });
+  }
+
+  // The card with no session is the one place a write could be started, so its gate is tested with a
+  // valid course in the metadata: only the flag may decide, never the course.
+  for (const [name, flag] of [
+    ["absent", {}],
+    ["false", { [ANSWERABLE]: false }],
+    ["a string", { [ANSWERABLE]: "true" }],
+    ["a number", { [ANSWERABLE]: 1 }],
+  ] as Array<[string, object]>) {
+    it(`${name}, with a valid course: no Start, and a stale Start button starts nothing`, async () => {
+      const sent = await boot();
+      const course = { "ai.mctl.academy/course": { id: "course-one", title: "C" } };
+      deliver({ error: { code: "not_found" } }, { ...LIVE, ...course }, { isError: true });
+      const staleStart = button("Start practice")!;
+      expect(staleStart).toBeDefined();
+      deliver({ error: { code: "not_found" } }, { ...flag, ...course }, { isError: true });
+      expect(button("Start practice")).toBeUndefined();
+      expect(buttons().map((b) => b.textContent)).not.toContain("Start practice");
+      // A reference taken while the card was answerable still reaches start(): the guard inside decides.
+      staleStart.click();
+      expect(calls(sent)).toHaveLength(0);
+    });
+  }
+
+  it("exactly true: Continue, then radios; and Start on no session", async () => {
+    const sent = await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
+      { isError: true },
+    );
+    expect(button("Start practice")).toBeDefined();
+    deliver({ snapshot: snapshot() });
+    expect(radios()).toHaveLength(0);
+    button("Continue")!.click();
+    await answer(calls(sent)[0], { structuredContent: { snapshot: snapshot() }, _meta: LIVE });
+    expect(radios()).toHaveLength(4);
+    expect(radios().every((r) => !r.disabled)).toBe(true);
+  });
+
+  it("a later result that drops the flag makes the card read-only again", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], {
+      structuredContent: submitOk().structuredContent,
+    });
+    button("Next")!.click();
+    expect(radios()).toHaveLength(0);
+    expect(button("Skip")).toBeUndefined();
+  });
+});
+
+describe("T2: no call without activation", () => {
+  it("select alone submits nothing; one activation is one call; one in flight", async () => {
+    const sent = await liveCard();
+    expect(calls(sent)).toHaveLength(1);
+    expect(button("Check answer")!.disabled).toBe(true);
+    choose("a");
+    expect(calls(sent)).toHaveLength(1);
+    expect(button("Check answer")!.disabled).toBe(false);
+    const check = button("Check answer")!;
+    check.click();
+    check.click();
+    button("Skip")?.click();
+    expect(calls(sent)).toHaveLength(2);
+    expect(calls(sent)[1].params.name).toBe("academy_submit_answer");
+    expect(calls(sent)[1].params.arguments).toEqual({
+      sessionId: SID,
+      expectedSessionVersion: 1,
+      questionId: "q-synth0000000",
+      questionRevision: REV,
+      action: "answer",
+      optionId: "a",
+      idempotencyKey: expect.stringMatching(UUID_V4),
+    });
+    expect(buttons().every((b) => b.disabled)).toBe(true);
+    expect(radios().every((r) => r.disabled)).toBe(true);
+    expect(status()).toBe("Checking your answer…");
+  });
+
+  it("changing the choice before the check changes nothing on the wire", async () => {
+    const sent = await liveCard();
+    choose("a");
+    choose("d");
+    expect(calls(sent)).toHaveLength(1);
+    button("Check answer")!.click();
+    expect(calls(sent)[1].params.arguments.optionId).toBe("d");
+  });
+
+  it("passes a view receipt back only when the result carried one", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot() });
+    button("Continue")!.click();
+    await answer(calls(sent)[0], {
+      structuredContent: { snapshot: snapshot() },
+      _meta: { ...LIVE, "ai.mctl.academy/viewReceipt": "receipt-1" },
+    });
+    choose("a");
+    button("Check answer")!.click();
+    expect(calls(sent)[1].params.arguments.viewReceipt).toBe("receipt-1");
+    const plain = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    expect(Object.keys(calls(plain)[1].params.arguments)).not.toContain("viewReceipt");
+  });
+
+  it("Skip is its own button with its own call and no option", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Skip")!.click();
+    expect(calls(sent)[1].params.arguments).toMatchObject({
+      action: "skip",
+      idempotencyKey: expect.any(String),
+    });
+    expect(calls(sent)[1].params.arguments).not.toHaveProperty("optionId");
+    await answer(
+      calls(sent)[1],
+      submitOk({ feedback: { position: 0, questionId: "q-synth0000000", status: "skipped" } }),
+    );
+    expect(heading()).toBe("Skipped");
+  });
+
+  it("Skip needs no choice: with nothing selected it still sends one skip call", async () => {
+    const sent = await liveCard();
+    button("Skip")!.click();
+    expect(calls(sent)).toHaveLength(2);
+    expect(calls(sent)[1].params.arguments).toMatchObject({
+      action: "skip",
+      idempotencyKey: expect.any(String),
+    });
+    expect(calls(sent)[1].params.arguments).not.toHaveProperty("optionId");
+    await answer(
+      calls(sent)[1],
+      submitOk({ feedback: { position: 0, questionId: "q-synth0000000", status: "skipped" } }),
+    );
+    expect(heading()).toBe("Skipped");
+  });
+
+  it("Check answer is disabled with nothing selected and sends nothing", async () => {
+    const sent = await liveCard();
+    expect(button("Check answer")!.disabled).toBe(true);
+    button("Check answer")!.click();
+    expect(calls(sent)).toHaveLength(1);
+  });
+
+  it("uses a fresh key for every confirmed choice", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk());
+    button("Next")!.click();
+    choose("b");
+    button("Check answer")!.click();
+    expect(calls(sent)[2].params.arguments.idempotencyKey).not.toBe(
+      calls(sent)[1].params.arguments.idempotencyKey,
+    );
+    expect(calls(sent)[2].params.arguments.expectedSessionVersion).toBe(2);
+  });
+});
+
+describe("feedback, summary and results", () => {
+  it("shows the outcome, the explanations and the sources as text; Next makes no call", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk());
+    expect(heading()).toBe("Not correct");
+    expect(document.activeElement).toBe(document.querySelector("#view h1"));
+    expect(status()).toBe("Answer recorded: not correct.");
+    expect(page()).toContain("(your answer)");
+    expect(page()).toContain("(correct answer)");
+    expect(page()).toContain("Because a <u>so</u>");
+    expect(page()).toContain("Synthetic source");
+    expect(document.querySelector("#view a, #view u")).toBeNull();
+    button("Next")!.click();
+    expect(calls(sent)).toHaveLength(2);
+    expect(page()).toContain("Which setting1 is <b>right</b>?");
+    expect(radios().every((r) => !r.checked && !r.disabled)).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector("#view h1"));
+  });
+
+  it("says a changed question has no explanation, and a skip is a skip", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(
+      calls(sent)[1],
+      submitOk({
+        feedback: {
+          position: 0,
+          questionId: "q-synth0000000",
+          selectedOptionId: "a",
+          correct: true,
+          attemptedAt: "x",
+          contentChanged: true,
+        },
+      }),
+    );
+    expect(heading()).toBe("Correct");
+    expect(page()).toContain("changed after your answer");
+    expect(page()).not.toContain("Because");
+  });
+
+  it("ends in a summary after the last answer, and results come one page per click", async () => {
+    const last = snapshot({
+      sessionVersion: 3,
+      counts: counts({ answered: 2, remaining: 1 }),
+      currentItem: item(2),
+    });
+    const sent = await liveCard(last);
+    choose("b");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], {
+      structuredContent: {
+        feedback: feedback({ position: 2, questionId: "q-synth0000002", correct: true }),
+        snapshot: finished(),
+        replayed: false,
+      },
+      _meta: LIVE,
+    });
+    expect(heading()).toBe("Correct");
+    button("See summary")!.click();
+    expect(heading()).toBe("Practice complete");
+    expect(page()).toContain("Answered 3 of 3, correct 2");
+    expect(calls(sent)).toHaveLength(2);
+    button("Show results")!.click();
+    expect(calls(sent)[2].params).toEqual({
+      name: "academy_session_results",
+      arguments: { sessionId: SID, cursor: 0, limit: 10 },
+    });
+    const items = Array.from({ length: 10 }, (_, n) => ({
+      position: n,
+      questionId: `q-synth000000${n}`,
+      status: "skipped",
+    }));
+    const summary = {
+      ...finished(),
+      currentItem: undefined,
+      finishedAt: "2026-12-10T12:00:00.000Z",
+      score: { correct: 2, denominator: 3 },
+    };
+    delete summary.currentItem;
+    await answer(calls(sent)[2], { structuredContent: { summary, items, nextCursor: 10 } });
+    expect(page()).toContain("Score: 2 of 3");
+    expect(document.querySelectorAll("#view li")).toHaveLength(10);
+    button("More results")!.click();
+    expect(calls(sent)[3].params.arguments).toEqual({ sessionId: SID, cursor: 10, limit: 10 });
+    await answer(calls(sent)[3], {
+      structuredContent: {
+        summary,
+        items: [
+          {
+            position: 10,
+            questionId: "q-synth0000010",
+            correct: false,
+            selectedOptionId: "a",
+            contentChanged: true,
+          },
+        ],
+        nextCursor: null,
+      },
+    });
+    expect(document.querySelectorAll("#view li")).toHaveLength(11);
+    expect(button("More results")).toBeUndefined();
+    expect(page()).toContain("this question changed");
+  });
+
+  it("an unreadable results page is an error with a retry, never an empty list", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    button("Show results")!.click();
+    await answer(calls(sent)[0], { structuredContent: { summary: { sessionId: SID }, items: [] } });
+    expect(page()).toContain("That could not be read");
+    expect(page()).not.toContain("No items");
+    expect(button("Try again")).toBeDefined();
+  });
+
+  it("ends a session only after a second activation", async () => {
+    const sent = await liveCard();
+    button("End session")!.click();
+    expect(calls(sent)).toHaveLength(1);
+    expect(page()).toContain("End this session?");
+    button("Keep practising")!.click();
+    expect(calls(sent)).toHaveLength(1);
+    button("End session")!.click();
+    button("Yes, end session")!.click();
+    expect(calls(sent)[1].params).toEqual({
+      name: "academy_finish_session",
+      arguments: { sessionId: SID, expectedSessionVersion: 1 },
+    });
+    await answer(calls(sent)[1], {
+      structuredContent: { snapshot: finished({ finishedReason: "ended_by_learner" }) },
+      _meta: LIVE,
+    });
+    expect(heading()).toBe("Practice ended");
+  });
+
+  it("explains a blocked session and offers End session only", async () => {
+    await boot();
+    const sent = await boot();
+    deliver({ snapshot: snapshot({ blocked: "all_remaining_withdrawn", currentItem: null }) });
+    button("Continue")!.click();
+    await answer(calls(sent)[0], {
+      structuredContent: { snapshot: snapshot({ blocked: "all_remaining_withdrawn", currentItem: null }) },
+      _meta: LIVE,
+    });
+    expect(page()).toContain("no longer available");
+    expect(radios()).toHaveLength(0);
+    expect(button("End session")).toBeDefined();
+    expect(button("Skip")).toBeUndefined();
+  });
+
+  it("starts a practice session with a key and no other option", async () => {
+    const sent = await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
+      { isError: true },
+    );
+    button("Start practice")!.click();
+    expect(calls(sent)[0].params).toEqual({
+      name: "academy_start_session",
+      arguments: { courseId: "course-one", idempotencyKey: expect.stringMatching(UUID_V4) },
+    });
+    await answer(calls(sent)[0], {
+      structuredContent: { snapshot: snapshot(), resumed: false },
+      _meta: LIVE,
+    });
+    expect(radios()).toHaveLength(4);
+  });
+
+  it("mock exam sessions are never practised in the card", async () => {
+    await boot();
+    deliver({ snapshot: snapshot({ mode: "mock_exam" }) });
+    expect(page()).toContain("continues on the web");
+    expect(radios()).toHaveLength(0);
+    expect(button("Continue")).toBeUndefined();
+  });
+});
+
+describe("T4: retry after a timeout", () => {
+  it("reuses the key and the payload, and ignores the late original answer", async () => {
+    const sent = await liveCard();
+    vi.useFakeTimers();
+    choose("a");
+    button("Check answer")!.click();
+    // A host structured-clones the message it carries: keep a copy of what was sent, not the live object.
+    const firstSent = JSON.parse(JSON.stringify(calls(sent)[1].params));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(page()).toContain("could not confirm");
+    expect(page()).not.toContain("recorded: ");
+    expect(heading()).toBe("Practice question");
+    expect(radios().every((r) => r.disabled)).toBe(true);
+    expect(calls(sent)).toHaveLength(2);
+    button("Retry")!.click();
+    expect(calls(sent)).toHaveLength(3);
+    expect(JSON.parse(JSON.stringify(calls(sent)[2].params))).toEqual(firstSent);
+    // Nor may sending it again have rewritten the first message after the fact.
+    expect(calls(sent)[1].params).toEqual(firstSent);
+    // The original answer arrives late: it must not move the card.
+    await answer(calls(sent)[1], submitOk());
+    expect(heading()).toBe("Practice question");
+    await answer(calls(sent)[2], submitOk({ replayed: true }));
+    expect(heading()).toBe("Not correct");
+  });
+
+  for (const [name, reply] of [
+    ["a JSON-RPC error", { error: { code: -32000, message: "no" } }],
+    ["a busy server", { result: typedErr("session_busy") }],
+    ["an unavailable store", { result: typedErr("temporarily_unavailable") }],
+    ["an unreadable result", { result: { structuredContent: { feedback: { position: 0 } } } }],
+    ["a result with no body", { result: {} }],
+    [
+      "feedback for another question",
+      { result: submitOk({ feedback: feedback({ questionId: "q-synth0000009" }) }) },
+    ],
+    [
+      "a snapshot of another session",
+      { result: submitOk({ snapshot: snapshot({ sessionId: "22222222-2222-4222-8222-222222222222" }) }) },
+    ],
+  ] as Array<[string, Loose]>) {
+    it(`${name} is unknown, never recorded; Reload reads and sends nothing`, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      const key = calls(sent)[1].params.arguments.idempotencyKey;
+      fromHost({ id: calls(sent)[1].id, ...reply });
+      await flushPromises();
+      expect(page()).toContain("could not confirm");
+      expect(page()).not.toContain("Not correct");
+      expect(button("Retry")).toBeDefined();
+      button("Reload")!.click();
+      expect(calls(sent)[2].params).toEqual({ name: "academy_get_session", arguments: { sessionId: SID } });
+      expect(JSON.stringify(calls(sent)[2])).not.toContain(key);
+    });
+  }
+});
+
+describe("load: a 429 is shown as service busy and never retried by the card", () => {
+  const forms: Array<[string, Loose]> = [
+    ["a JSON-RPC error code 429", { error: { code: 429, message: "x" } }],
+    ["a status in the error data", { error: { code: -32000, message: "x", data: { status: 429 } } }],
+    ["an error message with the status", { error: { code: -32000, message: "HTTP 429 Too Many Requests" } }],
+    ["a rate limit message", { error: { code: -32000, message: "Rate limit exceeded" } }],
+    [
+      "a failed result with only text",
+      {
+        result: {
+          isError: true,
+          content: [{ type: "text", text: "Too many requests. Please try again later." }],
+        },
+      },
+    ],
+  ];
+  for (const [name, reply] of forms) {
+    it(`${name}: service busy, nothing recorded, one manual Try again with the same key`, async () => {
+      const sent = await liveCard();
+      // Fake timers before the click, so a timer the busy path schedules is one the clock below advances.
+      vi.useFakeTimers();
+      choose("a");
+      button("Check answer")!.click();
+      const firstSent = JSON.parse(JSON.stringify(calls(sent)[1].params));
+      if (reply.error) await fail(calls(sent)[1], reply.error);
+      else await answer(calls(sent)[1], reply.result);
+      expect(page()).toContain("The service is busy");
+      expect(page()).toContain("Nothing was recorded");
+      expect(page()).not.toContain("could not confirm");
+      expect(page()).not.toContain("may or may not");
+      expect(status()).toContain("busy");
+      expect(button("Retry")).toBeUndefined();
+      expect(radios().every((r) => r.disabled)).toBe(true);
+      // Never retried automatically: time passing sends nothing.
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(calls(sent)).toHaveLength(2);
+      button("Try again")!.click();
+      expect(calls(sent)).toHaveLength(3);
+      expect(JSON.parse(JSON.stringify(calls(sent)[2].params))).toEqual(firstSent);
+      await answer(calls(sent)[2], submitOk());
+      expect(heading()).toBe("Not correct");
+    });
+  }
+
+  it("a busy read or start is a busy card, and a typed refusal is not mistaken for it", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot() });
+    button("Continue")!.click();
+    await fail(calls(sent)[0], { code: 429, message: "x" });
+    expect(page()).toContain("The service is busy");
+    expect(calls(sent)).toHaveLength(1);
+    button("Try again")!.click();
+    expect(calls(sent)[1].params).toEqual(calls(sent)[0].params);
+    await answer(calls(sent)[1], typedErr("daily_limit_reached"));
+    expect(page()).not.toContain("The service is busy");
+    expect(page()).toContain("Nothing was recorded");
+  });
+
+  it("a busy card does not keep its Try again once a later answer is a typed refusal", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await fail(calls(sent)[1], { code: 429, message: "x" });
+    button("Try again")!.click();
+    await answer(calls(sent)[2], typedErr("unknown_option"));
+    expect(page()).toContain("The server refused this request");
+    expect(button("Try again")).toBeUndefined();
+    expect(button("Continue")).toBeDefined();
+    expect(calls(sent)).toHaveLength(3);
+  });
+
+  it("a lost send, then a retry refused with a 429, is still unknown: Retry and Reload stay", async () => {
+    const sent = await liveCard();
+    // Fake timers before the first click, so a timer the unknown-busy path schedules is one the clock advances.
+    vi.useFakeTimers();
+    choose("a");
+    button("Check answer")!.click();
+    const firstSent = JSON.parse(JSON.stringify(calls(sent)[1].params));
+    await fail(calls(sent)[1], { code: -32000, message: "connection reset" });
+    expect(page()).toContain("could not confirm");
+    button("Retry")!.click();
+    await fail(calls(sent)[2], { code: 429, message: "x" });
+    expect(page()).toContain("The service is busy");
+    expect(page()).toContain("may or may not be recorded");
+    expect(page()).not.toContain("Nothing was recorded");
+    expect(button("Try again")).toBeUndefined();
+    expect(radios().every((r) => r.disabled)).toBe(true);
+    // Never retried automatically, whatever the clock does.
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(calls(sent)).toHaveLength(3);
+    // Reload still reads and sends nothing that records.
+    button("Reload")!.click();
+    expect(calls(sent)[3].params).toEqual({ name: "academy_get_session", arguments: { sessionId: SID } });
+    await answer(calls(sent)[3], { structuredContent: { snapshot: snapshot() }, _meta: LIVE });
+    // Retry again after another unknown: the same key and payload as the first try.
+    choose("a");
+    button("Check answer")!.click();
+    await fail(calls(sent)[4], { code: -32000, message: "connection reset" });
+    button("Retry")!.click();
+    await fail(calls(sent)[5], { code: 429, message: "x" });
+    button("Retry")!.click();
+    expect(calls(sent)[6].params).toEqual(calls(sent)[4].params);
+    expect(calls(sent)[4].params.arguments.idempotencyKey).not.toBe(firstSent.arguments.idempotencyKey);
+    await answer(calls(sent)[6], submitOk({ replayed: true }));
+    expect(heading()).toBe("Not correct");
+  });
+
+  const lostKinds: Array<[string, (sent: Message[]) => void]> = [
+    [
+      "Skip",
+      () => {
+        button("Skip")!.click();
+      },
+    ],
+    [
+      "End session",
+      () => {
+        button("End session")!.click();
+        button("Yes, end session")!.click();
+      },
+    ],
+  ];
+  for (const [name, act] of lostKinds) {
+    it(`a lost ${name}, then a retry refused with a 429, is still unknown and never resent by the clock`, async () => {
+      const sent = await liveCard();
+      vi.useFakeTimers();
+      act(sent);
+      await fail(calls(sent)[1], { code: -32000, message: "connection reset" });
+      expect(page()).toContain("could not confirm");
+      button("Retry")!.click();
+      expect(calls(sent)[2].params).toEqual(calls(sent)[1].params);
+      await fail(calls(sent)[2], { code: 429, message: "x" });
+      expect(page()).toContain("may or may not be recorded");
+      expect(page()).not.toContain("Nothing was recorded");
+      expect(button("Try again")).toBeUndefined();
+      expect(button("Retry")).toBeDefined();
+      expect(button("Reload")).toBeDefined();
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(calls(sent)).toHaveLength(3);
+    });
+  }
+
+  it("a lost send, a retry, then a typed refusal leaves no stale Retry", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await fail(calls(sent)[1], { code: -32000, message: "connection reset" });
+    button("Retry")!.click();
+    await answer(calls(sent)[2], typedErr("unknown_option"));
+    expect(page()).toContain("The server refused this request");
+    expect(button("Retry")).toBeUndefined();
+    expect(button("Try again")).toBeUndefined();
+  });
+
+  it("a 401 or 403 is still a reconnect, not a busy card", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await fail(calls(sent)[1], { code: 401, message: "HTTP 401: rate limit headers present" });
+    expect(page()).not.toContain("The service is busy");
+    expect(page()).not.toContain("Which setting0");
+  });
+});
+
+describe("T5: typed conflicts replace the state and resend nothing", () => {
+  const codes = [
+    "version_conflict",
+    "stale_item",
+    "question_unavailable",
+    "session_finished",
+    "item_already_answered",
+  ];
+  for (const code of codes) {
+    it(code, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      const moved =
+        code === "session_finished" ? finished() : snapshot({ sessionVersion: 5, currentItem: item(2) });
+      await answer(calls(sent)[1], typedErr(code, { snapshot: moved }));
+      expect(calls(sent)).toHaveLength(2);
+      expect(page()).toContain(code === "session_finished" ? "has ended" : "was not recorded");
+      expect(status()).toBe(
+        code === "session_finished"
+          ? "This practice session has ended."
+          : "The session moved on, so your choice was not recorded. Choose again.",
+      );
+      expect(document.activeElement).toBe(document.querySelector("#view h1"));
+      if (code === "session_finished") {
+        expect(radios()).toHaveLength(0);
+        expect(heading()).toBe("Practice complete");
+        return;
+      }
+      expect(page()).toContain("Which setting2");
+      expect(radios().every((r) => !r.checked && !r.disabled)).toBe(true);
+      expect(button("Check answer")!.disabled).toBe(true);
+      choose("b");
+      button("Check answer")!.click();
+      const args = calls(sent)[2].params.arguments;
+      expect(args.expectedSessionVersion).toBe(5);
+      expect(args.questionId).toBe("q-synth0000002");
+      expect(args.idempotencyKey).not.toBe(calls(sent)[1].params.arguments.idempotencyKey);
+    });
+  }
+
+  it("a conflict without a readable snapshot is not a new state and offers a read", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], typedErr("version_conflict", { snapshot: { nope: true } }));
+    expect(page()).toContain("could not confirm");
+    expect(calls(sent)).toHaveLength(2);
+  });
+
+  it("another typed refusal records nothing and waits for a read", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], typedErr("unknown_option"));
+    expect(page()).toContain("Nothing was recorded");
+    expect(radios()).toHaveLength(0);
+    button("Continue")!.click();
+    expect(calls(sent)[2].params.name).toBe("academy_get_session");
+  });
+});
+
+describe("T6: a remounted card with an old delivered result", () => {
+  it("keeps every control off until Continue, and reads nothing on mount", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot({ counts: counts({ answered: 1 }), sessionVersion: 7 }) });
+    expect(calls(sent)).toHaveLength(0);
+    expect(radios()).toHaveLength(0);
+    for (const label of ["Check answer", "Skip", "End session"]) expect(button(label)).toBeUndefined();
+    expect(page()).toContain("may be out of date");
+    button("Continue")!.click();
+    expect(calls(sent)).toHaveLength(1);
+    expect(calls(sent)[0].params).toEqual({ name: "academy_get_session", arguments: { sessionId: SID } });
+    expect(button("Continue")!.disabled).toBe(true);
+    expect(radios()).toHaveLength(0);
+    await answer(calls(sent)[0], {
+      structuredContent: { snapshot: snapshot({ sessionVersion: 9, currentItem: item(2) }) },
+      _meta: LIVE,
+    });
+    expect(radios()).toHaveLength(4);
+    choose("a");
+    button("Check answer")!.click();
+    expect(calls(sent)[1].params.arguments.expectedSessionVersion).toBe(9);
+    expect(calls(sent)[1].params.arguments.questionId).toBe("q-synth0000002");
+  });
+
+  it("a host echo of the card's own call does not move it", async () => {
+    const sent = await liveCard();
+    choose("a");
+    deliver({ snapshot: snapshot({ sessionVersion: 50, currentItem: item(2) }) });
+    expect(calls(sent)).toHaveLength(1);
+    expect(page()).toContain("Which setting0");
+  });
+
+  it("a newer delivered result replaces the card until the learner acts", async () => {
+    await boot();
+    deliver({ snapshot: snapshot() });
+    deliver({ snapshot: snapshot({ currentItem: item(1) }) });
+    expect(page()).toContain("Which setting1");
+  });
+});
+
+describe("T7: refusals clear content", () => {
+  const auth: Array<[string, Loose]> = [
+    ["JSON-RPC 401", { error: { code: 401, message: "x" } }],
+    ["JSON-RPC 403", { error: { code: 403, message: "x" } }],
+    ["status in data", { error: { code: -32000, message: "x", data: { status: 401 } } }],
+    ["message text", { error: { code: -32000, message: "HTTP 403 Forbidden" } }],
+    ["typed unauthorized", { result: typedErr("unauthorized") }],
+    ["typed insufficient_scope", { result: typedErr("insufficient_scope") }],
+  ];
+  for (const [name, reply] of auth) {
+    it(`${name} removes all session content`, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      fromHost({ id: calls(sent)[1].id, ...reply });
+      await flushPromises();
+      expect(heading()).toBe("This view needs to be reconnected");
+      expect(page()).not.toContain("setting0");
+      expect(page()).not.toContain("Option");
+      expect(page()).not.toContain("Answered");
+      expect(buttons()).toHaveLength(0);
+      expect(radios()).toHaveLength(0);
+    });
+  }
+
+  it("a delivered auth error clears too", async () => {
+    await boot();
+    deliver({ snapshot: snapshot() });
+    deliver({ error: { code: "invalid_token" } }, {}, { isError: true });
+    expect(heading()).toBe("This view needs to be reconnected");
+    expect(page()).not.toContain("setting0");
+  });
+
+  it("not_found says the session no longer exists and shows no session content", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], typedErr("not_found"));
+    expect(page()).toContain("no longer exists");
+    expect(page()).not.toContain("setting0");
+    expect(page()).not.toContain("Answered");
+    expect(radios()).toHaveLength(0);
+  });
+
+  it("an unreadable read is an error with a retry, not an empty or finished session", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot() });
+    button("Continue")!.click();
+    await answer(calls(sent)[0], { structuredContent: { snapshot: { sessionId: SID, status: "finished" } } });
+    expect(page()).toContain("could not be read");
+    expect(page()).not.toContain("Practice complete");
+    expect(radios()).toHaveLength(0);
+    expect(button("Try again")).toBeDefined();
+    button("Try again")!.click();
+    expect(calls(sent)).toHaveLength(2);
+  });
+
+  it("a failed start or finish is unknown with the same key on retry", async () => {
+    const sent = await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
+      { isError: true },
+    );
+    button("Start practice")!.click();
+    await fail(calls(sent)[0], { code: -32000, message: "no" });
+    expect(page()).toContain("could not confirm");
+    button("Retry")!.click();
+    expect(calls(sent)[1].params).toEqual(calls(sent)[0].params);
+  });
+});
+
+describe("T8: host capabilities", () => {
+  it("without serverTools: no answer control, no call; the question reads as text", async () => {
+    const sent = await boot({ openLinks: {} });
+    deliver({ snapshot: snapshot() });
+    expect(radios()).toHaveLength(0);
+    for (const label of ["Continue", "Check answer", "Skip", "End session", "Start practice"]) {
+      expect(button(label)).toBeUndefined();
+    }
+    expect(page()).toContain("Which setting0");
+    expect(calls(sent)).toHaveLength(0);
+    deliver({ snapshot: finished() });
+    expect(button("Show results")).toBeUndefined();
+  });
+
+  it("without openLinks: no link or button to open anything", async () => {
+    const sent = await boot({ serverTools: {} });
+    deliver({ snapshot: snapshot({ mode: "mock_exam" }) });
+    expect(buttons()).toHaveLength(0);
+    expect(page()).toContain("open Academy in your browser");
+    deliver({ snapshot: snapshot() }, {});
+    expect(buttons()).toHaveLength(0);
+    expect(document.querySelector("a")).toBeNull();
+    expect(calls(sent)).toHaveLength(0);
+  });
+
+  it("with openLinks: one fixed-origin link, and the address when the host refuses", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot() }, {});
+    button("Open practice in Academy")!.click();
+    const open = sent.find((m) => m.method === "ui/open-link")!;
+    expect(open.params).toEqual({ url: "https://academy.mctl.ai/practice?course=course-one" });
+    await answer(open, { isError: true });
+    expect(button("Open https://academy.mctl.ai/practice?course=course-one")).toBeDefined();
+  });
+
+  it("never builds a link from a course id that is not a course slug", async () => {
+    await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { "ai.mctl.academy/course": { id: "../evil" } },
+      { isError: true },
+    );
+    expect(button("Open practice in Academy")).toBeDefined();
+    const sent = await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { "ai.mctl.academy/course": { id: "../evil" } },
+      { isError: true },
+    );
+    button("Open practice in Academy")!.click();
+    expect(sent.find((m) => m.method === "ui/open-link")!.params).toEqual({
+      url: "https://academy.mctl.ai/",
+    });
+  });
+});
+
+describe("hosts and lifecycle", () => {
+  it("says so when no result is delivered, and when the host never completes the handshake", async () => {
+    vi.useFakeTimers();
+    await boot();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(status()).toContain("No practice session was received");
+    teardown();
+    vi.spyOn(window, "postMessage").mockImplementation((() => {}) as never);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const script = doc.querySelector("script")!.textContent!;
+    doc.querySelector("script")!.remove();
+    document.body.replaceChildren(
+      ...Array.from(doc.body.childNodes).map((n) => document.importNode(n, true)),
+    );
+    new Function(script)();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(status()).toContain("could not connect");
+  });
+
+  it("ignores an answer that arrives after teardown", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    teardown();
+    await answer(calls(sent)[1], submitOk());
+    expect(heading()).toBe("Practice question");
+  });
+
+  it("announces politely, uses native controls, labelled radios and 44 px targets", async () => {
+    await liveCard();
+    expect(document.getElementById("status")!.getAttribute("aria-live")).toBe("polite");
+    expect(document.getElementById("status")!.getAttribute("role")).toBe("status");
+    expect(document.querySelector("#view fieldset legend")).not.toBeNull();
+    for (const radio of radios()) expect(radio.closest("label")).not.toBeNull();
+    expect(html).toMatch(/min-height: 44px/);
+    expect(document.querySelectorAll("#view button, #view input").length).toBeGreaterThan(5);
+  });
+
+  it("answers ping and refuses an unknown host request", async () => {
+    const sent = await boot();
+    fromHost({ id: 41, method: "ping" });
+    fromHost({ id: 42, method: "nope" });
+    expect(sent.find((m) => m.id === 41)).toMatchObject({ result: {} });
+    expect(sent.find((m) => m.id === 42)).toMatchObject({ error: { code: -32601 } });
+  });
+
+  it("ignores messages that do not come from the parent", async () => {
+    const sent = await boot();
+    fromHost(
+      { method: "ui/notifications/tool-result", params: { structuredContent: { snapshot: snapshot() } } },
+      null,
+    );
+    expect(page()).toBe("");
+    expect(calls(sent)).toHaveLength(0);
+  });
+});

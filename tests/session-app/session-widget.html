@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCTL Academy practice</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: var(--color-text-primary, light-dark(#17181c, #f1eee6));
+        --muted: var(--color-text-secondary, light-dark(#5c5e66, #a9a69d));
+        --line: var(--color-border-primary, light-dark(#d9d6cc, #3a3a3f));
+        --ok: light-dark(#17692f, #7bd88f);
+        --bad: light-dark(#9b2226, #ff9b9b);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--fg);
+        font:
+          14px/1.45 var(--font-sans, system-ui),
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main,
+      #view {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+      }
+      main {
+        padding: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      p {
+        margin: 0;
+      }
+      #status:empty {
+        display: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .notice {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.95em;
+      }
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      li,
+      label {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 4px;
+        min-height: 24px;
+      }
+      label {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        box-sizing: border-box;
+        cursor: pointer;
+      }
+      label:has(input:disabled) {
+        opacity: 0.6;
+        cursor: default;
+      }
+      input[type="radio"] {
+        margin: 0;
+        width: 20px;
+        height: 20px;
+      }
+      .picked {
+        border-width: 2px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
+      <div id="view"></div>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        const SITE = "https://academy.mctl.ai/";
+        const PROTOCOL = "2026-01-26";
+        const CALL_TIMEOUT_MS = 30000;
+        const INIT_TIMEOUT_MS = 10000;
+        const RESULT_WAIT_MS = 10000;
+        const ANSWERABLE = "ai.mctl.academy/answerable";
+        const RECEIPT = "ai.mctl.academy/viewReceipt";
+        const COURSE_META = "ai.mctl.academy/course";
+        const COURSE_ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
+        const SNAPSHOT_CODES = [
+          "version_conflict",
+          "stale_item",
+          "question_unavailable",
+          "session_finished",
+          "item_already_answered",
+        ];
+        const AUTH_CODES = ["unauthorized", "forbidden", "insufficient_scope", "invalid_token"];
+        // A limiter refusal (429), as a JSON-RPC error or as a failed result with only text.
+        const BUSY_TEXT = /\b429\b|too many requests|rate[ _-]?limit/i;
+        const AUTH_TEXT = /\b(401|403)\b|unauthori[sz]ed|forbidden|insufficient[_ ]scope|invalid[_ ]token/i;
+        const REASONS = {
+          completed: "Practice complete",
+          ended_by_learner: "Practice ended",
+          expired: "Practice session expired",
+          replaced: "Practice session replaced",
+          content_unavailable: "Practice ended: questions no longer available",
+        };
+        const byId = (id) => document.getElementById(id);
+        const view = byId("view");
+
+        let active = true;
+        let ready = false;
+        let canCall = false;
+        let canOpen = false;
+        let nextId = 1;
+        // Set by the learner's first action. Until then a newer delivered result replaces the card;
+        // afterwards a tool-result from the host can only be an echo of the view's own call.
+        let acted = false;
+        const pending = new Map();
+
+        // Everything the card knows. `fresh` means the snapshot was read by this card from a call it made
+        // itself; a delivered result is never fresh, whatever it says.
+        let S = blank();
+        function blank() {
+          return {
+            stage: "none",
+            snap: null,
+            fresh: false,
+            answerable: false,
+            receipt: null,
+            courseId: null,
+            selected: null,
+            flight: null,
+            unknown: null,
+            feedback: null,
+            held: null,
+            notice: "",
+            confirmEnd: false,
+            summary: null,
+            items: null,
+            next: null,
+            retry: null,
+          };
+        }
+
+        const send = (message) => window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*");
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            const id = nextId++;
+            pending.set(id, { resolve, reject });
+            send({ id, method, params });
+          });
+
+        const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+        const text = (v) => typeof v === "string" && v.length > 0;
+        const count = (v) => Number.isInteger(v) && v >= 0;
+
+        function readOption(o, withExplanation) {
+          return (
+            isObj(o) && text(o.id) && typeof o.text === "string" && (!withExplanation || text(o.explanation))
+          );
+        }
+
+        // Anything not exactly readable is unreadable, never an empty or finished session.
+        function readSnapshot(s) {
+          if (!isObj(s) || !text(s.sessionId) || !text(s.mode) || !COURSE_ID.test(s.courseId)) return null;
+          if (s.status !== "active" && s.status !== "finished") return null;
+          if (!Number.isInteger(s.sessionVersion) || s.sessionVersion < 1) return null;
+          const c = s.counts;
+          if (!isObj(c)) return null;
+          for (const k of ["total", "answered", "correct", "skipped", "withdrawn", "remaining"]) {
+            if (!count(c[k])) return null;
+          }
+          const item = s.currentItem;
+          if (s.status === "finished" ? item !== null : item === null && !s.blocked) return null;
+          if (item !== null) {
+            if (!isObj(item) || !count(item.position) || !text(item.questionId)) return null;
+            if (!text(item.questionRevision) || typeof item.stem !== "string") return null;
+            if (!Array.isArray(item.options) || item.options.length < 2) return null;
+            if (!item.options.every((o) => readOption(o, false))) return null;
+          }
+          return s;
+        }
+
+        function readFeedback(f) {
+          if (!isObj(f) || !count(f.position) || !text(f.questionId)) return null;
+          if (f.status === "skipped") return f;
+          if (!text(f.selectedOptionId) || typeof f.correct !== "boolean") return null;
+          if (f.contentChanged === true) return f;
+          if (typeof f.stem !== "string" || !text(f.correctOptionId)) return null;
+          if (!Array.isArray(f.options) || !f.options.every((o) => readOption(o, true))) return null;
+          if (!Array.isArray(f.sources) || !f.sources.every((s) => isObj(s) && typeof s.title === "string")) {
+            return null;
+          }
+          return f;
+        }
+
+        function readSummary(s) {
+          if (!isObj(s) || !text(s.sessionId) || (s.status !== "active" && s.status !== "finished")) {
+            return null;
+          }
+          const c = s.counts;
+          if (
+            !isObj(c) ||
+            !["total", "answered", "correct", "skipped", "withdrawn"].every((k) => count(c[k]))
+          ) {
+            return null;
+          }
+          const score = s.score;
+          if (score !== null && !(isObj(score) && count(score.correct) && count(score.denominator)))
+            return null;
+          return s;
+        }
+
+        function readItems(list) {
+          return (
+            Array.isArray(list) && list.every((i) => isObj(i) && count(i.position) && text(i.questionId))
+          );
+        }
+
+        function busyContent(res) {
+          return isObj(res) && res.isError === true && BUSY_TEXT.test(JSON.stringify(res.content));
+        }
+
+        function classify(out) {
+          if (out.outcome === "timeout") return { t: "lost" };
+          if (out.outcome === "error") {
+            const e = out.error;
+            const bad =
+              isObj(e) &&
+              (e.code === 401 ||
+                e.code === 403 ||
+                (isObj(e.data) && (e.data.status === 401 || e.data.status === 403)) ||
+                AUTH_TEXT.test(String(e.message)));
+            if (bad) return { t: "auth" };
+            const shown = isObj(e) ? [e.code, isObj(e.data) && e.data.status, e.message] : [];
+            return { t: BUSY_TEXT.test(shown.join(" ")) ? "busy" : "lost" };
+          }
+          const res = out.result;
+          const data = isObj(res) ? res.structuredContent : null;
+          if (!isObj(data)) return { t: busyContent(res) ? "busy" : "lost" };
+          const meta = isObj(res._meta) ? res._meta : {};
+          if (res.isError === true) {
+            const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
+            if (code === null) return { t: "lost" };
+            if (AUTH_CODES.includes(code)) return { t: "auth" };
+            return { t: "typed", code, data, meta };
+          }
+          return { t: "ok", data, meta };
+        }
+
+        function courseOf(meta, snap) {
+          if (snap) return snap.courseId;
+          const c = isObj(meta[COURSE_META]) ? meta[COURSE_META].id : null;
+          return typeof c === "string" && COURSE_ID.test(c) ? c : null;
+        }
+
+        // A snapshot read by the card or delivered by the host. The stage follows the session; the
+        // selection, the key and the held feedback belong to the screen being left and are dropped.
+        function adopt(snap, meta, fresh, notice) {
+          const keep = S.summary && S.summary.sessionId === snap.sessionId ? S.summary : null;
+          S = blank();
+          S.snap = snap;
+          S.fresh = fresh;
+          S.answerable = meta[ANSWERABLE] === true;
+          S.receipt = typeof meta[RECEIPT] === "string" && meta[RECEIPT].length <= 256 ? meta[RECEIPT] : null;
+          S.courseId = snap.courseId;
+          S.stage = snap.status === "finished" ? "summary" : "question";
+          S.notice = notice || "";
+          if (keep && snap.status === "finished") S.summary = keep;
+        }
+
+        function clearAll() {
+          S = blank();
+          S.stage = "cleared";
+        }
+
+        function gone(note) {
+          const answerable = S.answerable;
+          const courseId = S.courseId;
+          S = blank();
+          S.stage = "empty";
+          S.answerable = answerable;
+          S.courseId = courseId;
+          S.notice = note || "That practice session no longer exists.";
+        }
+
+        function fromDelivered(params) {
+          const data = isObj(params) ? params.structuredContent : null;
+          const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
+          if (isObj(params) && params.isError === true) {
+            const code = isObj(data) && isObj(data.error) ? data.error.code : null;
+            if (AUTH_CODES.includes(code)) return clearAll();
+            const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
+            if (snap) return adopt(snap, meta, false);
+            if (code === "not_found") {
+              S = blank();
+              S.stage = "empty";
+              S.answerable = meta[ANSWERABLE] === true;
+              S.courseId = courseOf(meta, null);
+              S.notice = "No practice session is open.";
+              return;
+            }
+            return unreadable("The practice session could not be read.");
+          }
+          if (isObj(data) && isObj(data.snapshot)) {
+            const snap = readSnapshot(data.snapshot);
+            return snap ? adopt(snap, meta, false) : unreadable("The practice session could not be read.");
+          }
+          unreadable("The practice session could not be read.");
+        }
+
+        function unreadable(message) {
+          S = blank();
+          S.stage = "error";
+          S.notice = message;
+        }
+
+        function newKey() {
+          const b = crypto.getRandomValues(new Uint8Array(16));
+          b[6] = (b[6] & 0x0f) | 0x40;
+          b[8] = (b[8] & 0x3f) | 0x80;
+          const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+          return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+        }
+
+        function call(name, args) {
+          return new Promise((resolve) => {
+            let done = false;
+            const finish = (value) => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              resolve(value);
+            };
+            const timer = setTimeout(() => finish({ outcome: "timeout" }), CALL_TIMEOUT_MS);
+            request("tools/call", { name, arguments: args }).then(
+              (result) => finish({ outcome: "result", result }),
+              (error) => finish({ outcome: "error", error }),
+            );
+          });
+        }
+
+        const WORKING = {
+          submit: "Checking your answer…",
+          skip: "Skipping this question…",
+          start: "Starting practice…",
+          get: "Reading the session…",
+          finish: "Ending the session…",
+          results: "Loading results…",
+        };
+
+        // One call per activation, at most one in flight, nothing retried without the learner. `spec` is
+        // { kind, name, args, retryable, ok(r) -> boolean }, and it is what a retry sends again, unchanged.
+        function perform(spec) {
+          if (S.flight || !active) return;
+          acted = true;
+          const again = S.unknown === spec;
+          S.flight = spec.kind;
+          S.unknown = S.retry = null;
+          S.notice = "";
+          render(false);
+          say(WORKING[spec.kind]);
+          call(spec.name, spec.args).then((out) => {
+            if (!active) return;
+            const r = classify(out);
+            const was = S;
+            was.flight = null;
+            if (r.t === "auth") {
+              clearAll();
+              say("This view needs to be reconnected.");
+            } else if (r.t === "busy") {
+              busy(spec, again);
+            } else if (r.t === "ok" && spec.ok(r)) {
+              // spec.ok has drawn the new state
+            } else if (r.t === "typed" && typed(spec, r)) {
+              // typed has drawn the new state
+            } else {
+              lost(spec);
+            }
+            render(true);
+          });
+        }
+
+        function typed(spec, r) {
+          if (SNAPSHOT_CODES.includes(r.code)) {
+            const snap = readSnapshot(r.data.snapshot);
+            if (!snap) return false;
+            adopt(
+              snap,
+              r.meta,
+              true,
+              snap.status === "finished"
+                ? "This practice session has ended."
+                : "The session moved on, so your choice was not recorded. Choose again.",
+            );
+            say(S.notice);
+            return true;
+          }
+          if (r.code === "not_found") {
+            gone();
+            say(S.notice);
+            return true;
+          }
+          if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
+          // Any other typed refusal: nothing was recorded; the card waits for a fresh read.
+          S.fresh = false;
+          S.selected = null;
+          S.notice = "The server refused this request. Nothing was recorded.";
+          say(S.notice);
+          return true;
+        }
+
+        // Refused before the server read it: this try recorded nothing, and nothing is resent unasked. A
+        // retry of an unknown outcome stays unknown: the first try may have been recorded.
+        function busy(spec, again) {
+          S[again ? "unknown" : "retry"] = spec;
+          S.notice = again
+            ? "The service is busy. The earlier try may or may not be recorded."
+            : "The service is busy. Nothing was recorded. Try again in a moment.";
+          say(S.notice);
+        }
+
+        // Timed out, transport error, unreadable result or a busy server: outcome unknown.
+        function lost(spec) {
+          if (spec.retryable) {
+            S.unknown = spec;
+            S.notice = "We could not confirm that this went through. It may or may not be recorded.";
+          } else {
+            S.retry = spec;
+            S.notice = "That could not be read. Nothing was changed.";
+          }
+          say(S.notice);
+        }
+
+        const sessionId = () => S.snap && S.snap.sessionId;
+        const live = () => canCall && S.answerable && S.fresh && !S.flight && !S.unknown;
+
+        function getSpec(args) {
+          return {
+            kind: "get",
+            name: "academy_get_session",
+            args,
+            retryable: false,
+            ok(r) {
+              const snap = readSnapshot(r.data.snapshot);
+              if (!snap) return false;
+              adopt(snap, r.meta, true);
+              say("Session read.");
+              return true;
+            },
+          };
+        }
+
+        function reload() {
+          if (S.snap) return perform(getSpec({ sessionId: S.snap.sessionId }));
+          if (S.courseId) return perform(getSpec({ courseId: S.courseId }));
+        }
+
+        function startSpec(args) {
+          return {
+            kind: "start",
+            name: "academy_start_session",
+            args,
+            retryable: true,
+            ok(r) {
+              const snap = readSnapshot(r.data.snapshot);
+              if (!snap || typeof r.data.resumed !== "boolean") return false;
+              adopt(snap, r.meta, true);
+              say("Practice started.");
+              return true;
+            },
+          };
+        }
+
+        function submitSpec(args) {
+          return {
+            kind: args.action === "skip" ? "skip" : "submit",
+            name: "academy_submit_answer",
+            args,
+            retryable: true,
+            ok(r) {
+              const feedback = readFeedback(r.data.feedback);
+              const snap = readSnapshot(r.data.snapshot);
+              if (!feedback || !snap || typeof r.data.replayed !== "boolean") return false;
+              if (feedback.questionId !== args.questionId || snap.sessionId !== args.sessionId) return false;
+              const answerable = r.meta[ANSWERABLE] === true;
+              const receipt = typeof r.meta[RECEIPT] === "string" ? r.meta[RECEIPT] : null;
+              S = blank();
+              S.stage = "feedback";
+              S.feedback = feedback;
+              S.held = snap;
+              S.snap = snap;
+              S.fresh = true;
+              S.answerable = answerable;
+              S.receipt = receipt && receipt.length <= 256 ? receipt : null;
+              S.courseId = snap.courseId;
+              say(
+                feedback.status === "skipped"
+                  ? "Skipped."
+                  : feedback.correct
+                    ? "Answer recorded: correct."
+                    : "Answer recorded: not correct.",
+              );
+              return true;
+            },
+          };
+        }
+
+        function finishSpec(args) {
+          return {
+            kind: "finish",
+            name: "academy_finish_session",
+            args,
+            retryable: true,
+            ok(r) {
+              const snap = readSnapshot(r.data.snapshot);
+              if (!snap || snap.status !== "finished") return false;
+              adopt(snap, r.meta, true);
+              say("Practice ended.");
+              return true;
+            },
+          };
+        }
+
+        function resultsSpec(args) {
+          return {
+            kind: "results",
+            name: "academy_session_results",
+            args,
+            retryable: false,
+            ok(r) {
+              const summary = readSummary(r.data.summary);
+              if (!summary || !readItems(r.data.items)) return false;
+              if (!(r.data.nextCursor === null || count(r.data.nextCursor))) return false;
+              S.summary = summary;
+              S.items = (args.cursor ? S.items || [] : []).concat(r.data.items);
+              S.next = r.data.nextCursor;
+              S.retry = null;
+              say("Results loaded.");
+              return true;
+            },
+          };
+        }
+
+        function submit(action) {
+          const item = S.snap && S.snap.currentItem;
+          if (!live() || !item || (action === "answer" && S.selected === null)) return;
+          const args = {
+            sessionId: S.snap.sessionId,
+            expectedSessionVersion: S.snap.sessionVersion,
+            questionId: item.questionId,
+            questionRevision: item.questionRevision,
+            action,
+          };
+          if (action === "answer") args.optionId = S.selected;
+          args.idempotencyKey = newKey();
+          if (S.receipt) args.viewReceipt = S.receipt;
+          perform(submitSpec(args));
+        }
+
+        function endAsk() {
+          if (!live()) return;
+          S.confirmEnd = true;
+          render(true);
+        }
+
+        function endNow() {
+          if (!live() || !S.confirmEnd) return;
+          perform(finishSpec({ sessionId: S.snap.sessionId, expectedSessionVersion: S.snap.sessionVersion }));
+        }
+
+        function endKeep() {
+          S.confirmEnd = false;
+          render(true);
+        }
+
+        function start() {
+          if (!(canCall && S.answerable && !S.flight) || !S.courseId) return;
+          perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey() }));
+        }
+
+        // The next screen comes from the snapshot the server returned with the feedback: no call.
+        function next() {
+          if (S.stage !== "feedback" || S.flight) return;
+          const held = S.held;
+          const answerable = S.answerable;
+          const receipt = S.receipt;
+          adopt(held, {}, true);
+          S.answerable = answerable;
+          S.receipt = receipt;
+          render(true);
+        }
+
+        function showResults(cursor) {
+          if (!canCall || S.flight || !S.snap) return;
+          perform(resultsSpec({ sessionId: S.snap.sessionId, cursor, limit: 10 }));
+        }
+
+        function retry() {
+          const spec = S.unknown || S.retry;
+          if (!spec || S.flight) return;
+          perform(spec);
+        }
+
+        function element(tag, content, className) {
+          const node = document.createElement(tag);
+          if (content !== undefined) node.textContent = content;
+          if (className) node.className = className;
+          return node;
+        }
+
+        function button(label, onClick, disabled) {
+          const node = element("button", label);
+          node.type = "button";
+          node.disabled = disabled === true;
+          node.addEventListener("click", onClick);
+          return node;
+        }
+
+        function actions(...nodes) {
+          const row = element("div", undefined, "actions");
+          row.append(...nodes.filter(Boolean));
+          return row;
+        }
+
+        // Stems and options hold only backtick code spans; they are drawn as text nodes.
+        function rich(parent, value) {
+          const spans = /`([^`]+)`/g;
+          let last = 0;
+          let m;
+          while ((m = spans.exec(value)) !== null) {
+            if (m.index > last) parent.append(document.createTextNode(value.slice(last, m.index)));
+            parent.append(element("code", m[1]));
+            last = spans.lastIndex;
+          }
+          if (last < value.length) parent.append(document.createTextNode(value.slice(last)));
+          return parent;
+        }
+
+        function say(message) {
+          byId("status").textContent = message || "";
+        }
+
+        function openLink(path, label) {
+          const node = button(label, () => {
+            const showUrl = () => {
+              node.textContent = "Open " + SITE + path;
+            };
+            request("ui/open-link", { url: SITE + path }).then((result) => {
+              if (result && result.isError) showUrl();
+            }, showUrl);
+          });
+          return node;
+        }
+
+        // Where practice continues when the card cannot answer. No link without openLinks.
+        function webNodes() {
+          if (!canOpen) return [element("p", "To keep practising, open Academy in your browser.", "muted")];
+          const path = S.courseId && COURSE_ID.test(S.courseId) ? "practice?course=" + S.courseId : "";
+          return [actions(openLink(path, "Open practice in Academy"))];
+        }
+
+        function progress(snap) {
+          const c = snap.counts;
+          return "Answered " + c.answered + " of " + c.total + ", skipped " + c.skipped + ".";
+        }
+
+        function noticeNode() {
+          return S.notice ? element("p", S.notice, "notice") : null;
+        }
+
+        function recoveryNodes() {
+          if (S.unknown) {
+            return [
+              element(
+                "p",
+                "Retry sends the same request again and cannot be counted twice. Reload reads the session and sends nothing.",
+                "muted",
+              ),
+              actions(button("Retry", retry), canCall ? button("Reload", reload) : null),
+            ];
+          }
+          if (S.retry) return [actions(button("Try again", retry))];
+          return [];
+        }
+
+        function questionNodes() {
+          const snap = S.snap;
+          const item = snap.currentItem;
+          const answering = live() && !S.retry;
+          const form = canCall && S.answerable && S.fresh && snap.mode === "practice";
+          const nodes = [element("h1", "Practice question")];
+          const meta = item ? item.domainTitle + " · " : "";
+          nodes.push(element("p", meta + progress(snap), "muted"));
+          const notice = noticeNode();
+          if (notice) nodes.push(notice);
+          if (snap.mode !== "practice") {
+            nodes.push(element("p", "This kind of session continues on the web.", "muted"), ...webNodes());
+            return nodes;
+          }
+          if (!form) {
+            // Read-only or out of date: the question as text, and one way to read the current state.
+            if (item !== null) {
+              const list = element("ul");
+              for (const o of item.options) list.append(rich(element("li"), o.text));
+              nodes.push(rich(element("p"), item.stem), list);
+            } else nodes.push(element("p", "The remaining questions are no longer available."));
+            if (canCall && S.answerable) {
+              nodes.push(
+                element("p", "This view may be out of date. Continue to read the current state.", "muted"),
+                actions(button("Continue", reload, !!S.flight)),
+              );
+            } else {
+              nodes.push(element("p", "Answering is not available in this view.", "muted"), ...webNodes());
+            }
+            nodes.push(...recoveryNodes());
+            return nodes;
+          }
+          if (item === null) {
+            nodes.push(element("p", "The remaining questions are no longer available."));
+            nodes.push(...endNodes(answering));
+            nodes.push(...recoveryNodes());
+            return nodes;
+          }
+          const group = element("fieldset");
+          group.append(rich(element("legend"), item.stem));
+          const confirm = button("Check answer", () => submit("answer"), true);
+          for (const o of item.options) {
+            const label = element("label");
+            const radio = element("input");
+            radio.type = "radio";
+            radio.name = "option";
+            radio.value = o.id;
+            radio.disabled = !answering;
+            radio.checked = S.selected === o.id;
+            radio.addEventListener("change", () => {
+              S.selected = o.id;
+              confirm.disabled = !live();
+            });
+            label.append(radio, rich(element("span"), o.text));
+            group.append(label);
+          }
+          confirm.disabled = !answering || S.selected === null;
+          nodes.push(group);
+          if (S.confirmEnd && answering) nodes.push(...endNodes(true));
+          else {
+            nodes.push(
+              actions(
+                confirm,
+                button("Skip", () => submit("skip"), !answering),
+                button("End session", endAsk, !answering),
+              ),
+            );
+          }
+          nodes.push(...recoveryNodes());
+          return nodes;
+        }
+
+        function endNodes(enabled) {
+          if (!S.confirmEnd) return [actions(button("End session", endAsk, !enabled))];
+          return [
+            element("p", "End this session? Answers you already gave stay recorded."),
+            actions(button("Yes, end session", endNow), button("Keep practising", endKeep)),
+          ];
+        }
+
+        function optionLine(o, feedback) {
+          const item = element("li");
+          const marks = [];
+          if (o.id === feedback.selectedOptionId) marks.push("your answer");
+          if (o.id === feedback.correctOptionId) marks.push("correct answer");
+          const head = element("div");
+          rich(head, o.text);
+          if (marks.length) head.append(element("span", " (" + marks.join(", ") + ")", "muted"));
+          item.append(head, element("p", o.explanation, "muted"));
+          return item;
+        }
+
+        function feedbackNodes() {
+          const f = S.feedback;
+          const snap = S.held;
+          let title;
+          if (f.status === "skipped") title = "Skipped";
+          else title = f.correct ? "Correct" : "Not correct";
+          const nodes = [element("h1", title, f.status === "skipped" ? "" : f.correct ? "ok" : "bad")];
+          if (f.contentChanged === true) {
+            nodes.push(
+              element(
+                "p",
+                "This question changed after your answer, so its explanation is not shown.",
+                "muted",
+              ),
+            );
+          } else if (f.status !== "skipped") {
+            const box = element("div");
+            rich(box, f.stem);
+            const list = element("ul");
+            for (const o of f.options) list.append(optionLine(o, f));
+            nodes.push(box, list);
+            const sources = f.sources.filter((s) => text(s.title));
+            if (sources.length) {
+              nodes.push(
+                element("h2", "Sources"),
+                (() => {
+                  const ul = element("ul");
+                  for (const s of sources) {
+                    const li = element("li");
+                    li.append(element("span", s.title));
+                    if (text(s.excerpt)) li.append(element("span", s.excerpt, "muted"));
+                    ul.append(li);
+                  }
+                  return ul;
+                })(),
+              );
+            }
+          }
+          nodes.push(element("p", progress(snap), "muted"));
+          const done = snap.status === "finished";
+          nodes.push(actions(button(done ? "See summary" : "Next", next)));
+          return nodes;
+        }
+
+        function itemLine(i) {
+          const li = element("li");
+          let outcome;
+          if (i.status === "skipped") outcome = "skipped";
+          else if (i.status === "unanswered") outcome = "not answered";
+          else if (i.status === "withdrawn") outcome = "no longer available";
+          else outcome = i.correct === true ? "correct" : "not correct";
+          const changed = i.contentChanged === true ? " (this question changed)" : "";
+          li.append(element("span", "Question " + (i.position + 1) + ": " + outcome + changed));
+          if (typeof i.stem === "string") li.append(rich(element("span", undefined, "muted"), i.stem));
+          return li;
+        }
+
+        function summaryNodes() {
+          const snap = S.snap;
+          const c = snap.counts;
+          const nodes = [element("h1", REASONS[snap.finishedReason] || "Practice finished")];
+          const notice = noticeNode();
+          if (notice) nodes.push(notice);
+          const line = [
+            "Answered " + c.answered + " of " + c.total,
+            "correct " + c.correct,
+            "skipped " + c.skipped,
+            "no longer available " + c.withdrawn,
+          ];
+          nodes.push(element("p", line.join(", ") + "."));
+          if (S.summary && S.summary.score) {
+            nodes.push(
+              element("p", "Score: " + S.summary.score.correct + " of " + S.summary.score.denominator),
+            );
+          }
+          if (S.items) {
+            const list = element("ul");
+            for (const i of S.items) list.append(itemLine(i));
+            nodes.push(S.items.length ? list : element("p", "No items on this page.", "muted"));
+          }
+          const more = [];
+          if (canCall && !S.items) more.push(button("Show results", () => showResults(0), !!S.flight));
+          if (canCall && S.items && S.next !== null) {
+            more.push(button("More results", () => showResults(S.next), !!S.flight));
+          }
+          if (more.length) nodes.push(actions(...more));
+          if (S.retry) nodes.push(...recoveryNodes());
+          nodes.push(...webNodes());
+          return nodes;
+        }
+
+        function emptyNodes() {
+          const nodes = [element("h1", "Practice")];
+          nodes.push(element("p", S.notice || "No practice session is open."));
+          const can = canCall && S.answerable && S.courseId;
+          if (can) {
+            nodes.push(actions(button("Start practice", start, !!S.flight)));
+            nodes.push(...recoveryNodes());
+          } else nodes.push(...webNodes());
+          return nodes;
+        }
+
+        function render(moveFocus) {
+          let nodes;
+          switch (S.stage) {
+            case "question":
+              nodes = questionNodes();
+              break;
+            case "feedback":
+              nodes = feedbackNodes();
+              break;
+            case "summary":
+              nodes = summaryNodes();
+              break;
+            case "empty":
+              nodes = emptyNodes();
+              break;
+            case "cleared":
+              nodes = [
+                element("h1", "This view needs to be reconnected"),
+                element(
+                  "p",
+                  "Academy could not confirm your account. Reconnect the app in the assistant, then ask for practice again.",
+                  "muted",
+                ),
+              ];
+              break;
+            case "error":
+              nodes = [element("h1", S.notice || "The practice session could not be read.")];
+              break;
+            default:
+              return;
+          }
+          view.replaceChildren(...nodes);
+          if (moveFocus) {
+            const heading = view.querySelector("h1");
+            if (heading) {
+              heading.tabIndex = -1;
+              heading.focus();
+            }
+          }
+        }
+
+        function applyContext(context) {
+          if (!context) return;
+          if (context.theme === "dark" || context.theme === "light") {
+            document.documentElement.dataset.theme = context.theme;
+          }
+          const variables = context.styles && context.styles.variables;
+          for (const key of Object.keys(variables || {})) {
+            if (key.startsWith("--") && typeof variables[key] === "string") {
+              document.documentElement.style.setProperty(key, variables[key]);
+            }
+          }
+        }
+
+        let lastSize = "";
+        function reportSize() {
+          if (!ready || !active) return;
+          const width = document.documentElement.clientWidth;
+          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          if (width + ":" + height === lastSize) return;
+          lastSize = width + ":" + height;
+          send({ method: "ui/notifications/size-changed", params: { width, height } });
+        }
+        const resize = window.ResizeObserver ? new ResizeObserver(reportSize) : null;
+
+        function onMessage(event) {
+          if (event.source !== window.parent || !active) return;
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+          if (!message.method) {
+            const waiting = pending.get(message.id);
+            if (!waiting || !("result" in message || "error" in message)) return;
+            pending.delete(message.id);
+            if (message.error) waiting.reject(message.error);
+            else waiting.resolve(message.result);
+            return;
+          }
+          if (message.id !== undefined && message.id !== null) {
+            if (message.method === "ping") send({ id: message.id, result: {} });
+            else if (message.method === "ui/resource-teardown") {
+              send({ id: message.id, result: {} });
+              active = false;
+              if (resize) resize.disconnect();
+              window.removeEventListener("message", onMessage);
+            } else send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+            return;
+          }
+          if (message.method === "ui/notifications/tool-result") {
+            if (!acted) {
+              fromDelivered(message.params);
+              if (ready) {
+                say("");
+                render(false);
+              }
+            }
+          } else if (message.method === "ui/notifications/tool-cancelled") {
+            if (!acted && S.stage === "none") {
+              unreadable("The request was cancelled.");
+              if (ready) render(false);
+            }
+          } else if (message.method === "ui/notifications/host-context-changed") applyContext(message.params);
+        }
+        window.addEventListener("message", onMessage);
+
+        const unconnected = setTimeout(() => {
+          if (!ready && active)
+            say("This view could not connect to the assistant. Its text answer has the same information.");
+        }, INIT_TIMEOUT_MS);
+
+        request("ui/initialize", {
+          protocolVersion: PROTOCOL,
+          appInfo: { name: "mctl-academy-session", version: "1.0.0" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+        }).then(
+          (result) => {
+            clearTimeout(unconnected);
+            applyContext(result && result.hostContext);
+            const host = (result && result.hostCapabilities) || {};
+            canCall = !!host.serverTools;
+            canOpen = !!host.openLinks;
+            ready = true;
+            if (S.stage !== "none") {
+              say("");
+              render(false);
+            } else {
+              say("Waiting for the practice session…");
+              setTimeout(() => {
+                if (active && S.stage === "none") {
+                  say("No practice session was received. Ask the assistant to show it again.");
+                }
+              }, RESULT_WAIT_MS);
+            }
+            send({ method: "ui/notifications/initialized", params: {} });
+            if (resize) resize.observe(document.querySelector("main"));
+          },
+          () => {
+            clearTimeout(unconnected);
+            say("This view could not connect to the assistant. Its text answer has the same information.");
+          },
+        );
+      })();
+    </script>
+  </body>
+</html>
