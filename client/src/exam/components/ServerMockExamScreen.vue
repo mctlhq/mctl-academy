@@ -8,7 +8,7 @@
  * The time is the server's (see useServerMockSession.ts): this screen only shows the countdown it is given, and
  * when it ends the session asks the server, which decides.
  */
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { MButton } from "@mctlhq/ui";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import type { NoticeId } from "../../practice/sessionRecovery";
@@ -46,6 +46,11 @@ const NARROW_QUERY = "(max-width: 620px)";
 const narrowMedia =
   typeof window !== "undefined" && window.matchMedia ? window.matchMedia(NARROW_QUERY) : null;
 const narrow = ref(narrowMedia?.matches ?? false);
+function onNarrowChange(e: MediaQueryListEvent) {
+  narrow.value = e.matches;
+}
+onMounted(() => narrowMedia?.addEventListener("change", onNarrowChange));
+onUnmounted(() => narrowMedia?.removeEventListener("change", onNarrowChange));
 const navExpanded = ref(false);
 const navOpen = computed(() => !narrow.value || navExpanded.value);
 function onNavToggle(e: Event) {
@@ -143,7 +148,7 @@ const noticeText = computed(() =>
       <button
         type="button"
         class="mock-exam-link"
-        :disabled="session.busy.value && !session.unconfirmed.value"
+        :disabled="session.busy.value"
         data-testid="mock-retry"
         @click="session.retry()"
       >

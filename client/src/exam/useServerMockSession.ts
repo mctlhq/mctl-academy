@@ -277,6 +277,15 @@ export function useServerMockSession(options: ServerMockOptions) {
       next.sessionVersion < current.sessionVersion
     )
       return;
+    // A finished exam is terminal: a read that was in flight when it was submitted answers with an older ACTIVE
+    // snapshot of the same session, and must not bring the answer controls back over the results.
+    if (
+      current &&
+      current.status === "finished" &&
+      next.sessionId === current.sessionId &&
+      next.status !== "finished"
+    )
+      return;
     snapshot.value = next;
     remember(next.sessionId);
     if (next.status === "finished") {

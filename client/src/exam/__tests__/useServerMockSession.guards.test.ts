@@ -247,6 +247,21 @@ describe("history cleared while a response is in flight", () => {
 });
 
 describe("reads and actions that cross", () => {
+  it("an older ACTIVE card read that arrives after the exam was submitted does not bring the exam back", async () => {
+    const h = await started();
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    const release = h.hold((u) => u.includes("position=2"));
+    h.s.go(2); // the card read is held at the active snapshot
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("results"));
+    release();
+    await sleep(40);
+    // The finished exam is terminal: the late active snapshot is dropped, the results stay.
+    expect(h.s.snapshot.value!.status).toBe("finished");
+    expect(h.s.phase.value).toBe("results");
+  });
+
   it("an older card read that arrives after a newer action does not roll the exam back", async () => {
     const h = await started();
     const release = h.hold((u) => u.includes("position=2"));
