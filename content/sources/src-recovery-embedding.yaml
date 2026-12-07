@@ -2,14 +2,14 @@ schema_version: 1
 id: src-recovery-embedding
 url: https://docs.tokenfactory.nebius.com/api-reference/inference/create-embeddings.md
 title: Embeddings API
-retrieved_at: 2026-11-30T19:38:38Z
-sha256: 8aeca02d521398469df612f74b26658ea5b1a667bdfc3d90a2ca106d5e0667c5
+retrieved_at: 2026-12-07T18:26:53Z
+sha256: ce2cd01bf732b3ea67e27c714e06c66359835c2167fdac725e3e0a86e80786b7
 objectives:
   - domain-2/embeddings-and-rerank
 snapshot:
   bucket: academy-source-snapshots
-  key: 8aeca02d521398469df612f74b26658ea5b1a667bdfc3d90a2ca106d5e0667c5
-status: drifted
+  key: ce2cd01bf732b3ea67e27c714e06c66359835c2167fdac725e3e0a86e80786b7
+status: current
 versions:
   - e5d3ecd618e477f013cd3469df0f51ed8c0c87ea16c4d758e1fe7d0dbe6bb036
   - b916c7f9ea8e38049b873ba445620ad4a55ea1eb2e2df62027c38fb137c985db
@@ -18,3 +18,4 @@ versions:
   - 529975e2eb326e25366243ed5592eb0f47667ebbb954f385d698b0a10f886a28
   - 8cbd3a624c85eba4067d7af34628986fff741d106f062138c438720c21402ff5
   - a209040097c625912d55dc1bb98b02ac23092596d1aa0a37bbb7d74a57a1463a
+  - 8aeca02d521398469df612f74b26658ea5b1a667bdfc3d90a2ca106d5e0667c5
