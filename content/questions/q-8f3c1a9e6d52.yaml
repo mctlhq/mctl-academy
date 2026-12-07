@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8f3c1a9e6d52
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/sa-orchestration-overlays
 stem: "A platform team wants researchers to develop, train and deploy AI models
@@ -54,3 +54,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T10:45:49Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: 8609b4ebe024e9636c78468822abdb0044c6168de2ba7be200a26b1555635698

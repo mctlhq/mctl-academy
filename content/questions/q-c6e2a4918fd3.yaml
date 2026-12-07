@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-c6e2a4918fd3
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/sa-finops
 stem: "A FinOps team sets a budget in Nebius AI Cloud with an alert threshold
@@ -50,3 +50,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-05T09:09:00Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: 1982e6267dfe8c4dded703e9cc8dac2065abed876b293ab03c12d49fc4bfa6b3

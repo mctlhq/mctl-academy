@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4b9f2e6a8c17
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-pipelines
 stem: "A platform team runs several inference workloads from different users on
@@ -49,3 +49,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-30T19:34:59Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: c3119948aaef6112ea12ef6ba59aaf65bf52c10ec5118864e56da732bdb41b67

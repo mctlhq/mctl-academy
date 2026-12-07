@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-7f1a93cd5e82
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/sa-storage-architecture
 stem: "An architecture team is designing storage for a training pipeline's
@@ -47,3 +47,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: d70e10eddefaf1d59027f981933396ed600e374317e21c94a420c09bab61b366

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-7e4a9c3f1d86
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-pipelines
 stem: "A platform team wants to orchestrate a vLLM inference server on a Managed
@@ -47,3 +47,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: 09efb89a05d1c8217267e6e388cdbe38276368a91f6e220ed81585391c0c3229

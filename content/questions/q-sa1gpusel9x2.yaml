@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa1gpusel9x2
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/sa-gpu-selection
 stem: "A solutions architect is sizing capacity for a workload that only needs
@@ -48,3 +48,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: e9f9956277979f7944ac08ee529df8bc95e1f587189049f8d473db9ed5f3b1e8
