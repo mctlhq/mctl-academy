@@ -484,6 +484,38 @@ describe("T3: a lost response, the retry, the reload and the device clock", () =
     expect(getStoredAttempts().some((r) => r.questionId === q && r.correct === false)).toBe(true);
   });
 
+  ok()("a finished-session snapshot brings the other device's answer into progress at once", async () => {
+    const a = mount(user, { filter: "all", domainId: null });
+    await settle(a.session);
+    const snap = a.session.snapshot.value!;
+    const q = cardOf(a.session).id;
+    // Another device answers the current question and then ends the session.
+    const other = await live().api(user, "POST", "/api/practice-sessions/submit", {
+      sessionId: snap.sessionId,
+      expectedSessionVersion: snap.sessionVersion,
+      questionId: q,
+      questionRevision: snap.currentItem!.questionRevision,
+      action: "answer",
+      optionId: wrongOf(q),
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(other.status).toBe(200);
+    const after = other.body.snapshot;
+    expect(
+      (
+        await live().api(user, "POST", "/api/practice-sessions/finish", {
+          sessionId: after.sessionId,
+          expectedSessionVersion: after.sessionVersion,
+        })
+      ).status,
+    ).toBe(200);
+    // This screen still shows the question: its answer meets "session finished".
+    await answer(a.session, "right");
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("terminal"), { timeout: 10_000 });
+    await vi.waitFor(async () => progressMatchesServer(user), { timeout: 10_000 });
+    expect(getStoredAttempts().some((r) => r.questionId === q && r.correct === false)).toBe(true);
+  });
+
   ok()("a replayed answer reconciles a skewed row at once, not only at the next resume", async () => {
     const a = mount(user, { filter: "all", domainId: null });
     await settle(a.session);

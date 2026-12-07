@@ -200,6 +200,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         unconfirmed.value = false;
         if (s) show(s);
         notice.value = r.notice;
+        // Finished elsewhere, perhaps after answers given there: bring them into the device log.
+        void resumeSync(generation);
         return true;
       }
       case "reload":
@@ -294,7 +296,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         retryAction = () => void load();
       }
     } finally {
-      if (g === generation) busy.value = false;
+      // A "reload" recovery inside this read started another one, which keeps the screen busy until it ends.
+      if (g === generation && phase.value !== "loading") busy.value = false;
     }
   }
 
