@@ -111,6 +111,14 @@ export async function initDb() {
 }
 
 /**
+ * The app's own pool, or null with the in-memory fallback. The practice-session runtime
+ * (server/academy/session/runtime.mjs) takes its transactions from it, so that no second pool exists.
+ */
+export function getAppPool() {
+  return pool;
+}
+
+/**
  * Used by GET /readyz. In production, pool is guaranteed set (initDb() throws
  * otherwise), so this exercises a real round trip to the database rather than
  * trusting that a successful connection at boot is still true minutes later.
