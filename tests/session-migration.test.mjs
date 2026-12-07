@@ -902,6 +902,8 @@ describe("the shape of the schema", () => {
       const u = await mkUser();
       const s = await mkSession(u);
       const first = await mkStart(u, s);
+      // The driver truncates timestamps to milliseconds, so two inserts in the same millisecond would compare equal.
+      await c.query(`select pg_sleep(0.02)`);
       const second = await mkStart(u, s);
       assert.ok(second.created_at > first.created_at, "two receipts of one transaction are ordered by time");
       const now = (await c.query(`select now() n`)).rows[0].n;
