@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 394c6ac6fd3423129c23b7bfa8435548565eb9de97a2498cd460d602d4b2090b
-status: current
+status: deprecated
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-checkpoint-restart
