@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9c3e7b1f4a86
-status: needs_review
+status: review_ready
 domain: domain-4
 objective: domain-4/observability-tracing
 stem: "A team is viewing metrics for a Serverless AI endpoint that serves their
@@ -33,15 +33,11 @@ options:
       schedule quota increases; support-team investigation is a secondary use,
       not the reason the VM is hidden from Compute."
 evidence:
-  - source_id: src-pa-serverless-monitoring
+  - source_id: src-pa-serverless-observability-monitoring
     excerpt: "View them on the **Metrics** tab of your job or endpoint; the
       underlying VMs aren't shown in Compute."
-    source_sha256: 08d334adbb6925652e53a9c5c3c0f6bfc56bf4704629af866f8baab47125bd16
+    source_sha256: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: fd7a4573b343ea2f1a81c98412332ef9593896fbc5c8c952cd95bc6e770ce598

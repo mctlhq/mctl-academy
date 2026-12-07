@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-c8f1a5e3d964
-status: needs_review
+status: review_ready
 domain: domain-4
 objective: domain-4/observability-tracing
 stem: "By default, with no special configuration, what happens to the underlying
@@ -36,19 +36,15 @@ options:
     explanation: "Wrong. No automatic retry of the failed command is documented; the
       default behavior is deletion of the VM and boot disk."
 evidence:
-  - source_id: src-pa-serverless-failure
+  - source_id: src-pa-serverless-reliability-failure
     excerpt: "Serverless AI deletes the underlying virtual machine (VM) and boot
       disk to avoid costs."
-    source_sha256: 394c6ac6fd3423129c23b7bfa8435548565eb9de97a2498cd460d602d4b2090b
-  - source_id: src-pa-serverless-failure
+    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+  - source_id: src-pa-serverless-reliability-failure
     excerpt: "To keep the VM alive for debugging, run the deployment with a
       \"sleep-on-fail\" wrapper."
-    source_sha256: 394c6ac6fd3423129c23b7bfa8435548565eb9de97a2498cd460d602d4b2090b
+    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 73483fb135a02e2aaa732b34c4c17bccdea100bfeb47f1fcf33baca5cdb1a8bc
