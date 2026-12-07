@@ -1,0 +1,139 @@
+{
+  "reviewer": "agent:drift-reviewer-a1",
+  "reviewed_at": "2026-12-07T18:36:52Z",
+  "questions": [
+    {
+      "id": "q-co219916c0e5",
+      "content_sha256": "1fdb642d3d95bb49d9412f117c2e157c4eb337058eab863f0cb7422c7b335ecb",
+      "approved": true,
+      "reason": "Compared the stored 2026-11-30 snapshot with the 2026-12-07 re-capture (docs.nebius.com/compute/clusters/gpu/index.md). Page changes are wording only (name phrasing) and removal of subnet_id from the VM examples; the Isolation section is unchanged: each GPU cluster gets a unique P-Key, so nodes in different clusters cannot communicate over InfiniBand even in the same fabric. Excerpt verbatim in the new text; B is the only correct option; A, C and D remain wrong.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co220dde0756",
+      "content_sha256": "48ccdba8be0bc6d775ba2dcf19b3ff4014fa51b8bab7c9d4647586d687e0ca03",
+      "approved": true,
+      "reason": "Compared the stored 2026-11-30 snapshot with the 2026-12-07 re-capture (docs.nebius.com/compute/clusters/gpu/index.md). Page changes are wording only (name phrasing) and removal of subnet_id from the VM examples; the GPUDirect RDMA sentence is unchanged and the excerpt is verbatim. C (data flows directly between each GPU and its NIC, avoiding the CPU) is the only option the page supports; the other three contradict it.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co2331c8572e",
+      "content_sha256": "beecae9c41cbd8de9b47640c1eb935ec1c3cdaea97530eda929338530c256fa7",
+      "approved": true,
+      "reason": "Compared the stored 2026-11-30 snapshot with the 2026-12-07 re-capture (docs.nebius.com/compute/clusters/gpu/index.md). Page changes are wording only (name phrasing) and removal of subnet_id from the VM examples; the fabric section is unchanged: fabric-7 still maps to NVIDIA H200 NVLink and the excerpt is verbatim. D stays the only correct option; capacity (A), project (B) and partition key (C) are not what the fabric choice constrains.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co253cd43986",
+      "content_sha256": "0dba0cb6f30d27d2b0ecc26da0f7476a691795c26c2b01031ced2cd9e182bdae",
+      "approved": true,
+      "reason": "Compared the old and new vpc/networking/isolation.md. The only change is the IAM prerequisite, which the old copy had rendered with the role names stripped and the new page now states as at least the editor role. The cited sentence 'You cannot move a resource to another network or subnet after creation.' is unchanged and verbatim. B is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co26744a9769",
+      "content_sha256": "f24acb3a31d9f0b24e009cea9e5b068a05206b6402288417c864d067d624b073",
+      "approved": true,
+      "reason": "Compared the old and new vpc/networking/isolation.md. Only the IAM prerequisite wording changed (role names restored). Both excerpts are verbatim: separate networks disable connectivity and allow the same private IP on different resources. C is the only arrangement that satisfies both requirements; A and B cannot reuse the same address, D breaks the same-region condition.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "a0a36a87da777434040cce8752298dd683f330e86c025cd7eea76d79e6f6dfcf",
+      "approved": true,
+      "reason": "Compared old and new iam/authorization/roles.md. Changes: new Billing role section (billing.manager) and the MysteryBox to SecretStash role rename (secretstash.payload-viewer). The Compute and Object Storage sections are untouched and the excerpt for compute.instance-power-operator is verbatim. B is still the only role scoped to power operations; editor is broader, serial-console-user is not power control, viewer cannot change state. The new roles are not plausible alternatives.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "977bfe44097b0e870db0ca7ff4b539551106a16536fda045f6bb730221ef4736",
+      "approved": true,
+      "reason": "Compared old and new iam/authorization/roles.md. Changes are the new Billing section and the SecretStash rename only. The line '`storage.uploader`: view buckets, upload objects but not list or download them' is verbatim in the new text and the Object Storage role list is unchanged. C is the only write-only role; object-viewer, object-lister and storage.editor all grant reading or listing.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co37d7aa468e",
+      "content_sha256": "9958efde67e07642c170b67ef6b37cd6a93af9ec89141a366aa35d24608fd66a",
+      "approved": true,
+      "reason": "Compared old and new iam/manage-projects.md. Changes are the IAM prerequisite (admin role, role names restored) and removal of duplicated 'theme={null}' fence artifacts, no semantic change. The sentence 'For an existing project, you can only edit the name. You cannot move a project to another region or tenant.' is unchanged and verbatim. D is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "8fba393d76e0f3b7d8a11f34bb44338ce334e51b404dd406f324050ca76df13b",
+      "approved": true,
+      "reason": "Compared old and new iam/federations/manage.md. The only change is the IAM prerequisite, with the admin role restored where the old copy had it stripped. Both excerpts are verbatim, and I confirmed the other claims on the new page: an inactive federation blocks sign-in until reactivated, and deleting a federation cannot be reversed. D (upload the new certificate, delete the old one) is the only option the page supports; A, B, C are each contradicted.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "47208739bc138e089f5da5ffe5966fdaa74fc0a4939bfb8abb30461dd85b9ae4",
+      "approved": true,
+      "reason": "Compared old and new iam/federations/manage.md. The prerequisite step now spells out the admin role; the SAML metadata step (login URL, identifier, certificate) is unchanged and the excerpt is verbatim in the new text. C stays the only correct option; an access key, a private key or a user list are not required from the IdP.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co575c01880f",
+      "content_sha256": "8018f46f0df43e82a660d1bca87eed211699e40b3deb31eac7cf317c6547ee12",
+      "approved": true,
+      "reason": "Compared old and new observability/logs/query-language.md. Changes: a new 'Selecting regions' section and one multi-regional limitation bullet. 'Every LogQL query starts with a stream selector inside curly braces.' is unchanged and verbatim. D remains the only correct answer; the new region material does not make any distractor plausible.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co5875c6855b",
+      "content_sha256": "88221990ef7135d54a26ecedc60e130c26469d7c555afb6de133f5c87153bf26",
+      "approved": true,
+      "reason": "Compared old and new observability/logs/query-language.md. The bucket rule is unchanged: you must always specify __bucket__ and queries without it return no entries (excerpt verbatim). The new multi-region text concerns region selection and metric-function support and offers no alternative explanation among the options. B is still the only correct option; A is contradicted by the page.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co59980cc53a",
+      "content_sha256": "04960ea8ebf7d26637ad77acdfaa08e008b742a553b8e1638a89e8f0dde56d8d",
+      "approved": true,
+      "reason": "Compared old and new observability/logs/query-language.md. The bucket list is unchanged: '`sp_serial`: Compute virtual machines (serial logs)' is verbatim, sp_mk8s_control_plane is Kubernetes control plane logs, and default is user-ingested logs. A is the only correct option. Non-blocking P3, present before this drift: the explanation of wrong option C (sp_cloudapps) says it is for Standalone Applications, which the page does not state; the option is wrong either way.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-co60d070417e",
+      "content_sha256": "2871c71f30dee22f5bfed3e14fe5d4324db9e7df228869ebcba6b2c3a89083b9",
+      "approved": true,
+      "reason": "Compared old and new observability/logs/query-language.md. The step/range limitation is unchanged and verbatim. The new multi-regional bullet adds other metric-query errors but the stem fixes the cause as step versus range, so D (step smaller than range) is still the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-b291d47ea6c3",
+      "content_sha256": "ded71d772dbab95bbd9209673e37318508331ea944bc96a3f7d29b806c74bb6b",
+      "approved": true,
+      "reason": "Compared old and new serverless/tutorials/fine-tuning.md. Changes: IAM prerequisite wording and removal of the --subnet-id parameter from job examples. The cited result location is unchanged: LoRA adapter weights are stored in the output directory of the fine-tuning-axolotl bucket, and the page still says Serverless AI deletes the job after completion so the bucket preserves the data. A is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-d4f8a2c6e193",
+      "content_sha256": "40954fe3054be219f19c9980b6274e6ba2b4b7d1723bb285a3ec039c01e9a8c3",
+      "approved": true,
+      "reason": "Compared old and new serverless/overview.md (title now 'How Serverless AI works'). Changes: a region-availability note, updated links, a Quotas/Pricing split, a rule line. Both excerpts are verbatim: the Job row reads 'Train or fine-tune a model, preprocess data, run batch inference or evaluation -> Job' and 'Non-interactive, terminates upon task completion or timeout'. The comparison table still marks Devlab and Endpoint as long-lived or serve-until-terminated. B is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-6e2f4c9a1d78",
+      "content_sha256": "7469fbf8a3d6f915ecafd462bb602f01f46f3540fe09700dc7152ff1b00f292b",
+      "approved": true,
+      "reason": "Compared old and new slurm-soperator/capacity/move-capacity.md. The only change is the IAM prerequisite (at least editor, role names restored). The opening sentence about sharing a capacity block group and moving capacity without stopping the whole Soperator cluster is verbatim, and the page still covers both separate and same-cluster setups and both directions. C is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-82e5d1c4930b",
+      "content_sha256": "4f5b35e848e078675c9950ec8aa2387e9cb46af183c279e1b62a793a954b9a0d",
+      "approved": true,
+      "reason": "Compared old and new serverless/tutorials/deploy-model.md. Changes: IAM prerequisite, re-numbered steps, subnet-ID steps removed, repeated 'theme={null}' fence artifacts. 'The container exposes an OpenAI-compatible `/v1/chat/completions` API.' is unchanged and verbatim; the page still uses the vllm/vllm-openai image. A is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    },
+    {
+      "id": "q-f6d93c2b8e75",
+      "content_sha256": "b5a5639809c90a56fa2440f5b07b6e485dc9bc7a28a1faf5d7ffd040a109c79f",
+      "approved": true,
+      "reason": "Compared old and new serverless/overview.md. The storage row is unchanged: 'Data on the container disk is removed when you stop or delete the endpoint' is verbatim. The new billing text still says mounted buckets and shared filesystems are billed separately when stopped, matching distractor D's premise without making it correct. A is the only correct option.",
+      "reviewed_at": "2026-12-07T18:36:52Z"
+    }
+  ]
+}
