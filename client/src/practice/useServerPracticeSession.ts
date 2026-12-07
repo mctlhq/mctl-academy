@@ -1,6 +1,7 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch } from "vue";
 import {
   getProgressOwner,
+  persistedClearMarker,
   progressEpoch,
   recordServerAttempt,
   settleClears,
@@ -112,7 +113,18 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
   let disposed = false;
 
   const sameOwner = () => getProgressOwner() === `user:${owner}`;
-  const live = (g: number) => !disposed && g === generation && sameOwner();
+  /** The stored clear marker this controller last looked at: a clear in another tab moves it (tabs share storage). */
+  let marker = persistedClearMarker();
+  const live = (g: number) => {
+    if (disposed || g !== generation || !sameOwner()) return false;
+    if (persistedClearMarker() !== marker) {
+      // History was cleared in another tab while this call was in flight: the server erased the sessions and the
+      // attempts, so the response is neither shown, logged nor remembered; the screen starts over from the server.
+      restart();
+      return false;
+    }
+    return true;
+  };
 
   function remember(id: string | null) {
     if (id === null) removeItem(refKey);
@@ -536,6 +548,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
   // server erased the sessions with the history, so nothing in flight may be applied or recorded.
   function restart() {
     generation += 1;
+    marker = persistedClearMarker();
     clearContent();
     remember(null);
     notice.value = null;
@@ -547,6 +560,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
     void Promise.resolve()
       .then(settleClears)
       .then(() => {
+        // An own clear stores its marker after the epoch ref moved: take it once the clear has registered.
+        marker = persistedClearMarker();
         if (!disposed && g === generation) void load();
       });
   }

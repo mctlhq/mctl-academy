@@ -28,6 +28,12 @@ const CLEAR_EPOCH_KEY = "academy.progress.epoch";
 export const progressVersion = ref(0);
 export const progressEpoch = ref(getItem(CLEAR_EPOCH_KEY) ?? "0");
 
+/**
+ * The clear marker as stored for this browser. A clear in another tab moves it without moving `progressEpoch`
+ * (that ref is per tab), so a holder of an in-flight answer compares it to what it saw (#709, A6).
+ */
+export const persistedClearMarker = (): string | null => getItem(CLEAR_EPOCH_KEY);
+
 export interface QuestionAttempt {
   questionId: string;
   domain: string;

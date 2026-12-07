@@ -19,7 +19,7 @@ import {
   syncFromServer,
   type QuestionAttempt,
 } from "../../services/progressStore";
-import { getItem, resetStorage } from "../../services/storage";
+import { getItem, resetStorage, setItem } from "../../services/storage";
 import {
   COURSE,
   KEYS,
@@ -1106,6 +1106,44 @@ describe("an answer in flight when the history is cleared in this browser", () =
         { timeout: 20_000, interval: 10 },
       );
       // The late response was not applied: no row for an attempt that no longer exists on the server.
+      expect(getStoredAttempts()).toEqual([]);
+      expect(await dbAttempts(user)).toEqual([]);
+      expect(postedToAttempts()).toEqual([]);
+    },
+  );
+});
+
+describe("an answer in flight when the history is cleared in ANOTHER tab", () => {
+  ok()(
+    "the late response is not logged or remembered, and the screen starts over from the server",
+    async () => {
+      const a = mount(user);
+      await settle(a.session);
+      const oldSession = a.session.snapshot.value!.sessionId;
+      const first = cardOf(a.session).id;
+
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      live().intercept = async (call) => (call.path.endsWith("/submit") ? { hold: gate } : undefined);
+      a.session.selectOption(rightOf(first));
+      await vi.waitFor(async () => expect(await dbAttempts(user)).toHaveLength(1), { timeout: 10_000 });
+      live().intercept = undefined;
+
+      // Another tab clears: the server erases the attempts and the sessions and the shared marker moves, but
+      // this tab's own epoch ref does not (it is per tab).
+      expect((await live().api(user, "DELETE", "/api/attempts")).status).toBeLessThan(300);
+      expect(await dbAttempts(user)).toEqual([]);
+      setItem("academy.progress.epoch", String(Date.now() + 1));
+
+      release();
+      await vi.waitFor(
+        () => {
+          expect(a.session.busy.value).toBe(false);
+          expect(a.session.phase.value).toBe("ready");
+          expect(a.session.snapshot.value!.sessionId).not.toBe(oldSession);
+        },
+        { timeout: 20_000, interval: 10 },
+      );
       expect(getStoredAttempts()).toEqual([]);
       expect(await dbAttempts(user)).toEqual([]);
       expect(postedToAttempts()).toEqual([]);
