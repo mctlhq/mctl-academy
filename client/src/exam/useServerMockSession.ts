@@ -218,6 +218,15 @@ export function useServerMockSession(options: ServerMockOptions) {
     else setItem(refKey, id);
   }
 
+  /**
+   * The exam this screen was showing is over (signed out, or erased from elsewhere): what is still in flight for
+   * it must not be applied, and nothing may keep the screen busy for it.
+   */
+  function endGeneration() {
+    generation += 1;
+    busy.value = false;
+  }
+
   function resetContent() {
     snapshot.value = null;
     cards.value = new Map();
@@ -327,6 +336,7 @@ export function useServerMockSession(options: ServerMockOptions) {
   function handleCommon(r: Recovery, answer: ServerAnswer, retry: () => void): boolean {
     switch (r.kind) {
       case "signed_out":
+        endGeneration();
         resetContent();
         remember(null);
         notice.value = r.notice;
@@ -335,6 +345,7 @@ export function useServerMockSession(options: ServerMockOptions) {
       case "gone":
         // Erased, cleared or deleted from elsewhere: drop the reference and say so. A new mock is the learner's
         // choice, never recreated silently.
+        endGeneration();
         resetContent();
         remember(null);
         notice.value = r.notice;
@@ -776,6 +787,9 @@ export function useServerMockSession(options: ServerMockOptions) {
     } finally {
       pumping = false;
       if (g === generation) busy.value = false;
+      // An obsolete pump (the exam it served is gone) must not strand what the current exam queued meanwhile: its
+      // own pump was refused while this one held the flag.
+      else if (!disposed && queue.value.length > 0 && !unconfirmed.value) void pump();
     }
   }
 

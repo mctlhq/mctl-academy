@@ -199,6 +199,25 @@ describe("results over several pages", () => {
   });
 });
 
+describe("history cleared while an action is in flight", () => {
+  it("an obsolete action does not strand what the reloaded exam queued", async () => {
+    const h = await started();
+    const submits = () => h.fetchMock.mock.calls.filter((c) => String(c[0]).includes("/submit")).length;
+    const release = h.hold((u) => u.includes("/submit"));
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(submits()).toBe(1));
+    await clearProgress(); // restart: the screen reloads while the old action is still pending
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+    h.s.go(1);
+    await vi.waitFor(() => expect(h.s.cards.value.has(1)).toBe(true));
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[1])); // queued: the old pump still holds the flag
+    expect(submits()).toBe(1);
+    release();
+    await vi.waitFor(() => expect(submits()).toBe(2));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+  });
+});
+
 describe("history cleared while a response is in flight", () => {
   async function finishing() {
     const h = await started();
@@ -457,6 +476,27 @@ describe("a returning tab: the re-read of the exam", () => {
     await vi.waitFor(() => expect(h.s.phase.value).toBe(phase));
     expect(h.s.snapshot.value).toBeNull();
   });
+
+  it.each([
+    ["gone", 404, { error: "not_found" }],
+    ["signed_out", 401, { error: "unauthorized" }],
+  ])(
+    "a card read answered before the exam was %s, arriving after it, does not bring the exam back",
+    async (phase, status, body) => {
+      const h = await started();
+      const release = h.hold((u) => u.includes("position=2"));
+      h.s.go(2); // answered by the server now, delivered late
+      answerNext(h, "/session?sessionId", status, body);
+      wall += RESYNC_MIN_GAP_MS.value;
+      tabBack();
+      await vi.waitFor(() => expect(h.s.phase.value).toBe(phase));
+      release();
+      await sleep(40);
+      expect(h.s.phase.value).toBe(phase);
+      expect(h.s.snapshot.value).toBeNull();
+      expect(h.s.busy.value).toBe(false);
+    },
+  );
 
   it("a conflict that asks for a reload reloads the exam from the server", async () => {
     const h = await started();
