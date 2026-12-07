@@ -597,8 +597,8 @@ export async function syncFromServer({
   const key = logKey();
   setSyncStatusFor(epoch, "syncing");
   // Which rows this device already held when the request left (see `reconcileSkew` below).
-  // Only rows that were already synced when the request left: an unsynced row whose POST settles while the read
-  // is in flight carries the server's newer time and is not clock skew.
+  // Only rows that were already synced when the request left: an unsynced row whose POST commits while the read
+  // is in flight is newer than anything the response can show, so a later time there is not evidence of skew.
   const heldBefore = reconcileSkew
     ? new Set(
         readLog(key)

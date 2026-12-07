@@ -382,6 +382,9 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         optionId: feedback.selectedOptionId,
         fresh: !body.replayed,
       });
+      // A replay adds no "fresh" mark, so a skewed device row of the question stays current: reconcile against
+      // the server now instead of at the next resume.
+      if (body.replayed) void resumeSync(generation);
       const current = shown.value;
       if (feedback.options && current && current.card.questionId === feedback.questionId) {
         // Keep the answered card on the screen with its feedback until the learner moves on.
@@ -465,7 +468,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
 
   /** "Start next": a plain start of the page's selection (A6-D2). */
   function startNext() {
-    if (busy.value) return;
+    // An unknown outcome is retried with its own key by `retry`; a new start would mint another key.
+    if (busy.value || unconfirmed.value) return;
     notice.value = null;
     remember(null);
     void begin({ filter: page.filter, domainId: page.domainId }, null);
@@ -489,7 +493,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
   /** A blocked session (every pending item withdrawn): end it, so a new one can start. */
   function endSession() {
     const s = snapshot.value;
-    if (busy.value || !s) return;
+    if (busy.value || unconfirmed.value || !s) return;
     notice.value = null;
     pending = {
       kind: "finish",

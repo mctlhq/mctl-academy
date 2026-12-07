@@ -459,6 +459,28 @@ describe("T3: a lost response, the retry, the reload and the device clock", () =
       expect(rows.filter((r) => !r.superseded && r.questionId === q0)).toHaveLength(1);
     },
   );
+
+  ok()("a replayed answer reconciles a skewed row at once, not only at the next resume", async () => {
+    const a = mount(user, { filter: "all", domainId: null });
+    await settle(a.session);
+    const one = cardOf(a.session).id;
+    await seedServer(one, true, 10);
+    // The old path's row for this question, stamped by a clock three hours ahead, says "correct".
+    saveRawAttempts([await skewedRow(one, 3)]);
+    live().intercept = async (call) => (call.path.endsWith("/submit") ? { drop: true } : undefined);
+    await answer(a.session, "wrong");
+    live().intercept = undefined;
+    a.session.retry();
+    await settle(a.session);
+    expect(a.session.unconfirmed.value).toBe(false);
+    // No remount and no resume: the replay itself brings progress to the server's.
+    await vi.waitFor(async () => progressMatchesServer(user), { timeout: 10_000 });
+    expect(
+      getStoredAttempts()
+        .filter((r) => r.superseded)
+        .map((r) => r.questionId),
+    ).toEqual([one]);
+  });
 });
 
 describe("T4: an answer against a finish, a double finish, retries out of order", () => {
@@ -1111,6 +1133,29 @@ describe("an answer in flight when the history is cleared in this browser", () =
       expect(postedToAttempts()).toEqual([]);
     },
   );
+});
+
+describe("a start whose outcome is unknown, from the end screen", () => {
+  ok()("a second click on Start next sends nothing new; the retry resends the same key", async () => {
+    const a = mount(user);
+    await settle(a.session);
+    a.session.endSession();
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("terminal"), { timeout: 10_000 });
+    live().calls.length = 0;
+    live().intercept = async (call) => (call.path.endsWith("/start") ? { drop: true } : undefined);
+    a.session.startNext();
+    await vi.waitFor(() => expect(a.session.unconfirmed.value).toBe(true), { timeout: 10_000 });
+    const starts = () => live().calls.filter((c) => c.path.endsWith("/start"));
+    expect(starts()).toHaveLength(1);
+    a.session.startNext();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(starts()).toHaveLength(1);
+    live().intercept = undefined;
+    a.session.retry();
+    await settle(a.session);
+    expect(starts()).toHaveLength(2);
+    expect(starts()[1].body.idempotencyKey).toBe(starts()[0].body.idempotencyKey);
+  });
 });
 
 describe("an answer in flight when the history is cleared in ANOTHER tab", () => {

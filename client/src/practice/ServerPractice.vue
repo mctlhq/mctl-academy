@@ -251,7 +251,7 @@ const selectionLabel = computed(() =>
       <MButton
         v-else
         type="button"
-        :disabled="busy"
+        :disabled="busy || unconfirmed"
         data-testid="session-start-next"
         @click="session.startNext()"
         >{{ startNextLabel }}</MButton
