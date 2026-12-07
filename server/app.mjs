@@ -197,6 +197,15 @@ if (isSessionsEnabled(process.env)) {
   }
 }
 
+// The web practice switch (#709): exactly "on", and only meaningful with the session routes mounted. It adds
+// no route; it is read by GET /api/sign-in-options below, and the client learns it there.
+const webPracticeSessions =
+  process.env.ACADEMY_WEB_PRACTICE_SESSIONS === "on" && sessionService !== undefined;
+if (process.env.ACADEMY_WEB_PRACTICE_SESSIONS === "on") {
+  if (webPracticeSessions) console.log("[academy-sessions] web practice sessions: on");
+  else console.warn("[boot] ACADEMY_WEB_PRACTICE_SESSIONS=on ignored: ACADEMY_SESSIONS is not on");
+}
+
 // better-auth owns /api/auth/* wholesale — origin validation, CSRF/Fetch
 // Metadata checks and secure production cookies are its concern, not a
 // parallel hand-rolled middleware. See server/auth.mjs.
@@ -213,15 +222,27 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * With ACADEMY_STUDY_PLAN_WEB exactly "on" the body gains `studyPlan: true`
  * and is not cached, so switching the flag off takes the list away on the
  * next view. Otherwise neither the field nor the header is added.
+ *
+ * The web practice session switch (#709, A6) is carried the same way: the body
+ * gains `webPracticeSessions: true` only when ACADEMY_WEB_PRACTICE_SESSIONS is
+ * exactly "on" AND the session routes are mounted (ACADEMY_SESSIONS is on), so
+ * the client is never told to use routes that do not exist. The field is
+ * `true` or absent; the client reads a failed request or a body it cannot read
+ * as an error, never as "off". With the flag off the answer is byte-identical
+ * to the one before the flag existed.
  */
 const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
 app.get("/api/sign-in-options", (c) => {
   const options = mcpAuthConfig
     ? { zitadel: zitadelSignIn(), connectedApps: true }
     : { zitadel: zitadelSignIn() };
-  if (!studyPlanWeb) return c.json(options);
+  if (!studyPlanWeb && !webPracticeSessions) return c.json(options);
   c.header("Cache-Control", "no-store");
-  return c.json({ ...options, studyPlan: true });
+  return c.json({
+    ...options,
+    ...(studyPlanWeb ? { studyPlan: true } : {}),
+    ...(webPracticeSessions ? { webPracticeSessions: true } : {}),
+  });
 });
 
 /**

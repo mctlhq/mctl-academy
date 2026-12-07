@@ -10,9 +10,15 @@ import {
 
 export type { DomainProgress, OverallProgress };
 
-/** One row per question: the most recent attempt (see shared/progress.mjs). */
+/**
+ * A superseded row stays in the log as history but never decides what the learner's latest answer is
+ * (see `QuestionAttempt.superseded`).
+ */
+const isCurrent = (a: QuestionAttempt): boolean => a.superseded !== true;
+
+/** One row per question: the most recent attempt (see shared/progress.mjs), superseded rows ignored. */
 export function latestPerQuestion(attempts: QuestionAttempt[]): QuestionAttempt[] {
-  return sharedLatestPerQuestion(attempts);
+  return sharedLatestPerQuestion(attempts.filter(isCurrent));
 }
 
 /** Moved by every clear. Stored, so a clear made in another tab can be noticed. */
@@ -57,6 +63,14 @@ export interface QuestionAttempt {
    * row and is sent normally.
    */
   serverRejected?: boolean;
+  /**
+   * Set (issue #709, A6) on a synced row whose device-clock time is later than the server's own latest row
+   * for the question: a clock running ahead would otherwise let this older answer hide the newer answer the
+   * server holds, and `syncFromServer` adds only strictly newer rows. The row stays for history; the
+   * latest-per-question rule and the progress numbers ignore it. Never set on an unsynced row, which still
+   * backfills as before.
+   */
+  superseded?: boolean;
 }
 
 /**
@@ -191,6 +205,16 @@ const unconfirmedClears = new Set<string>();
  * order, and only the newest one says how clearing that history ended.
  */
 const latestClear = new Map<string, Promise<void>>();
+
+/**
+ * Resolves once no clear of the history is still waiting for its server round trip. A screen that restarts on
+ * a clear (the web practice session) waits for it, so that its read does not meet sessions the server is just
+ * about to erase.
+ */
+export async function settleClears(): Promise<void> {
+  // A loop, not one wait: another clear can start while these are awaited.
+  while (openClears.size > 0) await Promise.all(openClears);
+}
 
 /** Sends the writes held back by `clear`, unless a later overlapping clear has taken over. */
 function releaseQueuedWrites(clear: Promise<void>): void {
@@ -469,6 +493,57 @@ export function recordAttempt(
   }
 }
 
+/** The identity of one log row: the server's attempt time makes a row unique per question. */
+const rowId = (a: { questionId: string; attemptedAt: string }): string =>
+  `${a.questionId}\u0000${a.attemptedAt}`;
+
+/**
+ * Adds to the local log an answer the server has already recorded (the feedback of a practice session,
+ * issue #709, A6). No request is made: the row is `synced` and carries the server's `attemptedAt`, so the
+ * answer is never sent to /api/attempts, and a replay, a results read or `syncFromServer` finds it present.
+ * One row per (questionId, attemptedAt): a second call with the same pair adds nothing.
+ *
+ * `fresh` is true for a first response (`replayed: false`). Then every synced row of the question with a later
+ * time, which can only come from a device clock ahead of the server's, is marked superseded so that it does
+ * not hide this answer. Unsynced rows are untouched.
+ */
+export function recordServerAttempt(row: {
+  questionId: string;
+  domain: string;
+  correct: boolean;
+  attemptedAt: string;
+  optionId: string;
+  fresh: boolean;
+}): void {
+  const key = logKey();
+  try {
+    const rows = readLog(key);
+    if (rows.some((r) => rowId(r) === rowId(row))) return;
+    const at = new Date(row.attemptedAt).getTime();
+    const next = rows.map((r) =>
+      row.fresh &&
+      r.questionId === row.questionId &&
+      r.synced === true &&
+      r.superseded !== true &&
+      new Date(r.attemptedAt).getTime() > at
+        ? { ...r, superseded: true }
+        : r,
+    );
+    next.push({
+      questionId: row.questionId,
+      domain: row.domain,
+      correct: row.correct,
+      attemptedAt: row.attemptedAt,
+      optionId: row.optionId,
+      synced: true,
+    });
+    setItem(key, JSON.stringify(next));
+    progressVersion.value += 1;
+  } catch {
+    // Ignore storage errors, as recordAttempt does: the server holds the answer.
+  }
+}
+
 /**
  * Pulls the signed-in learner's server-recorded attempts (a single
  * GET /api/attempts call, latest per question) and reconciles them with the
@@ -496,7 +571,9 @@ export function recordAttempt(
  * response wholesale if a clear started while the GET was in flight (see
  * `clearGeneration`) — either way, pre-clear data never gets merged back in.
  */
-export async function syncFromServer(): Promise<SyncOutcome> {
+export async function syncFromServer({
+  reconcileSkew = false,
+}: { reconcileSkew?: boolean } = {}): Promise<SyncOutcome> {
   if (!syncEnabled) return "disabled";
   if (clearInFlight) return "deferred";
 
@@ -504,6 +581,8 @@ export async function syncFromServer(): Promise<SyncOutcome> {
   const epoch = syncEpoch;
   const key = logKey();
   setSyncStatusFor(epoch, "syncing");
+  // Which rows this device already held when the request left (see `reconcileSkew` below).
+  const heldBefore = reconcileSkew ? new Set(readLog(key).map(rowId)) : null;
 
   let serverAttempts: QuestionAttempt[];
   try {
@@ -533,7 +612,38 @@ export async function syncFromServer(): Promise<SyncOutcome> {
   // rows on the new account's session.
   if (epoch !== syncEpoch) return "deferred";
 
-  const local = readLog(key);
+  let local = readLog(key);
+  if (heldBefore) {
+    // reconcileSkew (the web practice session, #709): a synced row this device held before the request, whose
+    // device-clock time is later than the server's latest row for the question, would hide that row (the
+    // server's time is the true order). Mark it superseded, so the server's row is added below. Rows added
+    // while the request was in flight, and unsynced rows, are untouched. The practice screen asks for this;
+    // the app-wide sync does not, so the old path is unchanged.
+    const serverLatest = new Map(serverAttempts.map((a) => [a.questionId, a]));
+    let changed = false;
+    local = local.map((a) => {
+      const s = serverLatest.get(a.questionId);
+      if (
+        a.synced === true &&
+        a.superseded !== true &&
+        s &&
+        heldBefore.has(rowId(a)) &&
+        new Date(a.attemptedAt).getTime() > new Date(s.attemptedAt).getTime()
+      ) {
+        changed = true;
+        return { ...a, superseded: true };
+      }
+      return a;
+    });
+    if (changed) {
+      try {
+        setItem(key, JSON.stringify(local));
+        progressVersion.value += 1;
+      } catch {
+        // Ignore storage errors; the merge below still runs on the marked copy.
+      }
+    }
+  }
   const localLatestByQuestion = new Map(latestPerQuestion(local).map((a) => [a.questionId, a]));
 
   const newFromServer = serverAttempts.filter((a) => {
@@ -806,5 +916,5 @@ export function calculateProgressStats(
   attempts: QuestionAttempt[] = getStoredAttempts(),
   domainTitles: Record<string, string> = {},
 ): OverallProgress {
-  return sharedCalculateProgressStats(bundle, attempts, domainTitles);
+  return sharedCalculateProgressStats(bundle, attempts.filter(isCurrent), domainTitles);
 }

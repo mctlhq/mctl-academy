@@ -4,6 +4,7 @@ import { MButton } from "@mctlhq/ui";
 import { authClient } from "../authClient";
 import type { UserProfile } from "../types/user";
 import { syncFromServer, syncStatus } from "../services/progressStore";
+import { readSignInOptions } from "../services/signInOptions";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import ConnectedAppsDialog from "./ConnectedAppsDialog.vue";
 import { currentReturnPath } from "./returnPath";
@@ -26,10 +27,11 @@ const connectedApps = ref(false);
 const showConnectedApps = ref(false);
 
 onMounted(async () => {
+  // The same request as before; it is shared with the practice screen's capability read (one request per load).
   try {
-    const res = await fetch("/api/sign-in-options");
-    if (!res.ok) return;
-    const body = (await res.json()) as {
+    const read = await readSignInOptions();
+    if (!read.ok) return;
+    const body = read.body as {
       zitadel?: { providerId: string; label: string } | null;
       connectedApps?: unknown;
     };

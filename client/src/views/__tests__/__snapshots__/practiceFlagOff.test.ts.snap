@@ -1,0 +1,463 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`T8: the practice screen with the web session flag off equals the base revision > a guest: the same HTML at every step, the same calls, no capability read, no session route > guest calls 1`] = `[]`;
+
+exports[`T8: the practice screen with the web session flag off equals the base revision > a guest: the same HTML at every step, the same calls, no capability read, no session route > guest html 1`] = `
+[
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 1 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span data-v-cb3f4e26="" style="width: 33%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <!--v-if--><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-3</span></h1>
+      <p data-v-cb3f4e26="" class="first-answer-rule"> Your first answer counts. After that you can open the other options to read their explanations. </p>
+      <ul data-v-cb3f4e26="" class="options">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <!--v-if-->
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">S</kbd> skip</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--ghost m-button--md" type="button">Skip</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 1 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span data-v-cb3f4e26="" style="width: 33%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <!--v-if--><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-3</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options answered">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class="correct first-answer"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Correct
+              <!--v-if-->
+            </p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why B is right, in detail.</span></p>
+          </div>
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <div data-v-cb3f4e26="" class="answer-details">
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">N</kbd> next</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--primary m-button--md" type="button">Next question</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true">Correct</p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 2 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2"><span data-v-cb3f4e26="" style="width: 67%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <!--v-if--><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-2</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <!--v-if-->
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">S</kbd> skip</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--ghost m-button--md" type="button">Skip</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 2 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2"><span data-v-cb3f4e26="" style="width: 67%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <!--v-if--><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-2</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options answered">
+        <li data-v-cb3f4e26="" class="incorrect first-answer"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Incorrect <span data-v-cb3f4e26="" class="first-answer-tag">· your first answer</span></p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why A is wrong, in detail.</span></p>
+          </div>
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class="correct"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Correct
+              <!--v-if-->
+            </p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why B is right, in detail.</span></p>
+          </div>
+        </li>
+      </ul>
+      <div data-v-cb3f4e26="" class="answer-details">
+        <p data-v-cb3f4e26="" class="retry-note"> This question stays in review. Answer correctly on the first try in a new pass to solve it. </p>
+        <!--v-if-->
+      </div>
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">N</kbd> next</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--primary m-button--md" type="button">Next question</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true">Correct</p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice practice-summary practice-card">
+  <h1 data-v-cb3f4e26="">Session complete</h1>
+  <p data-v-cb3f4e26="" class="score">1 / 2 correct on first try</p>
+  <p data-v-cb3f4e26="" class="meta">2 questions attempted; 1 skipped this pass.</p>
+  <p data-v-cb3f4e26="">2 questions remain in this selection.</p>
+  <div data-v-cb3f4e26="" class="completion-actions"><button data-v-8c409e46="" data-v-cb3f4e26="" type="button" class="m-button m-button--primary m-button--md">Continue practice</button><a data-v-8c409e46="" data-v-cb3f4e26="" href="/practice?mode=all" class="m-button m-button--ghost m-button--md">Repeat all</a>
+    <!--v-if-->
+  </div>
+</section>",
+]
+`;
+
+exports[`T8: the practice screen with the web session flag off equals the base revision > a signed-in learner: the same HTML and the same calls, plus exactly one capability read > signed-in calls 1`] = `
+[
+  "GET /api/votes/q-3",
+  "POST /api/attempts {"questionId":"q-3","optionId":"b"}",
+  "GET /api/votes/q-2",
+  "POST /api/attempts {"questionId":"q-2","optionId":"a"}",
+  "GET /api/votes/q-1",
+]
+`;
+
+exports[`T8: the practice screen with the web session flag off equals the base revision > a signed-in learner: the same HTML and the same calls, plus exactly one capability read > signed-in html 1`] = `
+[
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 1 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span data-v-cb3f4e26="" style="width: 33%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <div data-v-cb3f4e26="" class="vote-widget" role="group" aria-label="Vote on this question"><button data-v-cb3f4e26="" type="button" class="vote-button vote-down" aria-pressed="false" aria-label="Downvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▼</span></button><span data-v-cb3f4e26="" class="vote-score">0</span><button data-v-cb3f4e26="" type="button" class="vote-button vote-up" aria-pressed="false" aria-label="Upvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▲</span></button></div><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-3</span></h1>
+      <p data-v-cb3f4e26="" class="first-answer-rule"> Your first answer counts. After that you can open the other options to read their explanations. </p>
+      <ul data-v-cb3f4e26="" class="options">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <!--v-if-->
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">S</kbd> skip</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--ghost m-button--md" type="button">Skip</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 1 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><span data-v-cb3f4e26="" style="width: 33%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <div data-v-cb3f4e26="" class="vote-widget" role="group" aria-label="Vote on this question"><button data-v-cb3f4e26="" type="button" class="vote-button vote-down" aria-pressed="false" aria-label="Downvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▼</span></button><span data-v-cb3f4e26="" class="vote-score">0</span><button data-v-cb3f4e26="" type="button" class="vote-button vote-up" aria-pressed="false" aria-label="Upvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▲</span></button></div><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-3</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options answered">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class="correct first-answer"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Correct
+              <!--v-if-->
+            </p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why B is right, in detail.</span></p>
+          </div>
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <div data-v-cb3f4e26="" class="answer-details">
+        <!--v-if-->
+        <!--v-if-->
+      </div>
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">N</kbd> next</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--primary m-button--md" type="button">Next question</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true">Correct</p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 2 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2"><span data-v-cb3f4e26="" style="width: 67%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <div data-v-cb3f4e26="" class="vote-widget" role="group" aria-label="Vote on this question"><button data-v-cb3f4e26="" type="button" class="vote-button vote-down" aria-pressed="false" aria-label="Downvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▼</span></button><span data-v-cb3f4e26="" class="vote-score">0</span><button data-v-cb3f4e26="" type="button" class="vote-button vote-up" aria-pressed="false" aria-label="Upvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▲</span></button></div><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-2</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options">
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+      </ul>
+      <!--v-if-->
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">S</kbd> skip</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--ghost m-button--md" type="button">Skip</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice-shell">
+  <div data-v-cb3f4e26="" class="practice-stage">
+    <div data-v-cb3f4e26="" class="practice">
+      <div data-v-cb3f4e26="" class="practice-context-line">
+        <p data-v-cb3f4e26="" class="practice-crumbs" data-testid="practice-context"><span data-v-cb3f4e26="" class="crumb-course">Agentic AI Builder</span><span data-v-cb3f4e26="" class="crumb-sep" aria-hidden="true">/</span><span data-v-cb3f4e26="" class="crumb-mode">Practice</span>
+          <!--v-if-->
+        </p>
+      </div>
+      <div data-v-cb3f4e26="" class="practice-header">
+        <div data-v-cb3f4e26="" class="progress-wrap">
+          <p data-v-cb3f4e26="" class="progress">Question 2 of 3</p>
+          <div data-v-cb3f4e26="" class="progress-track" role="progressbar" aria-label="Position in this pass" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2"><span data-v-cb3f4e26="" style="width: 67%;"></span></div>
+        </div>
+        <div data-v-cb3f4e26="" class="header-actions"><button data-v-cb3f4e26="" type="button" class="context-toggle" aria-expanded="false" aria-controls="practice-context" aria-label="Toggle practice context"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">ⓘ</span> Info </button>
+          <div data-v-cb3f4e26="" class="vote-widget" role="group" aria-label="Vote on this question"><button data-v-cb3f4e26="" type="button" class="vote-button vote-down" aria-pressed="false" aria-label="Downvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▼</span></button><span data-v-cb3f4e26="" class="vote-score">0</span><button data-v-cb3f4e26="" type="button" class="vote-button vote-up" aria-pressed="false" aria-label="Upvote this question"><span data-v-cb3f4e26="" class="vote-icon" aria-hidden="true">▲</span></button></div><button data-v-cb3f4e26="" type="button" class="report-button" aria-label="Report question"><span data-v-cb3f4e26="" class="icon" aria-hidden="true">⚑</span> Report </button>
+        </div>
+      </div>
+      <p data-v-cb3f4e26="" class="objective-title">Authentication</p>
+      <h1 data-v-cb3f4e26="" class="stem"><span>Stem for q-2</span></h1>
+      <!--v-if-->
+      <ul data-v-cb3f4e26="" class="options answered">
+        <li data-v-cb3f4e26="" class="incorrect first-answer"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">1</span><span data-v-cb3f4e26="" class="option-text"><span>Option A</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Incorrect <span data-v-cb3f4e26="" class="first-answer-tag">· your first answer</span></p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why A is wrong, in detail.</span></p>
+          </div>
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">2</span><span data-v-cb3f4e26="" class="option-text"><span>Option C</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class=""><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">3</span><span data-v-cb3f4e26="" class="option-text"><span>Option D</span></span></button>
+          <!--v-if-->
+          <!--v-if-->
+        </li>
+        <li data-v-cb3f4e26="" class="correct"><button data-v-cb3f4e26="" type="button"><span data-v-cb3f4e26="" class="option-key" aria-hidden="true">4</span><span data-v-cb3f4e26="" class="option-text"><span>Option B</span></span></button>
+          <!--v-if-->
+          <div data-v-cb3f4e26="" class="feedback">
+            <p data-v-cb3f4e26="" class="verdict">Correct
+              <!--v-if-->
+            </p>
+            <p data-v-cb3f4e26="" class="explanation"><span>Why B is right, in detail.</span></p>
+          </div>
+        </li>
+      </ul>
+      <div data-v-cb3f4e26="" class="answer-details">
+        <p data-v-cb3f4e26="" class="retry-note"> This question stays in review. Answer correctly on the first try in a new pass to solve it. </p>
+        <!--v-if-->
+      </div>
+      <div data-v-cb3f4e26="" class="practice-actions">
+        <p data-v-cb3f4e26="" class="shortcut-hint" aria-hidden="true"><kbd data-v-cb3f4e26="">1</kbd>–<kbd data-v-cb3f4e26="">4</kbd> answer · <kbd data-v-cb3f4e26="">N</kbd> next</p><button data-v-8c409e46="" data-v-cb3f4e26="" class="next m-button m-button--primary m-button--md" type="button">Next question</button>
+      </div>
+      <p data-v-cb3f4e26="" class="sr-only" aria-live="polite" aria-atomic="true">Correct</p>
+    </div>
+    <!--v-if-->
+  </div>
+  <!--v-if-->
+</section>",
+  "<section data-v-cb3f4e26="" class="practice practice-summary practice-card">
+  <h1 data-v-cb3f4e26="">Session complete</h1>
+  <p data-v-cb3f4e26="" class="score">1 / 2 correct on first try</p>
+  <p data-v-cb3f4e26="" class="meta">2 questions attempted; 1 skipped this pass.</p>
+  <p data-v-cb3f4e26="">2 questions remain in this selection.</p>
+  <div data-v-cb3f4e26="" class="completion-actions"><button data-v-8c409e46="" data-v-cb3f4e26="" type="button" class="m-button m-button--primary m-button--md">Continue practice</button><a data-v-8c409e46="" data-v-cb3f4e26="" href="/practice?mode=all" class="m-button m-button--ghost m-button--md">Repeat all</a>
+    <!--v-if-->
+  </div>
+</section>",
+]
+`;
