@@ -34,12 +34,12 @@ evidence:
   - source_id: src-tv-bp-search
     excerpt: "Tag each result `ok` / `error` and retry only the failed ones with
       backoff, so a single error never sinks the whole batch."
-    source_sha256: f899d424be5ac83b64a300814fadeab770379555101a0336d136e39bdea14b7a
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
 authored:
   by: "agent:claude-author"
   at: "2026-10-31T01:33:39Z"
 course_id: agentic-web-search
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: e9ca677d693ec3df122d09dfac4366f852192f1b6a104ddd7c31431e64ab63c6
+  by: agent:drift-reviewer-b
+  at: 2026-12-07T19:07:15Z
+  content_sha256: 68eb13db94eca34f9f98f245042e8a0cdf2c79b60726c3f1d5965e6c5c67382f
