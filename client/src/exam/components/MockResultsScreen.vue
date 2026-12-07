@@ -6,6 +6,7 @@ import type { ExamSessionState } from "../session";
 import { scoreSession } from "../session";
 import { domainTitlesFor } from "../../services/courseCatalog";
 import RestrictedMarkdown from "./RestrictedMarkdown.vue";
+import { weakestDomain } from "../weakestDomain";
 
 const props = defineProps<{ session: ExamSessionState; courseId?: string }>();
 defineEmits<{ restart: [] }>();
@@ -48,16 +49,10 @@ const domains = computed(() => {
 
 /**
  * Lowest share correct; a tie goes to the domain that appears first in this
- * exam's questions. Undefined when every domain is perfect.
+ * exam's questions. Undefined when every domain is perfect. The rule is shared
+ * with the server mock's results (../weakestDomain.ts).
  */
-const weakestDomain = computed(() => {
-  let weakest: (typeof domains.value)[number] | undefined;
-  for (const d of domains.value) {
-    if (d.correct === d.total) continue;
-    if (!weakest || d.correct / d.total < weakest.correct / weakest.total) weakest = d;
-  }
-  return weakest;
-});
+const weakestOfExam = computed(() => weakestDomain(domains.value));
 
 const filter = ref<Filter>("all");
 const filters: { value: Filter; label: string }[] = [
@@ -106,12 +101,12 @@ const outcomeLabel: Record<Outcome, string> = {
         >Review mistakes</MButton
       >
       <MButton
-        v-if="weakestDomain"
+        v-if="weakestOfExam"
         :as="RouterLink"
-        :to="`/practice?domain=${encodeURIComponent(weakestDomain.id)}`"
+        :to="`/practice?domain=${encodeURIComponent(weakestOfExam.id)}`"
         variant="ghost"
         class="mock-results-link"
-        >Practice {{ weakestDomain.title }}</MButton
+        >Practice {{ weakestOfExam.title }}</MButton
       >
       <MButton type="button" variant="ghost" class="mock-restart" @click="$emit('restart')"
         >Start a new mock exam</MButton
@@ -179,159 +174,4 @@ const outcomeLabel: Record<Outcome, string> = {
   </section>
 </template>
 
-<style scoped>
-/* Same reading width as PracticeContent.vue's `.practice` and
-   MockExamScreen.vue's `.mock-exam` — see the comment there for why. */
-.mock-results {
-  width: min(100%, 43rem);
-  margin: 0 auto;
-}
-
-.mock-results h2 {
-  margin: 2rem 0 0.75rem;
-  font-size: 1rem;
-}
-
-.mock-results-score {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 1.5rem;
-}
-
-.mock-results-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--surface-fg-muted);
-}
-
-.mock-results-counts strong {
-  color: var(--surface-fg);
-  font-family: var(--font-mono);
-}
-
-.mock-results-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-/* Same 44px floor the restart button gets from MButton's md padding. */
-.mock-results-actions > * {
-  min-height: 2.75rem;
-}
-
-.mock-results-domains ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--surface-line);
-}
-
-.mock-results-domains li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid var(--surface-line);
-}
-
-.domain-score {
-  flex: none;
-  font-family: var(--font-mono);
-}
-
-.mock-results-filters :deep([role="tab"]) {
-  min-height: 2.75rem;
-}
-
-.mock-results-filters :deep([role="tabpanel"]) {
-  padding-top: 0.5rem;
-}
-
-.mock-results-list {
-  padding-left: 1.75rem;
-}
-
-.mock-results-question {
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--surface-line);
-}
-
-.mock-results-question summary {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.6rem 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.mock-results-question summary::-webkit-details-marker {
-  display: none;
-}
-
-.outcome {
-  font-family: var(--font-mono);
-  font-size: var(--text-caption-size);
-}
-
-.correct > details > summary .outcome {
-  color: var(--status-ok-text);
-}
-
-.incorrect > details > summary .outcome {
-  color: var(--status-bad-text);
-}
-
-.unanswered > details > summary .outcome {
-  color: var(--surface-fg-muted);
-}
-
-.mock-results-option {
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-md, 6px);
-  padding: 0.6rem 0.75rem;
-  margin-bottom: 0.5rem;
-  /* Was previously scoped to <=620px only; a long unbroken token (a code
-     span not caught by the global `code` rule, or a bare long word) can
-     force horizontal scroll at any width, not just on narrow screens. */
-  overflow-wrap: break-word;
-}
-
-.mock-results-option.correct {
-  background: color-mix(in srgb, var(--status-ok) 12%, transparent);
-  border-color: var(--status-ok);
-}
-
-.mock-results-option.selected:not(.correct) {
-  border-color: var(--status-bad);
-}
-
-.tag {
-  margin-left: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-caption-size);
-  color: var(--surface-fg-muted);
-}
-
-.mock-results-explanation {
-  color: var(--surface-fg-muted);
-  font-size: 0.9rem;
-}
-
-@media (max-width: 620px) {
-  .mock-results-list {
-    padding-left: 1.25rem;
-  }
-
-  .mock-results-options {
-    padding-left: 0;
-    list-style: none;
-  }
-}
-</style>
+<style scoped src="./mock-results.css"></style>

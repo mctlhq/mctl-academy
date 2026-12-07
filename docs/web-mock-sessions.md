@@ -1,7 +1,8 @@
-# Web mock exam routes (issue #710, A7, PR2a: server half)
+# Web mock exam routes (issue #710, A7, PR2a: server half; PR2b: client half, below)
 
-Behind `ACADEMY_MOCK_SESSIONS` (exactly `on`, needs `ACADEMY_SESSIONS`, default off). No client screen is in
-this slice (PR2b); no flag was enabled anywhere and no production system was touched.
+Behind `ACADEMY_MOCK_SESSIONS` (exactly `on`, needs `ACADEMY_SESSIONS`, default off). The server half has no
+client screen; the client half is described under "The client half (PR2b)". No flag was enabled anywhere and no
+production system was touched.
 
 ## What the flag does
 
@@ -27,6 +28,26 @@ this slice (PR2b); no flag was enabled anywhere and no production system was tou
 The mock is served on the web channel only: the routes never pass a channel, and the MCP channel cannot reach a
 mock row. No MCP session tool, scope or mutation is added (A4 D2); the MCP mock read shape is A8. The public
 `academy_course` tool has its own flag, `ACADEMY_MCP_MOCK_AVAILABILITY` (see `mcp-local-adapter.md`).
+
+## The client half (PR2b)
+
+- Capability: a signed-in learner reads `webMockSessions` from `GET /api/sign-in-options` (the one read per page
+  load that the nav already makes). An explicit `true` shows the server-backed mock; absent shows the client mock
+  as before. A read that fails or is malformed is an error with a retry, never "off"; the one exception is a
+  browser whose last good answer (`academy.web-mock-capability.v1`) was `off`. A remembered `on` is never used.
+  A guest never reads it and never has a server mock.
+- The client keeps one thing for a server mock: its session id, per owner and course, under
+  `academy.mock-session.v1.<[owner, course]>`, so that the results of a finished exam survive a reload. The exam
+  itself (questions, answers, flags, deadline) is the server's and is read from it.
+- An in-progress client mock (`academy.mock.session.v1.<owner>.<course>` in sessionStorage) at the time the
+  capability turns on finishes on the old path; nothing is started on the server over it.
+- The countdown uses `serverNow` and `expiresAt` of each response and the monotonic clock; the estimate of the
+  latest request replaces the older one, and the tab coming back (visibility, focus, page show) re-reads the exam
+  once. When the countdown ends the client asks the server and shows what it says; it finalizes nothing.
+- Start screen copy (A7-D7): the bank size (only when the course's `discloseBankSize` asks for it), that most
+  questions repeat (when two mocks are expected to share more than half of a mock), and that the mock is not
+  proctored, not an official exam and not a prediction.
+- Results are the server's summary; the weakest domain is the one shared rule `client/src/exam/weakestDomain.ts`.
 
 ## Evidence
 

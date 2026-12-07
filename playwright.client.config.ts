@@ -9,6 +9,7 @@ export default defineConfig({
     "connected-apps.spec.ts",
     "consent.spec.ts",
     "web-practice-sessions.spec.ts",
+    "web-mock-sessions.spec.ts",
   ],
   workers: 1,
   use: { baseURL: "http://127.0.0.1:8091", screenshot: "only-on-failure", trace: "retain-on-failure" },

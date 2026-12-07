@@ -88,7 +88,19 @@ export interface RealServer {
   stop(): Promise<void>;
 }
 
-export async function startRealServer(bundle = syntheticBank()): Promise<RealServer | null> {
+export interface RealServerOptions {
+  /**
+   * The web mock exam (issue #710, A7): ACADEMY_MOCK_SESSIONS on, and the mock block of the course is six
+   * questions, four from domain-1 and two from domain-2, in ten minutes. Off by default, so the practice
+   * suites are exactly what they were.
+   */
+  mock?: boolean;
+}
+
+export async function startRealServer(
+  bundle = syntheticBank(),
+  options: RealServerOptions = {},
+): Promise<RealServer | null> {
   const { createThrowawayDb } = await load("tests/helpers/oauth-db.mjs");
   const db = await createThrowawayDb();
   if (!db.url) return null;
@@ -96,9 +108,21 @@ export async function startRealServer(bundle = syntheticBank()): Promise<RealSer
     "tests/helpers/academy-generated-fixture.mjs",
   );
   await load("tests/helpers/client-dist-fixture.mjs");
-  const catalog = FIXTURE_CATALOG.map((c: any) =>
-    c.id === COURSE ? { ...c, publishedQuestionCount: bundle.length } : c,
-  );
+  const catalog = FIXTURE_CATALOG.map((c: any) => {
+    if (c.id !== COURSE) return c;
+    const withCount = { ...c, publishedQuestionCount: bundle.length };
+    if (!options.mock) return withCount;
+    const quota: Record<string, number> = { "domain-1": 4, "domain-2": 2 };
+    return {
+      ...withCount,
+      mock: {
+        ...c.mock,
+        questionCount: 6,
+        timeLimitMinutes: 10,
+        domains: c.mock.domains.map((d: any) => ({ ...d, mockQuestions: quota[d.id] })),
+      },
+    };
+  });
   const dir = writeGeneratedFixture({ bundle, catalog });
   Object.assign(process.env, {
     DATABASE_URL: db.url,
@@ -111,6 +135,7 @@ export async function startRealServer(bundle = syntheticBank()): Promise<RealSer
     GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID ?? "ci-dummy-client-id",
     GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET ?? "ci-dummy-client-secret",
   });
+  if (options.mock) process.env.ACADEMY_MOCK_SESSIONS = "on";
   delete process.env.ACADEMY_MCP;
   delete process.env.ACADEMY_MCP_AUTH;
   // The app's rate limiters read the clock they are built with, so a frozen test clock is installed first and
@@ -159,6 +184,7 @@ export async function startRealServer(bundle = syntheticBank()): Promise<RealSer
       return (await authPool.query(text, params)).rows;
     },
     async stop() {
+      if (options.mock) delete process.env.ACADEMY_MOCK_SESSIONS;
       vi.unstubAllGlobals();
       vi.useRealTimers();
       await authPool.end().catch(() => {});

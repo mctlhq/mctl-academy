@@ -1,0 +1,469 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope, type EffectScope } from "vue";
+import {
+  BUSY_RETRY_DELAYS_MS,
+  COUNTDOWN_TICK_MS,
+  EXPIRY_RECHECK_MS,
+  RESYNC_MIN_GAP_MS,
+  useServerMockSession,
+  type ServerMockSession,
+} from "../useServerMockSession";
+import {
+  clearProgress,
+  getStoredAttempts,
+  resetMemoryFallback,
+  setProgressOwner,
+  setSyncEnabled,
+} from "../../services/progressStore";
+import { resetStorage, setItem } from "../../services/storage";
+import {
+  createMockStandIn,
+  standInFetch,
+  standInKeyOf,
+  type MockStandIn,
+  type StandInDomain,
+} from "../../test-utils/mockSessionStandIn";
+
+// Issue #710 (A7), PR2b: the guards of the mock engine that the main test file does not reach. Synthetic
+// questions only.
+//  - results of more than one page (pages of ten, validated as one complete list);
+//  - the history cleared (here or in another tab) while a response is in flight: the response of an erased exam is
+//    neither shown, nor remembered, nor added to the device log;
+//  - an older read that arrives after a newer action does not roll the exam back, and a position already being
+//    read is not read twice (the learner limit is 60 requests a minute);
+//  - the re-read of a tab that comes back: throttled by the wall clock (which never says how much time is left),
+//    guarded after its await like every other response, and silent when it fails.
+
+const OWNER = "user-1";
+const COURSE = "agentic-ai-builder";
+
+let server = 1_000_000;
+let mono = 5_000;
+let scope: EffectScope | null = null;
+
+beforeEach(() => {
+  server = 1_000_000;
+  mono = 5_000;
+  resetMemoryFallback();
+  resetStorage();
+  setProgressOwner(OWNER);
+  setSyncEnabled(true);
+  BUSY_RETRY_DELAYS_MS.value = [1, 1, 1];
+  COUNTDOWN_TICK_MS.value = 5;
+  EXPIRY_RECHECK_MS.value = 5;
+  RESYNC_MIN_GAP_MS.value = 5000;
+  vi.spyOn(performance, "now").mockImplementation(() => mono);
+});
+afterEach(() => {
+  scope?.stop();
+  scope = null;
+  setSyncEnabled(false);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+interface Harness {
+  s: ServerMockSession;
+  standIn: MockStandIn;
+  fetchMock: ReturnType<typeof vi.fn>;
+  /** The next request whose url matches is answered by the stand-in at once, but the response arrives when released. */
+  hold: (match: (url: string) => boolean) => () => void;
+  /** Runs as each request leaves, before the stand-in sees it (a slow network: the clocks move on meanwhile). */
+  onRequest: { current: ((url: string) => void) | null };
+  /** Rewrites the body of a response (a malformed page) for the urls that match. */
+  tamper: (match: (url: string) => boolean, change: (body: any) => any) => void;
+}
+
+function open(domains?: StandInDomain[]): Harness {
+  const standIn = createMockStandIn({ now: () => server, ...(domains ? { domains } : {}) });
+  let held: { match: (url: string) => boolean; gate: Promise<void> } | null = null;
+  let tampering: { match: (url: string) => boolean; change: (body: any) => any } | null = null;
+  const onRequest: Harness["onRequest"] = { current: null };
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    onRequest.current?.(url);
+    const mine = held && held.match(url) ? held : null;
+    if (mine) held = null;
+    // The server answers NOW (the older state); the response arrives late.
+    let response = await standInFetch(standIn)(url, init);
+    if (tampering && tampering.match(url)) {
+      const body = tampering.change(await response.json());
+      response = new Response(JSON.stringify(body), { status: response.status });
+    }
+    if (mine) await mine.gate;
+    return response;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  scope = effectScope();
+  let s!: ServerMockSession;
+  scope.run(() => {
+    s = useServerMockSession({
+      courseId: COURSE,
+      owner: OWNER,
+      domainOf: (id) => standIn.domainOfQuestion(id),
+    });
+  });
+  return {
+    s,
+    standIn,
+    fetchMock,
+    onRequest,
+    hold: (match) => {
+      let release!: () => void;
+      held = { match, gate: new Promise<void>((resolve) => (release = resolve)) };
+      return release;
+    },
+    tamper: (match, change) => {
+      tampering = { match, change };
+    },
+  };
+}
+
+async function started(domains?: StandInDomain[]): Promise<Harness> {
+  const h = open(domains);
+  await vi.waitFor(() => expect(h.s.phase.value).toBe("idle"));
+  h.s.start();
+  await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+  await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+  return h;
+}
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const resultPages = (h: Harness) =>
+  h.fetchMock.mock.calls.filter((c) => String(c[0]).includes("/results")).map((c) => String(c[0]));
+
+const dom = (id: string, need: number): StandInDomain => ({
+  id,
+  title: id.toUpperCase(),
+  need,
+  eligible: need + 2,
+});
+
+describe("results over several pages", () => {
+  it.each([
+    { name: "12 questions", domains: [dom("d1", 7), dom("d2", 5)], pages: 2 },
+    { name: "30 questions", domains: [dom("d1", 10), dom("d2", 10), dom("d3", 10)], pages: 3 },
+  ])("$name: the pages are read in order and joined into one complete list", async ({ domains, pages }) => {
+    const h = await started(domains);
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    const results = h.s.results.value as Extract<typeof h.s.results.value, { status: "ready" }>;
+    const total = domains.reduce((n, d) => n + d.need, 0);
+    expect(results.items.map((i) => i.position)).toEqual([...Array(total).keys()]);
+    const urls = resultPages(h);
+    expect(urls).toHaveLength(pages);
+    // Each page continues where the last one ended.
+    expect(urls.map((u) => new URL(u, "http://x").searchParams.get("cursor"))).toEqual(
+      Array.from({ length: pages }, (_, n) => String(n * 10)),
+    );
+  });
+
+  it("a page 2 that fails is an error, never a shorter list; the retry reads the whole list again", async () => {
+    const h = await started([dom("d1", 7), dom("d2", 5)]);
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("results"));
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    // Page 2 fails once; page 1 (cursor 0) answered. Re-read from the start by the retry.
+    h.standIn.state.failing = { match: (p) => p.includes("cursor=10"), mode: "503", times: 1 };
+    h.s.retryResults();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("error"));
+    h.s.retryResults();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    expect((h.s.results.value as any).items).toHaveLength(12);
+  });
+
+  it("a cursor that does not move forward is an error, not an endless read", async () => {
+    const h = await started([dom("d1", 7), dom("d2", 5)]);
+    h.tamper(
+      (u) => u.includes("/results") && u.includes("cursor=0"),
+      (body) => ({ ...body, nextCursor: 0 }),
+    );
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("error"));
+    expect(resultPages(h)).toHaveLength(1);
+  });
+
+  it("a list that does not hold every question once is an error, not a shorter result", async () => {
+    const h = await started([dom("d1", 7), dom("d2", 5)]);
+    h.tamper(
+      (u) => u.includes("/results") && u.includes("cursor=10"),
+      (body) => ({ ...body, items: body.items.slice(1) }),
+    );
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("error"));
+    expect(resultPages(h)).toHaveLength(2);
+    // Nothing of an unreadable list reaches the device log.
+    await sleep(20);
+    expect(getStoredAttempts()).toEqual([]);
+  });
+});
+
+describe("history cleared while a response is in flight", () => {
+  async function finishing() {
+    const h = await started();
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    const release = h.hold((u) => u.includes("/results"));
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("results"));
+    await vi.waitFor(() =>
+      expect(h.fetchMock.mock.calls.some((c) => String(c[0]).includes("/results"))).toBe(true),
+    );
+    return { h, release };
+  }
+
+  it("in ANOTHER tab: the late results page is neither shown nor logged, and the screen starts over from the server", async () => {
+    const { h, release } = await finishing();
+    // The other tab cleared the history: the epoch marker moved.
+    setItem("academy.progress.epoch", String(Date.now() + 1));
+    release();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("idle"));
+    expect(h.s.results.value.status).not.toBe("ready");
+    expect(getStoredAttempts()).toEqual([]);
+  });
+
+  it("in THIS browser: the screen of the erased exam is dropped and starts over", async () => {
+    const { h, release } = await finishing();
+    release();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    await vi.waitFor(() => expect(getStoredAttempts().length).toBeGreaterThan(0));
+    await clearProgress();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("idle"));
+    expect(h.s.snapshot.value).toBeNull();
+    expect(getStoredAttempts()).toEqual([]);
+  });
+
+  it("when the learner signs in as someone else, the late results are not logged for the new owner", async () => {
+    const { h, release } = await finishing();
+    setSyncEnabled(false);
+    setProgressOwner("user-2");
+    setSyncEnabled(true);
+    release();
+    await sleep(60);
+    expect(getStoredAttempts()).toEqual([]);
+    expect(h.s.results.value.status).not.toBe("ready");
+  });
+});
+
+describe("reads and actions that cross", () => {
+  it("an older card read that arrives after a newer action does not roll the exam back", async () => {
+    const h = await started();
+    const release = h.hold((u) => u.includes("position=2"));
+    h.s.go(2); // the server answers at the version before the action; the response is held
+    h.s.go(0);
+    h.s.answer(standInKeyOf("q-d1-00"));
+    await vi.waitFor(() => expect(h.s.snapshot.value!.sessionVersion).toBe(2));
+    expect(h.s.snapshot.value!.items[0].selectedOptionId).toBe(standInKeyOf("q-d1-00"));
+    release();
+    await sleep(30);
+    // The late response carries version 1: the state keeps version 2 and the learner's answer.
+    expect(h.s.snapshot.value!.sessionVersion).toBe(2);
+    expect(h.s.snapshot.value!.items[0].selectedOptionId).toBe(standInKeyOf("q-d1-00"));
+    expect(h.s.selectedAt(0)).toBe(standInKeyOf("q-d1-00"));
+    // Its card is still taken: the question was read once and is cached.
+    expect(h.s.cards.value.has(2)).toBe(true);
+  });
+
+  it("the response of an older request that arrives after a newer one does not move the countdown", async () => {
+    const h = await started();
+    const expires = Date.parse(h.s.snapshot.value!.expiresAt);
+    // Read A leaves, and a slow network lets the server stamp it 4 s later; its response is held.
+    h.onRequest.current = (url) => {
+      if (url.includes("position=1")) {
+        server += 4_000;
+        mono += 4_000;
+      }
+    };
+    const release = h.hold((url) => url.includes("position=1"));
+    h.s.go(1);
+    await vi.waitFor(() =>
+      expect(h.fetchMock.mock.calls.some((c) => String(c[0]).includes("position=1"))).toBe(true),
+    );
+    h.onRequest.current = null;
+    // Read B leaves later, with no delay: its estimate is the server's deadline exactly.
+    h.s.go(2);
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+    await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(expires - server));
+    release();
+    await vi.waitFor(() => expect(h.s.cards.value.has(1)).toBe(true));
+    await sleep(30);
+    // A's estimate is 4 s early (it counted from the moment A left): it must not replace B's.
+    expect(h.s.remainingMs.value).toBe(expires - server);
+  });
+
+  it("going to the same question twice quickly reads its card once", async () => {
+    const h = await started();
+    const before = h.fetchMock.mock.calls.length;
+    h.s.go(3);
+    h.s.go(3);
+    await vi.waitFor(() => expect(h.s.cards.value.has(3)).toBe(true));
+    await sleep(30);
+    expect(h.fetchMock.mock.calls.length - before).toBe(1);
+  });
+});
+
+describe("a returning tab: the re-read of the exam", () => {
+  let wall = 50_000_000;
+  beforeEach(() => {
+    wall = 50_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => wall);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  });
+  const tabBack = () => window.dispatchEvent(new Event("pageshow"));
+  const exactReads = (h: Harness) =>
+    h.fetchMock.mock.calls.filter((c) => String(c[0]).includes("/session?sessionId")).length;
+  /** Answers the next request whose url matches with this status and body; everything else goes on as before. */
+  function answerNext(h: Harness, match: string, status: number, body: unknown) {
+    const before = h.fetchMock as unknown as (url: string, init?: RequestInit) => Promise<Response>;
+    let used = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!used && String(url).includes(match)) {
+          used = true;
+          return new Response(JSON.stringify(body), { status });
+        }
+        return before(url, init);
+      }),
+    );
+  }
+
+  it("is throttled by the wall clock: a second event soon after the first reads nothing, a later one reads", async () => {
+    const h = await started();
+    const base = exactReads(h);
+    server += 10 * 60_000;
+    tabBack();
+    await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(20 * 60_000));
+    expect(exactReads(h)).toBe(base + 1);
+    // One second later by the wall clock, and the server has moved on: not read (the learner limit is 60 a minute).
+    server += 5 * 60_000;
+    wall += 1_000;
+    tabBack();
+    await sleep(30);
+    expect(exactReads(h)).toBe(base + 1);
+    expect(h.s.remainingMs.value).toBe(20 * 60_000);
+    // Past the gap: read, and the countdown is corrected.
+    wall += RESYNC_MIN_GAP_MS.value;
+    tabBack();
+    await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(15 * 60_000));
+    expect(exactReads(h)).toBe(base + 2);
+  });
+
+  it("a wall clock stepped back (a correction on wake) is not a reason to stay silent", async () => {
+    const h = await started();
+    server += 10 * 60_000;
+    tabBack();
+    await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(20 * 60_000));
+    // The device wakes, its wall clock is corrected an hour BACK, and the server's has moved on by ten minutes.
+    wall -= 3_600_000;
+    server += 10 * 60_000;
+    tabBack();
+    await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(10 * 60_000));
+  });
+
+  it("is dropped like any other response when the learner signed in as someone else while it was in flight", async () => {
+    const h = await started();
+    const release = h.hold((u) => u.includes("/session?sessionId"));
+    server += 10 * 60_000;
+    tabBack();
+    await vi.waitFor(() => expect(exactReads(h)).toBeGreaterThan(0));
+    setSyncEnabled(false);
+    setProgressOwner("user-2");
+    setSyncEnabled(true);
+    release();
+    await sleep(60);
+    // The late answer was not adopted: the countdown is still what it was.
+    expect(h.s.remainingMs.value).toBe(30 * 60_000);
+  });
+
+  it.each([
+    ["503", "503" as const],
+    ["no answer at all", "drop" as const],
+  ])(
+    "a re-read that fails (%s) changes nothing: the exam stays active, nothing is marked unconfirmed, and the next return reads again",
+    async (_name, mode) => {
+      const h = await started();
+      h.standIn.state.failing = { match: (p) => p.includes("/session?sessionId"), mode, times: 1 };
+      server += 10 * 60_000;
+      tabBack();
+      await vi.waitFor(() => expect(h.standIn.state.failing!.times).toBe(0));
+      await sleep(30);
+      expect(h.s.phase.value).toBe("active");
+      expect(h.s.unconfirmed.value).toBe(false);
+      expect(h.s.remainingMs.value).toBe(30 * 60_000);
+      wall += RESYNC_MIN_GAP_MS.value;
+      tabBack();
+      await vi.waitFor(() => expect(h.s.remainingMs.value).toBe(20 * 60_000));
+    },
+  );
+
+  it.each([
+    ["the exam is gone (404)", 404, { error: "not_found" }, "gone"],
+    ["the session is signed out (401)", 401, { error: "unauthorized" }, "signed_out"],
+  ])("when %s the screen says so", async (_name, status, body, phase) => {
+    const h = await started();
+    answerNext(h, "/session?sessionId", status, body);
+    tabBack();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe(phase));
+    expect(h.s.snapshot.value).toBeNull();
+  });
+
+  it("a conflict that asks for a reload reloads the exam from the server", async () => {
+    const h = await started();
+    const byCourse = () => h.standIn.state.calls.filter((c) => c.path.includes("/session?courseId")).length;
+    const before = byCourse();
+    answerNext(h, "/session?sessionId", 409, { error: "idempotency_conflict" });
+    tabBack();
+    await vi.waitFor(() => expect(byCourse()).toBe(before + 1));
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+  });
+
+  it("reads the question the learner is on, not the first one", async () => {
+    const h = await started();
+    h.s.go(3);
+    await vi.waitFor(() => expect(h.s.cards.value.has(3)).toBe(true));
+    wall += RESYNC_MIN_GAP_MS.value;
+    tabBack();
+    await vi.waitFor(() => {
+      const last = h.fetchMock.mock.calls.filter((c) => String(c[0]).includes("/session?sessionId")).pop();
+      expect(new URL(String(last![0]), "http://x").searchParams.get("position")).toBe("3");
+    });
+  });
+
+  it("reads nothing while the time is up and the server has not been heard (the retry is the learner's)", async () => {
+    const h = await started();
+    h.standIn.state.failing = { match: (p) => p.includes("/session?sessionId"), mode: "503", times: 1 };
+    server += 30 * 60_000 + 1;
+    mono += 30 * 60_000 + 1;
+    await vi.waitFor(() => expect(h.s.expiryCheckFailed.value).toBe(true));
+    expect(h.s.timeUp.value).toBe(true);
+    const before = exactReads(h);
+    tabBack();
+    await sleep(30);
+    expect(exactReads(h)).toBe(before);
+    expect(h.s.timeUp.value).toBe(true);
+  });
+
+  it("reads nothing while the screen is not on the exam (a refused action leaves it on the failure screen)", async () => {
+    const h = await started();
+    answerNext(h, "/submit", 400, { error: "invalid_input" });
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("failed"));
+    const before = exactReads(h);
+    tabBack();
+    await sleep(30);
+    expect(exactReads(h)).toBe(before);
+    expect(h.s.phase.value).toBe("failed");
+  });
+
+  it("stops listening when the engine is gone: all three events of a returning tab are released", async () => {
+    const onWindow = vi.spyOn(window, "removeEventListener");
+    const onDocument = vi.spyOn(document, "removeEventListener");
+    await started();
+    scope?.stop();
+    scope = null;
+    expect(onWindow.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(["focus", "pageshow"]));
+    expect(onDocument.mock.calls.map((c) => c[0])).toContain("visibilitychange");
+  });
+});

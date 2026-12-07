@@ -13,6 +13,9 @@ import MockResultsScreen from "./MockResultsScreen.vue";
 import { findCourse } from "../../services/courseCatalog";
 
 const props = defineProps<{ dataSource: ExamDataSource; courseId: string }>();
+// Said once, when the learner leaves the results of a finished mock for a new one. It renders nothing: MockView
+// uses it to hand a signed-in learner over to the server-backed mock when the capability is on.
+const emit = defineEmits<{ (e: "start-over"): void }>();
 
 // Scoped to the course this flow was mounted for. MockView keys the routed
 // view on the course id, so switching course mounts a fresh flow that reads
@@ -73,6 +76,7 @@ function handleStartOver() {
   clearSession(props.courseId);
   session.value = null;
   void scrollToTop();
+  emit("start-over");
 }
 </script>
 

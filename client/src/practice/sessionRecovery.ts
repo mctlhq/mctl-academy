@@ -86,6 +86,7 @@ export type RecoveryKind =
   | "unknown"
   | "empty"
   | "limit"
+  | "unavailable"
   | "failed";
 
 export type NoticeId =
@@ -111,6 +112,7 @@ export type NextStep =
   | "manual_retry"
   | "show_empty"
   | "show_limit"
+  | "show_unavailable"
   | "show_error";
 
 export interface Recovery {
@@ -150,6 +152,28 @@ const FINISHED_REASONS = new Set([
   "replaced",
   "expired",
 ]);
+
+/**
+ * What differs between the modes of the one session API (issue #710, A7). The practice dialect is the default
+ * and is what every caller of `recover` before the mock used; the mock's is in client/src/exam/mockSession.ts.
+ */
+export interface RecoveryDialect {
+  /** A snapshot as this mode builds it, or null: a body that is not one is an unreadable answer. */
+  readSnapshot: (v: unknown) => { status: SessionStatus; blocked?: string } | null;
+  /** The part of a submit success that is not the snapshot: `replayed`, or null when it is not readable. */
+  readSubmitted: (body: Record<string, unknown>) => { replayed: boolean } | null;
+  /** The typed codes of this mode that answer with the reason and the counts instead of a snapshot. */
+  unavailableCodes: ReadonlySet<string>;
+}
+
+const PRACTICE_DIALECT: RecoveryDialect = {
+  readSnapshot: (v) => readSnapshot(v),
+  readSubmitted: (body) =>
+    typeof body.replayed === "boolean" && readFeedback(body.feedback) !== null
+      ? { replayed: body.replayed }
+      : null,
+  unavailableCodes: new Set(),
+};
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
@@ -279,7 +303,7 @@ const RELOAD_NO_SNAPSHOT: Recovery = {
   next: "reload",
 };
 
-function success(answer: ServerAnswer): Recovery {
+function success(answer: ServerAnswer, dialect: RecoveryDialect): Recovery {
   const body = answer.body;
   if (answer.op === "results") {
     const ok = isObject(body) && isObject(body.summary) && Array.isArray(body.items);
@@ -295,7 +319,7 @@ function success(answer: ServerAnswer): Recovery {
       : unknown("results");
   }
   if (!isObject(body)) return unknown(answer.op);
-  const snapshot = readSnapshot(body.snapshot);
+  const snapshot = dialect.readSnapshot(body.snapshot);
   if (snapshot === null) return unknown(answer.op);
   if (answer.op === "start" && typeof body.resumed !== "boolean") return unknown("start");
   // Nothing new is stored by a read, a replay or a start that returned the session already there.
@@ -303,8 +327,9 @@ function success(answer: ServerAnswer): Recovery {
   if (answer.op === "start" && body.resumed === true) wrote = false;
   let replayed = false;
   if (answer.op === "submit") {
-    if (typeof body.replayed !== "boolean" || readFeedback(body.feedback) === null) return unknown("submit");
-    replayed = body.replayed;
+    const submitted = dialect.readSubmitted(body);
+    if (submitted === null) return unknown("submit");
+    replayed = submitted.replayed;
   }
   if (snapshot.status === "active" && snapshot.blocked !== undefined) {
     return {
@@ -346,10 +371,10 @@ function success(answer: ServerAnswer): Recovery {
 }
 
 /** What to do with one answer of the server. Pure: the same answer always gives the same recovery. */
-export function recover(answer: ServerAnswer): Recovery {
+export function recover(answer: ServerAnswer, dialect: RecoveryDialect = PRACTICE_DIALECT): Recovery {
   const { status, body } = answer;
   if (status === null) return unknown(answer.op);
-  if (status === 200) return success(answer);
+  if (status === 200) return success(answer, dialect);
   if (status === 401 || status === 403) {
     return {
       kind: "signed_out",
@@ -361,9 +386,21 @@ export function recover(answer: ServerAnswer): Recovery {
     };
   }
   const code = isObject(body) && isString(body.error) ? body.error : null;
+  if (code !== null && dialect.unavailableCodes.has(code)) {
+    // The mode cannot offer what was asked (a mock with too few questions): nothing was written, and the
+    // answer says why. It is neither a refusal of this client's request nor an unknown outcome.
+    return {
+      kind: "unavailable",
+      writes: "none",
+      adoptSnapshot: false,
+      dropAction: true,
+      notice: null,
+      next: "show_unavailable",
+    };
+  }
   if (code !== null && (SNAPSHOT_CODES.has(code) || PLAIN_CODES.has(code))) {
     if (SNAPSHOT_CODES.has(code)) {
-      const snapshot = isObject(body) ? readSnapshot(body.snapshot) : null;
+      const snapshot = isObject(body) ? dialect.readSnapshot(body.snapshot) : null;
       if (snapshot === null) return RELOAD_NO_SNAPSHOT;
       if (code === "session_finished") {
         return {

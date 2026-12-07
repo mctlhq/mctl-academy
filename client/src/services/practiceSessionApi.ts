@@ -79,3 +79,44 @@ export const readSessionByCourse = (courseId: string) =>
   call("get", `/session?${new URLSearchParams({ courseId, mode: "practice" })}`, {});
 export const readSessionById = (sessionId: string) =>
   call("get", `/session?${new URLSearchParams({ sessionId })}`, {});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The mock exam (issue #710, A7, PR2b): the same five calls with `mode: "mock_exam"`, a `position` on a read, the
+// actions of a mock, the pages of the results and the one read of availability. Only called while the server says
+// `webMockSessions: true`. Same rule: a request is sent and reported, never retried, and never interpreted here.
+
+export interface MockStartRequest {
+  idempotencyKey: string;
+  courseId: string;
+}
+
+export interface MockActionRequest {
+  sessionId: string;
+  expectedSessionVersion: number;
+  questionId: string;
+  questionRevision: string;
+  action: "answer" | "clear" | "flag" | "unflag";
+  optionId?: string;
+  idempotencyKey: string;
+}
+
+export const startMockSession = (req: MockStartRequest) =>
+  call("start", "/start", post({ mode: "mock_exam", ...req }));
+export const submitMockAction = (req: MockActionRequest) => call("submit", "/submit", post(req));
+export const readMockByCourse = (courseId: string) =>
+  call("get", `/session?${new URLSearchParams({ courseId, mode: "mock_exam" })}`, {});
+/** One read of a mock by id; `position` names the item whose card is returned (the first unanswered without it). */
+export const readMockById = (sessionId: string, position?: number) =>
+  call(
+    "get",
+    `/session?${new URLSearchParams({ sessionId, ...(position === undefined ? {} : { position: String(position) }) })}`,
+    {},
+  );
+export const readMockResults = (sessionId: string, cursor: number, limit: number) =>
+  call(
+    "results",
+    `/results?${new URLSearchParams({ sessionId, cursor: String(cursor), limit: String(limit) })}`,
+    {},
+  );
+export const readMockAvailability = (courseId: string) =>
+  call("get", `/mock-availability?${new URLSearchParams({ courseId })}`, {});
