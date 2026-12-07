@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co5875c6855b
-status: needs_review
+status: review_ready
 domain: domain-4
 objective: domain-4/escalation-workflows
 stem: A LogQL query is syntactically valid but returns nothing at all, and the
@@ -28,12 +28,8 @@ options:
 evidence:
   - source_id: src-co-logs-query-language
     excerpt: Queries without it return no entries.
-    source_sha256: 1eb2020a44520d9b9a8fc338e4522a021de9d183a8f4e8d460be629ea5b905c4
+    source_sha256: c4d054bcb5b160d696ed60dbbdc792e800fc0b5db125c146d332546d30d1e33f
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 13d34a7967973bd5f066e0d6171b788ca9f36a19781abe499e96cd788461a7dd
