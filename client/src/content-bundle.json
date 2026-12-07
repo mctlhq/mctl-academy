@@ -639,12 +639,12 @@
     "sources": [
       {
         "title": "Automatic job restarts",
-        "url": "https://docs.nebius.com/serverless/jobs/auto-restarts.md",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
         "excerpt": "Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)."
       },
       {
         "title": "Automatic job restarts",
-        "url": "https://docs.nebius.com/serverless/jobs/auto-restarts.md",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
         "excerpt": "If the container exits with a non-zero exit code, Serverless AI automatically restarts it."
       }
     ],
@@ -730,13 +730,13 @@
     "objectiveTitle": "Inference pipelines and integrating external orchestration tools",
     "sources": [
       {
-        "title": "Managing endpoints in Serverless AI",
-        "url": "https://docs.nebius.com/serverless/endpoints/manage.md",
+        "title": "How to create an endpoint",
+        "url": "https://docs.nebius.com/serverless/endpoints/create.md",
         "excerpt": "If the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke the VM at any time."
       },
       {
-        "title": "Managing endpoints in Serverless AI",
-        "url": "https://docs.nebius.com/serverless/endpoints/manage.md",
+        "title": "How to create an endpoint",
+        "url": "https://docs.nebius.com/serverless/endpoints/create.md",
         "excerpt": "The VM type doesn't affect how long capacity for an endpoint is being provisioned."
       }
     ],
@@ -899,8 +899,8 @@
     "objectiveTitle": "Versioning models and configurations and protecting credentials, artifacts and data",
     "sources": [
       {
-        "title": "MysteryBox overview",
-        "url": "https://docs.nebius.com/mysterybox/overview.md",
+        "title": "About SecretStash",
+        "url": "https://docs.nebius.com/secretstash/overview.md",
         "excerpt": "SecretStash allows you to avoid hardcoding sensitive data, for example, in [Terraform manifests](https://docs.nebius.com/terraform-provider/index.md) or cloud-init scripts."
       }
     ],
@@ -2870,12 +2870,12 @@
     "sources": [
       {
         "title": "Automatic job restarts",
-        "url": "https://docs.nebius.com/serverless/jobs/auto-restarts.md",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
         "excerpt": "design your workload to be resumable, for example, write and resume from checkpoints, and resubmit the job rather than relying on automatic restarts"
       },
       {
         "title": "Automatic job restarts",
-        "url": "https://docs.nebius.com/serverless/jobs/auto-restarts.md",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
         "excerpt": "The restart policy responds only to the container's own exit code. It doesn't recover from:"
       }
     ],
@@ -3121,7 +3121,7 @@
     "sources": [
       {
         "title": "Metrics for endpoints and jobs",
-        "url": "https://docs.nebius.com/serverless/monitoring.md",
+        "url": "https://docs.nebius.com/serverless/observability/monitoring.md",
         "excerpt": "View them on the **Metrics** tab of your job or endpoint; the underlying VMs aren't shown in Compute."
       }
     ],
@@ -3647,8 +3647,8 @@
     "objectiveTitle": "Versioning models and configurations and protecting credentials, artifacts and data",
     "sources": [
       {
-        "title": "MysteryBox overview",
-        "url": "https://docs.nebius.com/mysterybox/overview.md",
+        "title": "About SecretStash",
+        "url": "https://docs.nebius.com/secretstash/overview.md",
         "excerpt": "User and service accounts of different regions cannot access the secret."
       }
     ],
@@ -4379,8 +4379,8 @@
     "objectiveTitle": "Collecting logs, metrics and diagnostics and tracing failures across data, models and robots",
     "sources": [
       {
-        "title": "Debugging failed Devlabs, jobs and endpoints",
-        "url": "https://docs.nebius.com/serverless/jobs/failure.md",
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
         "excerpt": "Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs."
       }
     ],
@@ -4973,13 +4973,13 @@
     "objectiveTitle": "Collecting logs, metrics and diagnostics and tracing failures across data, models and robots",
     "sources": [
       {
-        "title": "Debugging failed Devlabs, jobs and endpoints",
-        "url": "https://docs.nebius.com/serverless/jobs/failure.md",
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
         "excerpt": "Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs."
       },
       {
-        "title": "Debugging failed Devlabs, jobs and endpoints",
-        "url": "https://docs.nebius.com/serverless/jobs/failure.md",
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
         "excerpt": "To keep the VM alive for debugging, run the deployment with a \"sleep-on-fail\" wrapper."
       }
     ],
@@ -9148,7 +9148,7 @@
     "sources": [
       {
         "title": "Metrics for endpoints and jobs",
-        "url": "https://docs.nebius.com/serverless/monitoring.md",
+        "url": "https://docs.nebius.com/serverless/observability/monitoring.md",
         "excerpt": "Usage data for endpoints and jobs becomes available 5–10 minutes after a resource is created."
       }
     ],

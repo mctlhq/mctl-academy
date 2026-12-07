@@ -33,17 +33,17 @@ options:
     explanation: "The primary version only changes when explicitly set to a
       different version; it does not update automatically on application use."
 evidence:
-  - source_id: src-pa-mysterybox-overview
+  - source_id: src-pa-secretstash-overview
     excerpt: "SecretStash allows you to avoid hardcoding sensitive data, for
       example, in [Terraform
       manifests](https://docs.nebius.com/terraform-provider/index.md) or
       cloud-init scripts."
-    source_sha256: db3d4f1fea9ea01b7e2c3bdbedb6c8697259aeb7add60874bbfe42fcbe16722d
+    source_sha256: 105104ecdfc873533a4b99f1ef28d992e1ca614058d8ea2507baf79aeafe7862
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 6f371b3f47af67d9ce1a1aa55a316d9c9236b471a0eec393b9791151b958f240
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: e57b0408c13d9794e7b211d28ee7d35d6bf314056851289984b4cb547f941d28

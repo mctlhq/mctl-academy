@@ -32,14 +32,14 @@ options:
     explanation: "Wrong. The version distinction is unrelated to the region rule;
       the documented region restriction applies to the secret as a whole."
 evidence:
-  - source_id: src-pa-mysterybox-overview
+  - source_id: src-pa-secretstash-overview
     excerpt: "User and service accounts of different regions cannot access the secret."
-    source_sha256: db3d4f1fea9ea01b7e2c3bdbedb6c8697259aeb7add60874bbfe42fcbe16722d
+    source_sha256: 105104ecdfc873533a4b99f1ef28d992e1ca614058d8ea2507baf79aeafe7862
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 7c84eb89f4511f4d0aa4b886b41f68942a0b6bba31e6b4dc65afdc133417cab6
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: 30c629e2d0c61721fdf794959beedf887027321d930890c517dbc7af2d84458b

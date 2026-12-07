@@ -1474,3 +1474,61 @@ sources:
     title: Managing AI workloads on Compute virtual machines with SkyPilot
     objectives:
       - domain-1/sa-orchestration-overlays
+
+  # ---------------------------------------------------------------------
+  # 2026-W50 source drift, batch C: pages that moved on docs.nebius.com.
+  # The old records (same pages under their former URLs) are deprecated
+  # because the old URLs answer 404/410; these rows capture the moved-to
+  # pages under NEW ids so no old id is reused for a different URL. The
+  # objectives and course coverage are those of the old records.
+  # ---------------------------------------------------------------------
+
+  - id: src-nb-serverless-reliability-auto-restarts
+    url: https://docs.nebius.com/serverless/reliability/auto-restarts.md
+    title: "Automatic job restarts"
+    coverage:
+      - course_id: ai-infrastructure-engineer
+        objective: domain-2/ie-checkpoint-restart
+      - course_id: ai-solutions-architect
+        objective: domain-2/sa-checkpoint-strategy
+  - id: src-pa-secretstash-overview
+    url: https://docs.nebius.com/secretstash/overview.md
+    title: "About SecretStash"
+    objectives:
+      - domain-4/workflow-security
+      - domain-1/ie-encryption-secrets
+      - domain-4/sa-secrets-audit-compliance
+    coverage:
+      - course_id: ai-infrastructure-engineer
+        objective: domain-1/ie-encryption-secrets
+      - course_id: ai-solutions-architect
+        objective: domain-4/sa-secrets-audit-compliance
+  - id: src-pa-serverless-endpoints-create
+    url: https://docs.nebius.com/serverless/endpoints/create.md
+    title: "How to create an endpoint"
+    objectives:
+      - domain-3/inference-setup
+      - domain-4/application-integration
+      - domain-3/ie-inference-pipelines
+    coverage:
+      - course_id: ai-infrastructure-engineer
+        objective: domain-3/ie-inference-pipelines
+  - id: src-pa-serverless-reliability-failure
+    url: https://docs.nebius.com/serverless/reliability/failure.md
+    title: "Debugging failed Devlabs, jobs, and endpoints"
+    objectives:
+      - domain-4/observability-tracing
+      - domain-2/ie-checkpoint-restart
+    coverage:
+      - course_id: ai-infrastructure-engineer
+        objective: domain-2/ie-checkpoint-restart
+  - id: src-pa-serverless-observability-monitoring
+    url: https://docs.nebius.com/serverless/observability/monitoring.md
+    title: "Metrics for endpoints and jobs"
+    objectives:
+      - domain-3/inference-capacity
+      - domain-4/observability-tracing
+      - domain-3/ie-inference-slo-tuning
+    coverage:
+      - course_id: ai-infrastructure-engineer
+        objective: domain-3/ie-inference-slo-tuning
