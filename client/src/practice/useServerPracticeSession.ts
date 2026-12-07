@@ -205,7 +205,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         const s = snapshotOf(answer);
         pending = null;
         unconfirmed.value = false;
-        if (s) show(s);
+        // The returned active session may be another selection than the page's (a replace that met a newer version).
+        if (s) showOrOfferReplace(s);
         notice.value = r.notice;
         // The session moved on because of an answer given elsewhere: bring that attempt into the device log.
         void resumeSync(generation);
@@ -381,8 +382,11 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
     notice.value = null;
     if (action.kind !== "submit") {
       // A start that resumed an existing session returns it whatever selection was asked for.
-      if (action.kind === "start") showOrOfferReplace(next);
-      else show(next);
+      if (action.kind === "start") {
+        showOrOfferReplace(next);
+        // A resumed session may hold answers given on another device: bring them into the device log.
+        if (next.counts.answered > 0) void resumeSync(generation);
+      } else show(next);
       return;
     }
     const body = answer.body as { feedback: unknown; replayed: boolean };

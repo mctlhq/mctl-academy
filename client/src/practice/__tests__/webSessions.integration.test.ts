@@ -1251,6 +1251,78 @@ describe("a start that resumes a session of another selection", () => {
   });
 });
 
+describe("a start that resumes a session already answered on another device", () => {
+  ok()("brings those answers into progress at once", async () => {
+    const a = mount(user);
+    await settle(a.session);
+    a.session.endSession();
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("terminal"), { timeout: 10_000 });
+    // Another device starts a session of the page's own selection and answers its first question.
+    const other = await live().api(user, "POST", "/api/practice-sessions/start", {
+      idempotencyKey: crypto.randomUUID(),
+      courseId: COURSE,
+      filter: "remaining",
+      size: 50,
+    });
+    const snap = other.body.snapshot;
+    const q = snap.currentItem.questionId as string;
+    expect(
+      (
+        await live().api(user, "POST", "/api/practice-sessions/submit", {
+          sessionId: snap.sessionId,
+          expectedSessionVersion: snap.sessionVersion,
+          questionId: q,
+          questionRevision: snap.currentItem.questionRevision,
+          action: "answer",
+          optionId: wrongOf(q),
+          idempotencyKey: crypto.randomUUID(),
+        })
+      ).status,
+    ).toBe(200);
+    a.session.startNext();
+    await vi.waitFor(() => expect(a.session.phase.value).toBe("ready"), { timeout: 10_000 });
+    expect(a.session.snapshot.value!.sessionId).toBe(snap.sessionId);
+    await vi.waitFor(async () => progressMatchesServer(user), { timeout: 10_000 });
+    expect(getStoredAttempts().some((r) => r.questionId === q && r.correct === false)).toBe(true);
+  });
+});
+
+describe("a replace that meets a newer version of the session it replaces", () => {
+  ok()("offers the replacement again against the new version", async () => {
+    const started = await live().api(user, "POST", "/api/practice-sessions/start", {
+      idempotencyKey: crypto.randomUUID(),
+      courseId: COURSE,
+      filter: "all",
+      size: 50,
+    });
+    const snap = started.body.snapshot;
+    const c = mount(user, { filter: "remaining", domainId: "domain-2" });
+    await settle(c.session);
+    expect(c.session.phase.value).toBe("replace");
+    // Another tab answers in the active session: its version moves while the notice is on screen.
+    const q = snap.currentItem.questionId as string;
+    expect(
+      (
+        await live().api(user, "POST", "/api/practice-sessions/submit", {
+          sessionId: snap.sessionId,
+          expectedSessionVersion: snap.sessionVersion,
+          questionId: q,
+          questionRevision: snap.currentItem.questionRevision,
+          action: "answer",
+          optionId: wrongOf(q),
+          idempotencyKey: crypto.randomUUID(),
+        })
+      ).status,
+    ).toBe(200);
+    c.session.confirmReplace();
+    await settle(c.session);
+    // The replace was refused as a conflict: the notice is back, against the new version, nothing was replaced.
+    expect(c.session.phase.value).toBe("replace");
+    expect(c.session.replaceTarget.value!.sessionVersion).toBeGreaterThan(snap.sessionVersion);
+    expect((await dbSessions(user)).map((s) => s.status)).toEqual(["active"]);
+  });
+});
+
 describe("a start whose outcome is unknown, from the end screen", () => {
   ok()("a second click on Start next sends nothing new; the retry resends the same key", async () => {
     const a = mount(user);
