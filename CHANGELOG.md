@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.143](https://github.com/mctlhq/mctl-academy/compare/0.1.142...0.1.143) (2026-12-07)
+
+
+### Bug Fixes
+
+* **academy:** keep an error listener on pooled clients held across statements ([188aa8f](https://github.com/mctlhq/mctl-academy/commit/188aa8f023805b1bb29a9a05277c12e9b53889f8))
+* **academy:** keep an error listener on pooled clients held across statements ([a5110bc](https://github.com/mctlhq/mctl-academy/commit/a5110bc8de47d4dce7823c958909577c4c551c46)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
 ## [0.1.142](https://github.com/mctlhq/mctl-academy/compare/0.1.141...0.1.142) (2026-12-07)
 
 
