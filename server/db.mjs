@@ -6,6 +6,7 @@ import { runner } from "node-pg-migrate";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { DB_POOL } from "./db-pool.mjs";
 import { createAttemptsIndexGuard, readAttemptsIndexState } from "./academy/attempts-index.mjs";
+import { clearLearnerHistoryOnPool } from "./academy/session/erasure.mjs";
 
 const { Pool, Client } = pg;
 const migrationsDir = `${dirname(fileURLToPath(import.meta.url))}/../migrations`;
@@ -378,18 +379,34 @@ export async function getAttemptsIndexState() {
   return readAttemptsIndexState((sql) => pool.query(sql));
 }
 
-/** Deletes every attempt row this learner has — used by "Clear history". */
+/**
+ * "Clear history": deletes the learner's practice sessions (items and receipts
+ * cascade) and then every attempt row the learner has, in one transaction that
+ * first takes the learner advisory lock and the user row lock (see
+ * server/academy/session/erasure.mjs for the order and why it is binding).
+ *
+ * Resolves with the number of attempts deleted; 0 when the learner has none and
+ * also when the account is gone (nothing is deleted then). Rejects with
+ * ClearHistoryUnavailableError when a lock wait exceeds the clear's
+ * lock_timeout, with nothing deleted, and with the database's own error for any
+ * other failure: a failed clear is never reported as "deleted nothing".
+ *
+ * @param {string} userId
+ * @returns {Promise<number>}
+ */
 export async function deleteUserAttempts(userId) {
   if (pool) {
-    await pool.query(`DELETE FROM attempts WHERE user_id = $1;`, [userId]);
-    return;
+    return clearLearnerHistoryOnPool(pool, userId);
   }
 
+  let deleted = 0;
   for (let i = memAttempts.length - 1; i >= 0; i--) {
     if (memAttempts[i].userId === userId) {
       memAttempts.splice(i, 1);
+      deleted++;
     }
   }
+  return deleted;
 }
 
 /**

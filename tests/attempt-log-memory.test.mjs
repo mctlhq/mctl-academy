@@ -1,8 +1,10 @@
 // Memory fallback: imports only server/db.mjs and never calls initDb(), so the
 // module-level pool stays null and every function runs on memAttempts.
-import { describe, mock, after } from "node:test";
+import { describe, it, mock, after } from "node:test";
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
+  deleteUserAttempts,
   getUserAttempts,
   getUserAttemptLog,
   getUserLatestAttemptsIn,
@@ -31,5 +33,23 @@ describe("attempt log (memory store)", () => {
     getUserAttempts,
     getUserAttemptLog,
     getUserLatestAttemptsIn,
+  });
+});
+
+describe("clear history (memory store)", () => {
+  it("deletes only the attempts of the learner and answers with their number", async () => {
+    const [mine, other] = [randomUUID(), randomUUID()];
+    for (const { userId, n } of [
+      { userId: mine, n: 3 },
+      { userId: other, n: 2 },
+    ]) {
+      for (let i = 0; i < n; i++) {
+        await recordUserAttempt({ userId, questionId: `q-${i}`, domain: "d", correct: true });
+      }
+    }
+    assert.equal(await deleteUserAttempts(mine), 3);
+    assert.deepEqual(await getUserAttempts(mine), []);
+    assert.equal((await getUserAttempts(other)).length, 2, "another learner's attempts stay");
+    assert.equal(await deleteUserAttempts(mine), 0, "nothing left to delete");
   });
 });
