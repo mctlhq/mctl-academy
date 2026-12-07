@@ -299,7 +299,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "Mock exams, where the mock exam feature is enabled: the course; the questions drawn for you grouped by domain, with the order of the options shown; for each question the option you selected (you can change or clear it until the end), whether you flagged it, and whether the option you selected was correct (stored when you answer, and shown to you only once the exam is finished); the deadline of the exam; and a receipt of each action, so that a repeated request is answered the same way"
+            "text": "Mock exams, where the mock exam feature is enabled: the course; the questions drawn for you grouped by domain, with the order of the options shown; for each question the option you selected (you can change or clear it until the end), when you last changed that selection and that you made it on the website, whether you flagged it, and whether the option you selected was correct (stored when you answer, and shown to you only once the exam is finished); the deadline of the exam; and a receipt of each action, so that a repeated request is answered the same way"
           }
         ],
         [
@@ -317,7 +317,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "The exam ends when you end it, when you start a new one for the same course, or at its deadline. When it ends, your answers are recorded as attempts, and so are the questions you left unanswered if you answered at least one (an exam ended with no answer records no attempt), except an unanswered question that was withdrawn from the course in the meantime. An exam that was never finished is deleted without being finished, and without recording any attempt, 90 days after its deadline; the server does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. A finished exam is deleted 90 days after it finished."
+            "text": "The exam ends when you end it, when you start a new one for the same course, or at its deadline. When it ends, your answers are recorded as attempts, and so are the questions you left unanswered if you answered at least one (an exam ended with no answer records no attempt), except an unanswered question that was withdrawn from the course in the meantime. An exam that was never finished is deleted without being finished, and without recording any attempt, 90 days after its deadline; the server does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. A finished exam is deleted 90 days after it finished, by the same opportunistic deletion."
           }
         ]
       ],

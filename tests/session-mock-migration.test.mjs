@@ -457,3 +457,17 @@ own(
     );
   },
 );
+
+// The mock exam stores a per-answer time and channel (`answered_at`, `answered_via`) in the shared item table. The
+// privacy row for mock exams has to say so, as the practice row does; a column that is stored and not disclosed is
+// the defect Claude found on the first review of PR1.
+test("T10 privacy: the mock exam row discloses the stored per-answer time and channel", async () => {
+  const { readFileSync } = await import("node:fs");
+  const md = readFileSync(path.join(root, "PRIVACY.md"), "utf8");
+  const row = md
+    .split("\n")
+    .find((l) => l.startsWith("| Mock exams, where the mock exam feature is enabled"));
+  assert.ok(row, "the mock exam row is present in PRIVACY.md");
+  assert.match(row, /when you last changed that selection/);
+  assert.match(row, /that you made it on the website/);
+});
