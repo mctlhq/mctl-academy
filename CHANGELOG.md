@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.144](https://github.com/mctlhq/mctl-academy/compare/0.1.143...0.1.144) (2026-12-07)
+
+
+### Features
+
+* **academy:** web practice on server sessions behind a flag (A6 PR1) ([68fee76](https://github.com/mctlhq/mctl-academy/commit/68fee76a30652f5e8b780a7baf206aead20a1f64))
+* **academy:** web practice on server sessions behind ACADEMY_WEB_PRACTICE_SESSIONS (A6) ([9e147e6](https://github.com/mctlhq/mctl-academy/commit/9e147e648c423eebf02c22f5b435428f8a96e107)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+
+
+### Bug Fixes
+
+* **academy:** drop a session response that arrives after a clear in another tab ([bed23b5](https://github.com/mctlhq/mctl-academy/commit/bed23b52d820ce379ac32a80df499db70987333a)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** not_found takes answerability from its own result in the card ([87a237b](https://github.com/mctlhq/mctl-academy/commit/87a237b988c3d7d16a45a0cc3ee2322e3a168d35)), closes [#708](https://github.com/mctlhq/mctl-academy/issues/708)
+* **academy:** offer the replacement when a start resumes another selection; keep the blocked screen on an unknown finish ([c551c45](https://github.com/mctlhq/mctl-academy/commit/c551c451b9074d1988642858969b877eb5a58406)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** overlapping syncs share one backfill POST per unsynced row ([da74c7f](https://github.com/mctlhq/mctl-academy/commit/da74c7fd22f537ef94bdfa22f8d0f9abb3d8d5f0)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile a resumed start; re-offer the replacement after a conflict ([44e2d97](https://github.com/mctlhq/mctl-academy/commit/44e2d97ca6f69b1fd6354cec20478d70becfc9a3)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile after a replayed answer; no second Start next while one is unknown ([05628c2](https://github.com/mctlhq/mctl-academy/commit/05628c2a34802f9fd0c75f257bae00cd945e9a16)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile progress on a finished-session refusal too; keep busy across nested reads ([983aa00](https://github.com/mctlhq/mctl-academy/commit/983aa009a63a6d62c66649a6cd3ac8aa6f42382e)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile progress when a conflict snapshot is adopted ([3eab34f](https://github.com/mctlhq/mctl-academy/commit/3eab34f0c795f8da9ae3e685b389b42aae3b84db)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile when reopening a finished session; refuse an active snapshot with nothing to show ([aa0e45c](https://github.com/mctlhq/mctl-academy/commit/aa0e45c63f15ac4842c8f9c112124dae0b73f482)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reopen a finished session only for its own selection; keep server-time rows ([8fc8ca6](https://github.com/mctlhq/mctl-academy/commit/8fc8ca6a660220facd288f2b8d81caf4a3602ad1)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** run the practice screen's reconcile syncs one after another ([9885b3b](https://github.com/mctlhq/mctl-academy/commit/9885b3bb728f522967b71369df493fe2af6c83df)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** the clock-skew repair only considers rows that were synced when the read left ([bb9d517](https://github.com/mctlhq/mctl-academy/commit/bb9d517e5e4f396025cf060cab365fe50d36a123)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** the MCP bench script does not run on import when its path is unresolvable ([2068cbf](https://github.com/mctlhq/mctl-academy/commit/2068cbff9138486bcf67af446723fd04e14d4273)), closes [#708](https://github.com/mctlhq/mctl-academy/issues/708)
+
 ## [0.1.143](https://github.com/mctlhq/mctl-academy/compare/0.1.142...0.1.143) (2026-12-07)
 
 
