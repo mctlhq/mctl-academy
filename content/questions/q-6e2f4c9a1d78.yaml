@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-6e2f4c9a1d78
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/inference-capacity
 stem: "A team wants to shift idle GPU capacity from a Soperator training cluster
@@ -47,3 +47,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-18T09:04:42Z
 course_id: physical-ai
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 7469fbf8a3d6f915ecafd462bb602f01f46f3540fe09700dc7152ff1b00f292b

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co40c9898d9e
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/security-policies
 stem: Your organization's IdP has rotated the signing certificate used for
@@ -45,3 +45,7 @@ authored:
   by: agent:glm-author
   at: 2026-09-13T05:17:47Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 8fba393d76e0f3b7d8a11f34bb44338ce334e51b404dd406f324050ca76df13b

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co2331c8572e
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/environment-deployment
 stem: You are creating a GPU cluster and must pick an InfiniBand fabric. Why
@@ -36,3 +36,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T18:47:43Z"
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: beecae9c41cbd8de9b47640c1eb935ec1c3cdaea97530eda929338530c256fa7

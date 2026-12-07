@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co219916c0e5
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/environment-deployment
 stem: Two teams run separate GPU clusters that were placed in the same
@@ -39,3 +39,7 @@ authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 1fdb642d3d95bb49d9412f117c2e157c4eb337058eab863f0cb7422c7b335ecb

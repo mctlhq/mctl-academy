@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co427b99b29e
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/security-policies
 stem: You are preparing to create a federation and want to gather everything
@@ -35,3 +35,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 47208739bc138e089f5da5ffe5966fdaa74fc0a4939bfb8abb30461dd85b9ae4

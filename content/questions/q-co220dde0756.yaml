@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co220dde0756
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/environment-deployment
 stem: A training job on a GPU cluster is bottlenecked moving tensors between
@@ -36,3 +36,7 @@ authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 48ccdba8be0bc6d775ba2dcf19b3ff4014fa51b8bab7c9d4647586d687e0ca03

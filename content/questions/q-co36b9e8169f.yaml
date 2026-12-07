@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co36b9e8169f
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/iam-roles
 stem: A data-collection agent must drop files into a bucket but must not be able
@@ -35,3 +35,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 977bfe44097b0e870db0ca7ff4b539551106a16536fda045f6bb730221ef4736

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-82e5d1c4930b
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/inference-setup
 stem: "You deploy an open-source LLM through a Nebius Serverless AI endpoint
@@ -36,3 +36,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 4f5b35e848e078675c9950ec8aa2387e9cb46af183c279e1b62a793a954b9a0d

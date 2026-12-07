@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co253cd43986
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/network-vpc
 stem: A VM was created in the wrong subnet. The team wants it moved to the
@@ -35,3 +35,7 @@ authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 0dba0cb6f30d27d2b0ecc26da0f7476a691795c26c2b01031ced2cd9e182bdae

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b291d47ea6c3
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/supervised-fine-tuning
 stem: "After an Axolotl LoRA fine-tuning job on Nebius Serverless AI completes,
@@ -38,3 +38,7 @@ authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: ded71d772dbab95bbd9209673e37318508331ea944bc96a3f7d29b806c74bb6b

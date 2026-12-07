@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co356433d8e1
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/iam-roles
 stem: An on-call rotation must be able to stop and start VMs during incidents,
@@ -35,3 +35,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: a0a36a87da777434040cce8752298dd683f330e86c025cd7eea76d79e6f6dfcf

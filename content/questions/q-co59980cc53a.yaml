@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co59980cc53a
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/escalation-workflows
 stem: You need the serial logs of a Compute virtual machine to escalate a boot
@@ -31,3 +31,7 @@ authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
+reviewed:
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 04960ea8ebf7d26637ad77acdfaa08e008b742a553b8e1638a89e8f0dde56d8d
