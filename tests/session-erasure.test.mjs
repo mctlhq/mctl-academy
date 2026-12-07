@@ -13,15 +13,11 @@ import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 // only the final state. Synthetic rows only.
 //
 // Not here, on purpose:
-//   - slice 1e (the tasks file, "Delivery in slices", row 1e and the AM-8 note): the finish
-//     behind an account deletion and the account deletion against the purge;
-//   - whichever of 1e and 1f merges later: the clear against the purge itself (it needs the
-//     purge of 1e and the clear of this slice);
-//   - OWED TO 1f, and not built here only because they need the submit of slice 1d, which is not
-//     in this branch (server/academy/session has no store.mjs and no service.mjs): "a delayed
-//     retry creates no attempt" and "an account deletion cascades against a concurrent submit"
-//     (T9, first line). Row 1f of the tasks file gives 1f "T9 apart from those two [of 1e]", so
-//     these two are 1f's: they must be added to this file when 1d is merged, before 1f merges.
+//   - OWED to a follow-up test-only PR (slices 1d and 1e are merged, so the store and the service
+//     exist now): "a delayed retry creates no attempt", "an account deletion cascades against a
+//     concurrent submit" (T9, first line), a start, a submit and a finish held behind an account
+//     deletion answering not_found and writing nothing, and the clear against the purge itself
+//     with its reverted control. They are listed as accepted P3s in the pull request of slice 1f.
 // The delete order is shown here against a purge that the test plays by hand, with plain SQL.
 
 const db = await createThrowawayDb();
