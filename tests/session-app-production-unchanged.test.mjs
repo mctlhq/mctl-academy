@@ -1,0 +1,212 @@
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Hono } from "hono";
+import { loadAcademyCatalog } from "../server/academy/catalog.mjs";
+import { mountAcademyMcp } from "../server/academy/mcp.mjs";
+import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
+import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
+import { ERAS } from "./session-app/eras.mjs";
+
+// T0 (production side) and T1 of issue #708, slice A5a: the session view and its harness live under
+// tests/, and production is the same with or without them. No database.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ORIGIN = "http://localhost:8080";
+const catalog = loadAcademyCatalog(writeGeneratedFixture());
+const SESSION_TOOLS = [
+  "academy_get_session",
+  "academy_session_results",
+  "academy_start_session",
+  "academy_submit_answer",
+  "academy_finish_session",
+];
+const BEARER = "good-alice-bearer";
+
+function production({ dashboard = false, apps = false } = {}) {
+  const app = new Hono();
+  mountPersonalMcp(app, {
+    config: /** @type {any} */ ({ publicBaseUrl: ORIGIN, resource: `${ORIGIN}/mcp/me` }),
+    verifier: {
+      verify: async (token) =>
+        token === BEARER
+          ? {
+              ok: true,
+              rowId: "row-alice",
+              authInfo: { token: "redacted", clientId: "c", scopes: [], extra: { userId: "alice" } },
+            }
+          : { ok: false, status: 401, error: "invalid_token" },
+    },
+    asServerMetadata: async () => ({}),
+    catalog,
+    getUserLatestAttemptsIn: async (_userId, ids) => [
+      { questionId: ids[0], correct: true, attemptedAt: new Date("2026-12-01T00:00:00Z") },
+    ],
+    dashboard,
+  });
+  mountAcademyMcp(app, () => catalog, { ACADEMY_MCP: "on", ...(apps ? { ACADEMY_MCP_APPS: "on" } : {}) });
+  return app;
+}
+
+/** Everything a client can read from one endpoint, as the bytes the wire would carry. */
+async function transcript(app, era, path, bearer) {
+  const client = await ERAS[era](app, `${ORIGIN}${path}`, bearer);
+  const out = {};
+  const tools = (await client.listTools()).tools;
+  out.tools = tools;
+  const listed = client.getServerCapabilities()?.resources ? (await client.listResources()).resources : [];
+  out.resources = listed;
+  out.reads = [];
+  for (const r of listed) out.reads.push(await client.readResource({ uri: r.uri }));
+  out.calls = [];
+  const names = tools.map((t) => t.name);
+  const args = {
+    academy_catalog: {},
+    academy_course: { courseId: "course-one" },
+    academy_get_progress: { courseId: "course-one" },
+  };
+  for (const name of names) out.calls.push(await client.callTool({ name, arguments: args[name] ?? {} }));
+  out.capabilities = client.getServerCapabilities();
+  await client.close();
+  return JSON.stringify(out);
+}
+
+/** @type {Array<[string, string, string | undefined, { dashboard?: boolean, apps?: boolean }]>} */
+const CASES = [
+  ["anonymous /mcp", "/mcp", undefined, {}],
+  ["anonymous /mcp, apps on", "/mcp", undefined, { apps: true }],
+  ["personal /mcp/me", "/mcp/me", BEARER, {}],
+  ["personal /mcp/me, dashboard on", "/mcp/me", BEARER, { dashboard: true }],
+];
+
+describe("T1: production is byte-identical before and after the harness exists and runs", () => {
+  for (const era of /** @type {const} */ (["legacy", "modern"])) {
+    for (const [name, path, bearer, flags] of CASES) {
+      test(`${name}, ${era} era`, async () => {
+        const before = await transcript(production(flags), era, path, bearer);
+        const { createSessionHarness, registerSessionHarness } =
+          await import("./session-app/session-harness.mjs");
+        // Build and serve the harness over a stub service: nothing of it may reach the production app.
+        const stub = new Proxy({}, { get: () => async () => ({ snapshot: {} }) });
+        const harness = createSessionHarness({
+          service: /** @type {any} */ (stub),
+          bank: { getCourse: () => undefined },
+        });
+        const talk = await ERAS[era](harness.app, harness.url, "harness-someone");
+        assert.equal((await talk.listTools()).tools.length, SESSION_TOOLS.length);
+        await talk.close();
+        assert.equal(typeof registerSessionHarness, "function");
+        const after = await transcript(production(flags), era, path, bearer);
+        assert.equal(after, before);
+        const parsed = JSON.parse(after);
+        const exposed = parsed.tools.map((t) => t.name);
+        for (const tool of SESSION_TOOLS)
+          assert.ok(!exposed.includes(tool), `${tool} is not a production tool`);
+        assert.ok(!parsed.resources.some((r) => r.uri.startsWith("ui://academy/session")));
+        assert.ok(!/ai\.mctl\.academy\/answerable/.test(after), "no production result carries the flag");
+      });
+    }
+  }
+
+  test("a production tools/call of a session tool is refused as unknown", async () => {
+    const client = await ERAS.legacy(production(), `${ORIGIN}/mcp/me`, BEARER);
+    for (const name of SESSION_TOOLS) {
+      const res = await client
+        .callTool({ name, arguments: {} })
+        .catch((e) => ({ isError: true, thrown: String(e) }));
+      assert.equal(res.isError, true, name);
+      assert.ok(!JSON.stringify(res).includes('"snapshot"'), name);
+    }
+    await assert.rejects(client.readResource({ uri: "ui://academy/session/1.0.0" }));
+    await client.close();
+  });
+});
+
+/** Every file under `dir` with one of the given extensions, skipping node_modules and generated output. */
+function filesUnder(dir, exts = [".mjs", ".js", ".ts", ".json", ".html"]) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "generated") continue;
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) out.push(...filesUnder(path, exts));
+    else if (exts.some((e) => name.endsWith(e))) out.push(path);
+  }
+  return out;
+}
+
+const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
+
+/** The relative modules a file imports, resolved to files, statically or dynamically. */
+function importsOf(file) {
+  const text = readFileSync(file, "utf8");
+  const out = [];
+  for (const m of text.matchAll(SPECIFIER)) {
+    if (!m[1].startsWith(".")) continue;
+    const target = resolve(dirname(file), m[1]);
+    for (const candidate of [target, `${target}.mjs`, `${target}.js`, join(target, "index.mjs")]) {
+      if (existsSync(candidate) && statSync(candidate).isFile()) {
+        out.push(candidate);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+describe("T1: production code cannot reach the harness", () => {
+  const harnessDir = join(ROOT, "tests") + sep;
+
+  test("nothing the server, the app or the entry point imports lives under tests/", () => {
+    const seen = new Set();
+    const stack = [join(ROOT, "server", "index.mjs"), join(ROOT, "server", "app.mjs")];
+    while (stack.length) {
+      const file = /** @type {string} */ (stack.pop());
+      if (seen.has(file)) continue;
+      seen.add(file);
+      for (const dep of importsOf(file)) {
+        assert.ok(!dep.startsWith(harnessDir), `${relative(ROOT, file)} imports ${relative(ROOT, dep)}`);
+        stack.push(dep);
+      }
+    }
+    assert.ok(seen.size > 30, "the walk found the application");
+  });
+
+  test("no file of server/, shared/ or migrations/ names the harness, the view or a session tool", () => {
+    const names = [
+      ...SESSION_TOOLS,
+      "ui://academy/session",
+      "session-app",
+      "session-widget",
+      "session-harness",
+    ];
+    const hits = [];
+    for (const dir of ["server", "shared", "migrations"]) {
+      for (const file of filesUnder(join(ROOT, dir))) {
+        const text = readFileSync(file, "utf8");
+        for (const name of names) if (text.includes(name)) hits.push(`${relative(ROOT, file)}: ${name}`);
+      }
+    }
+    assert.deepEqual(hits, []);
+  });
+
+  test("no script imports the harness (the bench of the harness lives beside it)", () => {
+    const hits = [];
+    for (const file of filesUnder(join(ROOT, "scripts"), [".mjs"])) {
+      if (importsOf(file).some((dep) => dep.includes(`${sep}session-app${sep}`)))
+        hits.push(relative(ROOT, file));
+    }
+    assert.deepEqual(hits, []);
+  });
+
+  test("the check can fail: a file that imports the harness is found", () => {
+    const sample = `import { x } from "../../tests/session-app/session-harness.mjs";\nconst y = await import("./a.mjs");`;
+    const found = [...sample.matchAll(SPECIFIER)].map((m) => m[1]);
+    assert.deepEqual(found, ["../../tests/session-app/session-harness.mjs", "./a.mjs"]);
+  });
+
+  test("the image does not copy tests/", () => {
+    const docker = readFileSync(join(ROOT, "Dockerfile"), "utf8");
+    assert.ok(!/COPY[^\n]*tests/.test(docker), "the Dockerfile copies no tests/");
+  });
+});
