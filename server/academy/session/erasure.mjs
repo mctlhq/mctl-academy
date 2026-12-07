@@ -77,3 +77,39 @@ export async function clearLearnerHistory(client, userId) {
     throw err;
   }
 }
+
+/**
+ * {@link clearLearnerHistory} on a client lent by `pool`, with the care a lent client needs. A pooled
+ * client has no 'error' listener while it is checked out (pg-pool removes its own on checkout), and
+ * pg emits 'error' on a client whose socket ends or that gets a FATAL while no query is in flight:
+ * with no listener that is an unhandled event and the process dies instead of failing one request.
+ * The listener keeps the first such error; the clear's next statement fails on the dead connection
+ * and is rejected as any lost connection is. The connection of a failed clear, and of one that saw a
+ * client error, is destroyed on release, not reused.
+ *
+ * @param {{ connect: () => Promise<any> }} pool
+ * @param {string} userId
+ * @returns {Promise<number>}
+ */
+export async function clearLearnerHistoryOnPool(pool, userId) {
+  const client = await pool.connect();
+  /** @type {unknown} */
+  let failure;
+  /** @type {unknown} */
+  let clientError;
+  const onClientError = (/** @type {unknown} */ e) => {
+    clientError ??= e;
+  };
+  const listening = typeof client.on === "function";
+  if (listening) client.on("error", onClientError);
+  try {
+    return await clearLearnerHistory(client, userId);
+  } catch (err) {
+    failure = err;
+    throw err;
+  } finally {
+    // Before the release: pg-pool puts its own idle listener back on release.
+    if (listening) client.removeListener("error", onClientError);
+    client.release(/** @type {any} */ (failure ?? clientError));
+  }
+}

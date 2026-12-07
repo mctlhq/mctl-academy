@@ -6,7 +6,7 @@ import { runner } from "node-pg-migrate";
 import { dbSslConfig } from "./db-ssl.mjs";
 import { DB_POOL } from "./db-pool.mjs";
 import { createAttemptsIndexGuard, readAttemptsIndexState } from "./academy/attempts-index.mjs";
-import { clearLearnerHistory } from "./academy/session/erasure.mjs";
+import { clearLearnerHistoryOnPool } from "./academy/session/erasure.mjs";
 
 const { Pool, Client } = pg;
 const migrationsDir = `${dirname(fileURLToPath(import.meta.url))}/../migrations`;
@@ -396,18 +396,7 @@ export async function getAttemptsIndexState() {
  */
 export async function deleteUserAttempts(userId) {
   if (pool) {
-    const client = await pool.connect();
-    /** @type {unknown} */
-    let failure;
-    try {
-      return await clearLearnerHistory(client, userId);
-    } catch (err) {
-      failure = err;
-      throw err;
-    } finally {
-      // After a failure the connection is discarded, not reused.
-      client.release(/** @type {any} */ (failure));
-    }
+    return clearLearnerHistoryOnPool(pool, userId);
   }
 
   let deleted = 0;

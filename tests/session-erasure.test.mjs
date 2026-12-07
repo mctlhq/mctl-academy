@@ -38,6 +38,8 @@ let ClearHistoryUnavailableError;
 /** @type {any} */
 let clearLearnerHistory;
 /** @type {any} */
+let clearLearnerHistoryOnPool;
+/** @type {any} */
 let recordUserAttempt;
 /** @type {any} */
 let app;
@@ -76,7 +78,7 @@ before(async () => {
   await import("./helpers/client-dist-fixture.mjs");
   ({ app } = await import("../server/app.mjs"));
   ({ deleteUserAttempts, recordUserAttempt } = await import("../server/db.mjs"));
-  ({ ClearHistoryUnavailableError, clearLearnerHistory } =
+  ({ ClearHistoryUnavailableError, clearLearnerHistory, clearLearnerHistoryOnPool } =
     await import("../server/academy/session/erasure.mjs"));
   ({ authedUser } = await import("./helpers/auth-test-helper.mjs"));
   admin = await connect("erasure-admin");
@@ -1512,5 +1514,83 @@ describe("the route: Clear history over HTTP", () => {
     });
     assert.equal(cross.status, 403);
     assert.deepEqual((await counts(userId)).attempts, 1);
+  });
+});
+
+// ==================================================================================
+describe("a connection that the server ends under the lent client of a clear", () => {
+  // pg emits 'error' on a lent client whose socket ends while no query is in flight, and a client with no
+  // listener turns that into an uncaught exception: the pod would die on a database restart. `killBefore`
+  // ends the backend of the lent connection just before its nth statement (BEGIN is 1).
+  function killingPool(/** @type {pg.Pool} */ real, /** @type {number} */ killBefore) {
+    const seen = { statements: 0, destroyed: /** @type {unknown[]} */ ([]) };
+    return {
+      seen,
+      connect: async () => {
+        const client = /** @type {any} */ (await real.connect());
+        const pid = (await client.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+        const original = client.query;
+        const release = client.release;
+        let n = 0;
+        // The lent client is the real one, so that its 'error' events are the real ones; its `query` and
+        // `release` are put back when it goes back to the pool.
+        client.query = async (/** @type {any[]} */ ...args) => {
+          n += 1;
+          seen.statements = n;
+          if (n === killBefore) {
+            const ended = new Promise((resolve) => client.once("end", resolve));
+            await admin.query("SELECT pg_terminate_backend($1)", [pid]);
+            await Promise.race([ended, sleep(3000)]);
+          }
+          return original.apply(client, args);
+        };
+        client.release = (/** @type {any} */ err) => {
+          client.query = original;
+          client.release = release;
+          seen.destroyed.push(err);
+          return release.call(client, err);
+        };
+        return client;
+      },
+    };
+  }
+
+  it("rejects at every statement, deletes nothing, raises no unhandled error event, and destroys the connection", async () => {
+    const victims = new pg.Pool({ connectionString: db.url, max: 2, application_name: "erasure-victim" });
+    victims.on("error", () => {});
+    const uncaught = /** @type {unknown[]} */ ([]);
+    const onUncaught = (/** @type {unknown} */ e) => uncaught.push(e);
+    process.on("uncaughtException", onUncaught);
+    try {
+      // A clear of a learner with an account: BEGIN, SET LOCAL, the learner lock, the user row, two deletes,
+      // COMMIT, that is 7 statements, each a kill point.
+      const dry = killingPool(victims, 0);
+      const probe = await fullLearner();
+      assert.equal(await clearLearnerHistoryOnPool(dry, probe.u), 2);
+      assert.equal(dry.seen.statements, 7);
+      for (let at = 1; at <= 7; at += 1) {
+        const A = await fullLearner();
+        const before = await counts(A.u);
+        const pool = killingPool(victims, at);
+        const outcome = await settle(clearLearnerHistoryOnPool(pool, A.u));
+        assert.ok(outcome.error, `backend ended before statement ${at}: the clear rejected`);
+        assert.deepEqual(await counts(A.u), before, `before statement ${at}: nothing deleted`);
+        assert.equal(pool.seen.destroyed.length, 1);
+        assert.ok(pool.seen.destroyed[0], `before statement ${at}: the connection is destroyed, not reused`);
+        assert.deepEqual(uncaught, [], `before statement ${at}: no unhandled 'error' event`);
+      }
+      // The pool is usable after all of it: the destroyed connections were not handed out again.
+      const B = await fullLearner();
+      assert.equal(await clearLearnerHistoryOnPool(victims, B.u), 2);
+    } finally {
+      process.off("uncaughtException", onUncaught);
+      await victims.end();
+    }
+  });
+
+  it("the advisory lock class of the clear is the one of the session store", async () => {
+    const store = await import("../server/academy/session/store.mjs");
+    assert.equal(store.LEARNING_LOCK_CLASS, LEARNING_CLASS);
+    assert.equal((await import("../server/academy/session/erasure.mjs")).LEARNING_LOCK_CLASS, LEARNING_CLASS);
   });
 });
