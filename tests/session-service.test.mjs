@@ -24,11 +24,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import pg from "pg";
-import {
-  createSessionService,
-  SessionError,
-  SliceNotBuiltError,
-} from "../server/academy/session/service.mjs";
+import { createSessionService, SessionError } from "../server/academy/session/service.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import {
   BIG_BUNDLE,
@@ -56,6 +52,7 @@ import {
   sid,
   tbl,
   without,
+  withoutPurge,
   writesOf,
 } from "./helpers/session-fixture.mjs";
 
@@ -292,12 +289,6 @@ it("start: checks, in order, each refusal alone creates and stores nothing", asy
   assert.deepEqual(await quotaRows(user), []);
 });
 
-it("start: a request with `replace` is refused as not built (slice 1e), never ignored", async () => {
-  const user = await newUser(pool);
-  const body = startBody({ replace: { sessionId: sid(1), expectedSessionVersion: 1 } });
-  await writesNothing(user, (svc) => assert.rejects(svc.start(user, body), SliceNotBuiltError));
-});
-
 it("start: key reused with another payload is idempotency_conflict, a size out of bounds included; mock_exam wins over both", async () => {
   const user = await newUser(pool);
   const k = nextKey();
@@ -325,7 +316,9 @@ it("start: a second start returns the active session as it is (resumed), whateve
   const user = await newUser(pool);
   const clock = clockAt();
   const first = await service(bank0, clock).start(user, startBody());
-  clock.date = new Date(NOW.getTime() + 3 * DAY);
+  // Two days on: the quota row of the first day is not yet stale (a day is stale when more than two UTC days old,
+  // and every start purges), so "claims nothing" below is still readable from the learner's own row.
+  clock.date = new Date(NOW.getTime() + 2 * DAY);
   const before = await sessionRows(user);
   const again = await service(bank0, clock).start(
     user,
@@ -1252,7 +1245,7 @@ it("T1: a mock_exam row is refused by get (id and course), submit and start, wit
   const rec = recordingPool(pool);
   const noIo = createSessionService({ pool: rec, bank: bank0, now: clockAt().now });
   await refused(noIo.start(user, mockStart), "mode_not_available");
-  assert.deepEqual(rec.statements, [], "refused before anything is read");
+  assert.deepEqual(withoutPurge(rec.statements), [], "refused before anything is read");
   await writesNothing(user, (s) =>
     refused(s.start(user, { ...mockStart, idempotencyKey: nextKey() }), "mode_not_available"),
   );
@@ -1414,6 +1407,9 @@ async function expiredSession(over = {}) {
   const { snapshot } = await svc.start(user, startBody({ size: 3, ...over }, startKeyValue));
   const { snapshot: s2 } = await svc.submit(user, act(snapshot, "answer"));
   clock.date = new Date(NOW.getTime() + 40 * DAY);
+  // 40 days on, the quota row of the first day is stale and the purge that every later start runs removes it
+  // (slice 1e, line 6). These tests are about what the start's own transaction writes, so they begin without it.
+  await pool.query(`DELETE FROM academy_session_quota WHERE user_id = $1`, [user]);
   return { user, clock, svc, snapshot: s2, startKey: startKeyValue, sessionId: snapshot.sessionId };
 }
 const oldRow = async (user) => (await sessionRows(user))[0];
@@ -1452,10 +1448,7 @@ it("T1: a start on an expired active session stores the expiry and its score, th
       [fresh.id, false],
     ],
   );
-  assert.deepEqual(await quotaRows(user), [
-    { day: "2026-12-10", channel: "web", sessions: 1, items: 3 },
-    { day: "2027-01-19", channel: "web", sessions: 1, items: 5 },
-  ]);
+  assert.deepEqual(await quotaRows(user), [{ day: "2027-01-19", channel: "web", sessions: 1, items: 5 }]);
 });
 
 it("T1: an expiry stored late scores with the serving bundle: a pending item that is gone counts as withdrawn", async () => {
@@ -1622,7 +1615,6 @@ it("a statement that touches no row it had to touch is a plain error, never a do
           (/** @type {any} */ e) => e,
         );
       assert.ok(!(err instanceof SessionError), `${action}: not a domain answer: ${err}`);
-      assert.ok(!(err instanceof SliceNotBuiltError));
       assert.equal(err.code, undefined, `${action}: no code`);
       assert.match(err.message, /expected one row, changed 0/);
       assert.deepEqual(await dumpDb(pool, user), before, `${action}: nothing was committed`);
@@ -1716,7 +1708,7 @@ it("a deadlock or serialization failure is retried once; the second one is tempo
     const once = flakyPool(pool, 1, code);
     const svc = createSessionService({ pool: once, bank: bank0, now: clockAt().now, random: lcg(3) });
     const { snapshot } = await svc.start(user, startBody({ size: 2 }));
-    assert.equal(once.connections(), 2, `${code}: retried once`);
+    assert.equal(once.connections(), 3, `${code}: the transaction twice, and the purge that follows it`);
     const twice = flakyPool(pool, 2, code);
     const failing = createSessionService({ pool: twice, bank: bank0, now: clockAt().now });
     await refused(failing.submit(user, act(snapshot, "answer")), "temporarily_unavailable");
@@ -1740,7 +1732,13 @@ it("a pool that cannot lend a connection, a refused or a lost connection, are te
   ];
   for (const err of errors) {
     const broken = { connect: () => Promise.reject(err) };
-    const svc = createSessionService({ pool: broken, bank: bank0, now: clockAt().now });
+    // The purge of a start cannot lend a connection either; its error is swallowed (here: not logged).
+    const svc = createSessionService({
+      pool: broken,
+      bank: bank0,
+      now: clockAt().now,
+      onPurgeError: () => {},
+    });
     await refused(svc.start(user, startBody()), "temporarily_unavailable");
     await refused(svc.submit(user, act(snapshot, "answer")), "temporarily_unavailable");
     await refused(svc.get(user, { sessionId: snapshot.sessionId }), "temporarily_unavailable");
@@ -1756,6 +1754,7 @@ it("a pool that cannot lend a connection, a refused or a lost connection, are te
     pool: { connect: () => Promise.reject(Object.assign(new Error("syntax"), { code: "42601" })) },
     bank: bank0,
     now: clockAt().now,
+    onPurgeError: () => {},
   });
   await assert.rejects(
     syntax.start(user, startBody()),

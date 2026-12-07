@@ -1,7 +1,7 @@
 /**
- * The database layer of the practice-session domain (issue #707, slice 1d):
- * the SQL of start, get and submit, behind functions that take a client or a
- * pool. Nothing imports it yet, so it changes nothing in production; the
+ * The database layer of the practice-session domain (issue #707, slices 1d and
+ * 1e): the SQL of start, get, submit, finish, results, replace and the purge,
+ * behind functions that take a client or a pool. Nothing imports it yet, so it changes nothing in production; the
  * service (service.mjs) calls it and policy.mjs decides. Nothing here decides
  * policy: it reads rows, maps them to the camelCase objects the policy reads,
  * and writes what the policy said to write.
@@ -31,7 +31,14 @@
  * a real deadlock ends as 55P03 after about 1 s (temporarily_unavailable, nothing
  * written), never retried. Either way nothing is half-written.
  *
- * A read of one snapshot (get) runs in one REPEATABLE READ READ ONLY transaction
+ * The purge (slice 1e) takes its locks in the order of "Implementation
+ * clarifications", line 6 ([AM-13]): it holds the "user" row of a session's owner
+ * (FOR KEY SHARE SKIP LOCKED) before it locks that owner's session (FOR UPDATE
+ * SKIP LOCKED), and it never takes the learner advisory lock. Its transaction is
+ * the write transaction of a start without the retry: a failed purge rolls back
+ * whole and leaves its rows to a later start.
+ *
+ * A read of one snapshot (get, results) runs in one REPEATABLE READ READ ONLY transaction
  * on one client, so that a write that commits meanwhile shows wholly or not at
  * all. No path here holds one pool connection while asking for another.
  *
@@ -46,7 +53,7 @@
  * file cannot extend. tests/session-store.test.mjs pins the copy to db.mjs's own
  * `LATEST_ATTEMPTS_IN_SQL`, byte for byte, so the two cannot drift apart.
  */
-import { SessionPolicyError } from "./policy.mjs";
+import { SessionPolicyError, utcDay } from "./policy.mjs";
 
 /** The advisory lock class of every session write and of the clear ("Implementation clarifications", line 11). */
 export const LEARNING_LOCK_CLASS = 1755900000;
@@ -143,6 +150,17 @@ async function transactionWithRetry(pool, begin, fn) {
  * @returns {Promise<T>}
  */
 export const withWriteTransaction = (pool, fn) => transactionWithRetry(pool, BEGIN_WRITE, fn);
+
+/**
+ * The same transaction with no retry, for the purge: it is maintenance apart from a start, its errors are
+ * logged and swallowed, and a deadlock or a serialization failure leaves its rows to a later start.
+ *
+ * @template T
+ * @param {{ connect: () => Promise<any> }} pool
+ * @param {(client: any) => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+export const withWriteTransactionOnce = (pool, fn) => transactionOnce(pool, BEGIN_WRITE, fn);
 
 /**
  * A read of one committed state: REPEATABLE READ READ ONLY on one client, so every
@@ -786,4 +804,146 @@ export async function updateSession(db, { userId, sessionId, expectedVersion, af
     ),
     "update session",
   );
+}
+
+// ---------------------------------------------------------------------- purge
+
+/**
+ * The bounds and the ages of one purge ("Implementation clarifications", line 6): at most 20 sessions and
+ * 500 quota rows; a session is purgeable more than 90 days after it finished (any reason but expiry) or
+ * after its `expires_at` (finished as expired, or still stored active); the redundant `expires_at` bound of
+ * 60 days lets one index serve both branches; a quota row is purgeable when its day is more than two UTC
+ * days old.
+ */
+export const PURGE = Object.freeze({
+  sessions: 20,
+  quotaRows: 500,
+  retentionDays: 90,
+  redundantExpiryDays: 60,
+  quotaDays: 2,
+});
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The cutoffs of a purge at `now`, as the parameters of its statements. A row is purgeable when its time is
+ * strictly before the cutoff, so "more than 90 days old" is exclusive of exactly 90 days.
+ *
+ * @param {Date} now
+ * @returns {{ retention: Date, redundant: Date, quotaDay: string }}
+ */
+export function purgeCutoffs(now) {
+  const t = now.getTime();
+  const today = Date.parse(`${utcDay(now)}T00:00:00.000Z`);
+  return {
+    retention: new Date(t - PURGE.retentionDays * DAY_MS),
+    redundant: new Date(t - PURGE.redundantExpiryDays * DAY_MS),
+    quotaDay: new Date(today - PURGE.quotaDays * DAY_MS).toISOString().slice(0, 10),
+  };
+}
+
+/**
+ * The predicate of a purgeable session, over `$1` (the retention cutoff) and `$2` (the redundant cutoff).
+ * The two kinds do not overlap: `expires_at` alone never makes purgeable a session finished for another
+ * reason than expiry. An unfinished `mock_exam` row is never purgeable (its retention is A7's).
+ */
+const PURGEABLE = `(
+        (status = 'finished' AND finished_reason <> 'expired' AND finished_at < $1)
+     OR ((status = 'active' OR (status = 'finished' AND finished_reason = 'expired')) AND expires_at < $1)
+      )
+      AND expires_at < $2
+      AND NOT (status = 'active' AND mode = 'mock_exam')`;
+
+/** @param {boolean} excluding */
+const notThe = (excluding) => (excluding ? ` AND id <> $3::uuid` : ``);
+
+/**
+ * (i) The owners of at most 20 purgeable sessions, read without a lock. Exported as text so that a test can
+ * ask the planner about exactly this statement.
+ *
+ * @param {boolean} excluding a session id is excluded (`$3`)
+ */
+export const purgeOwnersSql = (excluding) => `SELECT DISTINCT user_id FROM (
+    SELECT user_id FROM academy_session
+     WHERE ${PURGEABLE}${notThe(excluding)}
+     ORDER BY expires_at, id
+     LIMIT ${PURGE.sessions}) q`;
+
+/** (ii) The owners' "user" rows, FOR KEY SHARE SKIP LOCKED, in a statement of their own. */
+export const PURGE_LOCK_USERS_SQL = `SELECT id FROM "user" WHERE id = ANY($1::text[]) ORDER BY id FOR KEY SHARE SKIP LOCKED`;
+
+/**
+ * (iii) At most 20 purgeable sessions of the owners now held (the last parameter), FOR UPDATE SKIP LOCKED.
+ *
+ * @param {boolean} excluding
+ */
+export const purgeSelectSql = (excluding) => `SELECT id FROM academy_session
+     WHERE user_id = ANY($${excluding ? 4 : 3}::text[]) AND ${PURGEABLE}${notThe(excluding)}
+     ORDER BY expires_at, id
+     LIMIT ${PURGE.sessions}
+       FOR UPDATE SKIP LOCKED`;
+
+/** The stale quota rows, at most 500, FOR UPDATE SKIP LOCKED: rows that a deletion holds are left alone. */
+export const PURGE_QUOTA_SELECT_SQL = `SELECT user_id, day::text AS day, channel FROM academy_session_quota
+     WHERE day < $1::date
+     ORDER BY day
+     LIMIT ${PURGE.quotaRows}
+       FOR UPDATE SKIP LOCKED`;
+
+/**
+ * One purge on a client inside its own transaction (store.withWriteTransactionOnce): the owners, their
+ * "user" rows, their purgeable sessions (receipts and items cascade), the stale quota rows. The order of
+ * the locks is the design's ([AM-13]): a session is locked only after its owner's "user" row is held, and
+ * the sessions of an owner whose row is held by a deletion are left to a later purge.
+ *
+ * @param {Queryable} db
+ * @param {{ now: Date, excludeSessionId?: string | null }} options `excludeSessionId`: the session that a
+ *   replayed start returned, which the purge leaves alone
+ * @returns {Promise<{ sessions: number, quotaRows: number }>} what this purge removed
+ */
+export async function purgeStale(db, { now, excludeSessionId = null }) {
+  const cut = purgeCutoffs(now);
+  const excluding = excludeSessionId !== null && excludeSessionId !== undefined;
+  /** @type {any[]} */
+  const exclusion = excluding ? [excludeSessionId] : [];
+
+  const owners = await db.query(purgeOwnersSql(excluding), [cut.retention, cut.redundant, ...exclusion]);
+  let sessions = 0;
+  if (owners.rows.length > 0) {
+    const held = await db.query(PURGE_LOCK_USERS_SQL, [owners.rows.map((/** @type {any} */ r) => r.user_id)]);
+    if (held.rows.length > 0) {
+      const chosen = await db.query(purgeSelectSql(excluding), [
+        cut.retention,
+        cut.redundant,
+        ...exclusion,
+        held.rows.map((/** @type {any} */ r) => r.id),
+      ]);
+      if (chosen.rows.length > 0) {
+        const ids = chosen.rows.map((/** @type {any} */ r) => r.id);
+        const res = await db.query(`DELETE FROM academy_session WHERE id = ANY($1::uuid[])`, [ids]);
+        // The rows are locked by this transaction: every one of them goes.
+        if (res.rowCount !== ids.length)
+          throw new Error(`purge: removed ${res.rowCount} of ${ids.length} sessions`);
+        sessions = ids.length;
+      }
+    }
+  }
+
+  let quotaRows = 0;
+  const stale = await db.query(PURGE_QUOTA_SELECT_SQL, [cut.quotaDay]);
+  if (stale.rows.length > 0) {
+    const res = await db.query(
+      `DELETE FROM academy_session_quota
+        WHERE (user_id, day, channel) IN (SELECT * FROM unnest($1::text[], $2::date[], $3::text[]))`,
+      [
+        stale.rows.map((/** @type {any} */ r) => r.user_id),
+        stale.rows.map((/** @type {any} */ r) => r.day),
+        stale.rows.map((/** @type {any} */ r) => r.channel),
+      ],
+    );
+    if (res.rowCount !== stale.rows.length) {
+      throw new Error(`purge: removed ${res.rowCount} of ${stale.rows.length} quota rows`);
+    }
+    quotaRows = stale.rows.length;
+  }
+  return { sessions, quotaRows };
 }

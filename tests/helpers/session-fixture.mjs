@@ -194,6 +194,14 @@ export function rewritingPool(pool, rewrite) {
     },
   };
 }
+/**
+ * The statements of a start without its purge: the purge is the last transaction a start runs, in its own
+ * (slice 1e), so this drops the last transaction, that is, everything from the last `BEGIN`.
+ */
+export function withoutPurge(/** @type {string[]} */ statements) {
+  const begins = statements.flatMap((s, n) => (/^\s*BEGIN\b/.test(s) ? [n] : []));
+  return begins.length === 0 ? statements : statements.slice(0, begins[begins.length - 1]);
+}
 export const WRITE_RE = /^\s*(INSERT|UPDATE|DELETE)\b/i;
 export const writesOf = (/** @type {string[]} */ statements) =>
   statements.filter((s) => WRITE_RE.test(s.replace(/^BEGIN;[^]*?lock_timeout = '1s'/, "")));

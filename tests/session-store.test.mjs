@@ -36,6 +36,7 @@ import {
   sid,
   tbl,
   dumpDb,
+  withoutPurge,
 } from "./helpers/session-fixture.mjs";
 
 const db = await createThrowawayDb();
@@ -257,7 +258,13 @@ it("a connection that the server ends under a lent client is temporarily_unavail
   const onUncaught = (/** @type {unknown} */ e) => uncaught.push(e);
   process.on("uncaughtException", onUncaught);
   const svcOn = (/** @type {any} */ p) =>
-    createSessionService({ pool: p, bank: bank0, now: clockAt().now, random: lcg(5) });
+    createSessionService({
+      pool: p,
+      bank: bank0,
+      now: clockAt().now,
+      random: lcg(5),
+      onPurgeError: () => {},
+    });
   // Each operation on a learner of its own, so that every kill point starts from the same stored state.
   const operations = tbl([
     [
@@ -289,7 +296,9 @@ it("a connection that the server ends under a lent client is temporarily_unavail
       // One run that kills nothing counts the statements of the operation, BEGIN to COMMIT: each is a kill point.
       const dry = killingPool(pool, 0);
       await (await setup()).run(svcOn(dry));
-      const statements = dry.seen.statements.length;
+      // A start ends with its purge, a transaction of its own whose failure is swallowed (slice 1e): the kill
+      // points of a start are those of its own transaction. The purge's are in session-purge.test.mjs.
+      const statements = (name === "start" ? withoutPurge(dry.seen.statements) : dry.seen.statements).length;
       assert.ok(statements >= 4, `${name}: ${statements} statements`);
       for (let at = 1; at <= statements; at += 1) {
         const { user, run } = await setup();
