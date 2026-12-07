@@ -40,7 +40,7 @@ options:
       Run:ai, not this operator."
 evidence:
   - source_id: src-nb-3p-integrations-run-ai
-    source_sha256: 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4
+    source_sha256: 59721954c0ede747d0edf81e5f98730227094c5ba86858fb7749f87864d97ed0
     excerpt: "It dynamically allocates GPU resources, prevents idle GPUs, and
       enables GPU sharing across multiple workloads and users to make full use
       of available resources."
@@ -50,6 +50,6 @@ authored:
   at: "2026-11-30T19:34:59Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: ebf8cccdac37a342d717c3a1c685a683ad11a8ebbdd55d356f84f7477a8aae36
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: c3119948aaef6112ea12ef6ba59aaf65bf52c10ec5118864e56da732bdb41b67

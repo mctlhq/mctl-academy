@@ -1,0 +1,104 @@
+{
+  "reviewer": "agent:drift-reviewer-a2",
+  "reviewed_at": "2026-12-07T18:50:12Z",
+  "questions": [
+    {
+      "id": "q-e71c4a9f2d85",
+      "content_sha256": "11f30a736421b2e643e91d7a79939b6afe5d144b33b8aa3725a774a958ac6d9e",
+      "approved": true,
+      "reason": "Budgets page still says 'A budget does not stop or cap your usage' and 'To limit usage, you can request a quota decrease'; only the Prerequisites role text changed. Key (quota decrease) is the sole correct option; distractors (earlier threshold, daily period, more recipients) still match the page.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-9e3c5a187db2",
+      "content_sha256": "a68b1e2f8411bc2096d9dedbec278534c03087403704d508899277af861898b0",
+      "approved": true,
+      "reason": "Limitations section still states bucket type cannot change regular<->filesystem; Attached buckets tab, preview status and update-operation scope (ownership, permissions, logging) all still match. Change is prerequisites role text only.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-4b9f2e6a8c17",
+      "content_sha256": "c3119948aaef6112ea12ef6ba59aaf65bf52c10ec5118864e56da732bdb41b67",
+      "approved": true,
+      "reason": "Run:ai overview sentence is verbatim in the new page; GPU Operator is still installed by the k8s-training solution, so distractor b stays wrong. Only the role prerequisite changed.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-7e4a9c3f1d86",
+      "content_sha256": "09efb89a05d1c8217267e6e388cdbe38276368a91f6e220ed81585391c0c3229",
+      "approved": true,
+      "reason": "Costs section unchanged: only running Managed Kubernetes nodes are charged and Managed Service for SkyPilot is free; both excerpts verbatim. Only the role prerequisite changed.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-c1a7f3d9e526",
+      "content_sha256": "c723ff2f046ec92eb65c72d66e434abbff250e72676d30ca92769632ebdfeef4",
+      "approved": true,
+      "reason": "Note 'You can deploy each application in a project once. To deploy an application again, delete its previous deployment first.' is verbatim in the new page; preview/GA and Deploy on cluster/Deploy application wording for distractors still holds.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-7f1a93cd5e82",
+      "content_sha256": "d70e10eddefaf1d59027f981933396ed600e374317e21c94a420c09bab61b366",
+      "approved": true,
+      "reason": "Limitations still state type cannot change, bucket policies cannot grant anonymous access to filesystem buckets, delayed deletion/restoration unsupported, object integrity checksums unsupported: key and all three distractor rebuttals match the new page.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-8f3c1a9e6d52",
+      "content_sha256": "8609b4ebe024e9636c78468822abdb0044c6168de2ba7be200a26b1555635698",
+      "approved": true,
+      "reason": "dstack intro (open-source orchestrator, streamlined alternative to Slurm and Kubernetes) is verbatim in the new page; the only change is the restored admin role prerequisite. Key b is still the sole option avoiding a Slurm/Kubernetes cluster.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-sa1gpusel9x2",
+      "content_sha256": "e9f9956277979f7944ac08ee529df8bc95e1f587189049f8d473db9ed5f3b1e8",
+      "approved": true,
+      "reason": "Scope section still says VMs without GPUs are not covered and the Terraform provider does not support the capacity advisor; page now states at least the viewer role, consistent with the option c explanation. Link /serverless/index.md moved to /serverless/overview.md: no effect.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-4c9a7e2f8b61",
+      "content_sha256": "76a39b88cbff67feb57abc217fc62f105d0372f6890d3f90be8d9a87f0167db0",
+      "approved": true,
+      "reason": "Import steps (upload image file to an Object Storage bucket, create an image in Compute; bucket, image and VM in the same region) are verbatim in the new page. Only the admin role prerequisite text was restored.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-sa2chkpt7m3v",
+      "content_sha256": "f3db1429ac56ab959ed41c986c352e16d24fe7484115fc055507e41d66fd0658",
+      "approved": true,
+      "reason": "Snapshots remain project-scoped (verbatim sentence present) and still support SSD, SSD Non-replicated and SSD IO M3, so distractors b-d stay wrong. Other diff is role text, list numbering and repeated 'theme={null}' fences in code blocks: not relevant.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-5c3a7e9b1f48",
+      "content_sha256": "5c521afdedb3dd9e0c3a2b8f8c74c7dfc550fee4448b08cecea41e9ae06fd2a1",
+      "approved": true,
+      "reason": "All three excerpts verbatim; use_lockfile = true with 'Lock the state from concurrent modifications' still present, versioning is still described as recommended but cost-increasing. Key a is the sole correct option; only the admin role prerequisite changed.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-c6e2a4918fd3",
+      "content_sha256": "1982e6267dfe8c4dded703e9cc8dac2065abed876b293ab03c12d49fc4bfa6b3",
+      "approved": true,
+      "reason": "Same budgets page as q-e71c4a9f2d85: both excerpts verbatim, All usage scope and daily/monthly period wording still match distractors c and d. Key (quota decrease) is unambiguous.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-sa3costtr4j8",
+      "content_sha256": "b6c83c4739a6c7ac8fd460c846b1122ee8e1f944868d035622f9f39108ff8c9c",
+      "approved": true,
+      "reason": "Both excerpts verbatim (reduce costs but no guaranteed availability; local SSD ephemeral); spot-price billing and no regular<->preemptible conversion still stated. Only removal of subnet lines in code samples changed, irrelevant to the question.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    },
+    {
+      "id": "q-1f84b3e9c572",
+      "content_sha256": "099d964a3ee76fccb165b51cb5ce5cb0c707920bfeeab229e7b78a0d167678e4",
+      "approved": true,
+      "reason": "Same-region destination bucket requirement verbatim and repeated per interface; page now names the roles explicitly (admin or auditlogs.audit-event-exporter on the tenant, storage.uploader on the bucket), which confirms distractor c is the reverse, and prefix is optional (default auditlogs) refuting d.",
+      "reviewed_at": "2026-12-07T18:50:12Z"
+    }
+  ]
+}

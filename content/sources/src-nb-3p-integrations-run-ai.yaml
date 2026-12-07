@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-3p-integrations-run-ai
 url: https://docs.nebius.com/3p-integrations/run-ai.md
 title: Configuring a Managed Service for Kubernetes cluster to work in Run:ai
-retrieved_at: 2026-11-30T19:37:32Z
-sha256: 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4
+retrieved_at: 2026-12-07T18:42:28Z
+sha256: 59721954c0ede747d0edf81e5f98730227094c5ba86858fb7749f87864d97ed0
 objectives:
   - domain-3/ie-inference-pipelines
   - domain-1/sa-orchestration-overlays
 snapshot:
   bucket: academy-source-snapshots
-  key: 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4
+  key: 59721954c0ede747d0edf81e5f98730227094c5ba86858fb7749f87864d97ed0
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-1/sa-orchestration-overlays
 versions:
   - 95f8ea4f180c6a49f2c11354ab32205b0f67a1a9b112bbb8e36a36aeccc49937
+  - 800a7c50305a846d84d9a65ba80f8f5bfcd7aea863314555ebc7bf4293c562f4

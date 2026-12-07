@@ -39,7 +39,7 @@ options:
       describe an in-place reconfiguration path for an existing deployment."
 evidence:
   - source_id: src-nb-applications-deploy
-    source_sha256: 03672de3005abe88c408f61bf4c0e385d88a6d8bb127d45506eb9fcdc415085b
+    source_sha256: 0641bad8e09a7b775bd85b237e3f11c73c72c3627b81f1ed65f76071f4f4425c
     excerpt: "You can deploy each application in a project once. To deploy an
       application again, delete its previous deployment first."
     locator: "How to find and deploy an application, note"
@@ -48,6 +48,6 @@ authored:
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 63ac1558f2e958f07c4cbe02e74f0c167c9c92e82ea32d437bfb68086c8dd980
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: c723ff2f046ec92eb65c72d66e434abbff250e72676d30ca92769632ebdfeef4
