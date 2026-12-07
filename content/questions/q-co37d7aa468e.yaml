@@ -27,12 +27,12 @@ evidence:
   - source_id: src-co-manage-projects
     excerpt: For an existing project, you can only edit the name. You cannot move a
       project to another region or tenant.
-    source_sha256: a7c8123c577be7c2bab100844bb1a629bb14cad9b018c87856bff8bea63bd162
+    source_sha256: e5d49febdf8ccb1fa866c5bfcd2624645b368b4abf673b8700252a0ac2d83d6f
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: b82e99df62dce85f633be30dee75a406690f465d17b499a2128384d96a888f2f
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 9958efde67e07642c170b67ef6b37cd6a93af9ec89141a366aa35d24608fd66a

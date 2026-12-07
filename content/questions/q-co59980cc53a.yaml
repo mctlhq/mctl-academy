@@ -26,12 +26,12 @@ options:
 evidence:
   - source_id: src-co-logs-query-language
     excerpt: '`sp_serial`: Compute virtual machines (serial logs)'
-    source_sha256: 1eb2020a44520d9b9a8fc338e4522a021de9d183a8f4e8d460be629ea5b905c4
+    source_sha256: c4d054bcb5b160d696ed60dbbdc792e800fc0b5db125c146d332546d30d1e33f
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 406086cb3916d6c478f14611031c50581e00940faa9cac92e60ecd718da4ac9e
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 04960ea8ebf7d26637ad77acdfaa08e008b742a553b8e1638a89e8f0dde56d8d
