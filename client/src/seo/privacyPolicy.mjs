@@ -317,7 +317,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "Deleted once older than two days, or with your account. Clearing your history does not remove it"
+            "text": "Deleted with your account. Otherwise it becomes eligible for deletion once it is older than two days and is deleted opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. Clearing your history does not remove it"
           }
         ]
       ],
