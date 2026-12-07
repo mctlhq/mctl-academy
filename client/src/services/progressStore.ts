@@ -71,6 +71,12 @@ export interface QuestionAttempt {
    * backfills as before.
    */
   superseded?: boolean;
+  /**
+   * Set on a row that `recordServerAttempt` added from a practice session's feedback: its time is the server's,
+   * not this device's clock, so it is never marked superseded as clock skew (a response that arrives late must
+   * not hide a newer answer the server stamped meanwhile).
+   */
+  fromSession?: boolean;
 }
 
 /**
@@ -505,7 +511,8 @@ const rowId = (a: { questionId: string; attemptedAt: string }): string =>
  *
  * `fresh` is true for a first response (`replayed: false`). Then every synced row of the question with a later
  * time, which can only come from a device clock ahead of the server's, is marked superseded so that it does
- * not hide this answer. Unsynced rows are untouched.
+ * not hide this answer. Unsynced rows and rows added by an earlier session answer (`fromSession`, server time)
+ * are untouched.
  */
 export function recordServerAttempt(row: {
   questionId: string;
@@ -524,6 +531,7 @@ export function recordServerAttempt(row: {
       row.fresh &&
       r.questionId === row.questionId &&
       r.synced === true &&
+      r.fromSession !== true &&
       r.superseded !== true &&
       new Date(r.attemptedAt).getTime() > at
         ? { ...r, superseded: true }
@@ -536,6 +544,7 @@ export function recordServerAttempt(row: {
       attemptedAt: row.attemptedAt,
       optionId: row.optionId,
       synced: true,
+      fromSession: true,
     });
     setItem(key, JSON.stringify(next));
     progressVersion.value += 1;
@@ -625,6 +634,7 @@ export async function syncFromServer({
       const s = serverLatest.get(a.questionId);
       if (
         a.synced === true &&
+        a.fromSession !== true &&
         a.superseded !== true &&
         s &&
         heldBefore.has(rowId(a)) &&

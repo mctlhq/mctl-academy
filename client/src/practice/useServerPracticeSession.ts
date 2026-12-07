@@ -201,6 +201,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         retryAction = retry;
         return true;
       case "failed":
+        pending = null;
         notice.value = r.notice;
         phase.value = "failed";
         return true;
@@ -255,10 +256,15 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
           if (!live(g)) return;
           const r2 = recover(again);
           if (r2.kind === "applied") {
-            show(snapshotOf(again)!);
-            return;
-          }
-          if (r2.kind === "gone") remember(null);
+            const old = snapshotOf(again)!;
+            // The end screen is reopened only for the selection it was for; another filter or domain asked
+            // for by the page starts that one (the old reference is dropped).
+            if (!mismatch(old)) {
+              show(old);
+              return;
+            }
+            remember(null);
+          } else if (r2.kind === "gone") remember(null);
           else if (handleCommon(r2, again, () => void load())) return;
           else {
             phase.value = "error";

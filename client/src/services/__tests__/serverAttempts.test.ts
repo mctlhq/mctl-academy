@@ -79,6 +79,7 @@ describe("recordServerAttempt", () => {
         attemptedAt: T10,
         optionId: "b",
         synced: true,
+        fromSession: true,
       },
     ]);
     expect(spy).not.toHaveBeenCalled();
@@ -132,6 +133,16 @@ describe("syncFromServer and the skew repair", () => {
     await syncFromServer();
     expect(superseded()).toEqual([]);
     expect(getStoredAttempts()).toHaveLength(1);
+  });
+
+  it("a late first response does not supersede a newer answer the server stamped meanwhile (fromSession rows)", () => {
+    // Another tab answered the question again and its feedback was recorded first (T12); the response of the
+    // earlier answer (T10, still replayed:false) arrives afterwards and must not hide the newer row.
+    answer("q-1", T12, true);
+    answer("q-1", T10, true);
+    expect(superseded()).toEqual([]);
+    const latest = latestPerQuestion(getStoredAttempts()).find((a) => a.questionId === "q-1")!;
+    expect(latest.attemptedAt).toBe(T12);
   });
 
   it("the practice screen's sync supersedes the skewed row and adds the server's", async () => {

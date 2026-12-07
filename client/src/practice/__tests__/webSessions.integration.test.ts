@@ -1138,4 +1138,33 @@ describe("the session reference: a finished session is reopened by its id after 
     expect(live().calls.filter((c) => c.path.endsWith("/start"))).toEqual([]);
     expect(await dbSessions(user)).toHaveLength(1);
   });
+
+  ok()(
+    "a finished session of another selection is not reopened: the page's own selection starts",
+    async () => {
+      const a = mount(user);
+      await settle(a.session);
+      await answerAndNext(a.session, "right");
+      const snap = a.session.snapshot.value!;
+      expect(snap.filter).toBe("remaining");
+      expect(
+        (
+          await live().api(user, "POST", "/api/practice-sessions/finish", {
+            sessionId: snap.sessionId,
+            expectedSessionVersion: snap.sessionVersion,
+          })
+        ).status,
+      ).toBe(200);
+      a.scope.stop();
+      live().calls.length = 0;
+
+      // "Repeat all" of the end screen: the same course with the filter "all".
+      const b = mount(user, { filter: "all", domainId: null });
+      await settle(b.session);
+      expect(b.session.phase.value).not.toBe("terminal");
+      expect(b.session.snapshot.value!.sessionId).not.toBe(snap.sessionId);
+      expect(b.session.snapshot.value!.filter).toBe("all");
+      expect(live().calls.filter((c) => c.path.endsWith("/start"))).toHaveLength(1);
+    },
+  );
 });
