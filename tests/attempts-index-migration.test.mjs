@@ -19,10 +19,11 @@ const DEFINITION =
   `(user_id, question_id, attempted_at DESC, id DESC) INCLUDE (correct, domain)`;
 
 const up = (url) => migrateMain(url, "up");
-// The practice-session tables (1755900000000), the two CIMD constraint migrations
-// (1755800000000, 1755700000000) and the ledger lifecycle one (#669, 1755600000000)
-// sit on top of this one: they go down first.
+// The mock-exam columns and table (1756000000000), the practice-session tables (1755900000000),
+// the two CIMD constraint migrations (1755800000000, 1755700000000) and the ledger lifecycle
+// one (#669, 1755600000000) sit on top of this one: they go down first.
 const down = async (url) => {
+  await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");
   await migrateMain(url, "down");

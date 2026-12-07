@@ -190,6 +190,14 @@ export function loadQuestionBank({
   // listed" are different answers to a start, so both are kept apart below.
   /** @type {Map<string, { id: string, title: string, domains: ReadonlyArray<{ id: string, title: string }> }>} */
   const courses = new Map();
+  /**
+   * The mock configuration of each course as the catalogue carries it (A7): kept as read, frozen, and judged
+   * by the mock policy when it is used, so that a course whose mock block is odd cannot stop the boot of the
+   * practice sessions.
+   *
+   * @type {Map<string, any>}
+   */
+  const mockConfigs = new Map();
   for (const c of catalog) {
     if (!isNonEmptyString(c?.id) || !COURSE_ID_PATTERN.test(c.id) || !isNonEmptyString(c.title)) {
       fail("catalogue course without a valid id/title");
@@ -204,6 +212,20 @@ export function loadQuestionBank({
       return Object.freeze({ id: d.id, title: d.title });
     });
     courses.set(c.id, Object.freeze({ id: c.id, title: c.title, domains: Object.freeze(domains) }));
+    mockConfigs.set(
+      c.id,
+      deepFreeze({
+        questionCount: c.mock.questionCount,
+        timeLimitMinutes: c.mock.timeLimitMinutes,
+        discloseBankSize: c.mock.discloseBankSize,
+        domains: c.mock.domains.map((d) => ({
+          id: d.id,
+          title: d.title,
+          weight: d.weight,
+          mockQuestions: d.mockQuestions,
+        })),
+      }),
+    );
   }
 
   const macKey = deriveMacKey(secret);
@@ -264,6 +286,14 @@ export function loadQuestionBank({
      * @param {string} courseId
      */
     getCourse: (courseId) => courses.get(courseId),
+    /**
+     * The mock block of a course of the catalogue (`questionCount`, `timeLimitMinutes`, `discloseBankSize`
+     * and the domains with their `mockQuestions`), as the catalogue holds it and unjudged, or undefined when
+     * the catalogue does not list the course. It holds no question and no key.
+     *
+     * @param {string} courseId
+     */
+    getMockConfig: (courseId) => mockConfigs.get(courseId),
     /**
      * The eligible questions of a course, or of one of its domains, in bundle
      * order. undefined means the catalogue does not list that course, or that

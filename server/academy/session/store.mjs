@@ -844,14 +844,24 @@ export function purgeCutoffs(now) {
 /**
  * The predicate of a purgeable session, over `$1` (the retention cutoff) and `$2` (the redundant cutoff).
  * The two kinds do not overlap: `expires_at` alone never makes purgeable a session finished for another
- * reason than expiry. An unfinished `mock_exam` row is never purgeable (its retention is A7's).
+ * reason than expiry. An unfinished `mock_exam` row is purgeable only where the mock policy is on
+ * (`includeUnfinishedMocks`, A7-D8): then, like any session stored `active`, 90 days after its `expires_at`,
+ * removed without being finalized and with no attempt written. Without the policy (the default, and the A4
+ * image) it is never purgeable.
+ *
+ * @param {boolean} includeUnfinishedMocks
  */
-const PURGEABLE = `(
+const purgeable = (includeUnfinishedMocks) => `(
         (status = 'finished' AND finished_reason <> 'expired' AND finished_at < $1)
      OR ((status = 'active' OR (status = 'finished' AND finished_reason = 'expired')) AND expires_at < $1)
       )
-      AND expires_at < $2
-      AND NOT (status = 'active' AND mode = 'mock_exam')`;
+      AND expires_at < $2${
+        includeUnfinishedMocks
+          ? ``
+          : `
+      AND NOT (status = 'active' AND mode = 'mock_exam')`
+      }`;
+const PURGEABLE = purgeable(false);
 
 /** @param {boolean} excluding */
 const notThe = (excluding) => (excluding ? ` AND id <> $3::uuid` : ``);
@@ -861,10 +871,11 @@ const notThe = (excluding) => (excluding ? ` AND id <> $3::uuid` : ``);
  * ask the planner about exactly this statement.
  *
  * @param {boolean} excluding a session id is excluded (`$3`)
+ * @param {boolean} [includeUnfinishedMocks] the mock policy is on: an unfinished mock is purgeable (A7-D8)
  */
-export const purgeOwnersSql = (excluding) => `SELECT DISTINCT user_id FROM (
+export const purgeOwnersSql = (excluding, includeUnfinishedMocks = false) => `SELECT DISTINCT user_id FROM (
     SELECT user_id FROM academy_session
-     WHERE ${PURGEABLE}${notThe(excluding)}
+     WHERE ${includeUnfinishedMocks ? purgeable(true) : PURGEABLE}${notThe(excluding)}
      ORDER BY expires_at, id
      LIMIT ${PURGE.sessions}) q`;
 
@@ -875,9 +886,10 @@ export const PURGE_LOCK_USERS_SQL = `SELECT id FROM "user" WHERE id = ANY($1::te
  * (iii) At most 20 purgeable sessions of the owners now held (the last parameter), FOR UPDATE SKIP LOCKED.
  *
  * @param {boolean} excluding
+ * @param {boolean} [includeUnfinishedMocks]
  */
-export const purgeSelectSql = (excluding) => `SELECT id FROM academy_session
-     WHERE user_id = ANY($${excluding ? 4 : 3}::text[]) AND ${PURGEABLE}${notThe(excluding)}
+export const purgeSelectSql = (excluding, includeUnfinishedMocks = false) => `SELECT id FROM academy_session
+     WHERE user_id = ANY($${excluding ? 4 : 3}::text[]) AND ${includeUnfinishedMocks ? purgeable(true) : PURGEABLE}${notThe(excluding)}
      ORDER BY expires_at, id
      LIMIT ${PURGE.sessions}
        FOR UPDATE SKIP LOCKED`;
@@ -896,22 +908,27 @@ export const PURGE_QUOTA_SELECT_SQL = `SELECT user_id, day::text AS day, channel
  * the sessions of an owner whose row is held by a deletion are left to a later purge.
  *
  * @param {Queryable} db
- * @param {{ now: Date, excludeSessionId?: string | null }} options `excludeSessionId`: the session that a
- *   replayed start returned, which the purge leaves alone
+ * @param {{ now: Date, excludeSessionId?: string | null, includeUnfinishedMocks?: boolean }} options
+ *   `excludeSessionId`: the session that a replayed start returned, which the purge leaves alone;
+ *   `includeUnfinishedMocks`: the mock policy is on, so an unfinished mock 90 days past its `expires_at` goes too
  * @returns {Promise<{ sessions: number, quotaRows: number }>} what this purge removed
  */
-export async function purgeStale(db, { now, excludeSessionId = null }) {
+export async function purgeStale(db, { now, excludeSessionId = null, includeUnfinishedMocks = false }) {
   const cut = purgeCutoffs(now);
   const excluding = excludeSessionId !== null && excludeSessionId !== undefined;
   /** @type {any[]} */
   const exclusion = excluding ? [excludeSessionId] : [];
 
-  const owners = await db.query(purgeOwnersSql(excluding), [cut.retention, cut.redundant, ...exclusion]);
+  const owners = await db.query(purgeOwnersSql(excluding, includeUnfinishedMocks), [
+    cut.retention,
+    cut.redundant,
+    ...exclusion,
+  ]);
   let sessions = 0;
   if (owners.rows.length > 0) {
     const held = await db.query(PURGE_LOCK_USERS_SQL, [owners.rows.map((/** @type {any} */ r) => r.user_id)]);
     if (held.rows.length > 0) {
-      const chosen = await db.query(purgeSelectSql(excluding), [
+      const chosen = await db.query(purgeSelectSql(excluding, includeUnfinishedMocks), [
         cut.retention,
         cut.redundant,
         ...exclusion,

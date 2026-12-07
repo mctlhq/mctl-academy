@@ -42,7 +42,6 @@ import {
   CHANNELS,
   DAILY_CAPS,
   MODES,
-  SNAPSHOT_ERROR_CODES,
   SessionPolicyError,
   checkModeImplemented,
   decideFinish,
@@ -62,28 +61,12 @@ import {
   validateStart,
   validateSubmit,
 } from "./policy.mjs";
+import { SessionError } from "./errors.mjs";
+import { cryptoRandom, validateMockSubmit } from "./mock-policy.mjs";
+import { createMockOperations } from "./mock-service.mjs";
 import * as store from "./store.mjs";
 
-/** A refusal of the design: a typed code, and the caller's snapshot for the five codes that carry one. */
-export class SessionError extends Error {
-  /**
-   * @param {string} code a member of ERROR_CODES
-   * @param {{ snapshot?: any, detail?: string }} [options]
-   */
-  constructor(code, { snapshot, detail } = {}) {
-    super(code);
-    this.name = "SessionError";
-    this.code = code;
-    if (snapshot !== undefined) {
-      if (!SNAPSHOT_ERROR_CODES.includes(code)) throw new TypeError(`${code} carries no snapshot`);
-      this.snapshot = snapshot;
-    } else if (SNAPSHOT_ERROR_CODES.includes(code)) {
-      throw new TypeError(`${code} carries a snapshot`);
-    }
-    // For logs and tests only: not enumerable, so a serializer never sends it.
-    Object.defineProperty(this, "detail", { value: detail, enumerable: false });
-  }
-}
+export { SessionError };
 
 const isNonEmptyString = (/** @type {unknown} */ v) => typeof v === "string" && v.length > 0;
 
@@ -132,6 +115,18 @@ function assertStoredModeImplemented(session) {
 }
 
 /**
+ * A mock row is served on the web channel only (A4 D2: no scored write over MCP; A7-D3: an MCP read never
+ * finalizes). Until the MCP mock read of A8 exists, every operation on a stored mock row from another channel is
+ * refused the way a mode this release does not implement is, before the items are read and before any deadline is
+ * judged, so nothing is written or finalized on its behalf.
+ *
+ * @param {string} channel
+ */
+function assertMockChannel(channel) {
+  if (channel !== "web") throw new SessionError("mode_not_available", { detail: "channel" });
+}
+
+/**
  * Runs one operation and maps what it throws: a SessionError passes, what the
  * policy could not read and what the database failed with in the ways the
  * design maps are `temporarily_unavailable`, and anything else is rethrown.
@@ -159,6 +154,16 @@ async function answering(run) {
  * @param {any} options.bank the question bank of question-bank.mjs (loadQuestionBank)
  * @param {() => Date} [options.now] the clock; read once per transaction attempt
  * @param {() => number} [options.random] [0, 1), for the order of a new session
+ * @param {boolean} [options.mockEnabled] the mock-exam policy of issue #710 (A7) is on. Off by default and wired to
+ *   no flag or route in the first slice: with it off every mock request and every mock row is refused with
+ *   `mode_not_available` and the purge skips unfinished mock rows, which is the A4 floor, byte for byte. With it
+ *   on, a start with `mode` `mock_exam`, and every route on a stored mock row, runs the mock policy
+ *   (mock-service.mjs); a mock is served on the web channel only: start, get, submit, finish and
+ *   results from `mcp` on a mock are `mode_not_available` (A4 D2, A7-D3).
+ * @param {() => number} [options.mockRandom] [0, 1), for the selection and the option order of a new mock; the
+ *   operating system's source by default (`random` stays the practice source)
+ * @param {(client: any) => Promise<Date>} [options.mockClock] the clock of a mock's deadline; the database clock
+ *   by default. A test may inject one; production does not.
  * @param {(err: unknown) => void} [options.onPurgeError] where the error of a failed purge goes; it is never
  *   thrown to the start that ran it. The default logs the SQLSTATE or the error name, nothing else.
  */
@@ -167,6 +172,9 @@ export function createSessionService({
   bank,
   now = () => new Date(),
   random = Math.random,
+  mockEnabled = false,
+  mockRandom = cryptoRandom,
+  mockClock,
   onPurgeError = (err) => {
     // Method-free, query-free log line: the code only ("Log leakage").
     console.error(
@@ -178,6 +186,13 @@ export function createSessionService({
   if (typeof pool?.connect !== "function") throw new TypeError("pool.connect is missing");
   if (bank === undefined || bank === null) throw new TypeError("bank is missing");
   const theBank = /** @type {any} */ (bank);
+  const mock = mockEnabled
+    ? createMockOperations({
+        bank: theBank,
+        random: mockRandom,
+        ...(mockClock === undefined ? {} : { clock: mockClock }),
+      })
+    : null;
 
   /**
    * The items of a stored session, with its stored score bound to them.
@@ -236,7 +251,7 @@ export function createSessionService({
    */
   function purge(excludeSessionId = null) {
     return store.withWriteTransactionOnce(pool, (client) =>
-      store.purgeStale(client, { now: now(), excludeSessionId }),
+      store.purgeStale(client, { now: now(), excludeSessionId, includeUnfinishedMocks: mockEnabled }),
     );
   }
 
@@ -309,8 +324,10 @@ export function createSessionService({
    * @returns {Promise<{ snapshot: any, resumed: boolean }>}
    */
   async function startTransaction(userId, body, req, channel, onReplay) {
-    // 2. A mode this release does not implement, before any receipt or session is read.
-    const mode = checkModeImplemented(req.mode);
+    // 2. A mode this release does not implement, before any receipt or session is read. A mock is implemented
+    // only with the mock policy on, and only on the web channel (A4 D2: no scored write over MCP).
+    const isMock = mock !== null && req.mode === "mock_exam";
+    const mode = isMock && channel === "web" ? { ok: true } : checkModeImplemented(req.mode);
     if (!mode.ok) throw errorOf(mode);
 
     const outcome = await store.withWriteTransaction(pool, async (client) => {
@@ -319,6 +336,7 @@ export function createSessionService({
       // 3. The learner lock, tried; 4. the user row.
       if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
       if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+      if (isMock) return /** @type {any} */ (mock).startInTx(client, userId, body, channel, onReplay);
 
       // 5. The rows the start judges, each locked FOR UPDATE with the `user_id` predicate before its status,
       // expiry or version is looked at (line 21): the session of the key's receipt; only without a receipt,
@@ -465,31 +483,51 @@ export function createSessionService({
   /**
    * @param {string} userId
    * @param {any} body exactly one of `sessionId` and `courseId`; `mode` only with `courseId`
+   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ snapshot: any }>}
    */
-  async function get(userId, body) {
+  async function get(userId, body, { channel = "web" } = {}) {
     assertUser(userId);
+    if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
     return answering(async () => {
       const checked = validateGet(body);
       if (!checked.ok) throw errorOf(checked);
       const req = checked.request;
       if (req.courseId !== undefined) {
         // A lookup by course of a mode this release does not implement is refused, row or no row.
-        const mode = checkModeImplemented(req.mode);
+        const mode =
+          req.mode === "mock_exam" && mock !== null && channel === "web"
+            ? { ok: true }
+            : checkModeImplemented(req.mode);
         if (!mode.ok) throw errorOf(mode);
       }
       // One committed state: the session and its items in one REPEATABLE READ snapshot, ownership included.
-      return store.withReadTransaction(pool, async (client) => {
-        const t = now();
-        const session =
-          req.sessionId !== undefined
-            ? await store.readSessionById(client, userId, req.sessionId)
-            : await store.readActiveSession(client, userId, req.courseId, req.mode);
-        if (session === null) throw new SessionError("not_found");
-        assertStoredModeImplemented(session);
-        const items = await itemsOf(client, session);
-        return { snapshot: projectSnapshot({ session, items, bank: theBank, now: t }) };
-      });
+      // A mock past its deadline is finalized in a write transaction first (by id from then on: the learner's
+      // active mock of the course is no longer active), then read again; once is enough, a second round that
+      // still finds it expired is not a state this code can leave behind.
+      /** @type {any} */
+      let lookup = req;
+      for (let round = 0; ; round += 1) {
+        const outcome = await store.withReadTransaction(pool, async (client) => {
+          const t = now();
+          const session =
+            lookup.sessionId !== undefined
+              ? await store.readSessionById(client, userId, lookup.sessionId)
+              : await store.readActiveSession(client, userId, lookup.courseId, lookup.mode);
+          if (session === null) throw new SessionError("not_found");
+          if (mock !== null && session.mode === "mock_exam") {
+            assertMockChannel(channel);
+            return mock.readGet(client, session, body?.position);
+          }
+          assertStoredModeImplemented(session);
+          const items = await itemsOf(client, session);
+          return { snapshot: projectSnapshot({ session, items, bank: theBank, now: t }) };
+        });
+        if (!("finalize" in outcome)) return outcome;
+        if (round >= 1 || mock === null) throw unreadable("a mock still expired after its finalization");
+        await mock.finalizeExpired(pool, userId, outcome.finalize);
+        lookup = { sessionId: outcome.finalize };
+      }
     });
   }
 
@@ -499,15 +537,17 @@ export function createSessionService({
    * @param {string} userId
    * @param {any} body
    * @param {{ channel?: string }} [options] the channel recorded as `answered_via`
-   * @returns {Promise<{ feedback: any, snapshot: any, replayed: boolean }>}
+   * @returns {Promise<{ feedback?: any, action?: any, snapshot: any, replayed: boolean }>} a practice answer returns its `feedback`, a mock action its `action` (and no feedback)
    */
   async function submit(userId, body, { channel = "web" } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
     return answering(async () => {
       const checked = validateSubmit(body);
-      if (!checked.ok) throw errorOf(checked);
-      const req = checked.request;
+      // With the mock policy on, the actions that only a mock has (`clear`, `flag`, `unflag`) are valid in shape
+      // here and are judged against the stored mode below; a practice session refuses them as `invalid_input`.
+      if (!checked.ok && !(mock !== null && validateMockSubmit(body).ok)) throw errorOf(checked);
+      const req = /** @type {any} */ (checked.ok ? checked.request : validateMockSubmit(body).request);
 
       const outcome = await store.withWriteTransaction(pool, async (client) => {
         const t = now();
@@ -515,6 +555,10 @@ export function createSessionService({
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
+        if (mock !== null && session.mode === "mock_exam") {
+          assertMockChannel(channel);
+          return mock.submitInTx(client, userId, body, session);
+        }
         // The stored mode is judged before the items are read: a mode this release does not implement
         // discloses nothing and is not looked into.
         assertStoredModeImplemented(session);
@@ -597,10 +641,12 @@ export function createSessionService({
    *
    * @param {string} userId
    * @param {any} body `{ sessionId, expectedSessionVersion }`
+   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ snapshot: any }>}
    */
-  async function finish(userId, body) {
+  async function finish(userId, body, { channel = "web" } = {}) {
     assertUser(userId);
+    if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
     return answering(async () => {
       const checked = validateFinish(body);
       if (!checked.ok) throw errorOf(checked);
@@ -612,6 +658,10 @@ export function createSessionService({
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
+        if (mock !== null && session.mode === "mock_exam") {
+          assertMockChannel(channel);
+          return mock.finishInTx(client, userId, body, session);
+        }
         assertStoredModeImplemented(session);
         const items = await itemsOf(client, session);
 
@@ -649,24 +699,35 @@ export function createSessionService({
    *
    * @param {string} userId
    * @param {any} body `{ sessionId, cursor?, limit? }`
+   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ summary: any, items: any[], nextCursor: number | null }>}
    */
-  async function results(userId, body) {
+  async function results(userId, body, { channel = "web" } = {}) {
     assertUser(userId);
+    if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
     return answering(async () => {
       const checked = validateResults(body);
       if (!checked.ok) throw errorOf(checked);
       const req = checked.request;
-      return store.withReadTransaction(pool, async (client) => {
-        const t = now();
-        const session = await store.readSessionById(client, userId, req.sessionId);
-        if (session === null) throw new SessionError("not_found");
-        assertStoredModeImplemented(session);
-        const items = await itemsOf(client, session);
-        const summary = projectSummary({ session, items, bank: theBank, now: t });
-        const page = pageResults({ items, bank: theBank, cursor: req.cursor, limit: req.limit });
-        return { summary, items: page.items, nextCursor: page.nextCursor };
-      });
+      for (let round = 0; ; round += 1) {
+        const outcome = await store.withReadTransaction(pool, async (client) => {
+          const t = now();
+          const session = await store.readSessionById(client, userId, req.sessionId);
+          if (session === null) throw new SessionError("not_found");
+          if (mock !== null && session.mode === "mock_exam") {
+            assertMockChannel(channel);
+            return mock.readResults(client, session, req.cursor, req.limit);
+          }
+          assertStoredModeImplemented(session);
+          const items = await itemsOf(client, session);
+          const summary = projectSummary({ session, items, bank: theBank, now: t });
+          const page = pageResults({ items, bank: theBank, cursor: req.cursor, limit: req.limit });
+          return { summary, items: page.items, nextCursor: page.nextCursor };
+        });
+        if (!("finalize" in outcome)) return outcome;
+        if (round >= 1 || mock === null) throw unreadable("a mock still expired after its finalization");
+        await mock.finalizeExpired(pool, userId, outcome.finalize);
+      }
     });
   }
 

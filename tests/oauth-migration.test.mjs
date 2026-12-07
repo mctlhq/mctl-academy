@@ -122,10 +122,12 @@ describe("OAuth provider migration", async () => {
     assert.ok((await names()).includes(REVOCATION));
     const withMigration = await names();
 
-    // The practice-session tables (no OAuth table) are the newest, then the CIMD constraint
+    // The mock-exam migration and the practice-session tables (no OAuth table) are the newest, then the CIMD constraint
     // migrations, then the ledger lifecycle one (#669), then the attempts index migration (#667,
     // no OAuth table); they go first. The revocation
     // migration sits on top of the provider schema: one down each, in reverse order.
+    await migrateMain(db.url, "down");
+    assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
     assert.deepEqual(await oauthTables(c), [...OAUTH_TABLES].sort());
     await migrateMain(db.url, "down");
@@ -152,6 +154,7 @@ describe("OAuth provider migration", async () => {
           !n.endsWith("oauth-ledger-lifecycle") &&
           !n.endsWith("attempts-user-question-latest-index") &&
           !n.endsWith("practice-sessions") &&
+          !n.endsWith("mock-exam-sessions") &&
           !n.endsWith("oauth-cimd-contacts") &&
           !n.endsWith("oauth-cimd-client-assertion"),
       ),

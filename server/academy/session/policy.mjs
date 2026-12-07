@@ -1672,3 +1672,29 @@ export function planNewSession({
     quotaDelta: { sessions: 1, items: chosen.length },
   };
 }
+
+// ------------------------------------------------- shared with the mock policy
+
+/**
+ * The pieces of this module that the mock policy (mock-policy.mjs, issue #710) builds on, so that it reuses
+ * the refusal shape, the row readers, the hashes and the daily caps of the practice sessions instead of
+ * keeping a second copy. Functions only: the frozen lists above are the module's exported data.
+ */
+export {
+  assertBank,
+  assertNow,
+  currentCard,
+  decide,
+  invalid,
+  isCount,
+  isNonEmptyString,
+  isNullOr,
+  isObject,
+  isUuid,
+  optionsById,
+  readMode,
+  readSession,
+  refuse,
+  sha256Hex,
+  unreadable,
+};
