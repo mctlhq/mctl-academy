@@ -173,6 +173,21 @@ describe("syncFromServer and the skew repair", () => {
     expect(latest.attemptedAt).toBe(T12);
   });
 
+  it("leaves a row that was unsynced when the request left and settled while it was in flight", async () => {
+    // The device's own answer (device time T12) was still unsynced; its POST commits and the row is marked synced
+    // while GET /api/attempts is in flight, and that response holds only the older server row.
+    saveRawAttempts([row("q-1", T12, { synced: false })]);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    stubFetch([server("q-1", T10)], gate);
+    setSyncEnabled(true);
+    const sync = syncFromServer({ reconcileSkew: true });
+    saveRawAttempts([row("q-1", T12, { synced: true })]);
+    release();
+    await sync;
+    expect(superseded()).toEqual([]);
+  });
+
   it("never marks an unsynced row, which backfills as before", async () => {
     saveRawAttempts([row("q-1", T12, { synced: false })]);
     const spy = stubFetch([server("q-1", T10)]);
