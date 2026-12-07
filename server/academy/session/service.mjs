@@ -1,17 +1,19 @@
 /**
- * The service of the practice-session domain (issue #707, slice 1d): `start`,
- * `get` and `submit`. Nothing imports it yet, so it changes nothing in
- * production. It is the only writer: it takes the locks and the transaction
+ * The service of the practice-session domain (issue #707, slices 1d and 1e):
+ * `start`, `get`, `submit`, `finish` and `results`, and the purge that every
+ * start runs. Nothing imports it yet, so it changes nothing in production. It is the only writer: it takes the locks and the transaction
  * from store.mjs, asks policy.mjs what to do, and writes what the policy said.
  * It holds no rule of its own.
  *
- * Built here: start (new, resumed and replayed, with the expiry of an expired
- * active session stored first), get (by id or by course) and submit (answer and
- * skip, replay, completion by the last answer, the expiry of an expired session
- * stored by the request that meets it). NOT built here, and left to slice 1e:
- * finish, results, `replace` (a start that carries one is refused with
- * SliceNotBuiltError before anything is read, never ignored), the purge that
- * every start runs, and everything that needs them.
+ * Built here: start (new, resumed and replayed, with `replace`, with the expiry of
+ * an expired active session stored first), get (by id or by course), submit
+ * (answer and skip, replay, completion by the last answer, the expiry of an
+ * expired session stored by the request that meets it), finish (the learner's
+ * explicit end, the expiry stored by a finish that meets one), results (one page
+ * and the summary of one committed state, nothing written, an expiry only
+ * reported) and the purge. A start purges once its own transaction has ended,
+ * whatever it answered, in a transaction of its own whose error is handed to
+ * `onPurgeError` and swallowed ("Implementation clarifications", line 6).
  *
  * Answers. A success is a plain object: `start` returns `{ snapshot, resumed }`,
  * `get` `{ snapshot }`, `submit` `{ feedback, snapshot, replayed }`. A refusal is
@@ -43,15 +45,20 @@ import {
   SNAPSHOT_ERROR_CODES,
   SessionPolicyError,
   checkModeImplemented,
+  decideFinish,
   decideStart,
   decideSubmit,
   finishEffect,
+  pageResults,
   planNewSession,
   projectFeedback,
   projectSnapshot,
+  projectSummary,
   startHash,
   utcDay,
+  validateFinish,
   validateGet,
+  validateResults,
   validateStart,
   validateSubmit,
 } from "./policy.mjs";
@@ -75,15 +82,6 @@ export class SessionError extends Error {
     }
     // For logs and tests only: not enumerable, so a serializer never sends it.
     Object.defineProperty(this, "detail", { value: detail, enumerable: false });
-  }
-}
-
-/** Thrown for a request that needs what a later slice builds. Not a domain answer. */
-export class SliceNotBuiltError extends Error {
-  /** @param {string} what */
-  constructor(what) {
-    super(`not built in this slice: ${what}`);
-    this.name = "SliceNotBuiltError";
   }
 }
 
@@ -161,8 +159,22 @@ async function answering(run) {
  * @param {any} options.bank the question bank of question-bank.mjs (loadQuestionBank)
  * @param {() => Date} [options.now] the clock; read once per transaction attempt
  * @param {() => number} [options.random] [0, 1), for the order of a new session
+ * @param {(err: unknown) => void} [options.onPurgeError] where the error of a failed purge goes; it is never
+ *   thrown to the start that ran it. The default logs the SQLSTATE or the error name, nothing else.
  */
-export function createSessionService({ pool, bank, now = () => new Date(), random = Math.random }) {
+export function createSessionService({
+  pool,
+  bank,
+  now = () => new Date(),
+  random = Math.random,
+  onPurgeError = (err) => {
+    // Method-free, query-free log line: the code only ("Log leakage").
+    console.error(
+      "[academy-sessions] purge failed:",
+      /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name,
+    );
+  },
+}) {
   if (typeof pool?.connect !== "function") throw new TypeError("pool.connect is missing");
   if (bank === undefined || bank === null) throw new TypeError("bank is missing");
   const theBank = /** @type {any} */ (bank);
@@ -214,6 +226,38 @@ export function createSessionService({ pool, bank, now = () => new Date(), rando
     });
   }
 
+  // --------------------------------------------------------------------- purge
+
+  /**
+   * One purge in a transaction of its own, which throws what fails. `excludeSessionId` is the session that a
+   * replayed start returned: a replay writes nothing to it, so the purge leaves it alone.
+   *
+   * @param {string | null} [excludeSessionId]
+   */
+  function purge(excludeSessionId = null) {
+    return store.withWriteTransactionOnce(pool, (client) =>
+      store.purgeStale(client, { now: now(), excludeSessionId }),
+    );
+  }
+
+  /**
+   * The purge of a start: after its own transaction has ended, never failing it and never changing its
+   * answer. The error goes to `onPurgeError`.
+   *
+   * @param {string | null} excludeSessionId
+   */
+  async function purgeAfterStart(excludeSessionId) {
+    try {
+      await purge(excludeSessionId);
+    } catch (err) {
+      try {
+        onPurgeError(err);
+      } catch {
+        // A logger that throws must not fail the start either.
+      }
+    }
+  }
+
   // --------------------------------------------------------------------- start
 
   /**
@@ -226,122 +270,194 @@ export function createSessionService({ pool, bank, now = () => new Date(), rando
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
     return answering(async () => {
-      // 1. Input validation, shape only. (Slice 1e: a start that gets this far purges, after its transaction.)
+      // 1. Input validation, shape only. A request refused here is not a start and does not purge.
       const checked = validateStart(body);
       if (!checked.ok) throw errorOf(checked);
       const req = checked.request;
-      // 2. A mode this release does not implement, before any receipt or session is read.
-      const mode = checkModeImplemented(req.mode);
-      if (!mode.ok) throw errorOf(mode);
-      if (req.replace !== null) throw new SliceNotBuiltError("start with replace comes with slice 1e");
 
-      const outcome = await store.withWriteTransaction(pool, async (client) => {
-        const t = now();
-        // 3. The learner lock, tried; 4. the user row.
-        if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
-        if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
-
-        // 5. The receipt of the key, with its session locked; only without one, the active session.
-        const found = await store.lockStartReceipt(client, userId, req.idempotencyKey);
-        const active =
-          found === null ? await store.lockActiveSession(client, userId, req.courseId, req.mode) : undefined;
-        const decision = decideStart({
-          request: body,
-          receipt: found === null ? null : { hash: found.receipt.hash },
-          active,
-          now: t,
+      // From here on the request is a start: whatever it answers, it purges once its own transaction has ended.
+      /** @type {string | null} */
+      let replayedSessionId = null;
+      /** @type {{ snapshot: any, resumed: boolean } | undefined} */
+      let value;
+      /** @type {unknown} */
+      let failure;
+      let failed = false;
+      try {
+        value = await startTransaction(userId, body, req, channel, (id) => {
+          replayedSessionId = id;
         });
-        if (!decision.ok) {
-          // A refusal that carries a snapshot has none to build here (errorOf throws, a programming error): only
-          // a start with `replace` gets one (slice 1e).
-          // Only a start with `replace` refuses and still stores an expiry (slice 1e); this one has none.
-          if (decision.persistExpiry)
-            throw new TypeError("a start without replace refuses without an expiry write");
-          throw errorOf(decision);
+      } catch (error) {
+        failed = true;
+        failure = error;
+      }
+      await purgeAfterStart(failed ? null : replayedSessionId);
+      if (failed) throw failure;
+      return /** @type {{ snapshot: any, resumed: boolean }} */ (value);
+    });
+  }
+
+  /**
+   * The start proper: the mode check, then the transaction. `onReplay` is told the session that a replay
+   * returned (and told null again when the transaction runs a second time).
+   *
+   * @param {string} userId
+   * @param {any} body
+   * @param {any} req the validated request
+   * @param {string} channel
+   * @param {(id: string | null) => void} onReplay
+   * @returns {Promise<{ snapshot: any, resumed: boolean }>}
+   */
+  async function startTransaction(userId, body, req, channel, onReplay) {
+    // 2. A mode this release does not implement, before any receipt or session is read.
+    const mode = checkModeImplemented(req.mode);
+    if (!mode.ok) throw errorOf(mode);
+
+    const outcome = await store.withWriteTransaction(pool, async (client) => {
+      onReplay(null);
+      const t = now();
+      // 3. The learner lock, tried; 4. the user row.
+      if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
+      if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+
+      // 5. The rows the start judges, each locked FOR UPDATE with the `user_id` predicate before its status,
+      // expiry or version is looked at (line 21): the session of the key's receipt; only without a receipt,
+      // the active session of the course and mode, then the session that `replace` names.
+      const found = await store.lockStartReceipt(client, userId, req.idempotencyKey);
+      const active =
+        found === null ? await store.lockActiveSession(client, userId, req.courseId, req.mode) : undefined;
+      const target =
+        found === null && req.replace !== null
+          ? await store.lockSessionById(client, userId, req.replace.sessionId)
+          : undefined;
+      const decision = decideStart({
+        request: body,
+        receipt: found === null ? null : { hash: found.receipt.hash },
+        active,
+        target,
+        now: t,
+      });
+      if (!decision.ok) {
+        // A refusal that stores the expiry it met (line 13), and one that carries the snapshot of the session
+        // `replace` named, are those of a start with `replace`; any other refusal stores nothing.
+        if (decision.persistExpiry) {
+          await storeExpiry(client, userId, /** @type {any} */ (active), t);
         }
-
-        if (decision.kind === "replay") {
-          // The recorded result, the current snapshot, no write.
-          const session = /** @type {NonNullable<typeof found>} */ (found).session;
-          const items = await itemsOf(client, session);
-          const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
-          return {
-            result: { snapshot, resumed: /** @type {NonNullable<typeof found>} */ (found).receipt.resumed },
-          };
+        if (decision.withSnapshot) {
+          if (!target)
+            throw new TypeError("a start refuses with a snapshot only for the session it replaces");
+          const fresh = await reloadSnapshot(client, userId, target.id, t);
+          const error = errorOf(decision, () => fresh.snapshot);
+          if (decision.persistExpiry) return { error };
+          throw error;
         }
+        if (decision.persistExpiry) return { error: errorOf(decision) };
+        throw errorOf(decision);
+      }
 
-        if (decision.kind === "resume") {
-          // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
-          const session = decision.session;
-          await store.trimResumedReceipts(client, userId, session.id);
-          await store.insertStartReceipt(client, {
-            userId,
-            startKey: req.idempotencyKey,
-            startHash: startHash(req),
-            sessionId: session.id,
-            resumed: true,
-          });
-          const items = await itemsOf(client, session);
-          const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
-          return { result: { snapshot, resumed: true } };
-        }
+      if (decision.kind === "replay") {
+        // The recorded result, the current snapshot, no write.
+        const session = /** @type {NonNullable<typeof found>} */ (found).session;
+        const items = await itemsOf(client, session);
+        const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
+        onReplay(session.id);
+        return {
+          result: { snapshot, resumed: /** @type {NonNullable<typeof found>} */ (found).receipt.resumed },
+        };
+      }
 
-        // decision.kind === "create"
-        const day = utcDay(t);
-        const quota = await store.readQuota(client, userId, day, channel);
-        const entries = theBank.listQuestions(req.courseId, req.domainId);
-        const latestAttempts = await store.readLatestAttempts(
-          client,
-          userId,
-          (entries ?? []).map((/** @type {any} */ e) => e.id),
-        );
-        const plan = planNewSession({
-          bank: theBank,
-          request: body,
-          channel,
-          quota,
-          latestAttempts,
-          now: t,
-          random,
-          persistExpiry: decision.persistExpiry,
-        });
-        if (!plan.ok) {
-          if (plan.persistExpiry) {
-            await storeExpiry(client, userId, active, t);
-            return { error: errorOf(plan) };
-          }
-          throw errorOf(plan);
-        }
-        if (decision.persistExpiry) await storeExpiry(client, userId, active, t);
-
-        // The claim comes before anything of the new session is written, so that a claim that fails although
-        // the policy let the start through (a cap passed meanwhile) is a refusal like any other after an
-        // expiry: it commits the stored expiry and creates nothing (line 13), instead of rolling it back.
-        const claimed = await store.claimQuota(client, {
-          userId,
-          day,
-          channel,
-          sessions: plan.quotaDelta.sessions,
-          items: plan.quotaDelta.items,
-          caps: DAILY_CAPS[/** @type {"web" | "mcp"} */ (channel)],
-        });
-        if (!claimed) return { error: new SessionError("daily_limit_reached", { detail: "claim" }) };
-
-        const sessionId = await store.insertSession(client, userId, plan.session, plan.bankVersion);
-        await store.insertItems(client, sessionId, plan.items);
+      if (decision.kind === "resume") {
+        // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
+        const session = decision.session;
+        await store.trimResumedReceipts(client, userId, session.id);
         await store.insertStartReceipt(client, {
           userId,
           startKey: req.idempotencyKey,
           startHash: startHash(req),
-          sessionId,
-          resumed: false,
+          sessionId: session.id,
+          resumed: true,
         });
-        const { snapshot } = await reloadSnapshot(client, userId, sessionId, t);
-        return { result: { snapshot, resumed: false } };
+        const items = await itemsOf(client, session);
+        const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
+        return { result: { snapshot, resumed: true } };
+      }
+
+      // decision.kind === "create"
+      const day = utcDay(t);
+      const quota = await store.readQuota(client, userId, day, channel);
+      const entries = theBank.listQuestions(req.courseId, req.domainId);
+      const latestAttempts = await store.readLatestAttempts(
+        client,
+        userId,
+        (entries ?? []).map((/** @type {any} */ e) => e.id),
+      );
+      const plan = planNewSession({
+        bank: theBank,
+        request: body,
+        channel,
+        quota,
+        latestAttempts,
+        now: t,
+        random,
+        persistExpiry: decision.persistExpiry,
       });
-      if ("error" in outcome) throw outcome.error;
-      return outcome.result;
+      if (!plan.ok) {
+        if (plan.persistExpiry) {
+          await storeExpiry(client, userId, active, t);
+          return { error: errorOf(plan) };
+        }
+        // A refused replacing start marks no session replaced: nothing has been written.
+        throw errorOf(plan);
+      }
+      if (decision.persistExpiry) await storeExpiry(client, userId, active, t);
+
+      // The claim comes before anything of the new session is written, so that a claim that fails although
+      // the policy let the start through (a cap passed meanwhile) is a refusal like any other after an
+      // expiry: it commits the stored expiry and creates nothing (line 13), instead of rolling it back.
+      const claimed = await store.claimQuota(client, {
+        userId,
+        day,
+        channel,
+        sessions: plan.quotaDelta.sessions,
+        items: plan.quotaDelta.items,
+        caps: DAILY_CAPS[/** @type {"web" | "mcp"} */ (channel)],
+      });
+      if (!claimed) return { error: new SessionError("daily_limit_reached", { detail: "claim" }) };
+
+      // A session is marked `replaced` only here, in the transaction that creates its successor, and before
+      // the successor is inserted: the partial unique index holds one active session per learner, course, mode.
+      if (decision.replaces !== null) {
+        const replaced = /** @type {any} */ (target);
+        const replacedItems = await store.readItems(client, replaced.id);
+        const after = finishEffect({
+          session: replaced,
+          items: replacedItems,
+          bank: theBank,
+          now: t,
+          event: "replace",
+        });
+        await store.updateSession(client, {
+          userId,
+          sessionId: replaced.id,
+          expectedVersion: replaced.version,
+          after,
+        });
+      }
+
+      const sessionId = await store.insertSession(client, userId, plan.session, plan.bankVersion);
+      await store.insertItems(client, sessionId, plan.items);
+      await store.insertStartReceipt(client, {
+        userId,
+        startKey: req.idempotencyKey,
+        startHash: startHash(req),
+        sessionId,
+        resumed: false,
+      });
+      const { snapshot } = await reloadSnapshot(client, userId, sessionId, t);
+      return { result: { snapshot, resumed: false } };
     });
+    if ("error" in outcome) throw outcome.error;
+    return outcome.result;
   }
 
   // ------------------------------------------------------------------------ get
@@ -471,5 +587,88 @@ export function createSessionService({ pool, bank, now = () => new Date(), rando
     });
   }
 
-  return Object.freeze({ start, get, submit });
+  // --------------------------------------------------------------------- finish
+
+  /**
+   * The learner's explicit end of a session. The server picks the reason (`content_unavailable` when the
+   * session is blocked, `ended_by_learner` otherwise); the client sends none. The first check that fails
+   * decides: input, learner lock, ownership, stored mode, finished or expired (an expired one is stored
+   * `finished(expired)` by this request), version.
+   *
+   * @param {string} userId
+   * @param {any} body `{ sessionId, expectedSessionVersion }`
+   * @returns {Promise<{ snapshot: any }>}
+   */
+  async function finish(userId, body) {
+    assertUser(userId);
+    return answering(async () => {
+      const checked = validateFinish(body);
+      if (!checked.ok) throw errorOf(checked);
+      const req = checked.request;
+
+      const outcome = await store.withWriteTransaction(pool, async (client) => {
+        const t = now();
+        if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
+        if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+        const session = await store.lockSessionById(client, userId, req.sessionId);
+        if (session === null) throw new SessionError("not_found");
+        assertStoredModeImplemented(session);
+        const items = await itemsOf(client, session);
+
+        const decision = decideFinish({ session, items, request: body, bank: theBank, now: t });
+        if (!decision.ok) {
+          if (decision.persistExpiry) {
+            // This request is the "next write" that stores the expiry; nothing of the finish is written.
+            await storeExpiry(client, userId, session, t);
+            const fresh = await reloadSnapshot(client, userId, session.id, t);
+            return { error: errorOf(decision, () => fresh.snapshot) };
+          }
+          throw errorOf(decision, () => projectSnapshot({ session, items, bank: theBank, now: t }));
+        }
+        await store.updateSession(client, {
+          userId,
+          sessionId: session.id,
+          expectedVersion: session.version,
+          after: decision.effect.session,
+        });
+        const fresh = await reloadSnapshot(client, userId, session.id, t);
+        return { result: { snapshot: fresh.snapshot } };
+      });
+      if ("error" in outcome) throw outcome.error;
+      return outcome.result;
+    });
+  }
+
+  // -------------------------------------------------------------------- results
+
+  /**
+   * One page of results and the summary, read in one REPEATABLE READ snapshot, ownership included, so that
+   * a write that commits meanwhile shows wholly or not at all. Nothing is written: an expiry is only
+   * reported. All the items of the session are read (at most 50) and `pageResults` pages them after the
+   * stored score has been bound to them; a page is never cut in SQL.
+   *
+   * @param {string} userId
+   * @param {any} body `{ sessionId, cursor?, limit? }`
+   * @returns {Promise<{ summary: any, items: any[], nextCursor: number | null }>}
+   */
+  async function results(userId, body) {
+    assertUser(userId);
+    return answering(async () => {
+      const checked = validateResults(body);
+      if (!checked.ok) throw errorOf(checked);
+      const req = checked.request;
+      return store.withReadTransaction(pool, async (client) => {
+        const t = now();
+        const session = await store.readSessionById(client, userId, req.sessionId);
+        if (session === null) throw new SessionError("not_found");
+        assertStoredModeImplemented(session);
+        const items = await itemsOf(client, session);
+        const summary = projectSummary({ session, items, bank: theBank, now: t });
+        const page = pageResults({ items, bank: theBank, cursor: req.cursor, limit: req.limit });
+        return { summary, items: page.items, nextCursor: page.nextCursor };
+      });
+    });
+  }
+
+  return Object.freeze({ start, get, submit, finish, results, purge });
 }
