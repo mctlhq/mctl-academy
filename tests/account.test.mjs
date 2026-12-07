@@ -2,7 +2,8 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../server/app.mjs";
 import { authPool } from "../server/auth.mjs";
-import { authedCookie } from "./helpers/auth-test-helper.mjs";
+import { randomUUID } from "node:crypto";
+import { authedCookie, authedUser } from "./helpers/auth-test-helper.mjs";
 import { gradableQuestion } from "./helpers/answer-key-fixture.mjs";
 
 const Q1 = gradableQuestion(0);
@@ -126,5 +127,113 @@ describe("DELETE /api/account — self-service deletion (GDPR Art 17)", () => {
     // left here by another user would make those assertions flaky.
     const after = await authPool.query(`SELECT id FROM question_votes WHERE user_id = $1;`, [userId]);
     assert.equal(after.rows.length, 0);
+  });
+
+  test("cascades to the deleted user's practice sessions, items, receipts and quota rows, and to nobody else's", async () => {
+    // Issue #707, A4 slice 1f: account deletion is the other erasure path of the session tables;
+    // what it does against a clear and a purge held mid-way is tests/session-erasure.test.mjs.
+    const { cookie, userId } = await authedUser({ githubLogin: "account-delete-sessions" });
+    const other = await authedUser({ githubLogin: "account-delete-sessions-other" });
+    const H = (ch) => ch.repeat(64);
+    const insert = async (table, values) => {
+      const cols = Object.keys(values);
+      const res = await authPool.query(
+        `INSERT INTO ${table} (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *;`,
+        cols.map((c) => values[c]),
+      );
+      return res.rows[0];
+    };
+    let position = 0;
+    const seed = async (uid, { attempt }) => {
+      const s = await insert("academy_session", {
+        user_id: uid,
+        mode: "practice",
+        course_id: "course-1",
+        filter: "remaining",
+        status: "active",
+        bank_version: H("b"),
+        expires_at: new Date(Date.now() + 86_400_000),
+      });
+      // A mock_exam row that holds a selected option and no attempt (the learner has none).
+      const mock = await insert("academy_session", {
+        user_id: uid,
+        mode: "mock_exam",
+        course_id: "course-m",
+        filter: "remaining",
+        status: "active",
+        bank_version: H("b"),
+        expires_at: new Date(Date.now() + 86_400_000),
+      });
+      const base = (sessionId) => ({
+        session_id: sessionId,
+        position: position++,
+        question_id: `q-${randomUUID()}`,
+        question_revision: H("r"),
+        content_mac: H("m"),
+        option_order: ["a", "b", "c", "d"],
+      });
+      await insert("academy_session_item", {
+        ...base(mock.id),
+        selected_option_id: "b",
+        correct: false,
+        answered_at: new Date(),
+        answered_via: "web",
+      });
+      await insert("academy_session_item", { ...base(s.id), skipped_at: new Date() });
+      if (attempt) {
+        const a = await insert("attempts", {
+          user_id: uid,
+          question_id: `q-${randomUUID()}`,
+          domain: "d",
+          correct: true,
+        });
+        await insert("academy_session_item", {
+          ...base(s.id),
+          selected_option_id: "a",
+          correct: true,
+          attempt_id: a.id,
+          answered_at: new Date(),
+          answered_via: "web",
+          action_key: randomUUID(),
+          action_hash: H("h"),
+        });
+      }
+      await insert("academy_session_start", {
+        user_id: uid,
+        start_key: randomUUID(),
+        start_hash: H("s"),
+        session_id: s.id,
+        resumed: false,
+      });
+      await insert("academy_session_quota", {
+        user_id: uid,
+        day: "2026-12-01",
+        channel: "web",
+        sessions: 1,
+        items: 2,
+      });
+    };
+    const rows = async (uid) =>
+      (
+        await authPool.query(
+          `SELECT (SELECT count(*) FROM academy_session WHERE user_id = $1)::int AS sessions,
+                  (SELECT count(*) FROM academy_session_item i JOIN academy_session s ON s.id = i.session_id WHERE s.user_id = $1)::int AS items,
+                  (SELECT count(*) FROM academy_session_start WHERE user_id = $1)::int AS receipts,
+                  (SELECT count(*) FROM academy_session_quota WHERE user_id = $1)::int AS quota,
+                  (SELECT count(*) FROM attempts WHERE user_id = $1)::int AS attempts;`,
+          [uid],
+        )
+      ).rows[0];
+    await seed(userId, { attempt: false });
+    await seed(other.userId, { attempt: true });
+    assert.deepEqual(await rows(userId), { sessions: 2, items: 2, receipts: 1, quota: 1, attempts: 0 });
+
+    const del = await app.request("/api/account", {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: "http://localhost" },
+    });
+    assert.equal(del.status, 200);
+    assert.deepEqual(await rows(userId), { sessions: 0, items: 0, receipts: 0, quota: 0, attempts: 0 });
+    assert.deepEqual(await rows(other.userId), { sessions: 2, items: 3, receipts: 1, quota: 1, attempts: 1 });
   });
 });

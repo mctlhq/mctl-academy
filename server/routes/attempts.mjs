@@ -3,6 +3,7 @@ import { auth } from "../auth.mjs";
 import { recordUserAttempt, getUserAttempts, deleteUserAttempts } from "../db.mjs";
 import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { gradeAttempt } from "../questions.mjs";
+import { ClearHistoryUnavailableError } from "../academy/session/erasure.mjs";
 
 export const attemptsRouter = new Hono();
 
@@ -93,7 +94,17 @@ attemptsRouter.delete("/", requireSameOrigin, async (c) => {
     return c.json({ error: "Authentication required" }, 401);
   }
 
-  await deleteUserAttempts(user.id);
+  try {
+    await deleteUserAttempts(user.id);
+  } catch (err) {
+    // A lock wait of the clear timed out: nothing was deleted (design, "Implementation
+    // clarifications" item 14). Any other error reaches the error handler as before (500).
+    if (err instanceof ClearHistoryUnavailableError) {
+      return c.json({ error: "temporarily_unavailable" }, 503);
+    }
+    throw err;
+  }
 
+  // Also when the account was gone and nothing was deleted: the clear completed.
   return c.json({ success: true });
 });

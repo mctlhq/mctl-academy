@@ -2307,7 +2307,11 @@ describe("an image that predates the migration, on the migrated schema", () => {
     },
   );
 
-  describe("its application code (this slice changes none), the real routes", async () => {
+  // The routes of that image are the routes of this repository, except Clear history: slice 1f
+  // replaced it (sessions first, under the learner and user locks; tests/session-erasure.test.mjs).
+  // The old image's clear is the one statement below, run as it ran, so that what the trigger
+  // erases and what survives (T10) is still shown against the old statement, not the new one.
+  describe("its application code, the real routes, and its clear history as the statement it ran", async () => {
     const db = await createThrowawayDb();
     after(() => db.drop());
     /** @type {any} */
@@ -2349,6 +2353,8 @@ describe("an image that predates the migration, on the migrated schema", () => {
         questionId: q.id,
         optionId: right ? q.correctOptionId : q.wrongOptionId,
       });
+    /** Clear history of the image that predates the migration (and slice 1f): one statement. */
+    const oldClear = (pool, userId) => pool.query(`DELETE FROM attempts WHERE user_id = $1;`, [userId]);
     const rowsOf = async (pool, userId) =>
       (
         await pool.query(
@@ -2431,7 +2437,7 @@ describe("an image that predates the migration, on the migrated schema", () => {
     );
 
     live(
-      "clear history deletes every session of the learner with its items and receipts, skip-only ones too, keeps the quota rows and every other learner's rows",
+      "the old clear history deletes every session of the learner with its items and receipts, skip-only ones too, keeps the quota rows and every other learner's rows",
       async () => {
         const { authedUser, pool } = await boot();
         const a = await authedUser({ githubLogin: `old-clear-a-${uid()}` });
@@ -2442,9 +2448,8 @@ describe("an image that predates the migration, on the migrated schema", () => {
           await seedSessions(pool, u.userId);
         }
         assert.deepEqual(await rowsOf(pool, a.userId), FULL);
-        const res = await ask(a.cookie, "DELETE", "/api/attempts");
-        assert.equal(res.status, 200);
-        assert.deepEqual(await res.json(), { success: true });
+        const res = await oldClear(pool, a.userId);
+        assert.equal(res.rowCount, 2, "the clear deleted the two attempts of the learner");
         assert.deepEqual(await rowsOf(pool, a.userId), {
           attempts: 0,
           sessions: 0,
@@ -2458,7 +2463,7 @@ describe("an image that predates the migration, on the migrated schema", () => {
     );
 
     live(
-      "clear history of a learner who has sessions and no attempt leaves a skip-only session standing; with one attempt it takes it",
+      "the old clear history of a learner who has sessions and no attempt leaves a skip-only session standing; with one attempt it takes it",
       async () => {
         const { authedUser, pool } = await boot();
         const u = await authedUser({ githubLogin: `old-skip-${uid()}` });
@@ -2475,16 +2480,16 @@ describe("an image that predates the migration, on the migrated schema", () => {
         );
         const only = { attempts: 0, sessions: 1, items: 1, receipts: 0, quota: 1, users: 1 };
         assert.deepEqual(await rowsOf(pool, u.userId), only);
-        const first = await ask(u.cookie, "DELETE", "/api/attempts");
-        assert.equal(first.status, 200);
+        const first = await oldClear(pool, u.userId);
+        assert.equal(first.rowCount, 0);
         assert.deepEqual(
           await rowsOf(pool, u.userId),
           only,
           "the clear deleted no attempt of this learner: the session survives",
         );
         assert.equal((await answer(u.cookie, Q1)).status, 201);
-        const second = await ask(u.cookie, "DELETE", "/api/attempts");
-        assert.equal(second.status, 200);
+        const second = await oldClear(pool, u.userId);
+        assert.equal(second.rowCount, 1);
         assert.deepEqual(await rowsOf(pool, u.userId), {
           attempts: 0,
           sessions: 0,

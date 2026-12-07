@@ -1,7 +1,8 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../server/app.mjs";
-import { authedCookie as createAuthedCookie } from "./helpers/auth-test-helper.mjs";
+import { authPool } from "../server/auth.mjs";
+import { authedCookie as createAuthedCookie, authedUser } from "./helpers/auth-test-helper.mjs";
 import { gradableQuestion } from "./helpers/answer-key-fixture.mjs";
 
 // Attempts are graded against the real answer key in content/ (issue #208).
@@ -295,5 +296,174 @@ describe("Attempt sync API", () => {
     const getResB = await app.request("/api/attempts", { headers: { Cookie: cookieB } });
     const bodyB = await getResB.json();
     assert.ok(bodyB.attempts.find((a) => a.questionId === Q2.id));
+  });
+});
+
+// "Clear history" also erases the learner's server-side practice sessions (issue #707, A4 slice
+// 1f): the sessions go first, with their items and receipts, then the attempts, in one
+// transaction. What the clear does under concurrency is tests/session-erasure.test.mjs.
+describe("Clear history and practice sessions", () => {
+  const H = (ch) => ch.repeat(64);
+  const sid = () => crypto.randomUUID();
+  async function row(table, values) {
+    const cols = Object.keys(values);
+    const res = await authPool.query(
+      `INSERT INTO ${table} (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *;`,
+      cols.map((c) => values[c]),
+    );
+    return res.rows[0];
+  }
+  const session = (userId, over = {}) =>
+    row("academy_session", {
+      user_id: userId,
+      mode: "practice",
+      course_id: `course-${sid().slice(0, 8)}`,
+      filter: "remaining",
+      status: "active",
+      bank_version: H("b"),
+      expires_at: new Date(Date.now() + 30 * 86_400_000),
+      ...over,
+    });
+  let position = 0;
+  const item = (sessionId, over = {}) =>
+    row("academy_session_item", {
+      session_id: sessionId,
+      position: position++,
+      question_id: `q-${sid()}`,
+      question_revision: H("r"),
+      content_mac: H("m"),
+      option_order: ["a", "b", "c", "d"],
+      ...over,
+    });
+  async function counts(userId) {
+    const res = await authPool.query(
+      `SELECT (SELECT count(*) FROM attempts WHERE user_id = $1)::int AS attempts,
+              (SELECT count(*) FROM academy_session WHERE user_id = $1)::int AS sessions,
+              (SELECT count(*) FROM academy_session_item i JOIN academy_session s ON s.id = i.session_id WHERE s.user_id = $1)::int AS items,
+              (SELECT count(*) FROM academy_session_start WHERE user_id = $1)::int AS receipts,
+              (SELECT coalesce(json_agg(json_build_object('channel', channel, 'sessions', sessions, 'items', items) ORDER BY channel), '[]'::json)
+                 FROM academy_session_quota WHERE user_id = $1) AS quota;`,
+      [userId],
+    );
+    return res.rows[0];
+  }
+  // Compared by value, not counted: a clear that zeroed the counters would reset the caps of the
+  // day. `seeded` writes sessions 2 and items 3 for the web channel.
+  const QUOTA = [{ channel: "web", sessions: 2, items: 3 }];
+  const clear = (cookie) =>
+    app.request("/api/attempts", {
+      method: "DELETE",
+      headers: { Cookie: cookie, Origin: "http://localhost" },
+    });
+
+  async function seeded(login) {
+    const { cookie, userId } = await authedUser({ githubLogin: login });
+    const answeredAttempt = await row("attempts", {
+      user_id: userId,
+      question_id: `q-${sid()}`,
+      domain: "d",
+      correct: true,
+    });
+    const s1 = await session(userId, { course_id: "course-1" });
+    await item(s1.id, {
+      selected_option_id: "a",
+      correct: true,
+      attempt_id: answeredAttempt.id,
+      answered_at: new Date(),
+      answered_via: "web",
+      action_key: sid(),
+      action_hash: H("h"),
+    });
+    await item(s1.id);
+    await row("academy_session_start", {
+      user_id: userId,
+      start_key: sid(),
+      start_hash: H("s"),
+      session_id: s1.id,
+      resumed: false,
+    });
+    const s2 = await session(userId, { course_id: "course-2" });
+    await item(s2.id, { skipped_at: new Date() });
+    await row("academy_session_quota", {
+      user_id: userId,
+      day: "2026-12-01",
+      channel: "web",
+      sessions: 2,
+      items: 3,
+    });
+    return { cookie, userId };
+  }
+
+  test("erases the learner's sessions, items and receipts with the attempts, keeps the quota rows, answers as before", async () => {
+    const a = await seeded("clear-sessions-a");
+    const b = await seeded("clear-sessions-b");
+    assert.deepEqual(await counts(a.userId), {
+      attempts: 1,
+      sessions: 2,
+      items: 3,
+      receipts: 1,
+      quota: QUOTA,
+    });
+
+    const res = await clear(a.cookie);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { success: true });
+
+    assert.deepEqual(await counts(a.userId), {
+      attempts: 0,
+      sessions: 0,
+      items: 0,
+      receipts: 0,
+      quota: QUOTA,
+    });
+    assert.deepEqual(
+      await counts(b.userId),
+      { attempts: 1, sessions: 2, items: 3, receipts: 1, quota: QUOTA },
+      "another learner's sessions are untouched",
+    );
+    const list = await app.request("/api/attempts", { headers: { Cookie: a.cookie } });
+    assert.deepEqual((await list.json()).attempts, []);
+  });
+
+  test("a learner with sessions and no attempt at all loses the sessions, a mock_exam row with a selected option included", async () => {
+    const { cookie, userId } = await authedUser({ githubLogin: "clear-sessions-no-attempt" });
+    const mock = await session(userId, { mode: "mock_exam", course_id: "course-m" });
+    await item(mock.id, {
+      selected_option_id: "b",
+      correct: false,
+      answered_at: new Date(),
+      answered_via: "web",
+    });
+    const skipOnly = await session(userId, { course_id: "course-3" });
+    await item(skipOnly.id, { skipped_at: new Date() });
+    assert.deepEqual(await counts(userId), { attempts: 0, sessions: 2, items: 2, receipts: 0, quota: [] });
+
+    const res = await clear(cookie);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { success: true });
+    assert.deepEqual(await counts(userId), { attempts: 0, sessions: 0, items: 0, receipts: 0, quota: [] });
+  });
+
+  test("a learner with nothing to clear still gets 200 {success:true}", async () => {
+    const { cookie } = await authedUser({ githubLogin: "clear-sessions-nothing" });
+    const res = await clear(cookie);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { success: true });
+  });
+
+  test("an unauthenticated clear leaves the sessions where they are", async () => {
+    const a = await seeded("clear-sessions-401");
+    const res = await app.request("/api/attempts", {
+      method: "DELETE",
+      headers: { Origin: "http://localhost" },
+    });
+    assert.equal(res.status, 401);
+    assert.deepEqual(await counts(a.userId), {
+      attempts: 1,
+      sessions: 2,
+      items: 3,
+      receipts: 1,
+      quota: QUOTA,
+    });
   });
 });
