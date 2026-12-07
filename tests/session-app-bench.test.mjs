@@ -109,6 +109,10 @@ test("the method is the T14 one, and the module is not an entry point when impor
   assert.equal(METHOD.attempts, 200_000);
   assert.equal(METHOD.runs, 5);
   assert.equal(isEntryPoint(fileURLToPath(import.meta.url)), false);
+  // The file itself is the entry point; a path that does not exist or cannot be resolved is not (fail closed).
+  const self = fileURLToPath(new URL("./session-app/mcp-submit-bench.mjs", import.meta.url));
+  assert.equal(isEntryPoint(self, new URL("./session-app/mcp-submit-bench.mjs", import.meta.url).href), true);
+  assert.equal(isEntryPoint("/nonexistent/synthetic-entry.mjs"), false);
 });
 
 test(

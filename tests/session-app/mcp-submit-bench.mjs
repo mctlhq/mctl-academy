@@ -336,7 +336,8 @@ export function isEntryPoint(argv1 = process.argv[1], url = import.meta.url) {
   try {
     return realpathSync(argv1) === realpathSync(fileURLToPath(url));
   } catch {
-    return true;
+    // A path that cannot be resolved is not proof that this is the program being run: import, do not run.
+    return false;
   }
 }
 
