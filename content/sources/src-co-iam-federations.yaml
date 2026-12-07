@@ -2,14 +2,14 @@ schema_version: 1
 id: src-co-iam-federations
 url: https://docs.nebius.com/iam/federations/manage.md
 title: How to manage federations in Nebius AI Cloud
-retrieved_at: 2026-11-30T19:37:19Z
-sha256: 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f
+retrieved_at: 2026-12-07T18:26:40Z
+sha256: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
 objectives:
   - domain-2/security-policies
 snapshot:
   bucket: academy-source-snapshots
-  key: 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f
-status: drifted
+  key: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-identity-federation
@@ -21,3 +21,4 @@ versions:
   - b2f68e63cf1496c7e631778662dcb8959fe983ad303cd0abc8a3ae132c6fe0af
   - caec0f6766bdb457fa6a14ab1b0c6ab0c02fe0612c5da306d1ca17889d8d7664
   - 3acf7d6083b818c81f8ba8f57dac2aca3a2e0e6dd95e1c18538e0a799fc1ef7c
+  - 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f

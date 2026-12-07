@@ -2,14 +2,14 @@ schema_version: 1
 id: src-co-gpu-clusters
 url: https://docs.nebius.com/compute/clusters/gpu/index.md
 title: InfiniBand networking for Compute virtual machines with GPUs
-retrieved_at: 2026-11-30T19:37:18Z
-sha256: 636c5f84a301338b509411ccceff4e4169e2f56ee127b1f9efd3fe02a9db141e
+retrieved_at: 2026-12-07T18:26:34Z
+sha256: 1ffcd6f8b214502e872d7c1cb38eccb89b737a6016eeee73176e2e3273b9bdd6
 objectives:
   - domain-1/environment-deployment
 snapshot:
   bucket: academy-source-snapshots
-  key: 636c5f84a301338b509411ccceff4e4169e2f56ee127b1f9efd3fe02a9db141e
-status: drifted
+  key: 1ffcd6f8b214502e872d7c1cb38eccb89b737a6016eeee73176e2e3273b9bdd6
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-training-cluster-lifecycle
@@ -25,3 +25,4 @@ versions:
   - 01e0466fa2247c128ded498c5445765819781d03498fb849f9b9bf21d8baa06a
   - 436dd662a0ed5d99a922d2c2344e5e2c182ad8f3a5791350d29ef7178a53a3ad
   - b394bfd0d0220e3fa4f79e2e08ae6519496b4ef1be09d1254631a37d7b752f7b
+  - 636c5f84a301338b509411ccceff4e4169e2f56ee127b1f9efd3fe02a9db141e
