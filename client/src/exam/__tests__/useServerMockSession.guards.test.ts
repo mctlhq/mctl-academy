@@ -247,6 +247,22 @@ describe("history cleared while a response is in flight", () => {
 });
 
 describe("reads and actions that cross", () => {
+  it("a card read still in flight when the learner starts over does not restore the old exam", async () => {
+    const h = await started();
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    const release = h.hold((u) => u.includes("position=2"));
+    h.s.go(2);
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    h.s.startOver();
+    expect(h.s.phase.value).toBe("idle");
+    release();
+    await sleep(40);
+    expect(h.s.snapshot.value).toBeNull();
+    expect(h.s.phase.value).toBe("idle");
+  });
+
   it("an older ACTIVE card read that arrives after the exam was submitted does not bring the exam back", async () => {
     const h = await started();
     h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));

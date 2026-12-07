@@ -849,6 +849,8 @@ export function useServerMockSession(options: ServerMockOptions) {
   /** After the results: back to the start screen. The finished exam's reference is dropped. */
   function startOver() {
     if (busy.value) return;
+    // Reads that were in flight when the exam finished must not land on the start screen or on the next exam.
+    generation += 1;
     resetContent();
     remember(null);
     refusal.value = null;
