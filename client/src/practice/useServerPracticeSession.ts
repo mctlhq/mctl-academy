@@ -190,6 +190,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
         unconfirmed.value = false;
         if (s) show(s);
         notice.value = r.notice;
+        // The session moved on because of an answer given elsewhere: bring that attempt into the device log.
+        void resumeSync(generation);
         return true;
       }
       case "terminal": {
@@ -353,7 +355,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
       }
       if (!handleCommon(r, answer, retry)) phase.value = "error";
     } finally {
-      if (g === generation) busy.value = false;
+      // A "reload" recovery has started a read that keeps the screen busy until it ends.
+      if (g === generation && phase.value !== "loading") busy.value = false;
     }
   }
 

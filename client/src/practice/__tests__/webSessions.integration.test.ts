@@ -460,6 +460,30 @@ describe("T3: a lost response, the retry, the reload and the device clock", () =
     },
   );
 
+  ok()("a conflict snapshot brings the other device's answer into progress at once", async () => {
+    const a = mount(user, { filter: "all", domainId: null });
+    await settle(a.session);
+    const snap = a.session.snapshot.value!;
+    const q = cardOf(a.session).id;
+    // Another device answers the current question first.
+    const other = await live().api(user, "POST", "/api/practice-sessions/submit", {
+      sessionId: snap.sessionId,
+      expectedSessionVersion: snap.sessionVersion,
+      questionId: q,
+      questionRevision: snap.currentItem!.questionRevision,
+      action: "answer",
+      optionId: wrongOf(q),
+      idempotencyKey: crypto.randomUUID(),
+    });
+    expect(other.status).toBe(200);
+    // This screen still shows that question: its answer meets the conflict and the session moves on.
+    await answer(a.session, "right");
+    await settle(a.session);
+    expect(cardOf(a.session).id).not.toBe(q);
+    await vi.waitFor(async () => progressMatchesServer(user), { timeout: 10_000 });
+    expect(getStoredAttempts().some((r) => r.questionId === q && r.correct === false)).toBe(true);
+  });
+
   ok()("a replayed answer reconciles a skewed row at once, not only at the next resume", async () => {
     const a = mount(user, { filter: "all", domainId: null });
     await settle(a.session);
