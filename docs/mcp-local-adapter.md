@@ -43,6 +43,19 @@ metadata. Output is an allowlisted projection (course id, title, summary,
 availability, published counts, domain id/title/weight/count, mock size and
 time limit) built from `server/generated/`, never from `server/questions.mjs`.
 
+### Mock availability counts (flag `ACADEMY_MCP_MOCK_AVAILABILITY`, issue #710, A7-D6)
+
+With `ACADEMY_MCP_MOCK_AVAILABILITY` exactly `on` (needs `ACADEMY_MCP`; default off) `academy_course` also
+returns `mockAvailability`: `available`, `reason` (`null`, `deficit` or `quota_mismatch`), `questionCount`,
+`timeLimitMinutes`, `discloseBankSize`, `bankSize`, `domains` (`domainId`, `title`, `need`, `eligible`) and
+`deficits`. Counts only: no question text, id, option, key or source, so it is not a question-bank payload (A4 D3)
+and needs no scope and no session tool. It is the same pure function the web start uses
+(`server/academy/session/mock-policy.mjs`, `mockAvailability`), computed once at boot from the verified eligible
+bundle; a mock block that cannot be read stops a flag-on boot. Nothing else of any tool, schema or description
+changes, and with the flag off the answers are those of main byte for byte
+(`tests/academy-mcp-mock-availability.test.mjs`). The personal `/mcp/me` serves the same tool and carries the
+same field. It is not the MCP mock read shape (A8) and adds no MCP mutation.
+
 ## Guards
 
 Exact path `/mcp` only (`/mcp/me` and other sub-paths are 404 here); POST only; any `Authorization` or `Cookie` header is refused; a foreign

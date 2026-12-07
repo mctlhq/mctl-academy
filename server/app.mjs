@@ -48,7 +48,13 @@ import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
-import { isSessionsEnabled, loadSessionRuntime } from "./academy/session/runtime.mjs";
+import {
+  MOCK_SESSIONS_FLAG,
+  isMockSessionsEnabled,
+  isSessionsEnabled,
+  loadSessionRuntime,
+} from "./academy/session/runtime.mjs";
+import { withMockAvailability } from "./academy/mock-availability.mjs";
 
 export const app = new Hono();
 
@@ -127,7 +133,19 @@ const mcpMountState = () => ({ catalog: catalogMcpMounted, personal: Boolean(mcp
 // fallback below so /mcp never reaches it.
 try {
   // Loaded once and shared by both transports; nothing is loaded with the flag off.
-  const academyCatalog = process.env.ACADEMY_MCP === "on" ? loadAcademyCatalog() : undefined;
+  // With ACADEMY_MCP_MOCK_AVAILABILITY exactly "on" (A7-D6) every course also carries the counts of its mock
+  // (server/academy/mock-availability.mjs); an unreadable mock block is fatal here, like any catalogue fault.
+  // With the flag off the catalogue is the one of main, untouched.
+  const mockAvailabilityTool = process.env.ACADEMY_MCP_MOCK_AVAILABILITY === "on";
+  if (mockAvailabilityTool && process.env.ACADEMY_MCP !== "on") {
+    console.warn("[boot] ACADEMY_MCP_MOCK_AVAILABILITY=on ignored: ACADEMY_MCP is not on");
+  }
+  const academyCatalog =
+    process.env.ACADEMY_MCP === "on"
+      ? mockAvailabilityTool
+        ? withMockAvailability(loadAcademyCatalog())
+        : loadAcademyCatalog()
+      : undefined;
   // Personal /mcp/me first, so it is matched before the anonymous /mcp router
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
@@ -187,14 +205,28 @@ warnIgnoredAllowlistEntries(process.env);
 // bundle, a manifest mismatch or a catalogue that disagrees with the bank is fatal at boot, like the
 // catalogue above under ACADEMY_MCP. The routes are mounted below, before the /api/* catch-all.
 let sessionService;
+// The web mock exam (#710, A7): ACADEMY_MOCK_SESSIONS exactly "on" AND the session routes mounted. It adds no
+// route of its own beyond GET /api/practice-sessions/mock-availability, which exists only then; it is read by
+// GET /api/sign-in-options below, and the client learns it there.
+let webMockSessions = false;
 if (isSessionsEnabled(process.env)) {
   try {
-    sessionService = loadSessionRuntime({ pool: getAppPool() }).service;
+    const mockEnabled = isMockSessionsEnabled(process.env);
+    sessionService = loadSessionRuntime({
+      pool: getAppPool(),
+      ...(mockEnabled ? { mockEnabled } : {}),
+    }).service;
+    webMockSessions = mockEnabled;
     console.log("[academy-sessions] practice sessions: on");
+    if (mockEnabled) console.log("[academy-sessions] mock exam sessions: on");
   } catch (err) {
     console.error("[boot] Fatal:", err.message);
     process.exit(1);
   }
+}
+
+if (isMockSessionsEnabled(process.env) && !webMockSessions) {
+  console.warn(`[boot] ${MOCK_SESSIONS_FLAG}=on ignored: ACADEMY_SESSIONS is not on`);
 }
 
 // The web practice switch (#709): exactly "on", and only meaningful with the session routes mounted. It adds
@@ -230,18 +262,23 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * `true` or absent; the client reads a failed request or a body it cannot read
  * as an error, never as "off". With the flag off the answer is byte-identical
  * to the one before the flag existed.
+ *
+ * The web mock exam (#710, A7) is carried the same way, as `webMockSessions: true`:
+ * only when ACADEMY_MOCK_SESSIONS is exactly "on" AND the session routes are
+ * mounted. Absent otherwise, and then the answer is byte-identical to main's.
  */
 const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
 app.get("/api/sign-in-options", (c) => {
   const options = mcpAuthConfig
     ? { zitadel: zitadelSignIn(), connectedApps: true }
     : { zitadel: zitadelSignIn() };
-  if (!studyPlanWeb && !webPracticeSessions) return c.json(options);
+  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions) return c.json(options);
   c.header("Cache-Control", "no-store");
   return c.json({
     ...options,
     ...(studyPlanWeb ? { studyPlan: true } : {}),
     ...(webPracticeSessions ? { webPracticeSessions: true } : {}),
+    ...(webMockSessions ? { webMockSessions: true } : {}),
   });
 });
 

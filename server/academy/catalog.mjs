@@ -141,6 +141,7 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
 
   const courses = new Map();
   const scopes = new Map();
+  const mockConfigs = new Map();
   for (const c of catalog) {
     if (!isNonEmptyString(c?.id) || !COURSE_ID_PATTERN.test(c.id) || !isNonEmptyString(c.title)) {
       fail("catalogue course without a valid id/title");
@@ -173,6 +174,21 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
     if (domainTotal !== c.publishedQuestionCount)
       fail(`${c.id}: domain counts disagree with the course count`);
 
+    // The mock block as the catalogue file holds it, unjudged: the one reader that needs the per-domain quotas
+    // and the disclosure flag (server/academy/mock-availability.mjs) judges them, and it only reads this.
+    mockConfigs.set(
+      c.id,
+      Object.freeze({
+        questionCount: mock.questionCount,
+        timeLimitMinutes: mock.timeLimitMinutes,
+        discloseBankSize: mock.discloseBankSize,
+        domains: Object.freeze(
+          mock.domains.map((d) =>
+            Object.freeze({ id: d.id, title: d.title, weight: d.weight, mockQuestions: d.mockQuestions }),
+          ),
+        ),
+      }),
+    );
     scopes.set(
       c.id,
       Object.freeze({
@@ -220,5 +236,13 @@ export function loadAcademyCatalog(dir = process.env.ACADEMY_MCP_GENERATED_DIR |
      * @returns {{ questions: ReadonlyArray<{ id: string, domain: string }>, domainTitles: Readonly<Record<string, string>> } | undefined}
      */
     progressScope: (id) => scopes.get(id),
+    /**
+     * Internal, never serialized: the mock block of a course as the catalogue file holds it (`questionCount`,
+     * `timeLimitMinutes`, `discloseBankSize` and the domains with their `mockQuestions`), unjudged, or undefined
+     * for a course the catalogue does not list. Used only by the mock availability projection (#710, A7-D6).
+     *
+     * @param {string} id
+     */
+    mockConfigOf: (id) => mockConfigs.get(id),
   });
 }
