@@ -1,0 +1,2080 @@
+{
+  "description": "The recovery table of the web practice session (issue #709, A6): one server answer per case and what the client does with it. Synthetic data only. Imported by the reducer's test (client/src/practice/sessionRecovery.test.ts) and meant for the A5 view tests.",
+  "cases": [
+    {
+      "name": "version_conflict on submit: adopt the snapshot, drop key and selection, say the session moved",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "version_conflict",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "stale_item on submit: adopt the snapshot, drop key and selection, say the session moved",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "stale_item",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "item_already_answered on submit: adopt the snapshot, drop key and selection, say the session moved",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "item_already_answered",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "question_unavailable on submit: adopt the snapshot, say the question changed",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "question_unavailable",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "question_changed",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "version_conflict on finish: adopt the snapshot",
+      "op": "finish",
+      "status": 409,
+      "body": {
+        "error": "version_conflict",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "version_conflict on start with replace: adopt the snapshot",
+      "op": "start",
+      "status": 409,
+      "body": {
+        "error": "version_conflict",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "conflict",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "wait_for_choice"
+      }
+    },
+    {
+      "name": "session_finished (completed) on submit: terminal view, no write",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "completed"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (completed) on finish: terminal view, no write",
+      "op": "finish",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "completed"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (ended_by_learner) on submit: terminal view, no write",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "ended_by_learner"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (content_unavailable) on submit: terminal view, no write",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "content_unavailable"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (replaced) on submit: terminal view, no write",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "replaced"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (replaced) on finish: terminal view, no write",
+      "op": "finish",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "replaced"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "session_finished (expired) on submit: terminal view, no write",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_finished",
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "expired"
+        }
+      },
+      "expect": {
+        "kind": "terminal",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": "session_finished",
+        "next": "show_terminal"
+      }
+    },
+    {
+      "name": "version_conflict without a snapshot: nothing to adopt, read the session again",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "version_conflict"
+      },
+      "expect": {
+        "kind": "reload",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "reload"
+      }
+    },
+    {
+      "name": "stale_item with a snapshot that is not one: read the session again",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "stale_item",
+        "snapshot": {
+          "sessionId": "x"
+        }
+      },
+      "expect": {
+        "kind": "reload",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "reload"
+      }
+    },
+    {
+      "name": "session_finished without a snapshot: read the session again",
+      "op": "finish",
+      "status": 409,
+      "body": {
+        "error": "session_finished"
+      },
+      "expect": {
+        "kind": "reload",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "session_moved",
+        "next": "reload"
+      }
+    },
+    {
+      "name": "submit 200, first response: committed, feedback shown, snapshot adopted",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "2026-12-07T10:00:00.000Z"
+        },
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 5,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "committed",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": null,
+        "next": "show_feedback"
+      }
+    },
+    {
+      "name": "submit 200, replayed:true: recorded feedback shown, current snapshot adopted, nothing written",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "2026-12-07T10:00:00.000Z"
+        },
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 6,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "replayed": true
+      },
+      "expect": {
+        "kind": "replay",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": null,
+        "next": "show_feedback"
+      }
+    },
+    {
+      "name": "submit 200 of the last answer: the snapshot is finished, feedback still shown first",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "2026-12-07T10:00:00.000Z"
+        },
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 12,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "completed"
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "committed",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": null,
+        "next": "show_feedback"
+      }
+    },
+    {
+      "name": "submit 200 with a blocked snapshot: end or replace",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "2026-12-07T10:00:00.000Z"
+        },
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "blocked": "all_remaining_withdrawn"
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "blocked",
+        "writes": "committed",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": null,
+        "next": "end_or_replace"
+      }
+    },
+    {
+      "name": "get 200 of a session that is blocked: end or replace",
+      "op": "get",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "blocked": "all_remaining_withdrawn"
+        }
+      },
+      "expect": {
+        "kind": "blocked",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": false,
+        "notice": null,
+        "next": "end_or_replace"
+      }
+    },
+    {
+      "name": "start 200, created: applied",
+      "op": "start",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "resumed": false
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "committed",
+        "adoptSnapshot": true,
+        "dropAction": false,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "start 200, resumed: applied, nothing new stored",
+      "op": "start",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "resumed": true
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": false,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "get 200: applied, nothing written",
+      "op": "get",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": false,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "get 200 of an expired session: a finished snapshot, applied as it is",
+      "op": "get",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "expired"
+        }
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "none",
+        "adoptSnapshot": true,
+        "dropAction": false,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "finish 200: the finished snapshot, applied",
+      "op": "finish",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "finished",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": null,
+          "finishedReason": "ended_by_learner"
+        }
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "committed",
+        "adoptSnapshot": true,
+        "dropAction": true,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "results 200: applied, no snapshot",
+      "op": "results",
+      "status": 200,
+      "body": {
+        "summary": {
+          "sessionId": "11111111-1111-4111-8111-111111111111"
+        },
+        "items": [],
+        "nextCursor": null
+      },
+      "expect": {
+        "kind": "applied",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": null,
+        "next": "continue"
+      }
+    },
+    {
+      "name": "idempotency_conflict: drop the key, read the session again",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "idempotency_conflict"
+      },
+      "expect": {
+        "kind": "reload",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "key_conflict",
+        "next": "reload"
+      }
+    },
+    {
+      "name": "not_found on submit (erased, cleared or deleted): drop the reference, no session",
+      "op": "submit",
+      "status": 404,
+      "body": {
+        "error": "not_found"
+      },
+      "expect": {
+        "kind": "gone",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "session_gone",
+        "next": "drop_session"
+      }
+    },
+    {
+      "name": "not_found on get: drop the reference",
+      "op": "get",
+      "status": 404,
+      "body": {
+        "error": "not_found"
+      },
+      "expect": {
+        "kind": "gone",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "session_gone",
+        "next": "drop_session"
+      }
+    },
+    {
+      "name": "no_eligible_questions on start: the empty state, not an empty session",
+      "op": "start",
+      "status": 409,
+      "body": {
+        "error": "no_eligible_questions"
+      },
+      "expect": {
+        "kind": "empty",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": null,
+        "next": "show_empty"
+      }
+    },
+    {
+      "name": "daily_limit_reached on start: the limit state, no retry",
+      "op": "start",
+      "status": 429,
+      "body": {
+        "error": "daily_limit_reached"
+      },
+      "expect": {
+        "kind": "limit",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "daily_limit",
+        "next": "show_limit"
+      }
+    },
+    {
+      "name": "invalid_input: this client sent something refused; error, nothing written",
+      "op": "submit",
+      "status": 400,
+      "body": {
+        "error": "invalid_input"
+      },
+      "expect": {
+        "kind": "failed",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "request_refused",
+        "next": "show_error"
+      }
+    },
+    {
+      "name": "unknown_option: this client sent something refused; error, nothing written",
+      "op": "submit",
+      "status": 400,
+      "body": {
+        "error": "unknown_option"
+      },
+      "expect": {
+        "kind": "failed",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "request_refused",
+        "next": "show_error"
+      }
+    },
+    {
+      "name": "mode_not_available: this client sent something refused; error, nothing written",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "mode_not_available"
+      },
+      "expect": {
+        "kind": "failed",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "request_refused",
+        "next": "show_error"
+      }
+    },
+    {
+      "name": "401: clear session content, sign in again",
+      "op": "submit",
+      "status": 401,
+      "body": {
+        "error": "Authentication required"
+      },
+      "expect": {
+        "kind": "signed_out",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "signed_out",
+        "next": "clear_and_sign_in"
+      }
+    },
+    {
+      "name": "403: clear session content, sign in again",
+      "op": "submit",
+      "status": 403,
+      "body": {
+        "error": "Authentication required"
+      },
+      "expect": {
+        "kind": "signed_out",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "signed_out",
+        "next": "clear_and_sign_in"
+      }
+    },
+    {
+      "name": "401 on get: clear session content",
+      "op": "get",
+      "status": 401,
+      "body": {
+        "error": "Authentication required"
+      },
+      "expect": {
+        "kind": "signed_out",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": true,
+        "notice": "signed_out",
+        "next": "clear_and_sign_in"
+      }
+    },
+    {
+      "name": "session_busy on submit: unknown outcome, keep the screen, retry by hand with the same key",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "session_busy"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "temporarily_unavailable on submit: unknown outcome",
+      "op": "submit",
+      "status": 503,
+      "body": {
+        "error": "temporarily_unavailable"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "network failure or timeout on submit: unknown outcome",
+      "op": "submit",
+      "status": null,
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "500 on submit: unknown outcome",
+      "op": "submit",
+      "status": 500,
+      "body": {
+        "error": "Internal Server Error"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "session_busy on finish: unknown outcome, keep the screen, retry by hand with the same key",
+      "op": "finish",
+      "status": 409,
+      "body": {
+        "error": "session_busy"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "temporarily_unavailable on finish: unknown outcome",
+      "op": "finish",
+      "status": 503,
+      "body": {
+        "error": "temporarily_unavailable"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "network failure or timeout on finish: unknown outcome",
+      "op": "finish",
+      "status": null,
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "500 on finish: unknown outcome",
+      "op": "finish",
+      "status": 500,
+      "body": {
+        "error": "Internal Server Error"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "session_busy on start: unknown outcome, keep the screen, retry by hand with the same key",
+      "op": "start",
+      "status": 409,
+      "body": {
+        "error": "session_busy"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "temporarily_unavailable on start: unknown outcome",
+      "op": "start",
+      "status": 503,
+      "body": {
+        "error": "temporarily_unavailable"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "network failure or timeout on start: unknown outcome",
+      "op": "start",
+      "status": null,
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "500 on start: unknown outcome",
+      "op": "start",
+      "status": 500,
+      "body": {
+        "error": "Internal Server Error"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "200 on submit whose body is not JSON: unknown outcome",
+      "op": "submit",
+      "status": 200,
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "200 on submit with a snapshot that is not readable: unknown outcome",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "2026-12-07T10:00:00.000Z"
+        },
+        "snapshot": {
+          "status": "active"
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "200 on submit with no feedback: unknown outcome",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "200 on submit with a feedback time that is not a date: unknown outcome",
+      "op": "submit",
+      "status": 200,
+      "body": {
+        "feedback": {
+          "position": 2,
+          "questionId": "q-syn-0002",
+          "stem": "Synthetic stem 2",
+          "options": [
+            {
+              "id": "a",
+              "text": "Synthetic option a",
+              "explanation": "Synthetic explanation a"
+            },
+            {
+              "id": "b",
+              "text": "Synthetic option b",
+              "explanation": "Synthetic explanation b"
+            },
+            {
+              "id": "c",
+              "text": "Synthetic option c",
+              "explanation": "Synthetic explanation c"
+            },
+            {
+              "id": "d",
+              "text": "Synthetic option d",
+              "explanation": "Synthetic explanation d"
+            }
+          ],
+          "selectedOptionId": "b",
+          "correct": true,
+          "correctOptionId": "b",
+          "sources": [],
+          "attemptedAt": "not a date"
+        },
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        },
+        "replayed": false
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "200 on start without `resumed`: unknown outcome",
+      "op": "start",
+      "status": 200,
+      "body": {
+        "snapshot": {
+          "sessionId": "11111111-1111-4111-8111-111111111111",
+          "mode": "practice",
+          "courseId": "course-syn",
+          "domainId": null,
+          "filter": "remaining",
+          "status": "active",
+          "sessionVersion": 4,
+          "expiresAt": "2026-12-31T00:00:00.000Z",
+          "counts": {
+            "total": 10,
+            "answered": 3,
+            "correct": 2,
+            "skipped": 0,
+            "withdrawn": 0,
+            "remaining": 7
+          },
+          "currentItem": {
+            "position": 3,
+            "questionId": "q-syn-0003",
+            "questionRevision": "rev-syn-3",
+            "domainTitle": "Synthetic domain",
+            "stem": "Synthetic stem 3",
+            "options": [
+              {
+                "id": "d",
+                "text": "Synthetic option d"
+              },
+              {
+                "id": "b",
+                "text": "Synthetic option b"
+              },
+              {
+                "id": "a",
+                "text": "Synthetic option a"
+              },
+              {
+                "id": "c",
+                "text": "Synthetic option c"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "the limiter's untyped 429: unknown outcome",
+      "op": "submit",
+      "status": 429,
+      "body": {
+        "error": "Too many requests"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "an unknown error code: unknown outcome",
+      "op": "submit",
+      "status": 409,
+      "body": {
+        "error": "something_new"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "unknown",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "network failure on get: unknown state, never no session or finished",
+      "op": "get",
+      "status": null,
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "503 on get: unknown state",
+      "op": "get",
+      "status": 503,
+      "body": {
+        "error": "temporarily_unavailable"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "500 on get: unknown state",
+      "op": "get",
+      "status": 500,
+      "body": {
+        "error": "Internal Server Error"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "network failure on results: unknown state, never no session or finished",
+      "op": "results",
+      "status": null,
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "503 on results: unknown state",
+      "op": "results",
+      "status": 503,
+      "body": {
+        "error": "temporarily_unavailable"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "500 on results: unknown state",
+      "op": "results",
+      "status": 500,
+      "body": {
+        "error": "Internal Server Error"
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "get 200 with a body that is not a snapshot: unknown state, not an empty session",
+      "op": "get",
+      "status": 200,
+      "body": {
+        "snapshot": null
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "get 200 with an empty body: unknown state",
+      "op": "get",
+      "status": 200,
+      "body": {},
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    },
+    {
+      "name": "results 200 with no items array: unknown state, not an empty page",
+      "op": "results",
+      "status": 200,
+      "body": {
+        "summary": {}
+      },
+      "expect": {
+        "kind": "unknown",
+        "writes": "none",
+        "adoptSnapshot": false,
+        "dropAction": false,
+        "notice": "unconfirmed",
+        "next": "manual_retry"
+      }
+    }
+  ]
+}

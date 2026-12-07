@@ -3,6 +3,7 @@ import { computed, inject, onMounted, onUnmounted, ref, watch, type Ref } from "
 import { RouterLink } from "vue-router";
 import { MButton } from "@mctlhq/ui";
 import { usePracticeSession, type PracticeMode } from "./usePracticeSession";
+import type { ServerPracticeSession } from "./useServerPracticeSession";
 import { getItem, setItem } from "../services/storage";
 import { questionsForCourse, type BundleQuestion } from "../services/contentBundle";
 import { selectMockQuestions } from "../exam/selectMockQuestions";
@@ -28,6 +29,11 @@ const props = withDefaults(
     mode?: PracticeMode;
     /** Human title of the active domain filter, when the route has one. */
     domainLabel?: string;
+    /**
+     * The session-backed engine of the web (issue #709, A6), when the web practice sessions are on. Absent:
+     * the device-local queue below, exactly as before.
+     */
+    session?: ServerPracticeSession;
   }>(),
   { title: "Practice", domainLabel: "" },
 );
@@ -60,7 +66,8 @@ const {
   selectOption,
   next,
   restart,
-} = usePracticeSession(() => props.bundle, { storageKey: props.storageKey, mode: props.mode });
+} =
+  props.session ?? usePracticeSession(() => props.bundle, { storageKey: props.storageKey, mode: props.mode });
 
 const isReporting = ref(false);
 
