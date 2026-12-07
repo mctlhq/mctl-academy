@@ -188,6 +188,16 @@ describe("syncFromServer and the skew repair", () => {
     expect(superseded()).toEqual([]);
   });
 
+  it("two syncs at once post an unsynced row once, and both report its outcome", async () => {
+    saveRawAttempts([row("q-1", T10, { synced: false })]);
+    const spy = stubFetch([]);
+    setSyncEnabled(true);
+    const [a, b] = await Promise.all([syncFromServer(), syncFromServer({ reconcileSkew: true })]);
+    expect(posts(spy)).toHaveLength(1);
+    expect([a, b]).toEqual(["synced", "synced"]);
+    expect(getStoredAttempts().every((r) => r.synced === true)).toBe(true);
+  });
+
   it("never marks an unsynced row, which backfills as before", async () => {
     saveRawAttempts([row("q-1", T12, { synced: false })]);
     const spy = stubFetch([server("q-1", T10)]);

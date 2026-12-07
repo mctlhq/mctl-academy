@@ -51,9 +51,9 @@ import {
 export const SESSION_SIZE = 50;
 
 /**
- * The reconcile syncs of the practice screen run one after another, never side by side: two at once (a replay and
- * a resume, two tabs' controllers) would each backfill the same unsynced row. The later one still reads the
- * server afresh, so it sees what the earlier one could not.
+ * The reconcile syncs of the practice screen in one tab run one after another: the later one starts after the
+ * earlier ends and still reads the server afresh. Overlap with the app-wide sync or another tab cannot be
+ * ordered here; progressStore shares one backfill POST per row between overlapping syncs instead.
  */
 let reconcileTail: Promise<unknown> = Promise.resolve();
 function serializedReconcile() {

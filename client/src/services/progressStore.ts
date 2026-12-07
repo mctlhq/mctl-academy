@@ -559,6 +559,9 @@ export function recordServerAttempt(row: {
   }
 }
 
+/** Backfill POSTs in flight, by device log and row: overlapping syncs share one request per row. */
+const backfillsInFlight = new Map<string, Promise<boolean>>();
+
 /**
  * Pulls the signed-in learner's server-recorded attempts (a single
  * GET /api/attempts call, latest per question) and reconciles them with the
@@ -703,13 +706,21 @@ export async function syncFromServer({
       continue;
     }
 
-    backfills.push(
-      trackWrite(postAttemptToServer(a.questionId, a.optionId)).then((outcome) => {
-        settleAttempt(key, a.questionId, a.attemptedAt, outcome);
-        // A refused row is now local-only, not a failure to sync.
-        return outcome !== "failed";
-      }),
-    );
+    // Two syncs at once (the app-wide one and the practice screen's) both see this row unsynced: the second
+    // shares the first's POST and its outcome instead of recording the answer twice.
+    const flightKey = `${key}\u0000${rowId(a)}`;
+    let flight = backfillsInFlight.get(flightKey);
+    if (!flight) {
+      flight = trackWrite(postAttemptToServer(a.questionId, a.optionId))
+        .then((outcome) => {
+          settleAttempt(key, a.questionId, a.attemptedAt, outcome);
+          // A refused row is now local-only, not a failure to sync.
+          return outcome !== "failed";
+        })
+        .finally(() => backfillsInFlight.delete(flightKey));
+      backfillsInFlight.set(flightKey, flight);
+    }
+    backfills.push(flight);
   }
 
   const results = await Promise.all(backfills);
