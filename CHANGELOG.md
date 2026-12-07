@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.142](https://github.com/mctlhq/mctl-academy/compare/0.1.141...0.1.142) (2026-12-07)
+
+
+### Features
+
+* **academy:** add the practice-session routes behind ACADEMY_SESSIONS (A4 slice 2a) ([c9fe8c4](https://github.com/mctlhq/mctl-academy/commit/c9fe8c49d56281f89bd948038cc4e2e3baa0e7d4))
+
 ## [0.1.141](https://github.com/mctlhq/mctl-academy/compare/0.1.140...0.1.141) (2026-12-07)
 
 
