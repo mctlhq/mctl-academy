@@ -273,6 +273,58 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
+            "text": "Practice sessions, where the server-side session feature is enabled: the course, the optional domain and the filter you chose; the ordered list of questions of the session with the order of the options shown; for each question the option you selected, whether it was correct, and when you answered or skipped it; whether you answered on the website or in a connected app (and which app); and a receipt of each start, so that a repeated request is answered the same way"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "So a session can be resumed on another device and a repeated request does not count twice"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Your use of the app"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "A session expires after 30 days without an answer or a skip. The server deletes a finished or expired session 90 days after it finished or expired; it does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline."
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
+            "text": "A daily counter row for practice sessions, where the feature is enabled: your account, the UTC day, the channel (website or connected app), and two counts (sessions started and questions served)"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "To enforce a daily limit per learner"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Your use of the app"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Deleted once older than two days, or with your account. Clearing your history does not remove it"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
             "text": "Question reports you file"
           }
         ],
@@ -562,6 +614,34 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
+        "text": "Practice sessions and clearing your history"
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "\"Clear history\" in the application deletes your attempts and your practice sessions together, in one step. If the step cannot complete, for example because another request of yours holds the data, it answers \"temporarily unavailable\" and deletes nothing, and you can try again."
+      }
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "content": [
+      {
+        "kind": "text",
         "text": "Sessions"
       }
     ]
@@ -606,7 +686,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Account deletion is available in the application and takes effect immediately. It removes your user record, every attempt and answer, any reports, any question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep that data until they expire, after about 14 days."
+        "text": "Account deletion is available in the application and takes effect immediately. It removes your user record, every attempt and answer, every practice session with its answers and start receipts, your daily session counter rows, any reports, any question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep that data until they expire, after about 14 days."
       }
     ]
   },

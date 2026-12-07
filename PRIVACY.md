@@ -15,6 +15,8 @@ progress, and it counts page views. This page lists both.
 | Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled) | So a request already in progress cannot restore access you removed | Your use of the app | Until account deletion |
 | Connected MCP apps (only where connecting apps is enabled): the app's registered name, the scopes you allowed, the resource, the time you consented, and hashes of its access and refresh tokens (never the tokens themselves) | So the app you allowed can read your progress, and so you can disconnect it | Your consent, given per app | Until you disconnect the app, its refresh token expires (30 days without use; token hashes are kept for at most one hour more), or you delete your account. Database backups keep it for about 14 days |
 | Your attempts and answers | Progress tracking, Review-mistakes, and the dashboard | Your use of the app | Until account deletion |
+| Practice sessions, where the server-side session feature is enabled: the course, the optional domain and the filter you chose; the ordered list of questions of the session with the order of the options shown; for each question the option you selected, whether it was correct, and when you answered or skipped it; whether you answered on the website or in a connected app (and which app); and a receipt of each start, so that a repeated request is answered the same way | So a session can be resumed on another device and a repeated request does not count twice | Your use of the app | A session expires after 30 days without an answer or a skip. The server deletes a finished or expired session 90 days after it finished or expired; it does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. |
+| A daily counter row for practice sessions, where the feature is enabled: your account, the UTC day, the channel (website or connected app), and two counts (sessions started and questions served) | To enforce a daily limit per learner | Your use of the app | Deleted once older than two days, or with your account. Clearing your history does not remove it |
 | Question reports you file | So a reported question can be fixed | Your use of the app | Until account deletion (anonymous reports are kept) |
 | Your +1/-1 vote on a question, if you cast one | Surfacing a per-question quality signal to other learners as a net score | Your use of the app | Until account deletion |
 | Page view telemetry: page address (without the query string), referrer, browser, operating system, device type, screen size, language, and country, region and city derived from the IP address | Counting visits via platform-hosted Umami at `stats.mctl.ai` (cookieless; the visitor identifier is computed from the IP address and browser details with a salt that rotates monthly; the IP address itself is not stored) | Browser page loads | 2 years |
@@ -70,6 +72,21 @@ answer or token to an app, stores only hashes of the tokens it issues, writes
 no token, consent request or answer to its logs, and never uses an app's token
 to call any other service.
 
+## Practice sessions and clearing your history
+
+Where the server-side session feature is enabled, a practice
+session is stored on the server so you can resume it. A session holds the
+questions chosen for you and your own answers to them; it never holds anyone
+else's data and is visible only to you. A session that has seen no answer and no
+skip for 30 days expires. The server deletes sessions 90 days after they
+finished or expired, when it next handles a session start; because that is
+opportunistic there is no guaranteed deadline, and a session may be kept longer.
+
+"Clear history" in the application deletes your attempts and your practice
+sessions together, in one step. If the step cannot complete, for example because
+another request of yours holds the data, it answers "temporarily unavailable"
+and deletes nothing, and you can try again.
+
 ## Sessions
 
 Sessions are held in a secure, `HttpOnly`, `SameSite` cookie. The cookie carries
@@ -80,7 +97,8 @@ account deletion.
 ## Deleting your account
 
 Account deletion is available in the application and takes effect immediately.
-It removes your user record, every attempt and answer, any reports, any
+It removes your user record, every attempt and answer, every practice session
+with its answers and start receipts, your daily session counter rows, any reports, any
 question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep
 that data until they expire, after about 14 days.
 
