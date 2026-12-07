@@ -1,0 +1,69 @@
+{
+  "reviewer": "agent:drift-reviewer-c",
+  "reviewed_at": "2026-12-07T21:59:00Z",
+  "questions": [
+    {
+      "id": "q-8d2f6b9a4e17",
+      "content_sha256": "eb19f73206d8d4a361037e57ae013e62f24a2ad79218443996d5c95a0d932144",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-nb-serverless-jobs-auto-restarts, sha 122a7129, replenish 46496457240 artifact) with the 2026-12-07 capture at the moved-to URL docs.nebius.com/serverless/reliability/auto-restarts.md (src-nb-serverless-reliability-auto-restarts, sha b1eed946, artifact 47927983650). The restart policy semantics are unchanged: never is the default and the job is not restarted, on-failure restarts on a non-zero exit code (-1 in the SDKs), and the 'When jobs aren't restarted' list (no capacity at start, preemption, VM stopping, startup failures and timeouts) and the resumable-workload tip are verbatim. The note now reads 'Devlabs and endpoints' (endpoints were already covered). Other diffs are link paths, list markup and a restored 'editor' role. Both excerpts are verbatim in the new text. A (checkpoint and resubmit) is the only correct option; B is wrong because the policy responds only to the container exit code, whatever the attempts value; C does not change what preemption does; D is wrong because automatic restarts are not available for endpoints.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-2a8f4c91e637",
+      "content_sha256": "255630c23f499107f29d4c75deaf639c5c7ea56b997f26fac097db15c6273cf7",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-nb-serverless-jobs-auto-restarts, sha 122a7129, replenish 46496457240 artifact) with the 2026-12-07 capture at the moved-to URL docs.nebius.com/serverless/reliability/auto-restarts.md (src-nb-serverless-reliability-auto-restarts, sha b1eed946, artifact 47927983650). The restart policy semantics are unchanged: never is the default and the job is not restarted, on-failure restarts on a non-zero exit code (-1 in the SDKs), and the 'When jobs aren't restarted' list (no capacity at start, preemption, VM stopping, startup failures and timeouts) and the resumable-workload tip are verbatim. The note now reads 'Devlabs and endpoints' (endpoints were already covered). Other diffs are link paths, list markup and a restored 'editor' role. Both excerpts are verbatim in the new text. A (preemption of the underlying VM) is the only situation the policy does not recover from; B is the on-failure case that is recovered; C is wrong because the default (never) does not restart; D is wrong because restarts are not available for endpoints.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-2c8e4f9a6b53",
+      "content_sha256": "f5d6c3f5119039ecc3a1236b5b22578563a5bca45621aa673baf6ffa482d4183",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-serverless-endpoints, sha b39dfdda, 77 KB, endpoints/manage.md) with the 2026-12-07 capture at the moved-to URL docs.nebius.com/serverless/endpoints/create.md (src-pa-serverless-endpoints-create, sha 420726a4, 63 KB). The page was split: manage content moved out, the create page now links to stop-start.md. The Computing resources text that the question relies on is identical: preemptible VM can be revoked at any time and the endpoint stops with the Preempted code and can be started again; VMs without GPUs support only the regular type; the VM type does not affect capacity provisioning time. Both excerpts are verbatim in the new text. A is the only correct option; B contradicts the provisioning sentence; C reverses the GPU constraint; D describes an automatic switch that appears nowhere on the page.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-2f9b53d8c164",
+      "content_sha256": "e57b0408c13d9794e7b211d28ee7d35d6bf314056851289984b4cb547f941d28",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-mysterybox-overview, sha db3d4f1f) with the 2026-12-07 capture at docs.nebius.com/secretstash/overview.md (src-pa-secretstash-overview, sha 105104ec). The body is unchanged apart from link paths (mysterybox to secretstash) and the rename note, which now tells readers to use secretstash instead of mysterybox in CLI, SDK imports and role IDs (the old note said to keep mysterybox). The question does not touch that identifier. The excerpt (avoid hardcoding sensitive data in Terraform manifests or cloud-init scripts) is verbatim. A is the only correct option; B contradicts the immutable-version sentence; C is an absolute claim the page does not make; D is wrong because the primary version changes only on an explicit set or a new version, not on application runs. Note for later (not blocking): option C's explanation relies on text outside this page.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-a3d7f2c9e618",
+      "content_sha256": "30c629e2d0c61721fdf794959beedf887027321d930890c517dbc7af2d84458b",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-mysterybox-overview, sha db3d4f1f) with the 2026-12-07 capture at docs.nebius.com/secretstash/overview.md (src-pa-secretstash-overview, sha 105104ec). The Secrets and versions paragraph is unchanged: 'User and service accounts of different regions cannot access the secret.' The excerpt is verbatim in the new text. A is the only correct option; B contradicts it; C and D invent a copy mechanism and a primary-version exception that the page does not mention.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-9c3e7b1f4a86",
+      "content_sha256": "8ac42c3e8509f67546a1f8506c42e3128b5d903dfdfb269a4d4d874eba32ba04",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-serverless-monitoring, sha 08d334ad) with the 2026-12-07 capture at docs.nebius.com/serverless/observability/monitoring.md (src-pa-serverless-observability-monitoring, sha 97157e74). The only difference is the quotas link path (pricing-quotas.md to resources/quotas-limits.md). The excerpt ('View them on the Metrics tab of your job or endpoint; the underlying VMs aren't shown in Compute.') is verbatim. A is the only correct option; B (5-10 minutes) and C (15 seconds) are true statements about other things that do not answer why the VM is absent; D is the secondary use of the dashboards, not the reason.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-f7c3a9e5d268",
+      "content_sha256": "ca47b4cb626f0b20364921e7a063f970afec4abf14b48b3c2fad60914e2caf8b",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-serverless-monitoring, sha 08d334ad) with the 2026-12-07 capture at docs.nebius.com/serverless/observability/monitoring.md (src-pa-serverless-observability-monitoring, sha 97157e74). The only difference is the quotas link path. The excerpt ('Usage data for endpoints and jobs becomes available 5-10 minutes after a resource is created.') is verbatim (en dash). A is the only correct option; B contradicts the delay; C confuses the 15-second refresh interval with the initial delay; D is not documented.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-b85c1e49730d",
+      "content_sha256": "54f632ce53eec2992fd0e72a5534366e3f9d8da6dc81c0fc0d300ea9501565f3",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-serverless-failure, sha 394c6ac6) with the 2026-12-07 capture at docs.nebius.com/serverless/reliability/failure.md (src-pa-serverless-reliability-failure, sha 42aaf8e3). A single line differs: the Devlab, job and endpoint create links now point to the new create.md paths. The excerpt is verbatim. A is the only correct option; B is only true with the sleep-on-fail wrapper (sleep 86400, 24 hours); C and D contradict the deletion of the VM and boot disk. Note for later (not blocking): this question and q-c8f1a5e3d964 test the same fact, which the quality report already flags as near-duplicate.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    },
+    {
+      "id": "q-c8f1a5e3d964",
+      "content_sha256": "4217a674386e55ed2881dc5ddf831841e884967e23aa23352f99e88d6ea8145f",
+      "approved": true,
+      "reason": "Compared the stored pre-drift page (src-pa-serverless-failure, sha 394c6ac6) with the 2026-12-07 capture at docs.nebius.com/serverless/reliability/failure.md (src-pa-serverless-reliability-failure, sha 42aaf8e3). A single line differs: the Devlab, job and endpoint create links now point to the new create.md paths. Both excerpts (VM and boot disk deleted to avoid costs; keep the VM alive with a sleep-on-fail wrapper) are verbatim. A is the only correct option; B is only true with the wrapper (24 hours); C contradicts deletion; D describes a retry the page never mentions. Near-duplicate of q-b85c1e49730d, already flagged by the advisory report, not blocking.",
+      "reviewed_at": "2026-12-07T21:59:00Z"
+    }
+  ]
+}
