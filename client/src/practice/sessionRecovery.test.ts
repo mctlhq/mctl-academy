@@ -101,6 +101,11 @@ describe("readSnapshot", () => {
       mutate((s) => (s.currentItem = { position: 0 })),
       mutate((s) => (s.filter = "everything")),
       mutate((s) => (s.status = "finished")),
+      // An active session shows an item or says it is blocked.
+      mutate((s) => {
+        s.currentItem = null;
+        delete s.blocked;
+      }),
     );
     for (const b of bad) expect(readSnapshot(b), JSON.stringify(b)).toBeNull();
   });

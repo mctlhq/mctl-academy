@@ -150,6 +150,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
     } else {
       shown.value = null;
       phase.value = "error";
+      retryAction = () => void load();
     }
   }
 
@@ -277,6 +278,8 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
             // for by the page starts that one (the old reference is dropped).
             if (!mismatch(old)) {
               show(old);
+              // Answered and ended on another device while this page was away: bring those answers in.
+              void resumeSync(g);
               return;
             }
             remember(null);

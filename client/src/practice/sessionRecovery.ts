@@ -199,6 +199,7 @@ export function readSnapshot(v: unknown): SessionSnapshot | null {
   if (v.currentItem !== null && readCard(v.currentItem) === null) return null;
   // An active session shows an item or says it is blocked; a finished one shows none.
   if (v.status === "finished" && v.currentItem !== null) return null;
+  if (v.status === "active" && v.currentItem === null && v.blocked === undefined) return null;
   const item = v.currentItem === null ? null : readCard(v.currentItem);
   return {
     sessionId: v.sessionId,
