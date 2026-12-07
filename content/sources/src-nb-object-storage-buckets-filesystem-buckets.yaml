@@ -2,17 +2,18 @@ schema_version: 1
 id: src-nb-object-storage-buckets-filesystem-buckets
 url: https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md
 title: How to manage filesystem buckets
-retrieved_at: 2026-11-30T19:38:04Z
-sha256: 39ffc6d238aed9fcf91fa7275d8e5a37c4248c3384db716af0c8b9e2c94a9ebb
+retrieved_at: 2026-12-07T18:46:59Z
+sha256: 3dafe7829c463332a1f31633bed273d9399941ae3802deb07fbd5a926e4cc1cc
 objectives:
   - domain-2/ie-storage-tiers
 snapshot:
   bucket: academy-source-snapshots
-  key: 39ffc6d238aed9fcf91fa7275d8e5a37c4248c3384db716af0c8b9e2c94a9ebb
-status: drifted
+  key: 3dafe7829c463332a1f31633bed273d9399941ae3802deb07fbd5a926e4cc1cc
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-storage-tiers
 versions:
   - e4d6fae45ad03da471b93f9b6722d2088b08e4b20666567bf621ac89ed3b78be
   - c95edaeeea1868ff7b44448fe878e94ca28e369fc4f9e89d7070b5515c4c5fe6
+  - 39ffc6d238aed9fcf91fa7275d8e5a37c4248c3384db716af0c8b9e2c94a9ebb

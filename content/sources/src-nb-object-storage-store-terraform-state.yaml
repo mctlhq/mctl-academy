@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-object-storage-store-terraform-state
 url: https://docs.nebius.com/object-storage/store-terraform-state.md
 title: How to store a Terraform state in an Object Storage bucket
-retrieved_at: 2026-11-30T19:38:08Z
-sha256: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
+retrieved_at: 2026-12-07T18:47:00Z
+sha256: 83ea86b9bb806d844e44719c4c6750397b70b0ec086ccff1675fdba5c7cc50b3
 objectives:
   - domain-3/sa-reuse-automation
 snapshot:
   bucket: academy-source-snapshots
-  key: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
-status: drifted
+  key: 83ea86b9bb806d844e44719c4c6750397b70b0ec086ccff1675fdba5c7cc50b3
+status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-reuse-automation
 versions:
   - 4cfa015debc984e89b24bdd96a083ceab3341766b12d643a8deced2ca35eae9f
+  - 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
