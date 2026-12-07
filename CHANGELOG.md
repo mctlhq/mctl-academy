@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.145](https://github.com/mctlhq/mctl-academy/compare/0.1.144...0.1.145) (2026-12-07)
+
+
+### Features
+
+* **client:** web mock exam screens on the server session (A7 PR2b) ([8010e83](https://github.com/mctlhq/mctl-academy/commit/8010e83ec4b691a733406d3b96bc459eb0a4779c))
+* **client:** web mock exam screens on the server session (A7 PR2b) ([1ed64b8](https://github.com/mctlhq/mctl-academy/commit/1ed64b8bcf454c051a4dbea79aeba24f948a1c71)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **session:** mock exam policy and domain behind a flag-off migration ([30b7bd7](https://github.com/mctlhq/mctl-academy/commit/30b7bd7e95d5b28884f39bed19e82e100d1bed5e)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **session:** mock exam policy and domain behind a flag-off migration (A7 PR1) ([a2a953c](https://github.com/mctlhq/mctl-academy/commit/a2a953cdfe6f0998aab80d0f07b39d8fa5d73491))
+* **session:** web mock exam routes, availability and MCP counts behind flags (A7 PR2a) ([646274b](https://github.com/mctlhq/mctl-academy/commit/646274b9d2bd5e4e05ec95e9fc512f686334070c))
+* **session:** web mock exam routes, availability and MCP counts behind flags (A7 PR2a) ([44dc71b](https://github.com/mctlhq/mctl-academy/commit/44dc71b55c734711921c1e3df858964c5ebe4813)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+
+
+### Bug Fixes
+
+* **client:** drop reads in flight when the mock starts over ([6b68729](https://github.com/mctlhq/mctl-academy/commit/6b687298e577ab71da61448fcd31dbcfa466b5ff)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** end the generation when the exam is gone and resume a stranded queue ([dc38616](https://github.com/mctlhq/mctl-academy/commit/dc386168f931054ee4e0d45d227db091283efc65)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** keep a finished mock terminal and follow narrow-screen changes ([84f5e8e](https://github.com/mctlhq/mctl-academy/commit/84f5e8eb90d2cf00b51d859ca596510a30415f98)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** scope in-flight card reads to the exam that asked ([7811f97](https://github.com/mctlhq/mctl-academy/commit/7811f97ab759556e2126be488f3970776995e7ee)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **content:** attribute batch B approvals to the independent reviewer ([32ae68e](https://github.com/mctlhq/mctl-academy/commit/32ae68ed26b5a21c0459f8b932c01353d8867adc)), closes [#813](https://github.com/mctlhq/mctl-academy/issues/813)
+* **session:** disclose the per-answer time and channel of a mock exam ([83f1648](https://github.com/mctlhq/mctl-academy/commit/83f164840a546cd7d216608efed52ba8521a2e79)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+
 ## [0.1.144](https://github.com/mctlhq/mctl-academy/compare/0.1.143...0.1.144) (2026-12-07)
 
 
