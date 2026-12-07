@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-slurm-soperator-managed-soperator-manage
 url: https://docs.nebius.com/slurm-soperator/managed-soperator/manage.md
 title: Creating and deleting Soperator clusters in Managed Service for Soperator
-retrieved_at: 2026-11-30T19:38:23Z
-sha256: 3b0aa1005b298ba6cc8e58c30ad9f8fc84a1c765c88ad86e20087e3e63d065e6
+retrieved_at: 2026-12-07T19:01:00Z
+sha256: fbfa1fb50f5b74ecbd6c146a21cf8cf7b2484c0fc40e6085c42ff6c4bb3ef475
 objectives:
   - domain-2/ie-slurm-admin
 snapshot:
   bucket: academy-source-snapshots
-  key: 3b0aa1005b298ba6cc8e58c30ad9f8fc84a1c765c88ad86e20087e3e63d065e6
-status: drifted
+  key: fbfa1fb50f5b74ecbd6c146a21cf8cf7b2484c0fc40e6085c42ff6c4bb3ef475
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-slurm-admin
 versions:
   - 586d3f1f1a06e13ba5faaa3fd2fdb89580f680591316382546d3307d7064f89a
+  - 3b0aa1005b298ba6cc8e58c30ad9f8fc84a1c765c88ad86e20087e3e63d065e6
