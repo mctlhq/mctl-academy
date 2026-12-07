@@ -15,8 +15,8 @@ import { buildRealGeneratedDir } from "./helpers/practice-sessions-probe.mjs";
  *   - the score and the per-domain `correct / total` of client/src/exam/session.ts (`scoreSession`) and of
  *     MockResultsScreen.vue (domains in the order they first appear in the mock; `total` counts every question of
  *     the domain, answered or not);
- *   - the weakest domain of MockResultsScreen.vue: the lowest share correct, a tie to the domain that appears
- *     first, none when every domain is perfect;
+ *   - the weakest domain (client/src/exam/weakestDomain.ts, shared by both results screens): the lowest share
+ *     correct, a tie to the domain that appears first, none when every domain is perfect;
  *   - the progress that the old client wrote through `recordAttempt` at submit (every question of the mock, an
  *     unanswered one as incorrect): the attempts the server serves, and progress by the one shared function
  *     (shared/progress.mjs) over them.
@@ -138,11 +138,19 @@ it("guard: the rules this file copies are still the ones the client files hold",
     "utf8",
   );
   const flow = readFileSync(new URL("../client/src/exam/components/MockFlow.vue", import.meta.url), "utf8");
+  // The weakest-domain rule lives in one shared module (issue #710, PR2b), used by the guest results screen and by
+  // the server mock's results screen: the guard reads the module, and that the guest screen still uses it.
+  const rule = readFileSync(new URL("../client/src/exam/weakestDomain.ts", import.meta.url), "utf8");
+  assert.ok(
+    screen.includes('import { weakestDomain } from "../weakestDomain";') &&
+      screen.includes("weakestDomain(domains.value)"),
+    "MockResultsScreen.vue no longer uses the shared weakest-domain rule",
+  );
   for (const [text, fragment] of [
     [session, "isCorrect: Boolean(correctOption) && selectedOptionId === correctOption?.id"],
     [session, "totalCount: perQuestion.length"],
-    [screen, "if (d.correct === d.total) continue;"],
-    [screen, "d.correct / d.total < weakest.correct / weakest.total"],
+    [rule, "if (d.correct === d.total) continue;"],
+    [rule, "d.correct / d.total < weakest.correct / weakest.total"],
     [screen, "entry.total += 1;"],
     [screen, 'if (row.outcome === "correct") entry.correct += 1;'],
     [
