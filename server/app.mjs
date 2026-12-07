@@ -14,6 +14,7 @@ import {
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
 import { accountRouter } from "./routes/account.mjs";
+import { createPracticeSessionsRouter } from "./routes/practice-sessions.mjs";
 import { createConnectionsRouter } from "./routes/account-connections.mjs";
 import { votesRouter } from "./routes/votes.mjs";
 import {
@@ -24,6 +25,7 @@ import {
   getAdminStats,
   getUserLatestAttemptsIn,
   getAttemptsIndexState,
+  getAppPool,
 } from "./db.mjs";
 import { createAttemptsIndexGuard } from "./academy/attempts-index.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
@@ -46,6 +48,7 @@ import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
+import { isSessionsEnabled, loadSessionRuntime } from "./academy/session/runtime.mjs";
 
 export const app = new Hono();
 
@@ -179,6 +182,21 @@ try {
 // Not fatal (see the function): only makes an allowlist typo visible.
 warnIgnoredAllowlistEntries(process.env);
 
+// Practice sessions (issue #707): off unless ACADEMY_SESSIONS is exactly "on". With it off nothing is read
+// and no route is mounted. With it on, the question bank is loaded here, once, and a missing or corrupt
+// bundle, a manifest mismatch or a catalogue that disagrees with the bank is fatal at boot, like the
+// catalogue above under ACADEMY_MCP. The routes are mounted below, before the /api/* catch-all.
+let sessionService;
+if (isSessionsEnabled(process.env)) {
+  try {
+    sessionService = loadSessionRuntime({ pool: getAppPool() }).service;
+    console.log("[academy-sessions] practice sessions: on");
+  } catch (err) {
+    console.error("[boot] Fatal:", err.message);
+    process.exit(1);
+  }
+}
+
 // better-auth owns /api/auth/* wholesale — origin validation, CSRF/Fetch
 // Metadata checks and secure production cookies are its concern, not a
 // parallel hand-rolled middleware. See server/auth.mjs.
@@ -221,6 +239,18 @@ app.get("/api/mcp-status", (c) => {
 
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);
+
+// The five practice-session routes, only with ACADEMY_SESSIONS=on (see above). The web session is read as
+// /api/attempts reads it.
+if (sessionService) {
+  app.route(
+    "/api/practice-sessions",
+    createPracticeSessionsRouter({
+      service: sessionService,
+      getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+    }),
+  );
+}
 
 // Per-question +1/-1 voting for signed-in learners (fully auth-gated, like
 // attempts — see server/routes/votes.mjs).
