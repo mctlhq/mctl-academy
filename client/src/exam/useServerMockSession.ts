@@ -423,13 +423,23 @@ export function useServerMockSession(options: ServerMockOptions) {
   }
 
   /** The card of `at`, read by position unless it is cached. Reads of one position are not sent twice. */
-  const inFlight = new Set<number>();
+  // Keyed by generation and session as well as position: a read of a previous exam must not block the same
+  // position of the current one, and must not count as a load in progress for it.
+  const inFlight = new Set<string>();
+  const inFlightKey = (g: number, sessionId: string, at: number) => `${g}:${sessionId}:${at}`;
   async function loadCard(at: number) {
     const s = snapshot.value;
-    if (!s || s.status !== "active" || cards.value.has(at) || inFlight.has(at)) return;
+    if (
+      !s ||
+      s.status !== "active" ||
+      cards.value.has(at) ||
+      inFlight.has(inFlightKey(generation, s.sessionId, at))
+    )
+      return;
     if (s.items[at]?.withdrawn) return;
     const g = generation;
-    inFlight.add(at);
+    const key = inFlightKey(g, s.sessionId, at);
+    inFlight.add(key);
     cardError.value = false;
     cardLoading.value = true;
     try {
@@ -449,8 +459,8 @@ export function useServerMockSession(options: ServerMockOptions) {
       // A read that did not answer is not a write of unknown outcome: the card is simply not there yet.
       if (r.kind === "unknown" || !handleCommon(r, answer, () => void loadCard(at))) cardError.value = true;
     } finally {
-      inFlight.delete(at);
-      if (g === generation) cardLoading.value = inFlight.size > 0;
+      inFlight.delete(key);
+      if (g === generation) cardLoading.value = [...inFlight].some((k) => k.startsWith(`${g}:`));
     }
   }
 

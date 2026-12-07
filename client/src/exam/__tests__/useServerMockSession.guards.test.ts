@@ -247,6 +247,24 @@ describe("history cleared while a response is in flight", () => {
 });
 
 describe("reads and actions that cross", () => {
+  it("a card read of the previous exam does not block the same position of the next exam", async () => {
+    const h = await started();
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    const release = h.hold((u) => u.includes("position=2"));
+    h.s.go(2); // the old exam's read of position 2 is held
+    h.s.finish();
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    h.s.startOver();
+    h.s.start();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    h.s.go(2); // the new exam asks for the same position while the old read is still pending
+    release();
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+    expect(h.s.cardLoading.value).toBe(false);
+  });
+
   it("a card read still in flight when the learner starts over does not restore the old exam", async () => {
     const h = await started();
     h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
