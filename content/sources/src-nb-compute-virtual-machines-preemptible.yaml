@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 9eb717193224bc7702f49b1b4c242543b58c33c1270193eb348eb60527a7cd72
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-checkpoint-restart

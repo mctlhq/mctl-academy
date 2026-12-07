@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: db3d4f1fea9ea01b7e2c3bdbedb6c8697259aeb7add60874bbfe42fcbe16722d
-status: current
+status: deprecated
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-encryption-secrets
