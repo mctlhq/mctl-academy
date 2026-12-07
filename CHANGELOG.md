@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.140](https://github.com/mctlhq/mctl-academy/compare/0.1.139...0.1.140) (2026-12-07)
+
+
+### Features
+
+* **academy:** add finish, results, replace and purge to the session service (A4 slice 1e) ([72725a7](https://github.com/mctlhq/mctl-academy/commit/72725a781d1f6c342ef216604e8bc94a21fb04f8))
+* **academy:** add finish, results, replace and purge to the session service (A4 slice 1e) ([e206307](https://github.com/mctlhq/mctl-academy/commit/e20630779303ff64ccb10c65468853ab82f92b72)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** add the session store and service for start, get and submit (A4 slice 1d) ([e8a6951](https://github.com/mctlhq/mctl-academy/commit/e8a6951db3977a78fabeeb54a9d36ba5ffe91f5f))
+* **academy:** add the session store and service for start, get and submit (A4 slice 1d) ([98eaad3](https://github.com/mctlhq/mctl-academy/commit/98eaad39eead322a3b526cc90e6fbec6106467be)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** make clear-history delete sessions and attempts in one locked transaction (A4 slice 1f) ([0e980fb](https://github.com/mctlhq/mctl-academy/commit/0e980fba53652d4fbe28e11f94d537b63b044176))
+* **academy:** make clear-history delete sessions and attempts in one locked transaction (A4 slice 1f) ([d610532](https://github.com/mctlhq/mctl-academy/commit/d6105328341dc7aed5571aa1a36d88a7d9c154e2)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+
+### Bug Fixes
+
+* **academy:** keep an error listener on the lent client of the clear-history transaction ([67b29d1](https://github.com/mctlhq/mctl-academy/commit/67b29d13f6e4a93bddf89f2405e009728cb148e9)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** refuse a stored score whose counts are not non-negative integers ([0f534ef](https://github.com/mctlhq/mctl-academy/commit/0f534ef2fc937d1e875c4bf04c5992304786e8ec)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
 ## [0.1.139](https://github.com/mctlhq/mctl-academy/compare/0.1.138...0.1.139) (2026-12-06)
 
 
