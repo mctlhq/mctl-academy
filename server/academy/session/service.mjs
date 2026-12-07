@@ -62,7 +62,12 @@ import {
   validateSubmit,
 } from "./policy.mjs";
 import { SessionError } from "./errors.mjs";
-import { cryptoRandom, validateMockSubmit } from "./mock-policy.mjs";
+import {
+  cryptoRandom,
+  mockAvailability as judgeMockAvailability,
+  validateMockSubmit,
+} from "./mock-policy.mjs";
+import { projectMockAvailability } from "../mock-availability.mjs";
 import { createMockOperations } from "./mock-service.mjs";
 import * as store from "./store.mjs";
 
@@ -154,8 +159,9 @@ async function answering(run) {
  * @param {any} options.bank the question bank of question-bank.mjs (loadQuestionBank)
  * @param {() => Date} [options.now] the clock; read once per transaction attempt
  * @param {() => number} [options.random] [0, 1), for the order of a new session
- * @param {boolean} [options.mockEnabled] the mock-exam policy of issue #710 (A7) is on. Off by default and wired to
- *   no flag or route in the first slice: with it off every mock request and every mock row is refused with
+ * @param {boolean} [options.mockEnabled] the mock-exam policy of issue #710 (A7) is on. Off by default; server/app.mjs
+ *   passes it only with ACADEMY_MOCK_SESSIONS and ACADEMY_SESSIONS both exactly `on`, and the routes of
+ *   server/routes/practice-sessions.mjs carry it. With it off every mock request and every mock row is refused with
  *   `mode_not_available` and the purge skips unfinished mock rows, which is the A4 floor, byte for byte. With it
  *   on, a start with `mode` `mock_exam`, and every route on a stored mock row, runs the mock policy
  *   (mock-service.mjs); a mock is served on the web channel only: start, get, submit, finish and
@@ -731,5 +737,34 @@ export function createSessionService({
     });
   }
 
-  return Object.freeze({ start, get, submit, finish, results, purge });
+  // -------------------------------------------------------------- availability
+
+  /**
+   * What the course can say about its mock, in counts (the one pure function of the mock policy, projected by
+   * server/academy/mock-availability.mjs): no learner state is read, nothing is written and nothing is finalized.
+   * Only a service built with the mock policy has it. A course the catalogue does not list is `invalid_input`; a
+   * bank or a configuration that cannot be read is `temporarily_unavailable`, never "unavailable" or an empty
+   * answer.
+   *
+   * @param {string} userId the learner, from the web session only
+   * @param {any} body `{ courseId }`
+   */
+  async function mockAvailability(userId, body) {
+    assertUser(userId);
+    return answering(async () => {
+      const result = judgeMockAvailability(theBank, body?.courseId);
+      if (!result.ok) throw errorOf(result);
+      return { courseId: body.courseId, ...projectMockAvailability(/** @type {any} */ (result)) };
+    });
+  }
+
+  return Object.freeze({
+    start,
+    get,
+    submit,
+    finish,
+    results,
+    purge,
+    ...(mock === null ? {} : { mockAvailability }),
+  });
 }

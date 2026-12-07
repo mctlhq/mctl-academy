@@ -15,6 +15,11 @@
  * five routes; the same-origin check of a write; the web session; the limit per learner; input validation,
  * of which the 8 KiB bound of the body is part. The first check that fails decides the answer.
  *
+ * With the mock-exam policy built into the service (ACADEMY_MOCK_SESSIONS, issue #710) the same five routes carry
+ * a mock (`mode: "mock_exam"`, the extra actions, `position` on a get) and one more read is mounted,
+ * GET /mock-availability?courseId=..., counts only. Nothing of this exists with the policy off: the sixth route
+ * is not registered, a `position` is not read and no answer changes by a byte.
+ *
  * Every response of the five routes, a limiter's 429 and a 500 included, carries `Cache-Control: no-store`.
  * A typed refusal is `{"error":"<code>"}` with the snapshot where the contract gives one; its status derives
  * from the code alone (STATUS_OF). The 401, 403 and the limiter's 429 are the untyped bodies of the existing
@@ -25,6 +30,7 @@ import { requireSameOrigin } from "../middleware/csrf.mjs";
 import { rateLimit } from "../middleware/rate-limit.mjs";
 import { MAX_BODY_BYTES, readBounded } from "../academy/mcp-guards.mjs";
 import { ERROR_CODES, SNAPSHOT_ERROR_CODES } from "../academy/session/policy.mjs";
+import { MOCK_ERROR_CODES } from "../academy/session/mock-policy.mjs";
 import { SessionError } from "../academy/session/service.mjs";
 import { isUnavailableDbError } from "../academy/session/store.mjs";
 
@@ -57,6 +63,16 @@ export const STATUS_OF = Object.freeze({
 });
 for (const code of ERROR_CODES) {
   if (!Object.hasOwn(STATUS_OF, code)) throw new Error(`practice-sessions: no HTTP status for ${code}`);
+}
+
+/**
+ * The status of the codes only a mock has (issue #710). Kept apart from STATUS_OF, which is the table of the
+ * codes of main, so that nothing about the practice routes moves; it is read only by a router whose service has
+ * the mock policy.
+ */
+export const MOCK_STATUS_OF = Object.freeze({ mock_unavailable: 409 });
+for (const code of MOCK_ERROR_CODES) {
+  if (!Object.hasOwn(MOCK_STATUS_OF, code)) throw new Error(`practice-sessions: no HTTP status for ${code}`);
 }
 
 const NO_STORE = "no-store";
@@ -119,7 +135,9 @@ function queryOf(c, names) {
 
 /**
  * @param {object} deps
- * @param {{ start: Function, get: Function, submit: Function, finish: Function, results: Function }} deps.service
+ * @param {{ start: Function, get: Function, submit: Function, finish: Function, results: Function,
+ *   mockAvailability?: Function }} deps.service `mockAvailability` exists only on a service built with the mock
+ *   policy; it decides whether the mock-only parts of this router exist
  * @param {(headers: Headers) => Promise<{ id: string } | null | undefined>} deps.getUser the web session of a
  *   request; null or undefined means there is none. The adapter never reads a user from the request itself.
  * @param {{ windowMs?: number, ipMax?: number, learnerMax?: number }} [deps.limits] production values by default
@@ -196,6 +214,16 @@ export function createPracticeSessionsRouter({
     }
   }
 
+  // The mock-exam parts exist only on a service that has the policy (the flag is the service's, not the router's).
+  const mock = typeof service.mockAvailability === "function";
+  /** @param {string} code the status of a typed code of this router, or undefined: not an answer */
+  const statusOf = (code) =>
+    Object.hasOwn(STATUS_OF, code)
+      ? /** @type {any} */ (STATUS_OF)[code]
+      : mock && Object.hasOwn(MOCK_STATUS_OF, code)
+        ? /** @type {any} */ (MOCK_STATUS_OF)[code]
+        : undefined;
+
   /**
    * Runs one operation and answers: a typed refusal as its status, a success as 200 built by `pick`, and
    * anything else (a database error the design does not map, a bug) is rethrown to the app's error handler.
@@ -210,11 +238,18 @@ export function createPracticeSessionsRouter({
       result = await run();
     } catch (err) {
       // A code with no status of line 1 is a bug, not an answer: it reaches the error handler as a 500.
-      if (err instanceof SessionError && Object.hasOwn(STATUS_OF, err.code)) {
+      if (err instanceof SessionError && statusOf(err.code) !== undefined) {
+        // `mock_unavailable` carries the per-domain counts (need and eligible) and the reason, nothing else.
         const body = SNAPSHOT_ERROR_CODES.includes(err.code)
           ? { error: err.code, snapshot: err.snapshot }
-          : { error: err.code };
-        return c.json(body, /** @type {any} */ (STATUS_OF)[err.code]);
+          : err.code === "mock_unavailable"
+            ? {
+                error: err.code,
+                reason: /** @type {any} */ (err).reason,
+                deficits: /** @type {any} */ (err).deficits,
+              }
+            : { error: err.code };
+        return c.json(body, statusOf(err.code));
       }
       throw err;
     }
@@ -261,7 +296,12 @@ export function createPracticeSessionsRouter({
   write(
     "/submit",
     (userId, body) => service.submit(userId, body),
-    (r) => ({ feedback: r.feedback, snapshot: r.snapshot, replayed: r.replayed }),
+    // A mock action answers `action` (the position, the question and the learner's own choice) and never a
+    // feedback; a practice answer keeps exactly its own keys.
+    (r) =>
+      r.action !== undefined
+        ? { action: r.action, snapshot: r.snapshot, replayed: r.replayed }
+        : { feedback: r.feedback, snapshot: r.snapshot, replayed: r.replayed },
   );
   write(
     "/finish",
@@ -270,8 +310,11 @@ export function createPracticeSessionsRouter({
   );
   read(
     "/session",
-    ["sessionId", "courseId", "mode"],
-    (params) => params,
+    mock ? ["sessionId", "courseId", "mode", "position"] : ["sessionId", "courseId", "mode"],
+    ({ position, ...rest }) => ({
+      ...rest,
+      ...(position === undefined ? {} : { position: asInteger(position) }),
+    }),
     (userId, params) => service.get(userId, params),
     (r) => ({ snapshot: r.snapshot }),
   );
@@ -286,6 +329,16 @@ export function createPracticeSessionsRouter({
     (userId, params) => service.results(userId, params),
     (r) => ({ summary: r.summary, items: r.items, nextCursor: r.nextCursor }),
   );
+
+  if (mock) {
+    read(
+      "/mock-availability",
+      ["courseId"],
+      (params) => params,
+      (userId, params) => /** @type {Function} */ (service.mockAvailability)(userId, params),
+      (r) => r,
+    );
+  }
 
   return router;
 }
