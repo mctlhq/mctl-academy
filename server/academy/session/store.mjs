@@ -464,6 +464,15 @@ export function checkStoredScore(session, items) {
   }
   const pending = items.length - answered - skipped;
   if (scoreCorrect !== correct) throw unreadable("stored score_correct is not the correct answers");
+  // A count that is not a non-negative integer (a null or a negative number that the sum below would coerce or
+  // absorb) is a value that could not be observed, not zero.
+  for (const [name, value] of [
+    ["denominator", scoreDenominator],
+    ["withdrawn count", withdrawnCount],
+  ]) {
+    if (!Number.isInteger(value) || value < 0)
+      throw unreadable(`stored ${name} is not a non-negative integer`);
+  }
   if (scoreDenominator + withdrawnCount !== items.length) {
     throw unreadable("stored denominator and withdrawn count do not add up to the items");
   }

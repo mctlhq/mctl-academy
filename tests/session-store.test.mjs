@@ -1663,6 +1663,13 @@ it("checkStoredScore: the stored score of a finished session fits its items, eac
     ["denominator one too low", stored("expired", 1, 3, 1), items],
     ["denominator one too high", stored("expired", 1, 5, 1), items],
     ["withdrawn one too low", stored("expired", 1, 4, 0), items],
+    // A count that is not a non-negative integer is refused even when the sum and the bounds would hold if it were
+    // coerced (null + 5 = 5) or absorbed (6 + -1 = 5).
+    ["withdrawn count null with the denominator at all items", stored("expired", 1, 5, null), items],
+    ["denominator null with the withdrawn count at all items", stored("expired", 1, null, 5), items],
+    ["negative withdrawn count absorbed by a larger denominator", stored("expired", 1, 6, -1), items],
+    ["denominator not a number", stored("expired", 1, "4", 1), items],
+    ["withdrawn count not an integer", stored("expired", 1, 4.5, 0.5), items],
     ["withdrawn one too high", stored("expired", 1, 4, 2), items],
     // Both say the same thing once the sum holds: 3 items are answered or skipped, so a denominator of 2 leaves
     // 3 withdrawn of only 2 pending.
