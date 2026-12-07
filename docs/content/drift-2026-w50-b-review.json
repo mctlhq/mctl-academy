@@ -1,0 +1,132 @@
+{
+  "reviewer": "agent:drift-reviewer-b",
+  "reviewed_at": "2026-12-07T19:06:42Z",
+  "questions": [
+    {
+      "id": "q-0f3d9a7c2b56",
+      "content_sha256": "12376c61a1a30d6ca4639bc2f13e0dd2b4570b901d008c8d61b2fb3144d5f67e",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The models page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. Excerpt 'type: boolean default: false title: Verbose' is verbatim in the new text; the verbose parameter still defaults to false. A is the only correct option; n defaults to 1 and service_tier has an auto default elsewhere, so C and D stay wrong, B is the opposite of the default.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-pf06a4b5c6d7",
+      "content_sha256": "33fbf1e9f83fbd1b04383516722067724633a1a4467234376e88717f2b125a6f",
+      "approved": true,
+      "reason": "Evidence cites src-recovery-playground (unchanged, current, sha 0d25ddec, not part of the drift) plus src-recovery-models. Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The models page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. Both excerpts are verbatim (the playground sentence naming List models with verbose=true, and the context_length field of RichModel). A is the only correct option; b-d are not API mechanisms.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-pf11f0a1b2c3",
+      "content_sha256": "e390945a825f120df5c5e15aeccfb972f4f059f72e75cad8d2b1ca5d5478867d",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. The temperature description is unchanged and the excerpt is verbatim: higher values like 0.8 more random, lower like 0.2 more focused and deterministic. A is the only parameter that does that; b-d are unrelated system settings.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-5e8a2c91f06d",
+      "content_sha256": "bf1613f38a6fedf3cec69e215bb2ffddcad19b635fbc02d9be5b44a5e16fb40b",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The rerank page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. The excerpt 'Relevance score of the document' is verbatim and RerankResult still carries relevance_score; total_tokens is in usage, embedding belongs to the embeddings endpoint, owned_by to the Model object. A is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-6b9e2f4a17c3",
+      "content_sha256": "250eeb9e91ba024c8f2dfc4b901dfbe41c31d4a26c9779516b4a66f5f6d7f02e",
+      "approved": true,
+      "reason": "Four sources (rerank, embedding, models, chat), all four excerpts verbatim in the new texts and pinned to the new hashes. Rerank, embedding and models pages differ from the stored copies only in the build stamp; the chat page additionally changed only the 429 error example text, which is irrelevant to this question. Rerank is still the only operation that orders given documents by relevance to a query; embeddings, chat completion and list models remain wrong as explained. C is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-7b2d9f4a1c63",
+      "content_sha256": "4dcd40f524de7a636d63e735c4971ea96087d0292ffec41863813fb7d826c57f",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The embeddings page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. The EmbeddingRequest schema still has required: - model - input, and the excerpt is verbatim. encoding_format and dimensions remain optional; user is optional. A is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-a94f1d2b7c3e",
+      "content_sha256": "48782ab114df9a6b7d35d4e32774522d9a1dba27cf04c0ef02db90697779e31d",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The embeddings page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. 'The dimensions to use for the request.' is verbatim; encoding_format still controls float/base64 and service_tier is a tier selector (auto, flex examples). A is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-c56f1a9d4e82",
+      "content_sha256": "27ab487376dcdd7de2484b3a97ff0c00306433d11cedc736e1c52d39aa37e424",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The rerank page differs only in the OpenAPI build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6); no schema or text changed. The excerpt 'required: - model - query - documents' is verbatim in the new text; service_tier is optional with default auto and user is optional. A is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-cc01a1b2c3d4",
+      "content_sha256": "555757d9dcdf4f8e1150a0c4da3845ef16f37df7e2273b0f87cb5882dfc68741",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. Both stream excerpts (data-only server-sent events; terminated by a data: [DONE] message) are verbatim in the new text and the stream parameter is unchanged. A is the only correct option; WebSocket, multipart and a single JSON array are not described.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-cc02b2c3d4e5",
+      "content_sha256": "3efe0c3ff650af8e15d1c3a18c052b406d4a2b1c162398e84c5a4f2b171e13bb",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. The temperature excerpt is verbatim and unchanged; the page still recommends altering temperature or top_p but not both, and promises no byte-identical output. B is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-d49a1e7f3c82",
+      "content_sha256": "0b0a1b0def982f506a0f90aa8231eb0eef548b40192729a12897f3e8f5043a40",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. 'If omitted or set to null, defaults to 8192 tokens.' is verbatim in the new text; 100 is still only an example value for max_tokens and n still defaults to 1. A is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-b58e3f9a2c71",
+      "content_sha256": "5ba6d8e3274661756833226eda0b861e3ac32dee8192e30e4515c0511afef6d4",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. All three excerpts (system_fingerprint backend configuration, use with seed, user as end-user identifier) are verbatim in the new text. A is the only correct option; the user parameter explains distractor C and usage explains D.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-ob02a9b0c1d2",
+      "content_sha256": "f5300125d491b428f04c51c68262cc3c237ea24441903edf93f888f7f1443119",
+      "approved": true,
+      "reason": "Compared the stored pre-drift snapshot (2026-11-30 replenish artifact) with the 2026-12-07 re-capture of docs.tokenfactory.nebius.com. The chat-completions page differs in the build stamp (info.version 20261123-1edef1af3 -> 20261201-b86ccf7f6) and in the 429 error example text only (now 'You exceeded your rate limits for ... Read more: <rate-limits link>' instead of 'tokens quota ... request it at tokenfactory.nebius.com'); the request and response schemas are untouched. Both Usage schema excerpts (completion_tokens/prompt_tokens and total_tokens = prompt + completion) are verbatim in the new text. A is the only correct option; b-d are not usage fields.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-9b3d71ae4c08",
+      "content_sha256": "bf0f3e911eb7a2b6473b27b2e18860739efdbb5c279c4b4bb1d90b1fb2304dfc",
+      "approved": true,
+      "reason": "Compared the stored pre-drift Tavily best-practices-search snapshot (sha f899d424, identical bytes under the old tut-search and bp-search records) with the 2026-12-07 re-capture (sha 7fe4b3f1). The only change in the whole page is one line, max_results: default 5 -> default 10, max 20; the 429 mention in the batching section is unchanged. max_results is not used by this question. The include_domains_mode excerpt is verbatim; the table still says the mode defaults to restrict (a hard filter) and prefer prioritizes trusted sources without risking empty results. A is the only correct option; exclude_domains filters out and language only boosts.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-c3f5e0b2d784",
+      "content_sha256": "a91a80b408fc0d1f16087caf4b4a878829446b3417a531ce964bae5229ff7358",
+      "approved": true,
+      "reason": "Compared the stored pre-drift Tavily best-practices-search snapshot (sha f899d424, identical bytes under the old tut-search and bp-search records) with the 2026-12-07 re-capture (sha 7fe4b3f1). The only change in the whole page is one line, max_results: default 5 -> default 10, max 20; the 429 mention in the batching section is unchanged. This question was re-pointed from src-tv-tut-search to src-tv-bp-search (same URL, and the stored page bytes of both records were identical, so this changes no claim). Evidence now cites src-tv-bp-search with source_sha256 7fe4b3f1 and the unchanged excerpt 'The `score` indicates relevance between query and content. Higher is better, but the ideal threshold depends on your use case.', which is verbatim in the captured new text. The metadata table still lists score as 'Filter/rank by relevance score'. A is the only correct option; published_date is a recency signal, favicon and raw_content carry no relevance signal.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-e6c3a9f12d84",
+      "content_sha256": "955d9686c922a82adb5349a28662467f90e7587b90bb4e10c8cdd5981441c3ad",
+      "approved": true,
+      "reason": "Compared the stored pre-drift Tavily best-practices-search snapshot (sha f899d424, identical bytes under the old tut-search and bp-search records) with the 2026-12-07 re-capture (sha 7fe4b3f1). The only change in the whole page is one line, max_results: default 5 -> default 10, max 20; the 429 mention in the batching section is unchanged. The excerpt '| `content` | Quick relevance check |' is verbatim and the metadata table is unchanged (score: filter/rank by relevance; title: keyword filtering; raw_content: deep analysis and regex extraction). C is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-f607b3e5a017",
+      "content_sha256": "6db046d08ac02d8e8b74f0785febd22bfdac4e57faa91659826a0698b7725da0",
+      "approved": true,
+      "reason": "Compared the stored pre-drift Tavily best-practices-search snapshot (sha f899d424, identical bytes under the old tut-search and bp-search records) with the 2026-12-07 re-capture (sha 7fe4b3f1). The only change in the whole page is one line, max_results: default 5 -> default 10, max 20; the 429 mention in the batching section is unchanged. The advanced search_depth excerpt is verbatim and unchanged; ultra-fast and fast still prioritize latency and basic is the general default. D is the only correct option; max_results (default now 10, max 20) is not part of this question.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    },
+    {
+      "id": "q-cf96e2b4d906",
+      "content_sha256": "68eb13db94eca34f9f98f245042e8a0cdf2c79b60726c3f1d5965e6c5c67382f",
+      "approved": true,
+      "reason": "Compared the stored pre-drift Tavily best-practices-search snapshot (sha f899d424, identical bytes under the old tut-search and bp-search records) with the 2026-12-07 re-capture (sha 7fe4b3f1). The only change in the whole page is one line, max_results: default 5 -> default 10, max 20; the 429 mention in the batching section is unchanged. The batch pattern excerpt (tag each result ok/error and retry only the failed ones with backoff) is verbatim; the 429 reference in the batching section is unchanged. Distractor B mentions max_results only as 'controls how many results come back per call', which stays true with the new default of 10 (max 20); it is not a claim about the default value, so the change creates no ambiguity. C is the only correct option.",
+      "reviewed_at": "2026-12-07T19:06:42Z"
+    }
+  ]
+}
