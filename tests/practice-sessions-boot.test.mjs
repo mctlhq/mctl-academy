@@ -11,6 +11,7 @@ import {
   FIXTURE_CATALOG,
   writeGeneratedFixture,
 } from "./helpers/academy-generated-fixture.mjs";
+import { buildRealGeneratedDir } from "./helpers/practice-sessions-probe.mjs";
 
 /**
  * T11 of issue #707, slice 2a: the boot of ACADEMY_SESSIONS. With the flag exactly `on`, the question bank
@@ -89,7 +90,9 @@ it("flag on with a good bundle: the process boots, the five routes are mounted a
 });
 
 it("flag on with the repository's real generated bundle: it boots (the catalogue and the bank agree)", () => {
-  const r = boot({ ACADEMY_SESSIONS: "on" });
+  const dir = buildRealGeneratedDir();
+  scratch.push(dirname(dir));
+  const r = boot({ ACADEMY_SESSIONS: "on", ACADEMY_MCP_GENERATED_DIR: dir });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(sessionRoutes(r.routes), FIVE);
 });

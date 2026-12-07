@@ -1,8 +1,10 @@
 import "./helpers/client-dist-fixture.mjs";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { buildRealGeneratedDir } from "./helpers/practice-sessions-probe.mjs";
 
 /**
  * T13 of issue #707, slice 2a: parity of a session answer with `/api/attempts`, through the real app with
@@ -21,7 +23,10 @@ process.env.ACADEMY_SESSIONS = "on";
 process.env.PUBLIC_BASE_URL = "http://localhost:8080";
 delete process.env.ACADEMY_MCP;
 delete process.env.ACADEMY_MCP_AUTH;
-delete process.env.ACADEMY_MCP_GENERATED_DIR;
+// The real generated files, built from content/ into a directory of this test (server/generated is gitignored and
+// absent in CI).
+const GENERATED = buildRealGeneratedDir();
+process.env.ACADEMY_MCP_GENERATED_DIR = GENERATED;
 
 const { app } = await import("../server/app.mjs");
 const { authPool } = await import("../server/auth.mjs");
@@ -30,14 +35,13 @@ const { calculateProgressStats } = await import("../shared/progress.mjs");
 
 const SKIP = db.skip ?? false;
 after(async () => {
+  rmSync(dirname(GENERATED), { recursive: true, force: true });
   await authPool.end().catch(() => {});
   await db.drop();
 });
 const it = (name, fn) => test(name, { skip: SKIP }, fn);
 
-const BUNDLE = JSON.parse(
-  readFileSync(new URL("../server/generated/eligible-bundle.json", import.meta.url), "utf8"),
-);
+const BUNDLE = JSON.parse(readFileSync(`${GENERATED}/eligible-bundle.json`, "utf8"));
 const COURSE = "ai-solutions-architect";
 const COURSE_QUESTIONS = BUNDLE.filter((q) => q.course_id === COURSE);
 assert.ok(COURSE_QUESTIONS.length >= 12, "the real bundle holds enough questions of the course");

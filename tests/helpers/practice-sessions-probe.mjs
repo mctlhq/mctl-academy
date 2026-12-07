@@ -5,6 +5,11 @@
  * and parity tests, which need two services (two banks) or a stub in one process. The caller passes what needs
  * the app's own imports (`getUser`, `errorHandler`), so that this file imports nothing that opens a pool.
  */
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { securityHeaders } from "../../server/middleware/security-headers.mjs";
 import { apiErrorLog } from "../../server/middleware/request-log.mjs";
@@ -98,4 +103,27 @@ export async function captureConsole(/** @type {() => Promise<void>} */ fn) {
     for (const [level, f] of Object.entries(saved)) /** @type {any} */ (console)[level] = f;
   }
   return lines;
+}
+
+/**
+ * The repository's real generated files (the eligible bundle, the course catalogue and the manifest), built from
+ * content/ by the real builder into a directory of its own, so that a test does not depend on a gitignored
+ * `server/generated` that exists on a developer machine and not in CI. Nothing in the repository is written.
+ *
+ * @returns {string} the directory, for ACADEMY_MCP_GENERATED_DIR; the caller removes it
+ */
+export function buildRealGeneratedDir() {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const out = mkdtempSync(join(tmpdir(), "academy-real-generated-"));
+  execFileSync(process.execPath, [join(root, "scripts", "build-content-bundle.mjs")], {
+    cwd: root,
+    env: {
+      ...process.env,
+      ACADEMY_BUNDLE_OUT: join(out, "client-content-bundle.json"),
+      ACADEMY_CATALOG_OUT: join(out, "client-course-catalog.json"),
+      ACADEMY_SERVER_GENERATED_DIR: join(out, "server"),
+    },
+    stdio: "pipe",
+  });
+  return join(out, "server");
 }
