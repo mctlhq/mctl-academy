@@ -50,6 +50,18 @@ import {
 
 export const SESSION_SIZE = 50;
 
+/**
+ * The reconcile syncs of the practice screen run one after another, never side by side: two at once (a replay and
+ * a resume, two tabs' controllers) would each backfill the same unsynced row. The later one still reads the
+ * server afresh, so it sees what the earlier one could not.
+ */
+let reconcileTail: Promise<unknown> = Promise.resolve();
+function serializedReconcile() {
+  const run = reconcileTail.then(() => syncFromServer({ reconcileSkew: true }));
+  reconcileTail = run.catch(() => undefined);
+  return run;
+}
+
 export type PagePractice = { filter: "remaining" | "all"; domainId: string | null };
 
 export type Phase =
@@ -319,7 +331,7 @@ export function useServerPracticeSession(options: ServerPracticeOptions) {
   async function resumeSync(g: number) {
     if (!live(g)) return;
     try {
-      await syncFromServer({ reconcileSkew: true });
+      await serializedReconcile();
     } catch (err) {
       console.error("[sync] Failed to sync progress from server:", err);
     }
