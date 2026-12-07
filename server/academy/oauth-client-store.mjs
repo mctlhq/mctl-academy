@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { MCP_ME_PATH } from "./mcp-auth.mjs";
+import { withPoolClient } from "./pool-client.mjs";
 import { revokePairWithRetry } from "./oauth-revoke.mjs";
 
 const TABLES = [
@@ -137,62 +138,60 @@ function classifyExisting(existing, digest) {
  * @returns {Promise<{ result: "created" | "unchanged" | "conflict" | "refused_disabled" | "refused_reused_id" }>}
  */
 export async function createClient(pool, { row, link, specDigest, actor, script, now = new Date() }) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const find = () =>
-      client.query('SELECT disabled, metadata FROM "oauthClient" WHERE "clientId" = $1 FOR UPDATE', [
-        row.clientId,
-      ]);
-    let { rows } = await find();
-    if (rows.length > 0) {
-      await client.query("ROLLBACK");
-      client.release();
-      return classifyExisting(rows[0], specDigest);
-    }
-    const fenced = await client.query(
-      'SELECT 1 FROM academy_oauth_pair_fence WHERE "clientId" = $1 LIMIT 1',
-      [row.clientId],
-    );
-    if (fenced.rows.length > 0) {
-      await client.query("ROLLBACK");
-      client.release();
-      return { result: "refused_reused_id" };
-    }
-    const metadata = {
-      academy: { v: 1, specDigest, createdBy: actor, createdAt: now.toISOString(), script },
-    };
-    const values = { ...row, id: randomUUID(), metadata, createdAt: now, updatedAt: now };
-    const cols = COLUMNS.map((c) => `"${c}"`).join(", ");
-    const params = COLUMNS.map((c) => (JSON_COLUMNS.has(c) ? JSON.stringify(values[c]) : values[c]));
-    const marks = COLUMNS.map((_, i) => `$${i + 1}`).join(", ");
-    const ins = await client.query(
-      `INSERT INTO "oauthClient" (${cols}) VALUES (${marks}) ON CONFLICT ("clientId") DO NOTHING`,
-      params,
-    );
-    if (ins.rowCount === 0) {
-      // A concurrent create committed between the read and the insert.
-      ({ rows } = await find());
-      await client.query("ROLLBACK");
-      client.release();
-      return rows.length ? classifyExisting(rows[0], specDigest) : { result: "conflict" };
-    }
-    await client.query(
-      'INSERT INTO "oauthClientResource" (id, "clientId", "resourceId", "createdAt") VALUES ($1, $2, $3, $4)',
-      [link.id, link.clientId, link.resourceId, now],
-    );
-    await client.query("COMMIT");
-    client.release();
-    return { result: "created" };
-  } catch (err) {
+  // The lent client has an 'error' listener for the whole transaction (server/academy/pool-client.mjs): a
+  // backend that ends between two statements fails the next one instead of killing the process.
+  return withPoolClient(pool, async (client) => {
     try {
-      await client.query("ROLLBACK");
-    } catch {
-      // The connection is broken; releasing with the error destroys it.
+      await client.query("BEGIN");
+      const find = () =>
+        client.query('SELECT disabled, metadata FROM "oauthClient" WHERE "clientId" = $1 FOR UPDATE', [
+          row.clientId,
+        ]);
+      let { rows } = await find();
+      if (rows.length > 0) {
+        await client.query("ROLLBACK");
+        return classifyExisting(rows[0], specDigest);
+      }
+      const fenced = await client.query(
+        'SELECT 1 FROM academy_oauth_pair_fence WHERE "clientId" = $1 LIMIT 1',
+        [row.clientId],
+      );
+      if (fenced.rows.length > 0) {
+        await client.query("ROLLBACK");
+        return { result: "refused_reused_id" };
+      }
+      const metadata = {
+        academy: { v: 1, specDigest, createdBy: actor, createdAt: now.toISOString(), script },
+      };
+      const values = { ...row, id: randomUUID(), metadata, createdAt: now, updatedAt: now };
+      const cols = COLUMNS.map((c) => `"${c}"`).join(", ");
+      const params = COLUMNS.map((c) => (JSON_COLUMNS.has(c) ? JSON.stringify(values[c]) : values[c]));
+      const marks = COLUMNS.map((_, i) => `$${i + 1}`).join(", ");
+      const ins = await client.query(
+        `INSERT INTO "oauthClient" (${cols}) VALUES (${marks}) ON CONFLICT ("clientId") DO NOTHING`,
+        params,
+      );
+      if (ins.rowCount === 0) {
+        // A concurrent create committed between the read and the insert.
+        ({ rows } = await find());
+        await client.query("ROLLBACK");
+        return rows.length ? classifyExisting(rows[0], specDigest) : { result: "conflict" };
+      }
+      await client.query(
+        'INSERT INTO "oauthClientResource" (id, "clientId", "resourceId", "createdAt") VALUES ($1, $2, $3, $4)',
+        [link.id, link.clientId, link.resourceId, now],
+      );
+      await client.query("COMMIT");
+      return { result: "created" };
+    } catch (err) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // The connection is broken; releasing with the error destroys it.
+      }
+      throw err;
     }
-    client.release(err);
-    throw err;
-  }
+  });
 }
 
 const PAIRS_SQL = `
