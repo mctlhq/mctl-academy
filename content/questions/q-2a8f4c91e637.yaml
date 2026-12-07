@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2a8f4c91e637
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/sa-failure-support-model
 stem: "An architect is deciding whether a Serverless AI job's built-in
@@ -54,3 +54,7 @@ authored:
   by: "agent:claude-author"
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: 255630c23f499107f29d4c75deaf639c5c7ea56b997f26fac097db15c6273cf7
