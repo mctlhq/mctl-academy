@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.141](https://github.com/mctlhq/mctl-academy/compare/0.1.140...0.1.141) (2026-12-07)
+
+
+### Bug Fixes
+
+* **privacy:** disclose server-side practice sessions, their retention and the daily counter (A4 slice 2c) ([995d442](https://github.com/mctlhq/mctl-academy/commit/995d442d8cea3a6f0952e3a378aea6ed13122421))
+* **privacy:** disclose server-side practice sessions, their retention and the daily counter (A4 slice 2c) ([a285d99](https://github.com/mctlhq/mctl-academy/commit/a285d99c028eb998e681ee1751ca461706eda0d7)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **privacy:** say that the daily counter rows are also deleted opportunistically ([e848b0f](https://github.com/mctlhq/mctl-academy/commit/e848b0fc79e95db03267e122332d7d67823171a1)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
 ## [0.1.140](https://github.com/mctlhq/mctl-academy/compare/0.1.139...0.1.140) (2026-12-07)
 
 
