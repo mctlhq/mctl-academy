@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 72e3614d368fe160b7ffdb1f86c16f789d4b29f39091827f3ea8028a3cbf8810
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-3/sa-reuse-automation
