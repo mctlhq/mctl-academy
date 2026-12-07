@@ -945,6 +945,26 @@ describe("T7: refusals clear content", () => {
     expect(radios()).toHaveLength(0);
   });
 
+  it("not_found takes answerability from its own result, not from the card it replaces", async () => {
+    // A live card whose next result says not_found with no answerable flag, a false one or a non-boolean one
+    // is read-only: there is no Start, and nothing can be sent. A live not_found keeps the Start.
+    for (const meta of [{}, { [ANSWERABLE]: false }, { [ANSWERABLE]: "true" }]) {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(calls(sent)[1], typedErr("not_found", {}, meta));
+      expect(page()).toContain("no longer exists");
+      expect(button("Start practice")).toBeUndefined();
+      expect(calls(sent)).toHaveLength(2);
+      teardown();
+    }
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], typedErr("not_found"));
+    expect(button("Start practice")).toBeDefined();
+  });
+
   it("an unreadable read is an error with a retry, not an empty or finished session", async () => {
     const sent = await boot();
     deliver({ snapshot: snapshot() });

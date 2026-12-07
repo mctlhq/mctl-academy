@@ -352,12 +352,11 @@
           S.stage = "cleared";
         }
 
-        function gone(note) {
-          const answerable = S.answerable;
+        function gone(meta, note) {
           const courseId = S.courseId;
           S = blank();
           S.stage = "empty";
-          S.answerable = answerable;
+          S.answerable = meta[ANSWERABLE] === true;
           S.courseId = courseId;
           S.notice = note || "That practice session no longer exists.";
         }
@@ -475,7 +474,7 @@
             return true;
           }
           if (r.code === "not_found") {
-            gone();
+            gone(r.meta);
             say(S.notice);
             return true;
           }

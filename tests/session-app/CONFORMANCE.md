@@ -4,7 +4,7 @@ Evidence for #708. It does NOT close it: nothing here is registered in productio
 been run, and the authorization steps of #746 do not exist yet.
 
 View: `tests/session-app/session-widget.html`, URI `ui://academy/session/1.0.0`, SHA-256
-`bc677e8b2c5e3e3c9dff9d91862025958e81e92d231e0c5e8aaaa49c080b424e` (40,833 B raw, 10,184 B gzip; budgets 40,960 and
+`a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c` (40,817 B raw, 10,187 B gzip; budgets 40,960 and
 12,288). The pin lives in `tests/session-app-harness.test.mjs`; a changed byte is a new version of the URI.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
@@ -17,7 +17,7 @@ Status values: `PASS` (run in CI once the PR is pushed; until then run locally b
 | Surface | Era | Status | Where / how |
 | --- | --- | --- | --- |
 | Reference host stand-in (hand-written, in `e2e/session-app.spec.mjs`), headless Chromium, sandboxed iframe, CSP from `_meta.ui.csp` | legacy 2025-11-25 and modern 2026-07-28 | PASS | `npm run test:e2e` (T9, T3 browser side, T2, T6) |
-| Official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4 (initialize, tools/call, open-link, teardown, tool-input and tool-result), same Chromium | legacy and modern | LOCAL | one-off script, 18 of 18 checks passed on 2026-12-07 against the view with SHA-256 `bc677e8b2c5e3e3c9dff9d91862025958e81e92d231e0c5e8aaaa49c080b424e` (re-run on exactly those bytes; the script is not kept in the repo, so a change to the view needs a re-run); the package is not a repo dependency, so it is not in CI |
+| Official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4 (initialize, tools/call, open-link, teardown, tool-input and tool-result), same Chromium | legacy and modern | LOCAL | one-off script, 18 of 18 checks passed on 2026-12-07 against the view with SHA-256 `a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c` (re-run on exactly those bytes; the script is not kept in the repo, so a change to the view needs a re-run); the package is not a repo dependency, so it is not in CI |
 | Keyboard-only run, focus on each new heading, polite live region, 320 px, 44 px targets | both | PASS | `e2e/session-app.spec.mjs` |
 | No network request and no CSP violation from the iframe (detector proven: a fetching view is refused under the CSP and is seen reaching the server without it) | both | PASS | `e2e/session-app.spec.mjs` |
 | Claude (claude.ai web / desktop / mobile) | n/a | NOT_RUN | |

@@ -43,7 +43,7 @@ const it = (/** @type {string} */ name, /** @type {() => Promise<void> | void} *
   test(name, { skip: SKIP }, fn);
 
 /** The digest of the view document: a changed byte is a new version of the URI, never a new digest here. */
-const PUBLISHED = { [SESSION_APP_URI]: "bc677e8b2c5e3e3c9dff9d91862025958e81e92d231e0c5e8aaaa49c080b424e" };
+const PUBLISHED = { [SESSION_APP_URI]: "a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c" };
 const sha = (/** @type {string} */ text) => createHash("sha256").update(text).digest("hex");
 
 /** The static scan of the view document (T10): every pattern that must not appear, and any URL but the one link. */
@@ -102,7 +102,7 @@ describe("the view document (T10)", () => {
   it("is one self-contained file: no external reference, no network, no storage, no innerHTML", () => {
     assert.match(SESSION_APP_HTML, /^<!doctype html>/);
     assert.deepEqual(staticFindings(SESSION_APP_HTML), []);
-    assert.equal((SESSION_APP_HTML.match(/<script>/g) ?? []).length, 1);
+    assert.equal((SESSION_APP_HTML.match(/<script>/gi) ?? []).length, 1);
   });
 
   it("the check can fail: the real scan catches a view that fetches, stores, sets markup or loads a resource", () => {
