@@ -2,17 +2,18 @@ schema_version: 1
 id: src-nb-audit-logs-events-export
 url: https://docs.nebius.com/audit-logs/events/export.md
 title: How to export audit events to Object Storage
-retrieved_at: 2026-11-30T19:37:35Z
-sha256: d2198677a2e2f91c6ae69fd56e20f16a321bb010551325e7a34788ce62a2f977
+retrieved_at: 2026-12-07T18:42:32Z
+sha256: d956b398bd83960facfa979ebfdf7c2f809841f8bd060aa3a7caf7a45dc6e8e1
 objectives:
   - domain-4/sa-secrets-audit-compliance
 snapshot:
   bucket: academy-source-snapshots
-  key: d2198677a2e2f91c6ae69fd56e20f16a321bb010551325e7a34788ce62a2f977
-status: drifted
+  key: d956b398bd83960facfa979ebfdf7c2f809841f8bd060aa3a7caf7a45dc6e8e1
+status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-secrets-audit-compliance
 versions:
   - bcbcc32bfee6cd990b269f009589c8d7b0a3436627667c59012b807f449a7048
   - 101cc301f4211a84adb578a339bfe6c866cfbd3e4c65d538cabf8e60d119c143
+  - d2198677a2e2f91c6ae69fd56e20f16a321bb010551325e7a34788ce62a2f977
