@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 54ab2bf31a127a3ceaf96907680d2991c408461743eaec13df5466ebea9a867e
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-serving-patterns
