@@ -156,9 +156,14 @@ test("M2 down restores the previous schema exactly, with rows present, and up ap
     // ...but cannot run this migration's down: it does not have the file.
     await assert.rejects(migrate(db.url, old, DOWN_FENCE), /have been deleted/);
     assert.equal(await recorded(c), 1);
-    // The practice-session tables, the ledger lifecycle (#669) and attempts index
+    // The mock-exam migration, the practice-session tables, the ledger lifecycle (#669) and attempts index
     // (#667) migrations sit on top of the fence one and change the schema snapshot:
     // they go down first.
+    await migrate(db.url, NEW, {
+      direction: "down",
+      file: "1756000000000_mock-exam-sessions",
+      count: 1,
+    });
     await migrate(db.url, NEW, {
       direction: "down",
       file: "1755900000000_practice-sessions",

@@ -366,8 +366,9 @@ test("migration: up, down, up; functions are not executable by public", opt, asy
   for (const r of acl) assert.ok(!/(^|[{,])=X/.test(r.a ?? ""));
   c.release();
   c = null;
-  // The CIMD constraint migrations (1755700000000, 1755800000000) and the practice-session
-  // tables (1755900000000) sit on top of the ledger one.
+  // The CIMD constraint migrations (1755700000000, 1755800000000), the practice-session tables
+  // (1755900000000) and the mock-exam migration (1756000000000) sit on top of the ledger one.
+  await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");

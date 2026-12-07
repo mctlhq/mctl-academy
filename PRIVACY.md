@@ -16,6 +16,7 @@ progress, and it counts page views. This page lists both.
 | Connected MCP apps (only where connecting apps is enabled): the app's registered name, the scopes you allowed, the resource, the time you consented, and hashes of its access and refresh tokens (never the tokens themselves) | So the app you allowed can read your progress, and so you can disconnect it | Your consent, given per app | Until you disconnect the app, its refresh token expires (30 days without use; token hashes are kept for at most one hour more), or you delete your account. Database backups keep it for about 14 days |
 | Your attempts and answers | Progress tracking, Review-mistakes, and the dashboard | Your use of the app | Until account deletion |
 | Practice sessions, where the server-side session feature is enabled: the course, the optional domain and the filter you chose; the ordered list of questions of the session with the order of the options shown; for each question the option you selected, whether it was correct, and when you answered or skipped it; whether you answered on the website or in a connected app (and which app); and a receipt of each start, so that a repeated request is answered the same way | So a session can be resumed on another device and a repeated request does not count twice | Your use of the app | A session expires after 30 days without an answer or a skip. The server deletes a finished or expired session 90 days after it finished or expired; it does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. |
+| Mock exams, where the mock exam feature is enabled: the course; the questions drawn for you grouped by domain, with the order of the options shown; for each question the option you selected (you can change or clear it until the end), whether you flagged it, and whether the option you selected was correct (stored when you answer, and shown to you only once the exam is finished); the deadline of the exam; and a receipt of each action, so that a repeated request is answered the same way | So you can take a timed practice exam, resume it on another device, and see your result by domain | Your use of the app | The exam ends when you end it, when you start a new one for the same course, or at its deadline. When it ends, your answers are recorded as attempts, and so are the questions you left unanswered if you answered at least one (an exam ended with no answer records no attempt), except an unanswered question that was withdrawn from the course in the meantime. An exam that was never finished is deleted without being finished, and without recording any attempt, 90 days after its deadline; the server does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. A finished exam is deleted 90 days after it finished. |
 | A daily counter row for practice sessions, where the feature is enabled: your account, the UTC day, the channel (website or connected app), and two counts (sessions started and questions served) | To enforce a daily limit per learner | Your use of the app | Deleted with your account. Otherwise it becomes eligible for deletion once it is older than two days and is deleted opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. Clearing your history does not remove it |
 | Question reports you file | So a reported question can be fixed | Your use of the app | Until account deletion (anonymous reports are kept) |
 | Your +1/-1 vote on a question, if you cast one | Surfacing a per-question quality signal to other learners as a net score | Your use of the app | Until account deletion |
@@ -82,6 +83,11 @@ skip for 30 days expires. The server deletes sessions 90 days after they
 finished or expired, when it next handles a session start; because that is
 opportunistic there is no guaranteed deadline, and a session may be kept longer.
 
+A mock exam is stored the same way. While it runs, the server does not tell you
+which of your answers are correct; that is shown once the exam is finished. A mock exam that was never
+finished is deleted 90 days after its deadline, without being finished and without
+recording any attempt; there is no guaranteed deadline for that deletion either.
+
 "Clear history" in the application deletes your attempts and your practice
 sessions together, in one step. If the step cannot complete, for example because
 another request of yours holds the data, it answers "temporarily unavailable"
@@ -97,8 +103,8 @@ account deletion.
 ## Deleting your account
 
 Account deletion is available in the application and takes effect immediately.
-It removes your user record, every attempt and answer, every practice session
-with its answers and start receipts, your daily session counter rows, any reports, any
+It removes your user record, every attempt and answer, every practice session and mock exam
+with its answers and receipts, your daily session counter rows, any reports, any
 question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep
 that data until they expire, after about 14 days.
 
