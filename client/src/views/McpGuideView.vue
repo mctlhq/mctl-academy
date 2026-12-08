@@ -143,6 +143,9 @@ async function copyPersonalUrl() {
           <li v-for="s in h.steps" :key="s">{{ s }}</li>
         </ol>
         <pre v-if="h.snippet"><code>{{ h.snippet }}</code></pre>
+        <p v-if="h.installLink" class="mcp-install">
+          <a :href="h.installLink.href">{{ h.installLink.text }}</a> {{ h.installLink.note }}
+        </p>
       </article>
     </section>
 

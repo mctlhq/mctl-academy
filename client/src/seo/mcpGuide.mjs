@@ -93,10 +93,26 @@ export const MCP_NEVER = Object.freeze([
   "Writes of any kind: both tools are read-only.",
 ]);
 
+/** The key the public server is given in a host's mcp.json, here and in Cursor's install link. */
+export const MCP_SERVER_KEY = "mctl-academy";
+
+/**
+ * Cursor's one-click install link for the public endpoint, in the form its
+ * docs give (cursor://anysphere.cursor-deeplink/mcp/install): `name` is the
+ * mcp.json key and `config` that key's entry, as JSON, then base64, then
+ * URL-encoded. The link only opens Cursor's own install prompt with that
+ * entry; Cursor adds nothing until the user confirms there. It claims nothing
+ * about the host: what was observed in Cursor is the capability record's.
+ */
+export const CURSOR_INSTALL_LINK =
+  `cursor://anysphere.cursor-deeplink/mcp/install?name=${MCP_SERVER_KEY}` +
+  `&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`;
+
 /**
  * The hosts with setup steps for the public endpoint, identified like
  * MCP_PERSONAL_HOSTS. The steps are generic "add a custom MCP server by URL"
- * flows and may differ between host versions.
+ * flows and may differ between host versions. `installLink` is a host's own
+ * one-click install link for the same entry as `snippet`.
  */
 export const MCP_HOSTS = Object.freeze([
   {
@@ -124,9 +140,14 @@ export const MCP_HOSTS = Object.freeze([
     steps: [
       "Open Settings, then MCP, and choose Add new MCP server (this edits mcp.json).",
       "Add the JSON below, save, and confirm the server shows two tools.",
-      'In the agent chat ask: "Use mctl-academy to list the courses."',
+      `In the agent chat ask: "Use ${MCP_SERVER_KEY} to list the courses."`,
     ],
-    snippet: `{\n  "mcpServers": {\n    "mctl-academy": { "url": "${MCP_URL}" }\n  }\n}`,
+    snippet: `{\n  "mcpServers": {\n    "${MCP_SERVER_KEY}": { "url": "${MCP_URL}" }\n  }\n}`,
+    installLink: Object.freeze({
+      href: CURSOR_INSTALL_LINK,
+      text: "Add to Cursor",
+      note: "opens Cursor's install prompt with the same entry, instead of editing mcp.json by hand.",
+    }),
   },
 ]);
 
