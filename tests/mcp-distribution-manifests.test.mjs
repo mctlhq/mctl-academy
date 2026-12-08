@@ -6,7 +6,20 @@
 // `mcp-publisher validate` runs in .github/workflows/mcp-registry.yml.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { MCP_ME_URL, MCP_SERVER_KEY, MCP_URL } from "../client/src/seo/mcpGuide.mjs";
 
@@ -167,15 +180,95 @@ describe("the publishing workflow", () => {
     assert.match(scripts, /mcp-publisher" login github-oidc/);
   });
 
-  test("validates and publishes the directory this test checks", () => {
+  test("validates the directory this test checks", () => {
     assert.match(
       scripts,
       /for f in mcp-registry\/\*\.server\.json; do\s+"\$RUNNER_TEMP\/mcp-publisher" validate "\$f"/,
     );
-    assert.match(
-      scripts,
-      /for f in mcp-registry\/\*\.server\.json; do\s+"\$RUNNER_TEMP\/mcp-publisher" publish "\$f"/,
-    );
+  });
+
+  describe("the publish step, run with a stand-in registry and publisher", () => {
+    const step = job.steps.find((s) => typeof s.run === "string" && / publish "\$f"/.test(s.run));
+    const entries = Object.entries(REGISTRY_ENTRIES).map(([path, { name }]) => ({ path, name }));
+    const versionUrl = (name) =>
+      `https://registry.modelcontextprotocol.io/v0.1/servers/${encodeURIComponent(name)}/versions/${APP_VERSION}`;
+
+    /**
+     * Runs the step's script the way a hosted runner does (bash -e), from the
+     * repository root, with `curl` answering each entry's lookup with the given
+     * status and a publisher that only records what it was asked to publish.
+     */
+    function runPublish(statusOf) {
+      const dir = mkdtempSync(join(tmpdir(), "mcp-registry-"));
+      try {
+        const bin = join(dir, "bin");
+        mkdirSync(bin);
+        const lookups = join(dir, "lookups.log");
+        const published = join(dir, "published.log");
+        const answers = entries.map(
+          // Like curl -s -w '%{http_code}': 000 and a non-zero exit when no answer came back.
+          ({ name }) =>
+            `  ${JSON.stringify(versionUrl(name))}) printf '%s' '${statusOf(name)}'${statusOf(name) === "000" ? "; exit 7" : ""} ;;`,
+        );
+        writeFileSync(
+          join(bin, "curl"),
+          [
+            "#!/bin/sh",
+            'for a in "$@"; do url="$a"; done',
+            `echo "$url" >> ${JSON.stringify(lookups)}`,
+            'case "$url" in',
+            ...answers,
+            "  *) printf '000'; exit 7 ;;",
+            "esac",
+            "",
+          ].join("\n"),
+        );
+        writeFileSync(join(dir, "mcp-publisher"), `#!/bin/sh\necho "$@" >> ${JSON.stringify(published)}\n`);
+        for (const f of [join(bin, "curl"), join(dir, "mcp-publisher")]) chmodSync(f, 0o755);
+        const run = spawnSync("bash", ["--noprofile", "--norc", "-e", "-c", step.run], {
+          cwd: fileURLToPath(ROOT),
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: dir },
+          encoding: "utf8",
+        });
+        const lines = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : []);
+        return {
+          status: run.status,
+          output: run.stdout + run.stderr,
+          lookups: lines(lookups),
+          published: lines(published),
+        };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    test("looks each entry up at its own version, its name URL-encoded", () => {
+      const result = runPublish(() => "404");
+      assert.deepEqual(result.lookups.sort(), entries.map(({ name }) => versionUrl(name)).sort());
+    });
+
+    test("publishes every entry the registry answers 404 for", () => {
+      const result = runPublish(() => "404");
+      assert.equal(result.status, 0, result.output);
+      assert.deepEqual(result.published.sort(), entries.map(({ path }) => `publish ${path}`).sort());
+    });
+
+    test("skips an entry already published, so a second dispatch finishes a partial run", () => {
+      const [done, missing] = entries;
+      const result = runPublish((name) => (name === done.name ? "200" : "404"));
+      assert.equal(result.status, 0, result.output);
+      assert.deepEqual(result.published, [`publish ${missing.path}`]);
+    });
+
+    for (const status of ["500", "429", "000"]) {
+      test(`stops without publishing past an entry it could not look up (${status})`, () => {
+        // A failed lookup is not "not published": publishing on it could race a listing that is there.
+        const result = runPublish(() => status);
+        assert.notEqual(result.status, 0);
+        assert.deepEqual(result.published, []);
+        assert.match(result.output, new RegExp(`answered ${status}`));
+      });
+    }
   });
 
   test("runs a publisher pinned by version and checksum", () => {

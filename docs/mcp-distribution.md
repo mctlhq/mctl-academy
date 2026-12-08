@@ -55,8 +55,9 @@ description. Slugs are permanent on Claude; use `mctl-academy`.
   side effect of a merge.
 - Versions are immutable in the registry. Release Please keeps each file's
   `version` equal to the app release, so a dispatch publishes the deployed
-  release; dispatching twice for one release fails on the duplicate, which is
-  the intended outcome.
+  release. An entry already published at its version is skipped, so a run that
+  failed part way is finished by dispatching again. Only the registry's 404
+  counts as "not published"; any other answer stops the run.
 - Docs: https://github.com/modelcontextprotocol/registry/tree/main/docs
 
 ## Claude: Connectors Directory

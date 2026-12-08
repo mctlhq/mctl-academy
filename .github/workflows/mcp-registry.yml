@@ -7,8 +7,10 @@ name: mcp-registry
 # By hand only, from main: a registry version is public and immutable, so a
 # listing never changes as a side effect of a merge. Release Please keeps each
 # file's version at the app release; a dispatch after a release publishes that
-# release, and a second dispatch for the same release fails on the duplicate
-# version, which is the intended outcome. See docs/mcp-distribution.md.
+# release. An entry already in the registry at its version is skipped, so a
+# run that failed part way is finished by dispatching again. Only the
+# registry's 404 means "not published": any other answer stops the run, since
+# a version we could not look up may be there. See docs/mcp-distribution.md.
 
 on:
   workflow_dispatch:
@@ -50,8 +52,20 @@ jobs:
       - name: Log in with this job's OIDC token
         run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
 
-      - name: Publish
+      - name: Publish each entry not yet in the registry at its version
         run: |
           for f in mcp-registry/*.server.json; do
-            "$RUNNER_TEMP/mcp-publisher" publish "$f"
+            name=$(jq -r .name "$f")
+            version=$(jq -r .version "$f")
+            url="https://registry.modelcontextprotocol.io/v0.1/servers/$(jq -rn --arg s "$name" '$s|@uri')/versions/$(jq -rn --arg s "$version" '$s|@uri')"
+            # A transport failure prints 000 and exits non-zero; keep the 000.
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || true)
+            case "$status" in
+              200) echo "$name $version is already published; skipped." ;;
+              404) "$RUNNER_TEMP/mcp-publisher" publish "$f" ;;
+              *)
+                echo "::error::$name $version: the registry answered $status, so whether it is published is unknown."
+                exit 1
+                ;;
+            esac
           done
