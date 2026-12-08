@@ -8,7 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -138,16 +138,11 @@ function lint({
       );
     }
 
-    try {
-      const out = execFileSync("node", [LINT], {
-        env: { ...process.env, ACADEMY_CONTENT_DIR: dir, ACADEMY_REVIEW_DIR: join(dir, "reviews") },
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      return { ok: true, output: out };
-    } catch (e) {
-      return { ok: false, output: `${e.stdout ?? ""}${e.stderr ?? ""}` };
-    }
+    const run = spawnSync("node", [LINT], {
+      env: { ...process.env, ACADEMY_CONTENT_DIR: dir, ACADEMY_REVIEW_DIR: join(dir, "reviews") },
+      encoding: "utf8",
+    });
+    return { ok: run.status === 0, output: `${run.stdout ?? ""}${run.stderr ?? ""}` };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -465,6 +460,31 @@ test("accepts a bank with varied answer positions", () => {
   });
   const { ok, output } = lint({ questions });
   assert.equal(ok, true, output);
+});
+
+// `published` all-"a" keys in one course, offset by drafts in other positions so
+// that the bank-wide rule above stays quiet.
+const skewedCourse = (published) => [
+  ...Array.from({ length: published }, (_, i) =>
+    question({ id: `q-cccccccccc${i.toString(36)}${i.toString(36)}` }),
+  ),
+  ...Array.from({ length: published }, (_, i) => {
+    const q = question({ id: `q-dddddddddd${i.toString(36)}${i.toString(36)}`, status: "draft" });
+    q.options = q.options.map((o, j) => ({ ...o, correct: j === 1 + (i % 3) }));
+    return q;
+  }),
+];
+
+test("warns, without failing, when one course keeps its published keys in one position", () => {
+  const { ok, output } = lint({ questions: skewedCourse(12) });
+  assert.equal(ok, true, output);
+  assert.match(output, /12 of 12 published correct answers are in position "a"/);
+});
+
+test("does not warn about key positions in a course with few published questions", () => {
+  const { ok, output } = lint({ questions: skewedCourse(11) });
+  assert.equal(ok, true, output);
+  assert.doesNotMatch(output, /published correct answers are in position/);
 });
 
 test("rejects an objective absent from the course map", () => {

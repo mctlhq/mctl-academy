@@ -513,6 +513,29 @@ if (questions.length >= 12) {
   }
 }
 
+// The same bias per course. The bank-wide share can look acceptable while one
+// course keeps nearly every key in one position, which an export or any host
+// that renders stored order would give away. A warning, not an error: courses
+// already published are skewed, and reordering their options changes
+// content_sha256, so it goes through review (#749).
+for (const [courseId] of courses) {
+  const keys = questions
+    .filter(({ data }) => data?.course_id === courseId && data.status === "published")
+    .map(({ data }) => data.options?.find((o) => o.correct)?.id)
+    .filter(Boolean);
+  if (keys.length < 12) continue;
+  for (const id of new Set(keys)) {
+    const count = keys.filter((k) => k === id).length;
+    if (count / keys.length > 0.5) {
+      warn(
+        `content/courses/${courseId}.yaml`,
+        `${count} of ${keys.length} published correct answers are in position "${id}" — ` +
+          "vary the placement of new questions",
+      );
+    }
+  }
+}
+
 const lessons = loadYamlDir("lessons");
 const lessonIds = new Set();
 
