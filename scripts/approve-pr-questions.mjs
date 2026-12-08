@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
 import { AGENT_ID, questionFingerprint, reviewProblems } from "./lib/question-review.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
@@ -189,7 +190,7 @@ export function promoteQuestions({
   return { promoted, count: promoted.length };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     const result = promoteQuestions(opts);

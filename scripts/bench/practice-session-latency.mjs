@@ -75,7 +75,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { constants as osConstants, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -84,6 +84,7 @@ import { Hono } from "hono";
 import { apiErrorLog } from "../../server/middleware/request-log.mjs";
 import { securityHeaders } from "../../server/middleware/security-headers.mjs";
 import { createPracticeSessionsRouter } from "../../server/routes/practice-sessions.mjs";
+import { isMainModule } from "../lib/entry-point.mjs";
 
 export const METHOD = Object.freeze({
   attempts: 200_000,
@@ -1115,12 +1116,7 @@ export async function main(run = measure) {
  * measures nothing and says nothing is the worse mistake.
  */
 export function isEntryPoint(argv1 = process.argv[1], url = import.meta.url) {
-  if (!argv1) return false;
-  try {
-    return realpathSync(argv1) === realpathSync(fileURLToPath(url));
-  } catch {
-    return true;
-  }
+  return isMainModule(url, argv1);
 }
 
 if (isEntryPoint()) await main();

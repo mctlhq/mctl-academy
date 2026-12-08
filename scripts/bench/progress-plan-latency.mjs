@@ -31,7 +31,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isMainModule } from "../lib/entry-point.mjs";
 
 export const METHOD = Object.freeze({
   learners: 100,
@@ -306,7 +307,7 @@ async function measure(era) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   const era = process.argv[2] ?? "legacy";
   if (era !== "legacy" && era !== "modern") {
     console.error("usage: progress-plan-latency.mjs [legacy|modern]");

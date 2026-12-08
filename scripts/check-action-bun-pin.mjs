@@ -21,6 +21,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const WORKFLOW = fileURLToPath(new URL("../.github/workflows/content-replenish.yml", import.meta.url));
 const ACTION = "anthropics/claude-code-action";
@@ -118,7 +119,7 @@ async function fetchFromGitHub(sha) {
   throw last;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMainModule(import.meta.url)) {
   const path = process.argv[2] ?? WORKFLOW;
   const problems = await check(readFileSync(path, "utf8"), fetchFromGitHub);
   if (problems.length > 0) {

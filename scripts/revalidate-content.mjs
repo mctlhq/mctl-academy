@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { parseDocument, isSeq, isMap } from "yaml";
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
 import { normalize } from "./verify-evidence.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 export { normalize } from "./verify-evidence.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -180,7 +181,7 @@ export async function revalidateContent({ contentDir = CONTENT, store, ids = [],
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
     if (args.some((arg) => arg.startsWith("--") && arg !== "--dry-run")) throw new Error("Unknown option");
