@@ -45,9 +45,30 @@ const check = (name, ok, detail = "") => {
 // Keys are checked, not text: titles and summaries legitimately contain words
 // like "systems" or "token". Any key outside these sets fails the smoke.
 const COURSE_KEYS = new Set(["id", "title", "summary", "available", "publishedQuestionCount"]);
-const DETAIL_KEYS = new Set([...COURSE_KEYS, "domains", "mock"]);
+// `mockAvailability` is present only while ACADEMY_MCP_MOCK_AVAILABILITY is on (counts only, issue #710).
+const DETAIL_KEYS = new Set([...COURSE_KEYS, "domains", "mock", "mockAvailability"]);
 const DOMAIN_KEYS = new Set(["id", "title", "weight", "publishedQuestionCount"]);
 const MOCK_KEYS = new Set(["questionCount", "timeLimitMinutes"]);
+const AVAILABILITY_KEYS = new Set([
+  "available",
+  "reason",
+  "questionCount",
+  "timeLimitMinutes",
+  "discloseBankSize",
+  "bankSize",
+  "domains",
+  "deficits",
+]);
+const AVAILABILITY_DOMAIN_KEYS = new Set(["domainId", "title", "need", "eligible"]);
+const AVAILABILITY_DEFICIT_KEYS = new Set(["domainId", "need", "eligible"]);
+// Absent with the flag off; with it on only the counts of the projection, never a question text or id.
+const availabilityOk = (a) =>
+  a === undefined ||
+  (onlyKeys(a, AVAILABILITY_KEYS) &&
+    Array.isArray(a.domains) &&
+    a.domains.every((d) => onlyKeys(d, AVAILABILITY_DOMAIN_KEYS)) &&
+    Array.isArray(a.deficits) &&
+    a.deficits.every((d) => onlyKeys(d, AVAILABILITY_DEFICIT_KEYS)));
 const onlyKeys = (obj, allowed) =>
   obj !== null && typeof obj === "object" && Object.keys(obj).every((k) => allowed.has(k));
 
@@ -119,7 +140,8 @@ try {
       courses.every((c) => onlyKeys(c, COURSE_KEYS)) &&
         onlyKeys(detail, DETAIL_KEYS) &&
         detail.domains.every((d) => onlyKeys(d, DOMAIN_KEYS)) &&
-        onlyKeys(detail.mock, MOCK_KEYS),
+        onlyKeys(detail.mock, MOCK_KEYS) &&
+        availabilityOk(detail.mockAvailability),
     );
   }
 } catch (err) {
