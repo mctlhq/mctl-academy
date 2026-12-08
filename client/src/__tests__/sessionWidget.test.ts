@@ -4,7 +4,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 // The session view of issue #708 (slice A5a) lives under tests/ and is registered nowhere in the server.
-const html = readFileSync(resolve(process.cwd(), "../tests/session-app/session-widget.html"), "utf8");
+// sessionWidget2Practice.test.ts runs this whole file against view 2.0.0 (issue #711, A8a): the practice card of
+// 2.0.0 must behave as 1.0.0 does, so only what is 1.0.0-specific is conditional on `SESSION_VIEW_FILE`.
+const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
+const isV2 = viewFile !== "session-widget.html";
+const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
 // JSON.parse is typed any: the shape of a wire message is the test's own business.
 type Loose = ReturnType<typeof JSON.parse>;
@@ -568,7 +572,8 @@ describe("feedback, summary and results", () => {
     expect(radios()).toHaveLength(4);
   });
 
-  it("mock exam sessions are never practised in the card", async () => {
+  // Under 2.0.0 a practice-shaped snapshot that says mock_exam is unreadable instead (mockSessionWidget.test.ts).
+  it.skipIf(isV2)("mock exam sessions are never practised in the card", async () => {
     await boot();
     deliver({ snapshot: snapshot({ mode: "mock_exam" }) });
     expect(page()).toContain("continues on the web");
@@ -1009,7 +1014,8 @@ describe("T8: host capabilities", () => {
 
   it("without openLinks: no link or button to open anything", async () => {
     const sent = await boot({ serverTools: {} });
-    deliver({ snapshot: snapshot({ mode: "mock_exam" }) });
+    // A mode the card does not run (neither practice nor, in 2.0.0, a readable mock) continues on the web.
+    deliver({ snapshot: snapshot({ mode: "other_mode" }) });
     expect(buttons()).toHaveLength(0);
     expect(page()).toContain("open Academy in your browser");
     deliver({ snapshot: snapshot() }, {});
