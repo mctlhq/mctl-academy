@@ -75,6 +75,39 @@ Authorization steps NOT included (none exists yet, #746):
 
 Each of these will add to every figure above.
 
+## View 2.0.0 (issue #711, A8a tasks 2 and 3): mock screens
+
+View: `tests/session-app/session-widget-2.0.0.html`, URI `ui://academy/session/2.0.0`, SHA-256
+`98dd1d01013057a7fd861b8f1e8ea7a637e1e78ffc606540cf4b35b6db28d413` (61,248 B raw, 15,041 B gzip -9; budgets 61,440
+and 16,384, A8-D5). The pin and the budget live in `tests/session-app-view-2.test.mjs` (no database). View 1.0.0 is not
+changed and its digest is checked again there. The practice behaviour of 2.0.0 is the whole practice suite of 1.0.0
+run on it (`client/src/__tests__/sessionWidget2Practice.test.ts`), with one case that does not apply (a mock is no
+longer read as a practice card) and one test fixture changed to a different unknown mode.
+
+What stands in for the A7 service: `tests/session-app/mock-memory.mjs`, a DB-free store that runs the real pure
+policy of the server (`planNewMockSession`, `decideMockSubmit`, `decideMockFinish`, `planMockFinalization`,
+`projectMockSnapshot`, `projectMockSummary`, `pageMockResults`, `mockAvailability`). Its snapshots, summaries and
+typed refusals therefore have the shapes the real service builds. It is NOT the A8a harness (task 4): it has no
+database, no transaction or lock, no database clock (the clock is `setNow`), no daily cap, no replace of an active
+session, no MCP route and no era. Two differences from production: a mock starts on the `web` channel (the real
+service refuses a mock over MCP, D2), and a read of an expired mock does not finalize (the A7-D3 rule for the future
+MCP read).
+
+| Test | Status | Where |
+| --- | --- | --- |
+| T1: production byte-identical, no view and no write tool registered, 2.0.0 and the stand-in unreachable from `server/`, `shared/`, `migrations/`, `scripts/` | PASS (no database) | `tests/session-app-production-unchanged.test.mjs`, `tests/session-app-view-2.test.mjs` |
+| T2: key recovery, view side: a right and a wrong answer give the same DOM, announcements and messages until finalization; no key, explanation or source text in the DOM or any message; a snapshot that leaks `correct` or `skipped` while active is refused; a delivered item verdict is never drawn | PASS (jsdom, stand-in) | `client/src/__tests__/mockSessionWidget.test.ts` |
+| T2: key recovery from the service (the real route, the database and the real finalization) | NOT_RUN, needs task 4 | |
+| T8: keyboard-only mock flow, arrow keys write nothing, polite announcements, focus on each new heading, 320 px, 44 px targets, no request and no CSP violation under `connect-src 'none'` | PASS (headless Chromium, sandboxed iframe, host stand-in over the in-memory stand-in; no database) | `e2e/session-app-mock.spec.mjs` |
+| T10: size, digest, no external reference | PASS | `tests/session-app-view-2.test.mjs` |
+| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps`, either era | NOT_RUN | the package is not a repo dependency and the earlier one-off script was not kept; the stand-in has no MCP route, so an era is not meaningful for it |
+| Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 14 parity cases keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
+| T3 to T7 and T9 (clock, finalization, expiry, replace, concurrency, cap, erasure, the real refusals, the web component half of T7) | NOT_RUN, need task 4 (the harness with the A7 domain, test-only write tools and a controllable database clock) | |
+
+Not proven by anything above: that the real A7 service produces what the stand-in produces (the policy is shared,
+the persistence is not); the `mock_unavailable` deficits (the existing harness does not surface them, so over the real
+start the view shows a generic typed refusal); the timer against the real database clock; any host.
+
 ## What this note does not claim
 
 - No scored write over MCP exists in production (D2); the harness is the only place a session tool is registered.
