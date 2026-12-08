@@ -138,7 +138,16 @@ export function useServerMockSession(options: ServerMockOptions) {
   /** Positions whose card the server could not give because the question is no longer available. */
   const unavailableCards = shallowRef(new Set<number>());
   const cardLoading = ref(false);
-  const cardError = ref(false);
+  /** Positions whose last card read did not answer: the retry notice belongs to the question that failed. */
+  const failedCards = shallowRef(new Set<number>());
+  const cardError = computed(() => failedCards.value.has(position.value));
+  function setCardFailed(at: number, failed: boolean) {
+    if (failedCards.value.has(at) === failed) return;
+    const next = new Set(failedCards.value);
+    if (failed) next.add(at);
+    else next.delete(at);
+    failedCards.value = next;
+  }
   const notice = ref<NoticeId | null>(null);
   const refusal = shallowRef<MockRefusal | null>(null);
   const results = shallowRef<ResultsState>({ status: "loading" });
@@ -233,7 +242,7 @@ export function useServerMockSession(options: ServerMockOptions) {
     unavailableCards.value = new Set();
     queue.value = [];
     unconfirmed.value = false;
-    cardError.value = false;
+    failedCards.value = new Set();
     cardLoading.value = false;
     timeUp.value = false;
     expiryCheckFailed.value = false;
@@ -293,6 +302,16 @@ export function useServerMockSession(options: ServerMockOptions) {
       current.status === "finished" &&
       next.sessionId === current.sessionId &&
       next.status !== "finished"
+    )
+      return;
+    // The same finish seen twice (the answer to the finish and a read that was answered after it, crossing): the
+    // exam is already ended and its results are being read; ending it again would read them a second time.
+    if (
+      current &&
+      current.status === "finished" &&
+      next.sessionId === current.sessionId &&
+      next.status === "finished" &&
+      phase.value === "results"
     )
       return;
     snapshot.value = next;
@@ -389,6 +408,11 @@ export function useServerMockSession(options: ServerMockOptions) {
     busy.value = true;
     phase.value = "loading";
     unconfirmed.value = false;
+    // A reload starts the clock question over: a time-up check that ended in a reload must not leave the exam
+    // locked once the server says there is time left. If the countdown is still at zero when the exam is back,
+    // the watcher asks the server again.
+    timeUp.value = false;
+    expiryCheckFailed.value = false;
     try {
       const { answer, sentMono } = await exchange(() => readMockByCourse(courseId));
       if (!live(g)) return;
@@ -451,7 +475,7 @@ export function useServerMockSession(options: ServerMockOptions) {
     const g = generation;
     const key = inFlightKey(g, s.sessionId, at);
     inFlight.add(key);
-    cardError.value = false;
+    setCardFailed(at, false);
     cardLoading.value = true;
     try {
       const { answer, sentMono } = await exchange(() => readMockById(s.sessionId, at));
@@ -468,7 +492,7 @@ export function useServerMockSession(options: ServerMockOptions) {
         return;
       }
       // A read that did not answer is not a write of unknown outcome: the card is simply not there yet.
-      if (r.kind === "unknown" || !handleCommon(r, answer, () => void loadCard(at))) cardError.value = true;
+      if (r.kind === "unknown" || !handleCommon(r, answer, () => void loadCard(at))) setCardFailed(at, true);
     } finally {
       inFlight.delete(key);
       if (g === generation) cardLoading.value = [...inFlight].some((k) => k.startsWith(`${g}:`));
@@ -476,7 +500,7 @@ export function useServerMockSession(options: ServerMockOptions) {
   }
 
   function retryCard() {
-    cardError.value = false;
+    setCardFailed(position.value, false);
     void loadCard(position.value);
   }
 
@@ -872,9 +896,12 @@ export function useServerMockSession(options: ServerMockOptions) {
 
   /** After the results: back to the start screen. The finished exam's reference is dropped. */
   function startOver() {
-    if (busy.value) return;
+    // The results screen is not waiting for anything the learner could lose: what is still in flight is the
+    // finish (or a read) of the exam that already ended, and may take as long as the busy retries (about 17 s).
+    // Anywhere else, `busy` means an action or a load of the current exam, and the learner waits for it.
+    if (busy.value && phase.value !== "results") return;
     // Reads that were in flight when the exam finished must not land on the start screen or on the next exam.
-    generation += 1;
+    endGeneration();
     resetContent();
     remember(null);
     refusal.value = null;

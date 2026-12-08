@@ -581,3 +581,125 @@ describe("a returning tab: the re-read of the exam", () => {
     expect(onDocument.mock.calls.map((c) => c[0])).toContain("visibilitychange");
   });
 });
+
+// The P3 tails of A7 PR2b (#823 "Left as P3"), each confirmed against the code before it was fixed.
+describe("a failed card read belongs to its own question", () => {
+  it("a read of a position the learner already left that fails does not show the retry notice on the current one", async () => {
+    const h = await started();
+    h.standIn.state.failing = { match: (p) => p.includes("position=2"), mode: "503", times: 1 };
+    const release2 = h.hold((u) => u.includes("position=2"));
+    const release3 = h.hold((u) => u.includes("position=3"));
+    h.s.go(2); // fails at the server, the response arrives late
+    h.s.go(3); // the learner has moved on
+    await vi.waitFor(() => expect(h.s.cardLoading.value).toBe(true));
+    release2();
+    await vi.waitFor(() => expect(h.standIn.state.failing!.times).toBe(0));
+    await sleep(20);
+    // Position 3 is still loading: it is not in error because position 2 failed.
+    expect(h.s.position.value).toBe(3);
+    expect(h.s.cardError.value).toBe(false);
+    release3();
+    await vi.waitFor(() => expect(h.s.cards.value.has(3)).toBe(true));
+    // Going back to the position that failed reads it again, and the notice is gone while it loads.
+    h.s.go(2);
+    expect(h.s.cardError.value).toBe(false);
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+  });
+
+  it("a failure that lands for another position does not take the notice of the one the learner is on", async () => {
+    const h = await started();
+    h.standIn.state.failing = { match: (p) => /position=[23]/.test(p), mode: "503", times: 2 };
+    const release3 = h.hold((u) => u.includes("position=3"));
+    h.s.go(3); // fails at the server, the response is held
+    await vi.waitFor(() => expect(h.standIn.state.failing!.times).toBe(1));
+    h.s.go(2);
+    await vi.waitFor(() => expect(h.s.cardError.value).toBe(true));
+    release3();
+    await sleep(30);
+    expect(h.s.position.value).toBe(2);
+    expect(h.s.cardError.value).toBe(true);
+    h.s.retryCard();
+    expect(h.s.cardError.value).toBe(false);
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+  });
+});
+
+describe("a finish that crosses a read-driven finish", () => {
+  /** The finish answer is held while a card read, answered after the server finished, ends the exam first. */
+  async function crossing() {
+    const h = await started();
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    const releaseFinish = h.hold((u) => u.includes("/finish"));
+    h.s.finish();
+    await vi.waitFor(() => expect(h.standIn.state.calls.some((c) => c.path.includes("/finish"))).toBe(true));
+    h.s.go(2); // answered with the finished snapshot: ends the exam from the read
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("results"));
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+    return { h, releaseFinish };
+  }
+
+  it("ends the exam once: the results are read once, not again when the finish answer arrives", async () => {
+    const { h, releaseFinish } = await crossing();
+    expect(resultPages(h)).toHaveLength(1);
+    releaseFinish();
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    await sleep(30);
+    expect(resultPages(h)).toHaveLength(1);
+    expect(h.s.phase.value).toBe("results");
+    expect(h.s.results.value.status).toBe("ready");
+  });
+
+  it("does not leave the learner unable to start over while that finish answer is still on its way", async () => {
+    const { h, releaseFinish } = await crossing();
+    expect(h.s.busy.value).toBe(true); // the finish request is still in flight
+    h.s.startOver();
+    expect(h.s.phase.value).toBe("idle");
+    expect(h.s.busy.value).toBe(false);
+    releaseFinish();
+    await sleep(40);
+    // The late answer of the old exam does not bring it back over the start screen.
+    expect(h.s.phase.value).toBe("idle");
+    expect(h.s.snapshot.value).toBeNull();
+    // And the next exam starts and works.
+    h.s.start();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+  });
+
+  it("a reload of a finished exam still reaches its results", async () => {
+    const { h } = await crossing();
+    h.s.reload();
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("results"));
+    await vi.waitFor(() => expect(h.s.results.value.status).toBe("ready"));
+  });
+});
+
+describe("the time-up flag after a check that asked for a reload", () => {
+  it("is cleared when the reload finds the exam still running", async () => {
+    const h = await started();
+    // The device clock says the time is up; the server's clock says there is time left.
+    const real = h.fetchMock as unknown as (url: string, init?: RequestInit) => Promise<Response>;
+    let used = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!used && String(url).includes("/session?sessionId")) {
+          used = true;
+          return new Response(JSON.stringify({ error: "idempotency_conflict" }), { status: 409 });
+        }
+        return real(url, init);
+      }),
+    );
+    mono += 30 * 60_000 + 1;
+    await vi.waitFor(() => expect(used).toBe(true));
+    await vi.waitFor(() => expect(h.s.phase.value).toBe("active"));
+    await vi.waitFor(() => expect(h.s.busy.value).toBe(false));
+    expect(h.s.remainingMs.value).toBeGreaterThan(0);
+    expect(h.s.timeUp.value).toBe(false);
+    // The learner can act again.
+    h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
+    await vi.waitFor(() => expect(h.s.selectedAt(0)).toBe(standInKeyOf(h.standIn.questionIds()[0])));
+    await vi.waitFor(() => expect(h.s.snapshot.value!.items[0].selectedOptionId).not.toBeNull());
+  });
+});
