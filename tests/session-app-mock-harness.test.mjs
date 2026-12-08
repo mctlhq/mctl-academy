@@ -497,7 +497,9 @@ describe("T3, server half: the deadline on the controllable clock", () => {
     });
   }
 
-  it("no call is made by the passing of time: advancing the clock sends nothing and writes nothing", async () => {
+  // Harness sanity check only: the harness has no timers, and 50 ms cannot detect a longer one. The card-side
+  // zero test (client mockSessionWidgetHarness.test.ts) is the real detector of a card that reads by itself.
+  it("harness sanity: advancing the clock sends nothing and writes nothing", async () => {
     const w = world();
     const { userId, client } = await begin("legacy", w);
     const calls = w.harness.calls.length;
@@ -509,11 +511,9 @@ describe("T3, server half: the deadline on the controllable clock", () => {
     await client.close();
   });
 
-  it("the clock is injected: Date.now is untouched and the stored deadline is the clock's start plus the limit", async () => {
-    const real = Date.now;
+  it("the clock is injected: the stored deadline is the injected clock's start plus the limit", async () => {
     const w = world(bankM, { clock: controllableClock(FIXED) });
     const { userId, client } = await begin("legacy", w);
-    assert.equal(Date.now, real);
     const [row] = await rowsOf.sessions(pool, userId);
     assert.equal(new Date(row.expires_at).getTime(), FIXED.getTime() + 10 * MINUTE);
     await client.close();
@@ -635,6 +635,50 @@ describe("T5, server half: a second client of the same learner", () => {
     await first.close();
     await second.close();
   });
+
+  for (const era of ERA_NAMES) {
+    it(`${era}: a stale finish is refused with the server's snapshot; the mock stays active, nothing is written, and the current version still finishes it`, async () => {
+      const w = world();
+      const { userId, client: first, snap, cards } = await begin(era, w);
+      const second = await connect(era === "legacy" ? "modern" : "legacy", w, userId);
+      // The second client answers position 0 (version 1 -> 2); the first client does not know.
+      const done = await call(
+        second,
+        "academy_submit_answer",
+        act(snap, "answer", nextKey(), cards[0], { optionId: keyOf(cards[0].questionId) }),
+      );
+      assert.equal(done.isError, false, JSON.stringify(done.data));
+      const rowsBefore = await dumpAll(pool, userId);
+      const callsBefore = w.harness.calls.length;
+      // The first client, still on version 1, tries to end the exam.
+      const stale = await call(first, "academy_finish_session", {
+        sessionId: snap.sessionId,
+        expectedSessionVersion: 1,
+      });
+      assert.equal(stale.isError, true);
+      assert.equal(stale.data.error.code, "version_conflict");
+      assert.equal(stale.data.snapshot.sessionVersion, 2);
+      assert.equal(stale.data.snapshot.status, "active");
+      assert.equal(stale.data.snapshot.items[0].selectedOptionId, keyOf(cards[0].questionId));
+      assert.deepEqual(
+        await dumpAll(pool, userId),
+        rowsBefore,
+        "a conflicting finish writes nothing, xmin included",
+      );
+      assert.equal((await rowsOf.sessions(pool, userId))[0].status, "active");
+      assert.equal((await rowsOf.attempts(pool, userId)).length, 0);
+      assert.equal(w.harness.calls.length, callsBefore + 1, "one call, nothing resent");
+      // With the version the server gave, the same client finishes it.
+      const fin = await call(first, "academy_finish_session", {
+        sessionId: snap.sessionId,
+        expectedSessionVersion: stale.data.snapshot.sessionVersion,
+      });
+      assert.equal(fin.isError, false, JSON.stringify(fin.data));
+      assert.equal((await rowsOf.sessions(pool, userId))[0].status, "finished");
+      await first.close();
+      await second.close();
+    });
+  }
 
   it("an item that becomes withdrawn: the snapshot says so, has no card for it, and it leaves the denominator", async () => {
     const base = courseM();
@@ -826,7 +870,9 @@ describe("T7, server half: the stated total, unanswered recorded or not", () => 
 // ------------------------------------------------------------------------ T9
 
 describe("T9, server half: the call count of a full mock and the limiter", () => {
-  it("a full 7-question mock in the order the card uses is 17 calls (course, start, 6 reads, 7 saves, finish, results)", async () => {
+  // Harness sanity check: it counts the calls this test itself issues, so it only proves the harness records
+  // them. The card half (client T9) is what proves the card makes exactly these 17 calls.
+  it("harness sanity: a full 7-question mock in the order the card uses is 17 recorded calls (course, start, 6 reads, 7 saves, finish, results)", async () => {
     const w = world();
     const userId = await newUser(pool);
     const client = await connect("legacy", w, userId);

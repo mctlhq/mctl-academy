@@ -132,7 +132,9 @@ on PostgreSQL. Identity is the stub bearer of the A5 harness: no OAuth, no conse
 The controllable clock is injected through the seams the service already has (`mockClock`, and `now` for the purge): the
 deadline, the finalization instant and `serverNow` all come from `clock.now()`, which a test moves with `advance`. `Date.now`
 and the timers are not patched on the server side. On the card side the device clock is `performance.now`, which the vitest
-file replaces by a spy it moves by hand (and, for the skew test, `Date` is faked a day ahead and behind).
+file replaces by a spy it moves by hand (and, for the skew test, `Date` is faked a day ahead and behind). Not controlled:
+`answered_at`, `created_at` and `updated_at` stay on the real database time (`clock_timestamp()`, `now()`); no test
+depends on those columns, and the real database clock versus the injected one is a seam this harness replaces (NOT_RUN).
 
 The mock additions to the deferred write schemas (design.md) exist only in this file: `mode: "mock_exam"` on start,
 `action` gaining `clear`, `flag` and `unflag`, an optional `position` on get, and `mock_unavailable` carrying `deficits` and
@@ -161,7 +163,7 @@ Differences from production, both consequences of D2 and A7-D3 and both visible 
 | T2 (card) | the same two banks, the DOM and every message the card sees, identical; no marker of a key, explanation or source | PASS |
 | T3 | the deadline is the clock's: an action at 599.999 s is recorded, at 600 s the request finalizes and is not applied, a late answer and a finish return the terminal state, nothing more is written; the card: device wall clock a day ahead and behind changes nothing, throttled timers (no tick for nine minutes, one look reads the true time), zero while a save is in flight (card shows 0:00, button off, the late answer returns the terminal snapshot), no call by itself at zero | PASS |
 | T4 | remount mid-mock continues from the server (saved answers, flags, first unanswered); after expiry the unfinalized read shows no score and writes nothing; after the web read a new mount shows the real score | PASS |
-| T5 | a second client of the same learner: the stale write is `version_conflict` with the server's snapshot, nothing applied, nothing resent, the card drops its cache and shows the other client's selection; an item that becomes withdrawn is marked in the snapshot, has no card, leaves the denominator, and its cached text is dropped at once | PASS |
+| T5 | a second client of the same learner: the stale write is `version_conflict` with the server's snapshot, nothing applied, nothing resent (a stale finish too: the mock stays active, nothing is written), the card drops its cache and shows the other client's selection; an item that becomes withdrawn is marked in the snapshot, has no card, leaves the denominator, and its cached text is dropped at once | PASS |
 | T6 | `deficit` (the short domain named with its numbers), `quota_mismatch` (no deficit listed), unknown (an unreadable configuration is `temporarily_unavailable`; a service without the policy sends no counts): none shows a start; a start that the bank no longer supports is refused by the real service with `mock_unavailable` and its deficits and records nothing | PASS |
 | T7 | the real results page of five finished mocks (mixed, nothing answered, a tie, all answered right, a withdrawn question) read by the web client's own reader (`readResultsPage`) and rendered by `ServerMockResultsScreen`, and rendered by the card: the same score, counts, stated total (written out from the fixture), withdrawn apart and without text, domains, weakest domain and review outcome per position; unanswered recorded as incorrect attempts only when the mock has an answer | PASS |
 | T9 | a full 7-question mock through the card is 17 calls (course 1, start 1, reads 6, saves 7, finish 1, results 1); a 12-question mock pages results ten at a time, one call per click; a real 429 of the limiter keeps the screen, says busy, is retried only by the learner with the same key, and records nothing | PASS |
@@ -174,7 +176,7 @@ and the vitest file, 31 tests, were run after each):
 | --- | --- |
 | active counts carry `correct` (`mock-policy.mjs`) | T2 server and card, T4, T5, the whole-mock test, T9 card |
 | deadline judged `>` instead of `>=` | T3 server (both eras), T3 card (at zero, zero while a save is in flight) |
-| the `expectedSessionVersion` check removed | T5 server and card |
+| the `expectedSessionVersion` check removed (on a stale answer and on a stale finish, each) | T5 server and card |
 | every item reported available (no withdrawn) | T5 server and card, T7 withdrawn fixture |
 | unanswered recorded even when nothing was answered | T7 server and card (nothing answered) |
 | the view's weakest-domain tie-break reversed | T7 card (the tie, withdrawn, all-right and nothing-answered fixtures) |

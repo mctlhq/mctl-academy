@@ -25,7 +25,10 @@ const SESSION_TOOLS = [
 const BEARER = "good-alice-bearer";
 /** What only the A8a mock harness (tests/session-app/mock-harness.mjs) says: the mock additions to the write schemas. */
 const MOCK_ONLY = ["unflag", "mock_exam", "mock_unavailable", "ui://academy/session/2.0.0", "serverNow"];
-const MOCK_TOOLS = [...SESSION_TOOLS];
+// REVISIT when A8 PR1 lands: a legitimate production MCP mock READ will emit `serverNow`, so that word then has to
+// leave MOCK_ONLY (the write tools and the other words stay unreachable) or this check goes red on a correct change.
+// The session tools of the harness are exactly the A5 session tools; the six names are the test-only write surface.
+const MOCK_TOOLS = SESSION_TOOLS;
 
 function production({ dashboard = false, apps = false } = {}) {
   const app = new Hono();

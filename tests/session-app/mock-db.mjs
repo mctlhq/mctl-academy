@@ -9,7 +9,13 @@ import { createThrowawayDb, migrateMain } from "../helpers/oauth-db.mjs";
 export async function openMockDb() {
   const db = await createThrowawayDb();
   if (db.skip) return { skip: /** @type {string} */ (db.skip), pool: null, close: async () => {} };
-  await migrateMain(db.url, "up");
+  try {
+    await migrateMain(db.url, "up");
+  } catch (err) {
+    // A failed migration must not leak the throwaway database.
+    await db.drop().catch(() => {});
+    throw err;
+  }
   const pool = new pg.Pool({ connectionString: db.url, max: 8 });
   return {
     skip: null,

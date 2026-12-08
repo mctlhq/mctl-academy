@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount as mountWeb } from "@vue/test-utils";
 import ServerMockResultsScreen from "../exam/components/ServerMockResultsScreen.vue";
 import { readResultsPage } from "../exam/mockSession";
@@ -61,7 +61,6 @@ const bankN = mockBankOf([
 const db = await openMockDb();
 const SKIP = db.skip !== null;
 const pool = db.pool as import("pg").Pool;
-beforeAll(() => undefined);
 afterAll(async () => {
   await db.close();
   cleanBanks();
@@ -458,7 +457,7 @@ d("T5, view side: conflicts with a second client", () => {
       });
       cards.push(g.structuredContent.snapshot.currentItem);
     }
-    const pick = keyOfCourse(0) && keyOf(cards[0].questionId);
+    const pick = keyOf(cards[0].questionId);
     const done: any = await second.callTool({
       name: "academy_submit_answer",
       arguments: {
@@ -500,6 +499,54 @@ d("T5, view side: conflicts with a second client", () => {
     expect(calls(host).at(-1)).toMatchObject({ name: "academy_get_session", arguments: { position: 0 } });
     // And what it shows is the other client's choice, the server's.
     expect(radios().find((x) => x.checked)!.value).toBe(pick);
+    await second.close();
+  });
+
+  it("a stale finish ('Yes, finish the exam' on an old version) ends nothing: the card shows the server's state and resends nothing", async () => {
+    const r = await rig();
+    const { host, snapshot } = await live(r);
+    // A second client of the same learner answers question 1 (version 1 -> 2) while the card still holds version 1.
+    const second = await r.clientOf(r.w);
+    const g: any = await second.callTool({
+      name: "academy_get_session",
+      arguments: { sessionId: snapshot.sessionId, position: 0 },
+    });
+    const card = g.structuredContent.snapshot.currentItem;
+    const pick = keyOf(card.questionId);
+    const done: any = await second.callTool({
+      name: "academy_submit_answer",
+      arguments: {
+        sessionId: snapshot.sessionId,
+        expectedSessionVersion: 1,
+        questionId: card.questionId,
+        questionRevision: card.questionRevision,
+        action: "answer",
+        optionId: pick,
+        idempotencyKey: keyOfCourse(78),
+      },
+    });
+    expect(done.isError).not.toBe(true);
+    const before = await dump(r.userId);
+    await click(host, r, "Finish exam");
+    await click(host, r, "Finish exam");
+    const sent = names(host).length;
+    await click(host, r, "Yes, finish the exam");
+    // One finish call, with the version the card held; the server refused it.
+    expect(names(host).length).toBe(sent + 1);
+    expect(calls(host).at(-1)).toMatchObject({
+      name: "academy_finish_session",
+      arguments: { expectedSessionVersion: 1 },
+    });
+    expect(heading()).not.toBe("Exam finished");
+    expect(page()).not.toMatch(/Score|Show results/);
+    expect(page()).toContain("The session moved on");
+    // Nothing was written by the refused finish, and the card sends nothing more on its own.
+    await new Promise((res) => setTimeout(res, 30));
+    expect(names(host).length).toBe(sent + 1);
+    expect(await dump(r.userId)).toEqual(before);
+    const [row] = await rowsOf(`SELECT status FROM academy_session WHERE user_id = $1`, [r.userId]);
+    expect(row.status).toBe("active");
+    expect(await attempts(r.userId)).toBe(0);
     await second.close();
   });
 
@@ -651,6 +698,8 @@ d("T6, view side: unavailable and unknown availability, from the real service", 
     const before = await dump(r.userId);
     button("Yes, start the exam")!.click();
     await host.settleAsync(viaThin);
+    // Pins the GENERIC refusal text: the known gap in CONFORMANCE.md (the card does not show the deficits of a
+    // mock_unavailable start). If A8-D5 adds them to the card, update this assertion deliberately.
     expect(page()).toContain("The server refused this request. Nothing was recorded.");
     expect(heading()).toBe("Mock exam: course-m");
     expect(await dump(r.userId)).toEqual(before);
@@ -746,16 +795,19 @@ async function pageOf(r: Rig, sessionId: string) {
   return (await r.tool("academy_session_results", { sessionId, limit: 10 })).structuredContent;
 }
 
+// Counters, not random numbers: every run draws the same keys, and none is drawn twice.
+let nextStartKey = 500;
+let nextSaveKey = 100_000;
+
 /** A finished real mock on a bank with these answers: position -> "right" | "wrong" (others stay unanswered). */
 async function finished(r: Rig, plan: Record<number, "right" | "wrong">, bankAfter?: unknown) {
   const s = await r.tool("academy_start_session", {
     courseId: "course-m",
-    idempotencyKey: keyOfCourse(500 + Math.floor(Math.random() * 1e6)),
+    idempotencyKey: keyOfCourse(nextStartKey++),
     mode: "mock_exam",
   });
   let snap = s.structuredContent.snapshot;
   const sid = snap.sessionId;
-  let n = 600;
   for (const [pos, how] of Object.entries(plan)) {
     const g = await r.tool("academy_get_session", { sessionId: sid, position: Number(pos) });
     const card = g.structuredContent.snapshot.currentItem;
@@ -768,7 +820,7 @@ async function finished(r: Rig, plan: Record<number, "right" | "wrong">, bankAft
       questionRevision: card.questionRevision,
       action: "answer",
       optionId,
-      idempotencyKey: keyOfCourse(n++ + Math.floor(Math.random() * 1e6)),
+      idempotencyKey: keyOfCourse(nextSaveKey++),
     });
     expect(x.isError, JSON.stringify(x.structuredContent)).not.toBe(true);
     snap = x.structuredContent.snapshot;
