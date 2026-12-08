@@ -92,6 +92,9 @@ const SCHEMAS = {
     .strict(),
 };
 
+/** The strict schemas, for the A8a mock harness (tests/session-app/mock-harness.mjs), which extends one of them. */
+export const SESSION_SCHEMAS = SCHEMAS;
+
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 /** The error result of a typed refusal: the code, and the caller's snapshot for the five codes that carry one. */

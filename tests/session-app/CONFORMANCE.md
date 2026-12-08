@@ -109,19 +109,113 @@ MCP read).
 | --- | --- | --- |
 | T1: production byte-identical, no view and no write tool registered, 2.0.0 and the stand-in unreachable from `server/`, `shared/`, `migrations/`, `scripts/` | PASS (no database) | `tests/session-app-production-unchanged.test.mjs`, `tests/session-app-view-2.test.mjs` |
 | T2: key recovery, view side: a right and a wrong answer give the same DOM, announcements and messages until finalization; no key, explanation or source text in the DOM or any message; a snapshot that leaks `correct` or `skipped` while active is refused; a delivered item verdict is never drawn | PASS (jsdom, stand-in) | `client/src/__tests__/mockSessionWidget.test.ts` |
-| T2: key recovery from the service (the real route, the database and the real finalization) | NOT_RUN, needs task 4 | |
+| T2: key recovery from the service (the real service and the database, through the real personal MCP router) | PASS (database, both eras; see the harness section below) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
 | T8: keyboard-only mock flow, arrow keys write nothing, polite announcements, focus on each new heading, 320 px, 44 px targets, no request and no CSP violation under `connect-src 'none'` | PASS (headless Chromium, sandboxed iframe, host stand-in over the in-memory stand-in; no database) | `e2e/session-app-mock.spec.mjs` |
 | T10: size, digest, no external reference | PASS | `tests/session-app-view-2.test.mjs` |
-| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps`, either era | NOT_RUN | the package is not a repo dependency and the earlier one-off script was not kept; the stand-in has no MCP route, so an era is not meaningful for it |
+| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4, both eras, view 2.0.0, over the harness | LOCAL (30 of 30 checks, 15 per era, 2026-12-08; not in CI: the package is not a dependency) | `tests/session-app/appbridge-run.mjs`; see the harness section below |
 | Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 12 data fixtures plus 2 meta tests (14 tests in all) keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
-| T3 to T7 and T9 (clock, finalization, expiry, replace, concurrency, cap, erasure, the real refusals, the web component half of T7) | NOT_RUN, need task 4 (the harness with the A7 domain, test-only write tools and a controllable database clock) | |
+| T3, T4, T5, T6, T7, T9 against the real service (clock, finalization, expiry, conflicts, availability, parity with the web component, call counts, the limiter) | PASS (database; the harness section below lists what each proves and the controls that were reverted) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
+| Replace of an active mock by a new start, the daily cap, learner erasure and the purge through the card | NOT_RUN | covered by the A7 server tests (`tests/session-mock-*.test.mjs`) without a card; no card test drives them |
 
-Not proven by anything above: that the real A7 service produces what the stand-in produces (the policy is shared,
-the persistence is not); the `mock_unavailable` deficits (the existing harness does not surface them, so over the real
-start the view shows a generic typed refusal); the timer against the real database clock; any host.
+Not proven by anything above, as it stood after tasks 2 and 3 (task 4 closed the first three; see the harness section): that the real A7 service produces what the stand-in produces, the `mock_unavailable` deficits over the real start, the timer against the service clock; and any host.
+
+## A8a harness (issue #711, task 4): the real A7 domain on a database
+
+Harness: `tests/session-app/mock-harness.mjs` (test only; `tests/session-app/mock-db.mjs` opens a throwaway migrated database for
+the vitest side). It registers the six tools the card uses (`academy_course`, `academy_get_session`,
+`academy_session_results`, `academy_start_session`, `academy_submit_answer`, `academy_finish_session`) on a router of its
+own through the real `registerTools` seam of `createPersonalMcpRouter`, so both protocol eras and the request guards are the
+real ones, over the REAL service of `server/academy/session/` (`createSessionService` with `mockEnabled`: the locks,
+transactions, receipts, quotas and the finalization of `mock-service.mjs`, `mock-policy.mjs`, `mock-store.mjs`, `store.mjs`)
+on PostgreSQL. Identity is the stub bearer of the A5 harness: no OAuth, no consent lock, no scope.
+
+The controllable clock is injected through the seams the service already has (`mockClock`, and `now` for the purge): the
+deadline, the finalization instant and `serverNow` all come from `clock.now()`, which a test moves with `advance`. `Date.now`
+and the timers are not patched on the server side. On the card side the device clock is `performance.now`, which the vitest
+file replaces by a spy it moves by hand (and, for the skew test, `Date` is faked a day ahead and behind). Not controlled:
+`answered_at`, `created_at` and `updated_at` stay on the real database time (`clock_timestamp()`, `now()`); no test
+depends on those columns, and the real database clock versus the injected one is a seam this harness replaces (NOT_RUN).
+
+The mock additions to the deferred write schemas (design.md) exist only in this file: `mode: "mock_exam"` on start,
+`action` gaining `clear`, `flag` and `unflag`, an optional `position` on get, and `mock_unavailable` carrying `deficits` and
+`reason`. `filter`, `size` and `domainId` stay in the schema so that the service refuses them for a mock (`invalid_input`).
+The question id pattern of the A5 schemas (`q-` and 12 characters) is relaxed in the harness only, because the fixture
+questions of `tests/helpers/mock-fixture.mjs` have readable ids. Nothing is registered in production: `tests/session-app-
+production-unchanged.test.mjs` proves the production transcripts carry none of the mock words, that a router built with the
+`registerTools` seam and the harness DOES show them (so the probe can fail), and that nothing under `server/`, `shared/`,
+`migrations/` or `scripts/` imports or names the harness.
+
+Differences from production, both consequences of D2 and A7-D3 and both visible in the tests:
+
+1. The real service refuses a mock on the `mcp` channel (D2). The harness tools call it on the `web` channel for a mock
+   (`mockChannel`); a test with `mockChannel: "mcp"` shows the refusal still holds (`mode_not_available`, nothing written).
+2. The real service finalizes an expired mock when it is read on the web. The A7-D3 rule for the future MCP read is that a
+   read never finalizes. By default the harness read of a mock that is stored active and past its deadline therefore
+   projects it from the stored rows without writing (the shape the policy documents: finished, expired, no outcome), which
+   the real service never emits on a read; the test proves the read writes nothing, xmin included. The learner's own web read
+   (`finalizeOnWeb`) is what records the result. `readFinalizes: true` makes every read go through the service as the web does.
+   The server code that implements the MCP read of A8 (PR1) does not exist yet, so this is the harness standing in for it, not
+   a test of it.
+
+| Test | What runs | Status |
+| --- | --- | --- |
+| T2 (server) | two banks that differ only in their keys give byte-identical results over the wire (both eras), through answer, revise, clear, flag, replay, conflicts and active results; no forbidden key; no attempt while active | PASS |
+| T2 (card) | the same two banks, the DOM and every message the card sees, identical; no marker of a key, explanation or source | PASS |
+| T3 | the deadline is the clock's: an action at 599.999 s is recorded, at 600 s the request finalizes and is not applied, a late answer and a finish return the terminal state, nothing more is written; the card: device wall clock a day ahead and behind changes nothing, throttled timers (no tick for nine minutes, one look reads the true time), zero while a save is in flight (card shows 0:00, button off, the late answer returns the terminal snapshot), no call by itself at zero | PASS |
+| T4 | remount mid-mock continues from the server (saved answers, flags, first unanswered); after expiry the unfinalized read shows no score and writes nothing; after the web read a new mount shows the real score | PASS |
+| T5 | a second client of the same learner: the stale write is `version_conflict` with the server's snapshot, nothing applied, nothing resent (a stale finish too: the mock stays active, nothing is written), the card drops its cache and shows the other client's selection; an item that becomes withdrawn is marked in the snapshot, has no card, leaves the denominator, and its cached text is dropped at once | PASS |
+| T6 | `deficit` (the short domain named with its numbers), `quota_mismatch` (no deficit listed), unknown (an unreadable configuration is `temporarily_unavailable`; a service without the policy sends no counts): none shows a start; a start that the bank no longer supports is refused by the real service with `mock_unavailable` and its deficits and records nothing | PASS |
+| T7 | the real results page of five finished mocks (mixed, nothing answered, a tie, all answered right, a withdrawn question) read by the web client's own reader (`readResultsPage`) and rendered by `ServerMockResultsScreen`, and rendered by the card: the same score, counts, stated total (written out from the fixture), withdrawn apart and without text, domains, weakest domain and review outcome per position; unanswered recorded as incorrect attempts only when the mock has an answer | PASS |
+| T9 | a full 7-question mock through the card is 17 calls (course 1, start 1, reads 6, saves 7, finish 1, results 1); a 12-question mock pages results ten at a time, one call per click; a real 429 of the limiter keeps the screen, says busy, is retried only by the learner with the same key, and records nothing | PASS |
+| T10 | the official AppBridge in headless Chromium, sandboxed iframe, CSP `connect-src 'none'`, 15 checks per era: handshake, tool-input and tool-result delivery, the whole mock through the bridge to the real service (entry, start, save, flag, navigate, finish, results with the real finalization), the expired and unfinalized screen, `ui/open-link`, host-context-changed, ping, teardown, size notifications, no request left the page, no CSP violation, only methods the bridge knows | LOCAL |
+
+Reverted controls (each was applied to the real file, the suites run, and the file restored; the harness test file, 27 tests,
+and the vitest file, 31 tests, were run after each):
+
+| Control reverted | Went red |
+| --- | --- |
+| active counts carry `correct` (`mock-policy.mjs`) | T2 server and card, T4, T5, the whole-mock test, T9 card |
+| deadline judged `>` instead of `>=` | T3 server (both eras), T3 card (at zero, zero while a save is in flight) |
+| the `expectedSessionVersion` check removed (on a stale answer and on a stale finish, each) | T5 server and card |
+| every item reported available (no withdrawn) | T5 server and card, T7 withdrawn fixture |
+| unanswered recorded even when nothing was answered | T7 server and card (nothing answered) |
+| the view's weakest-domain tie-break reversed | T7 card (the tie, withdrawn, all-right and nothing-answered fixtures) |
+| the view's timer does not advance | T3 card (five tests) |
+| the view calls `academy_get_session` by itself at zero | T3 card (two tests) |
+| the view keeps its cache on a conflict | T5 card |
+| the view keeps the cached text of a withdrawn item | T5 card |
+| a production file imports the harness, or names it | T1 (two tests) |
+| the view fetches (a mutated view served to the AppBridge run) | T10, both eras (the CSP and request check) |
+
+Two of the view mutations (tie-break, folding unanswered into incorrect) are also run inside the T7 test on an in-memory
+copy of the view, so the detector is shown red on every run.
+
+AppBridge run, 2026-12-08: `@modelcontextprotocol/ext-apps` 2.0.4 installed in a scratch directory (not in the repository),
+`APPBRIDGE_DIR=<dir> DATABASE_URL=... node tests/session-app/appbridge-run.mjs`, view SHA-256
+`5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2`: 30 of 30 passed. The official `AppBridge` runs in the Node
+process and relays to the sandboxed iframe of a headless Chromium page; in the modern era it forwards `tools/call` itself
+through a v2 `Client` pinned to 2026-07-28, in the legacy era through `oncalltool` with the 2025-11-25 client of the v1 SDK.
+Not covered: the double-iframe proxy of web hosts, any commercial host, the two timeouts (unit-tested only), and the browser
+keyboard run (T8), which still runs on the DB-free stand-in (`e2e/session-app-mock.spec.mjs`).
+
+Findings of the harness, for the owner and for later tasks (none changes the view):
+
+- The view is unchanged: the 1.0.0 and 2.0.0 digests and the 61,439 of 61,440 B size stand. No defect that needs bytes was found.
+- Over a real start of a course that is unavailable (or became so), the card shows the generic refusal ("The server refused
+  this request. Nothing was recorded."), not the deficits: `typed()` knows no `mock_unavailable`. The entry screen names the deficits
+  from `academy_course` before the start, so this only shows when the bank changes between the entry and the start. A presentation
+  gap, not a safety one; fixing it costs view bytes and needs the A8-D5 budget decision.
+- With an unreadable availability the entry screen stays on its first screen with "That could not be read. Nothing was changed."
+  and offers the practice start and "Mock exam" again, never a mock start.
+- The real service finalizes on a web read and a late write; only the harness read is "no finalize" (above). When the MCP read
+  of A8 (PR1) is built, its tests must prove it against the real code, as the harness only mirrors the documented shape. The
+  design text still says `expired: true, finalizationPending: true` while the A7 code (and so the card) says
+  `status: finished, finishedReason: expired` with no `correct`.
+- An unfinalized expired mock, read by the harness, has `status: finished`: the card therefore treats it as the end screen and
+  shows "open the web", exactly as the stand-in did.
 
 ## What this note does not claim
 
-- No scored write over MCP exists in production (D2); the harness is the only place a session tool is registered.
+- No scored write over MCP exists in production (D2); the harnesses (A5 `session-harness.mjs`, A8a `mock-harness.mjs`) are the only places a session tool is registered.
 - No Academy question text, option or answer key was used (D3); the banks are synthetic.
 - The view is not served by any production resource list: registering it is A5b and needs its own authorization.
