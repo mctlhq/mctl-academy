@@ -27,9 +27,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { isDashboardEnabled } from "../../server/academy/dashboard-widget.mjs";
 import { captureWire } from "./mcp-dashboard-wire.mjs";
+import { isMainModule } from "../../scripts/lib/entry-point.mjs";
 
 export const WIRE_FIXTURE = new URL("../fixtures/mcp-study-plan-flag-off.json", import.meta.url);
 export const SIGN_IN_OPTIONS_FIXTURE = new URL("../fixtures/sign-in-options-flag-off.json", import.meta.url);
@@ -155,7 +156,7 @@ export function bootedWire(env) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   if (process.argv[2] !== "--write") {
     console.error("usage: node tests/helpers/study-plan-pins.mjs --write");
     process.exit(2);

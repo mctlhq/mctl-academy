@@ -1,9 +1,9 @@
-// The "is this file the program being run" guard of the scripts under scripts/.
+// The "is this file the program being run" guard of the scripts under scripts/ and the runnable test helpers.
 //
 // The guard used to be spelled `process.argv[1] === fileURLToPath(import.meta.url)` (and two other ways). Node
 // resolves symbolic links in import.meta.url but not in argv[1], so a script reached through a link ran nothing,
 // printed nothing and exited 0, which a CI gate reads as passed. These tests hold the shared guard to the
-// behaviour, and hold every script to the shared guard.
+// behaviour, and hold every script and helper to the shared guard.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -25,7 +25,7 @@ import { isMainModule } from "../scripts/lib/entry-point.mjs";
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const SCRIPTS = join(REPO, "scripts");
 
-/** Every .mjs under scripts/, as repo-relative paths. */
+/** Every .mjs under `dir`, as repo-relative paths. */
 function scriptFiles(dir = SCRIPTS) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
@@ -93,9 +93,10 @@ test("isMainModule: another file, no argv[1], and an unresolvable path", () => {
   }
 });
 
-test("no script compares argv[1] itself: the shared guard is the only spelling", () => {
+test("no script or helper compares argv[1] itself: the shared guard is the only spelling", () => {
   const raw = [];
-  for (const f of scriptFiles()) {
+  const swept = ["scripts", "tests/helpers", "tests/session-app"].flatMap((d) => scriptFiles(join(REPO, d)));
+  for (const f of swept) {
     if (f === "scripts/lib/entry-point.mjs") continue;
     readFileSync(join(REPO, f), "utf8")
       .split("\n")
@@ -178,6 +179,22 @@ test("a gate reached through a symlink still fails on a violation", () => {
     const r = run(link, [tree]);
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /@mctlhq\/ui/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a fixture writer reached through a symlinked directory asks for --write instead of exiting 0", () => {
+  const dir = scratch();
+  try {
+    const linked = join(dir, "repo");
+    symlinkSync(REPO, linked);
+    for (const name of ["mcp-dashboard-wire.mjs", "study-plan-pins.mjs"]) {
+      // The helpers write a temporary catalog while loading; TMPDIR keeps it inside the directory removed below.
+      const r = run(join(linked, "tests", "helpers", name), [], { TMPDIR: dir });
+      assert.equal(r.code, 2, `${name}: ${r.out}`);
+      assert.ok(r.out.includes(`usage: node tests/helpers/${name} --write`), r.out);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
