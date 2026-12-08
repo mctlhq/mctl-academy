@@ -16,7 +16,7 @@ const sha = (/** @type {string} */ text) => createHash("sha256").update(text).di
 
 /** A changed byte of a view is a new version of the URI, never a new digest here. */
 const PINNED_V1 = "a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c";
-const PINNED_V2 = "98dd1d01013057a7fd861b8f1e8ea7a637e1e78ffc606540cf4b35b6db28d413";
+const PINNED_V2 = "5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2";
 const BUDGET_V2 = { raw: 61_440, gzip: 16_384 };
 
 /** The same scan as tests/session-app-harness.test.mjs (that file needs a database, this one must not). */

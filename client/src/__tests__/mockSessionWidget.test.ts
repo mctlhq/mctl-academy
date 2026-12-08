@@ -8,6 +8,7 @@ import { memoryMock } from "../../../tests/session-app/mock-memory.mjs";
 import { courseM, mockBankOf, mockCourse } from "../../../tests/helpers/mock-fixture.mjs";
 // @ts-expect-error TS7016
 import { cleanBanks } from "../../../tests/helpers/session-fixture.mjs";
+import { expectedOverlap, mostQuestionsRepeat } from "../exam/mockSession";
 import {
   button,
   buttons,
@@ -393,10 +394,6 @@ describe("finish, results and the end states", () => {
   it("results: the score, the stated total, withdrawn apart, the weakest domain and the domains", async () => {
     const ctx = await live();
     // Right answers in domain-1 (the key of a course-m question is written out by the fixture rule), wrong elsewhere.
-    for (let n = 0; n < 7; n += 1) {
-      const key = (ctx.mock.rows().items as any[])[n];
-      void key;
-    }
     const rows = ctx.mock.rows().items as any[];
     const keys = rows.map((i) => {
       const q = (bankM as any).getQuestion(i.questionId).question;
@@ -714,6 +711,190 @@ describe("T2: the key cannot be recovered before the exam is finalized", () => {
     const text = page() + document.getElementById("view")!.innerHTML;
     expect(text).not.toContain("EXPLAIN leaked");
     expect(text).not.toMatch(/correct/i);
+  });
+});
+
+// The review of d24a97a (two reviewers, P2 items): each test below was run with its control removed and went red; the
+// mutation is named in the test.
+describe("review fixes: the repeat disclosure, the selection, the timer, withdrawn items and the summary guards", () => {
+  const fakeTimers = () =>
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "setInterval", "clearInterval", "clearTimeout", "performance"],
+    });
+
+  /** The entry screen of a course whose availability is exactly `avail` (the public course read, overridden). */
+  async function entryWith(avail: object) {
+    const host = await mount(VIEW);
+    fromHost({
+      method: "ui/notifications/tool-result",
+      params: {
+        ...fn("not_found"),
+        _meta: { [ANSWERABLE]: true, "ai.mctl.academy/course": { id: "course-r" } },
+      },
+    });
+    await flushPromises();
+    button("Mock exam")!.click();
+    await host.settle(() => ({ structuredContent: { id: "course-r", mockAvailability: avail } }));
+    return host;
+  }
+  const availability = (need: number, eligible: number, questionCount: number, discloseBankSize = true) => ({
+    available: true,
+    reason: null,
+    questionCount,
+    timeLimitMinutes: 10,
+    bankSize: eligible,
+    discloseBankSize,
+    deficits: [],
+    domains: [{ domainId: "domain-1", title: "Domain 1", need, eligible }],
+  });
+
+  it("A7-D7: the entry screen says that questions repeat, with the web copy, when the bank size is disclosed", async () => {
+    // Mutation: the repeat paragraph removed from mockEntryNodes.
+    // 6 needed from 7 eligible, 6 questions: two mocks share about 36/7 = 5 of 6.
+    const host = await entryWith(availability(6, 7, 6));
+    expect(page()).toContain(
+      "Most questions repeat from one mock exam to the next: two mock exams of this course share about 5 of 6 questions on average.",
+    );
+    expect(host.calls()).toHaveLength(1);
+  });
+
+  it("the repeat note follows mostQuestionsRepeat of the web client over high, boundary and low overlap, and the bank-size switch", async () => {
+    // Mutation: the threshold `lap * 2 > questionCount` made `>=` (the boundary row), `discloseBankSize` dropped
+    // from the condition (the last row), or the overlap formula changed (the high and low rows).
+    const rows: Array<[number, number, number, boolean, boolean]> = [
+      // need, eligible, questionCount, discloseBankSize, expected
+      [10, 12, 10, true, true],
+      [6, 7, 6, true, true],
+      [2, 2, 4, true, false],
+      [2, 2, 3, true, true],
+      [3, 20, 3, true, false],
+      [10, 12, 10, false, false],
+    ];
+    for (const [need, eligible, count, disclose, expected] of rows) {
+      const a = availability(need, eligible, count, disclose);
+      if (disclose) expect(mostQuestionsRepeat(a), JSON.stringify(a)).toBe(expected);
+      await entryWith(a);
+      expect(page().includes("Most questions repeat"), JSON.stringify(a)).toBe(expected);
+      if (expected)
+        expect(page()).toContain(`share about ${Math.round(expectedOverlap(a.domains))} of ${count}`);
+      expect(page()).toContain("not an official or proctored exam");
+      teardown();
+    }
+  });
+
+  it("a choice that was not saved does not follow the learner to another question", async () => {
+    // Mutation: `S.selected = null` removed from goTo.
+    const ctx = await live();
+    await run(ctx, "Next");
+    expect(heading()).toBe("Question 2 of 7");
+    choose(optionIds()[1]);
+    expect(button("Save answer")!.disabled).toBe(false);
+    const base = ctx.host.calls().length;
+    await run(ctx, "Previous");
+    expect(heading()).toBe("Question 1 of 7");
+    expect(ctx.host.calls()).toHaveLength(base);
+    expect(radios().some((r) => r.checked)).toBe(false);
+    expect(button("Save answer")!.disabled).toBe(true);
+  });
+
+  it("every response resets the timer from the server's numbers, not from the full limit", async () => {
+    // Mutation: the remaining time replaced by a constant 600000 ms (a view that ignores serverNow).
+    fakeTimers();
+    const ctx = await live();
+    expect(document.getElementById("timer")!.textContent).toBe("10:00");
+    ctx.mock.advance(180_000);
+    choose(optionIds()[0]);
+    await run(ctx, "Save answer");
+    expect(document.getElementById("timer")!.textContent).toBe("7:00");
+    // And a plain read: the server says 5 minutes are left.
+    ctx.mock.advance(120_000);
+    await run(ctx, "Next");
+    expect(document.getElementById("timer")!.textContent).toBe("5:00");
+  });
+
+  describe("an item withdrawn after it was read", () => {
+    const withdrawSecond = async () => {
+      const ctx = await live();
+      await run(ctx, "Next");
+      expect(page()).toContain("STEM");
+      expect(radios()).toHaveLength(4);
+      await run(ctx, "Previous");
+      // The bank changes under the session: the stored revision of position 1 no longer matches.
+      ctx.mock.patchItem(1, { questionRevision: "e".repeat(64) });
+      return ctx;
+    };
+
+    it("drops the cached text at once: no stem and no radio of the withdrawn question", async () => {
+      // Mutation: the withdrawn-cache drop in adopt() (`for (const i of snap.items) if (i.withdrawn) S.cache.delete`).
+      const ctx = await withdrawSecond();
+      choose(optionIds()[0]);
+      await run(ctx, "Save answer");
+      const base = ctx.host.calls().length;
+      await run(ctx, "Next");
+      expect(heading()).toBe("Question 2 of 7");
+      expect(page()).toContain("This question is no longer available.");
+      expect(radios()).toHaveLength(0);
+      expect(page()).not.toContain("STEM");
+      expect(ctx.host.calls()).toHaveLength(base);
+    });
+
+    it("is not counted as unanswered and is not offered by Go to first unanswered", async () => {
+      // Mutation: `&& !i.withdrawn` removed from finishNodes.
+      const ctx = await withdrawSecond();
+      choose(optionIds()[0]);
+      await run(ctx, "Save answer");
+      await run(ctx, "Finish exam");
+      expect(page()).toContain("Not answered: 5. Flagged: 0. No longer available: 1.");
+      await run(ctx, "Go to first unanswered");
+      expect(heading()).toBe("Question 3 of 7");
+    });
+  });
+
+  describe("a summary that does not add up is unreadable, never a score", () => {
+    async function resultsOf(mutate: (summary: any) => void) {
+      const ctx = await live();
+      await run(ctx, "Finish exam");
+      await run(ctx, "Finish exam");
+      await run(ctx, "Yes, finish the exam");
+      button("Show results")!.click();
+      await ctx.host.settle((n: string, a: Loose) => {
+        const r: any = ctx.mock.tool(n, a);
+        if (n === "academy_session_results") mutate(r.structuredContent.summary);
+        return r;
+      });
+      return ctx;
+    }
+    const refused = () => {
+      expect(page()).not.toMatch(/Score|Weakest domain|Domain 1:/);
+      expect(page()).toContain("That could not be read");
+      expect(button("Show results")).toBeDefined();
+    };
+
+    it("control: the unmodified summary is drawn", async () => {
+      await resultsOf(() => undefined);
+      expect(page()).toContain("Score: 0 of 7.");
+    });
+    it("a score of null together with domains", async () => {
+      // Mutation: `s.domains === undefined ? s : null` made `s`.
+      await resultsOf((s) => (s.score = null));
+      refused();
+    });
+    it("a domain whose total is not correct plus incorrect plus unanswered", async () => {
+      // Mutation: `x.total === x.correct + x.incorrect + x.unanswered` removed from `one`.
+      // The score and the sums of totals stay consistent: only this domain's own arithmetic is wrong.
+      await resultsOf((s) => (s.domains[0].incorrect += 1));
+      refused();
+    });
+    it("domains whose correct counts do not add up to the score", async () => {
+      // Mutation: `add("correct") === sc.correct` removed.
+      await resultsOf((s) => (s.score.correct += 1));
+      refused();
+    });
+    it("domains whose totals do not add up to the denominator of the score", async () => {
+      // Mutation: `add("total") === sc.denominator` removed.
+      await resultsOf((s) => (s.score.denominator += 1));
+      refused();
+    });
   });
 });
 

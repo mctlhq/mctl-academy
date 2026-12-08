@@ -78,11 +78,23 @@ Each of these will add to every figure above.
 ## View 2.0.0 (issue #711, A8a tasks 2 and 3): mock screens
 
 View: `tests/session-app/session-widget-2.0.0.html`, URI `ui://academy/session/2.0.0`, SHA-256
-`98dd1d01013057a7fd861b8f1e8ea7a637e1e78ffc606540cf4b35b6db28d413` (61,248 B raw, 15,041 B gzip -9; budgets 61,440
+`5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2` (61,439 B raw, 15,076 B gzip -9; budgets 61,440
 and 16,384, A8-D5). The pin and the budget live in `tests/session-app-view-2.test.mjs` (no database). View 1.0.0 is not
 changed and its digest is checked again there. The practice behaviour of 2.0.0 is the whole practice suite of 1.0.0
 run on it (`client/src/__tests__/sessionWidget2Practice.test.ts`), with one case that does not apply (a mock is no
 longer read as a practice card) and one test fixture changed to a different unknown mode.
+
+Notes for later tasks. (1) The raw size is 61,439 of 61,440 B after the A7-D7 repeat disclosure was added (it was 192 B
+short of fitting; comments were trimmed to make room): any further change to the view needs the A8-D5 budget revision
+("revisit after the first build") from the owner, not a quiet bump of the pin. (2) The view reads an expired mock in the
+shape the A7 code on main emits (`status: finished`, `finishedReason: expired`, no `correct` in the counts) and does
+not read `finalizationPending`; design.md's MCP read shape (`expired: true, finalizationPending: true`) must be lined
+up with it when the MCP read amendment is written. (3) The entry heading shows the course id, not the title that
+`academy_course` returns, and an unreadable delivered mock says "The practice session could not be read": presentation
+gaps, not safety ones. (4) `e2e/session-app-mock.spec.mjs` needs no database, but under the main `playwright.config.ts`
+its `webServer` starts the app, which needs `DATABASE_URL`: it runs in CI, and locally only with a config that has no
+`webServer`. `client/vite.config.ts` (test-only `server.deps.external`) is the one non-test file this work touches and
+does not affect the build.
 
 What stands in for the A7 service: `tests/session-app/mock-memory.mjs`, a DB-free store that runs the real pure
 policy of the server (`planNewMockSession`, `decideMockSubmit`, `decideMockFinish`, `planMockFinalization`,
@@ -101,7 +113,7 @@ MCP read).
 | T8: keyboard-only mock flow, arrow keys write nothing, polite announcements, focus on each new heading, 320 px, 44 px targets, no request and no CSP violation under `connect-src 'none'` | PASS (headless Chromium, sandboxed iframe, host stand-in over the in-memory stand-in; no database) | `e2e/session-app-mock.spec.mjs` |
 | T10: size, digest, no external reference | PASS | `tests/session-app-view-2.test.mjs` |
 | T10: official `AppBridge` of `@modelcontextprotocol/ext-apps`, either era | NOT_RUN | the package is not a repo dependency and the earlier one-off script was not kept; the stand-in has no MCP route, so an era is not meaningful for it |
-| Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 14 parity cases keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
+| Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 12 data fixtures plus 2 meta tests (14 tests in all) keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
 | T3 to T7 and T9 (clock, finalization, expiry, replace, concurrency, cap, erasure, the real refusals, the web component half of T7) | NOT_RUN, need task 4 (the harness with the A7 domain, test-only write tools and a controllable database clock) | |
 
 Not proven by anything above: that the real A7 service produces what the stand-in produces (the policy is shared,

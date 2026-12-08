@@ -275,7 +275,7 @@
           );
         }
 
-        // A mock snapshot (A7). Unfinalized, it carries no `correct` or `skipped`; one that does is unreadable.
+        // A mock snapshot (A7): unfinalized, no `correct` or `skipped`.
         function readMockSnapshot(s) {
           if (!isObj(s) || !text(s.sessionId) || s.mode !== MOCK || !COURSE_ID.test(s.courseId)) return null;
           const c = s.counts;
@@ -313,7 +313,7 @@
           return !row.answered || item.options.some((o) => o.id === item.selectedOptionId) ? s : null;
         }
 
-        // A7 mockAvailability counts. Anything else is unknown, never "available".
+        // A7 mockAvailability counts; anything else is unknown, never "available".
         function readAvailability(a) {
           const row = (d) => isObj(d) && text(d.domainId) && count(d.need) && count(d.eligible);
           if (!isObj(a) || typeof a.available !== "boolean" || !orNull(a.reason, text)) return null;
@@ -786,7 +786,7 @@
         const cardAt = (pos) => S.cache.get(pos) || null;
         const serverPick = () => S.snap.items[S.pos].selectedOptionId;
 
-        // A move costs a call only to a position whose text has not been read; a withdrawn one has none.
+        // A call only for a position not yet read; a withdrawn one has no text.
         function goTo(pos) {
           const items = S.snap && S.snap.items;
           if (!items || S.stage !== "mock" || S.flight || !(canCall && S.answerable && S.fresh)) return;
@@ -863,7 +863,7 @@
           perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey() }));
         }
 
-        // The next screen comes from the snapshot the server returned with the feedback: no call.
+        // The next screen comes from the snapshot already returned: no call.
         function next() {
           if (S.stage !== "feedback" || S.flight) return;
           const held = S.held;
@@ -937,7 +937,7 @@
           return node;
         }
 
-        // Where practice continues when the card cannot answer. No link without openLinks.
+        // Where practice continues; no link without openLinks.
         function webNodes(mock) {
           const what = mock ? "the mock exam" : "practice";
           if (!canOpen)
@@ -976,7 +976,7 @@
           return [];
         }
 
-        // A card that cannot answer: the question as text, and one way to read the current state.
+        // A card that cannot answer: the question as text, and a way to re-read.
         function readOnly(nodes, item, mock) {
           if (item !== null) {
             const list = element("ul");
@@ -1003,7 +1003,6 @@
           return nodes;
         }
 
-        // The question with its radio group; choosing selects and writes nothing.
         function choices(item, on, chosen, onPick) {
           const group = element("fieldset");
           group.append(rich(element("legend"), item.stem));
@@ -1354,6 +1353,15 @@
             ];
           const bank = a.discloseBankSize ? ` The course has ${a.bankSize} eligible questions.` : "";
           nodes.push(P(`${a.questionCount} questions, ${a.timeLimitMinutes} minutes.${bank}`));
+          // A7-D7 repeat disclosure, as mostQuestionsRepeat in the web client.
+          const lap = a.domains.reduce((n, d) => n + (d.eligible ? (d.need * d.need) / d.eligible : 0), 0);
+          if (a.discloseBankSize && lap * 2 > a.questionCount) {
+            nodes.push(
+              P(
+                `Most questions repeat from one mock exam to the next: two mock exams of this course share about ${Math.round(lap)} of ${a.questionCount} questions on average.`,
+              ),
+            );
+          }
           if (!a.available) {
             const list = element("ul");
             for (const d of a.deficits) {
@@ -1378,7 +1386,7 @@
           return nodes;
         }
 
-        // The same rule as client/src/exam/weakestDomain.ts; a test runs both over the same fixtures.
+        // The rule of client/src/exam/weakestDomain.ts; a parity test runs both.
         function weakestDomain(list) {
           let weakest;
           for (const d of list) {
@@ -1388,7 +1396,6 @@
           return weakest;
         }
 
-        // The score, the totals, the weakest domain and the domains of a finalized mock.
         function domainNodes(sum) {
           const rows = sum.domains;
           const add = (k) => rows.reduce((n, d) => n + d[k], 0);
