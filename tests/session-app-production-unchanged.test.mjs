@@ -118,7 +118,9 @@ describe("T1: production is byte-identical before and after the harness exists a
       assert.equal(res.isError, true, name);
       assert.ok(!JSON.stringify(res).includes('"snapshot"'), name);
     }
-    await assert.rejects(client.readResource({ uri: "ui://academy/session/1.0.0" }));
+    // Neither view version is a production resource (A8a adds 2.0.0 under tests/ only).
+    for (const version of ["1.0.0", "2.0.0"])
+      await assert.rejects(client.readResource({ uri: `ui://academy/session/${version}` }), version);
     await client.close();
   });
 });
@@ -179,6 +181,7 @@ describe("T1: production code cannot reach the harness", () => {
       "session-app",
       "session-widget",
       "session-harness",
+      "mock-memory",
     ];
     const hits = [];
     for (const dir of ["server", "shared", "migrations"]) {
