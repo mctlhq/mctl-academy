@@ -59,7 +59,29 @@ export async function mount(html: string, hostCapabilities: object = { serverToo
     }
     throw new Error("the view kept sending calls");
   };
-  return { sent, calls, settle };
+  /**
+   * As `settle`, for a tool that answers asynchronously (a call through a real MCP client). A tool that throws is
+   * answered with a JSON-RPC error carrying the thrown code and message, as a host forwarding a transport failure
+   * (for example a 429 of the limiter) would.
+   */
+  const settleAsync = async (tool: (name: string, args: Loose) => Promise<unknown>) => {
+    for (let round = 0; round < 25; round += 1) {
+      const pending = calls().filter((m) => !answered.has(m.id!));
+      if (pending.length === 0) return;
+      for (const m of pending) {
+        answered.add(m.id!);
+        try {
+          fromHost({ id: m.id, result: await tool(m.params.name, m.params.arguments) });
+        } catch (e) {
+          const err = e as { code?: number; message?: string };
+          fromHost({ id: m.id, error: { code: err.code ?? -32603, message: String(err.message ?? e) } });
+        }
+      }
+      await flushPromises();
+    }
+    throw new Error("the view kept sending calls");
+  };
+  return { sent, calls, settle, settleAsync };
 }
 
 export const teardown = () => fromHost({ id: 999, method: "ui/resource-teardown", params: {} });

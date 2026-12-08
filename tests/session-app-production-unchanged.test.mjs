@@ -23,6 +23,9 @@ const SESSION_TOOLS = [
   "academy_finish_session",
 ];
 const BEARER = "good-alice-bearer";
+/** What only the A8a mock harness (tests/session-app/mock-harness.mjs) says: the mock additions to the write schemas. */
+const MOCK_ONLY = ["unflag", "mock_exam", "mock_unavailable", "ui://academy/session/2.0.0", "serverNow"];
+const MOCK_TOOLS = [...SESSION_TOOLS];
 
 function production({ dashboard = false, apps = false } = {}) {
   const app = new Hono();
@@ -105,6 +108,9 @@ describe("T1: production is byte-identical before and after the harness exists a
           assert.ok(!exposed.includes(tool), `${tool} is not a production tool`);
         assert.ok(!parsed.resources.some((r) => r.uri.startsWith("ui://academy/session")));
         assert.ok(!/ai\.mctl\.academy\/answerable/.test(after), "no production result carries the flag");
+        // A8a task 4: the mock additions to the write schemas (modes, actions) exist only in the harness.
+        for (const word of MOCK_ONLY)
+          assert.ok(!after.includes(word), `${word} is not in a production transcript`);
       });
     }
   }
@@ -123,6 +129,68 @@ describe("T1: production is byte-identical before and after the harness exists a
       await assert.rejects(client.readResource({ uri: `ui://academy/session/${version}` }), version);
     await client.close();
   });
+});
+
+describe("T1 (A8a task 4): the test-only mock write tools are unreachable from production", () => {
+  /** A production-shaped mount whose tools come from `register` (the existing `registerTools` test seam). */
+  function mountedWith(register) {
+    const app = new Hono();
+    mountPersonalMcp(app, {
+      config: /** @type {any} */ ({ publicBaseUrl: ORIGIN, resource: `${ORIGIN}/mcp/me` }),
+      verifier: {
+        verify: async (token) =>
+          token === BEARER
+            ? {
+                ok: true,
+                rowId: "row-alice",
+                authInfo: { token: "redacted", clientId: "c", scopes: [], extra: { userId: "alice" } },
+              }
+            : { ok: false, status: 401, error: "invalid_token" },
+      },
+      asServerMetadata: async () => ({}),
+      registerTools: register,
+    });
+    return app;
+  }
+
+  for (const era of /** @type {const} */ (["legacy", "modern"])) {
+    test(`${era} era: the mock tools are listed only by the harness, and a probe that sees them when mounted proves the check can fail`, async () => {
+      const { registerMockHarness, controllableClock, createMockHarness } =
+        await import("./session-app/mock-harness.mjs");
+      const stub = new Proxy({}, { get: () => async () => ({ snapshot: {} }) });
+      const deps = {
+        service: /** @type {any} */ (stub),
+        pool: /** @type {any} */ ({ query: async () => ({ rows: [] }), connect: async () => ({}) }),
+        bank: { getCourse: () => undefined },
+        clock: controllableClock(),
+      };
+      // The harness, mounted on its own router, lists the mock tools and their additions.
+      const harness = createMockHarness(deps);
+      const talk = await ERAS[era](harness.app, harness.url, "harness-someone");
+      const harnessTools = (await talk.listTools()).tools;
+      await talk.close();
+      assert.ok(JSON.stringify(harnessTools).includes("unflag"));
+      assert.ok(JSON.stringify(harnessTools).includes("mock_exam"));
+
+      // The same mount seam with the harness registered: the probe sees every mock word (the detector can fail).
+      const poisoned = await transcript(
+        mountedWith((server) => registerMockHarness(server, { ...deps, calls: [] })),
+        era,
+        "/mcp/me",
+        BEARER,
+      );
+      for (const word of ["unflag", "mock_exam"])
+        assert.ok(poisoned.includes(word), `the probe sees ${word}`);
+      for (const tool of SESSION_TOOLS) assert.ok(poisoned.includes(tool), `the probe sees ${tool}`);
+
+      // The production mount, with the harness built and served above: none of those words, no session tool.
+      const clean = await transcript(production({}), era, "/mcp/me", BEARER);
+      for (const word of MOCK_ONLY) assert.ok(!clean.includes(word), `${word} is not in production`);
+      for (const tool of MOCK_TOOLS) {
+        assert.ok(!JSON.parse(clean).tools.some((t) => t.name === tool), `${tool} is not a production tool`);
+      }
+    });
+  }
 });
 
 /** Every file under `dir` with one of the given extensions, skipping node_modules and generated output. */
@@ -182,6 +250,9 @@ describe("T1: production code cannot reach the harness", () => {
       "session-widget",
       "session-harness",
       "mock-memory",
+      "mock-harness",
+      "mock-db",
+      "appbridge-run",
     ];
     const hits = [];
     for (const dir of ["server", "shared", "migrations"]) {
