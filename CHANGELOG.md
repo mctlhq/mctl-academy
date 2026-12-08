@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.146](https://github.com/mctlhq/mctl-academy/compare/0.1.145...0.1.146) (2026-12-08)
+
+
+### Bug Fixes
+
+* **client:** close the A7 mock client P3 tails left open in [#823](https://github.com/mctlhq/mctl-academy/issues/823) ([0d86f97](https://github.com/mctlhq/mctl-academy/commit/0d86f97a66326d48e3be510760f4725a2d85d97e))
+* **client:** close the A7 mock client P3 tails left open in [#823](https://github.com/mctlhq/mctl-academy/issues/823) ([830e96a](https://github.com/mctlhq/mctl-academy/commit/830e96ab92ed7f545100b2af99ea1660997689d7))
+* **scripts:** one entry-point guard that survives symlinks and encoded paths ([3068fb4](https://github.com/mctlhq/mctl-academy/commit/3068fb4a964c04b58c0389f357f0f7d1952619d5))
+* **scripts:** one entry-point guard that survives symlinks and encoded paths ([567aa5c](https://github.com/mctlhq/mctl-academy/commit/567aa5cc58f28147d803d2cdfcd8240498d51c52))
+* **session-app:** AppBridge run releases everything on NOT_RUN and failed setup ([7827793](https://github.com/mctlhq/mctl-academy/commit/78277936c85152feaac15b49081b101d6f937742))
+* **smoke:** allow the counts-only mockAvailability key ([7539dbd](https://github.com/mctlhq/mctl-academy/commit/7539dbda0f5bb5fb179ba2a8a1c11613293913ee))
+* **smoke:** allow the counts-only mockAvailability key in the public check ([c75effd](https://github.com/mctlhq/mctl-academy/commit/c75effd681ee1b8385f7d123699e47ec7e5c6d37)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **tests:** use the shared entry-point guard in fixture writers ([e6718c9](https://github.com/mctlhq/mctl-academy/commit/e6718c90715a00cc433d07ee5d40d478a91a7062))
+* **tests:** use the shared entry-point guard in fixture writers ([299ce10](https://github.com/mctlhq/mctl-academy/commit/299ce10be4cbf23cf6597c198dfeec4cadd716b2))
+
 ## [0.1.145](https://github.com/mctlhq/mctl-academy/compare/0.1.144...0.1.145) (2026-12-07)
 
 
