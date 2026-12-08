@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mctlhq/mctl-academy-catalog",
+  "title": "MCTL Academy catalog",
+  "description": "MCTL Academy course catalog: courses, exam domains and weights, mock exam format. No sign-in.",
+  "version": "0.1.146",
+  "websiteUrl": "https://academy.mctl.ai/mcp-guide",
+  "repository": {
+    "url": "https://github.com/mctlhq/mctl-academy",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://academy.mctl.ai/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://academy.mctl.ai/icons/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://academy.mctl.ai/mcp"
+    }
+  ]
+}
