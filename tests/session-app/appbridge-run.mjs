@@ -34,31 +34,64 @@ import { cleanBanks, newUser } from "../helpers/session-fixture.mjs";
 import { ERAS } from "./eras.mjs";
 import { MOCK_APP_URI, mockWorld, tokenFor } from "./mock-harness.mjs";
 
-const notRun = (reason) => {
+/**
+ * What is open right now (the throwaway database, the pool, a client, the local server, the browser), released in
+ * reverse order of opening. Every exit path goes through `cleanup()`, so a NOT_RUN or a failed setup leaves nothing behind.
+ * @type {Array<() => unknown>}
+ */
+const cleanups = [];
+const cleanup = async () => {
+  while (cleanups.length) {
+    try {
+      await /** @type {() => unknown} */ (cleanups.pop())();
+    } catch {
+      // A step that cannot close must not keep the rest from closing.
+    }
+  }
+};
+/** @param {string} reason */
+const notRun = async (reason) => {
+  await cleanup();
   console.log(`NOT_RUN: ${reason}`);
   process.exit(0);
 };
+cleanups.push(() => cleanBanks());
 
 const dir = process.env.APPBRIDGE_DIR;
 if (!dir)
-  notRun("APPBRIDGE_DIR is not set (the directory where @modelcontextprotocol/ext-apps was installed)");
+  await notRun("APPBRIDGE_DIR is not set (the directory where @modelcontextprotocol/ext-apps was installed)");
 const pkgDir = join(dir, "node_modules/@modelcontextprotocol/ext-apps");
 if (!existsSync(join(pkgDir, "package.json")))
-  notRun(`@modelcontextprotocol/ext-apps is not installed under ${dir}`);
+  await notRun(`@modelcontextprotocol/ext-apps is not installed under ${dir}`);
 const pkg = createRequire(join(pkgDir, "package.json"))("./package.json");
 /** @type {any} */
 let bridgeModule;
 try {
   bridgeModule = await import(pathToFileURL(join(pkgDir, "dist/src/app-bridge.js")).href);
 } catch (e) {
-  notRun(`the official AppBridge could not be loaded: ${/** @type {any} */ (e)?.message}`);
+  await notRun(`the official AppBridge could not be loaded: ${/** @type {any} */ (e)?.message}`);
 }
 const { AppBridge } = bridgeModule;
 
 const db = await createThrowawayDb();
-if (db.skip) notRun(`no database: ${db.skip}`);
-await migrateMain(/** @type {string} */ (db.url), "up");
-const pool = new pg.Pool({ connectionString: /** @type {string} */ (db.url), max: 8 });
+if (db.skip) await notRun(`no database: ${db.skip}`);
+// From here on the throwaway database exists: any failure of the setup drops it, closes the pool and ends the run.
+cleanups.push(() => db.drop());
+/** @param {unknown} e */
+const failSetup = async (e) => {
+  console.log(`FAIL setup aborted: ${/** @type {any} */ (e)?.stack ?? e}`);
+  await cleanup();
+  process.exit(1);
+};
+/** @type {import("pg").Pool} */
+let pool;
+try {
+  await migrateMain(/** @type {string} */ (db.url), "up");
+  pool = new pg.Pool({ connectionString: /** @type {string} */ (db.url), max: 8 });
+  cleanups.push(() => pool.end());
+} catch (e) {
+  await failSetup(e);
+}
 
 const CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; frame-src 'none'; base-uri 'none'";
@@ -376,22 +409,31 @@ async function runEra(era, browser, origin) {
 }
 
 const state = { html: "" };
-{
+/** @type {string | null} */
+let cspMismatch = null;
+try {
   // The view as the resource read delivers it, unmodified (what a host loads into the iframe).
   const w = mockWorld({ pool, bank: mockBankOf([courseM()]) });
   const c = await ERAS.legacy(w.harness.app, w.harness.url, tokenFor(await newUser(pool)));
-  const res = await c.readResource({ uri: MOCK_APP_URI });
-  state.html = res.contents[0].text;
-  const meta = res.contents[0]._meta?.ui?.csp;
-  if (
-    JSON.stringify(meta) !==
-    JSON.stringify({ connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] })
-  )
-    notRun(
-      `the resource's CSP metadata is not the empty allowlists the run's CSP assumes: ${JSON.stringify(meta)}`,
-    );
-  await c.close();
+  try {
+    const res = await c.readResource({ uri: MOCK_APP_URI });
+    state.html = res.contents[0].text;
+    const meta = res.contents[0]._meta?.ui?.csp;
+    if (
+      JSON.stringify(meta) !==
+      JSON.stringify({ connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] })
+    )
+      cspMismatch = JSON.stringify(meta);
+  } finally {
+    await c.close().catch(() => {});
+  }
+} catch (e) {
+  await failSetup(e);
 }
+if (cspMismatch !== null)
+  await notRun(
+    `the resource's CSP metadata is not the empty allowlists the run's CSP assumes: ${cspMismatch}`,
+  );
 
 const server = createServer((req, res) => {
   const send = (type, text, extra = {}) => {
@@ -404,6 +446,7 @@ const server = createServer((req, res) => {
   res.writeHead(404);
   res.end();
 });
+cleanups.push(() => server.close());
 await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
 const origin = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
 
@@ -411,11 +454,9 @@ let browser;
 try {
   browser = await chromium.launch();
 } catch (e) {
-  server.close();
-  await pool.end();
-  await db.drop();
-  notRun(`Chromium could not be launched: ${/** @type {any} */ (e)?.message?.split("\n")[0]}`);
+  await notRun(`Chromium could not be launched: ${/** @type {any} */ (e)?.message?.split("\n")[0]}`);
 }
+cleanups.push(() => browser.close());
 let crashed = null;
 try {
   for (const era of /** @type {const} */ (["legacy", "modern"])) await runEra(era, browser, origin);
@@ -423,11 +464,7 @@ try {
   crashed = e;
   console.log(`FAIL run aborted: ${/** @type {any} */ (e)?.stack ?? e}`);
 } finally {
-  await browser.close();
-  server.close();
-  await pool.end();
-  await db.drop();
-  cleanBanks();
+  await cleanup();
 }
 const failed = results.filter((r) => !r.ok);
 console.log(
