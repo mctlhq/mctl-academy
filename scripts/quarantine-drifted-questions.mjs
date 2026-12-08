@@ -27,6 +27,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
@@ -88,7 +89,7 @@ export function quarantineDriftedQuestions({ contentDir = CONTENT } = {}) {
   return { quarantined, alreadyHandled, totalPublished: published.length };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   const { quarantined } = quarantineDriftedQuestions({});
   if (quarantined.length) {
     console.log(`quarantined ${quarantined.length} question(s): ${quarantined.join(", ")}`);

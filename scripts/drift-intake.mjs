@@ -24,7 +24,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 export const DEFAULT_LABELS = ["content:drift"];
 
@@ -295,7 +295,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     ensureLabels({

@@ -53,6 +53,7 @@ import {
 import { storeFromEnv, sha256 } from "./lib/snapshot-store.mjs";
 import { detectDocsDelta } from "./detect-docs-delta.mjs";
 import { qualityReport } from "./content-quality-report.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
@@ -540,7 +541,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     const { result, nextState, stateFile } = await discover(opts);

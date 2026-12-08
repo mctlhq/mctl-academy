@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -188,7 +189,7 @@ export async function verifyEvidence({ contentDir, store }) {
   return { errors, failures, checked, skipped };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule(import.meta.url)) {
   const contentDir = process.env.ACADEMY_CONTENT_DIR
     ? resolve(process.env.ACADEMY_CONTENT_DIR)
     : join(ROOT, "content");

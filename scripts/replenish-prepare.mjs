@@ -82,6 +82,7 @@ import {
 import { questionFingerprint } from "./lib/question-review.mjs";
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
 import { verifyEvidence } from "./verify-evidence.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
@@ -1225,7 +1226,7 @@ async function main(argv) {
   throw new Error(`unknown subcommand ${cmd}`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   main(process.argv.slice(2)).catch((e) => {
     console.error(`replenish-prepare: ${e.message}`);
     process.exit(1);
