@@ -284,6 +284,31 @@ describe("reads and actions that cross", () => {
     expect(h.s.cardLoading.value).toBe(false);
   });
 
+  it("the card shows as loading while its read is in flight, and not once it has arrived", async () => {
+    const h = await started();
+    const release = h.hold((u) => u.includes("position=2"));
+    h.s.go(2);
+    await vi.waitFor(() => expect(h.s.cardLoading.value).toBe(true));
+    release();
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+    expect(h.s.cardLoading.value).toBe(false);
+  });
+
+  it("the card stays loading while another read of the same exam is still in flight", async () => {
+    const h = await started();
+    const release2 = h.hold((u) => u.includes("position=2"));
+    const release3 = h.hold((u) => u.includes("position=3"));
+    h.s.go(2);
+    h.s.go(3);
+    await vi.waitFor(() => expect(h.s.cardLoading.value).toBe(true));
+    release2();
+    await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
+    expect(h.s.cardLoading.value).toBe(true); // position 3 has not answered yet
+    release3();
+    await vi.waitFor(() => expect(h.s.cards.value.has(3)).toBe(true));
+    expect(h.s.cardLoading.value).toBe(false);
+  });
+
   it("a card read still in flight when the learner starts over does not restore the old exam", async () => {
     const h = await started();
     h.s.answer(standInKeyOf(h.standIn.questionIds()[0]));
