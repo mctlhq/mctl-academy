@@ -296,12 +296,12 @@ describe("reads and actions that cross", () => {
 
   it("the card stays loading while another read of the same exam is still in flight", async () => {
     const h = await started();
-    const release2 = h.hold((u) => u.includes("position=2"));
+    // hold() keeps a single slot: only the read of position 3 is held. The read of position 2 is not held and
+    // answers at once, while position 3 is still in flight.
     const release3 = h.hold((u) => u.includes("position=3"));
     h.s.go(2);
     h.s.go(3);
     await vi.waitFor(() => expect(h.s.cardLoading.value).toBe(true));
-    release2();
     await vi.waitFor(() => expect(h.s.cards.value.has(2)).toBe(true));
     expect(h.s.cardLoading.value).toBe(true); // position 3 has not answered yet
     release3();

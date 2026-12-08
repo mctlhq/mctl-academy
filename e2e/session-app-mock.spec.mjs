@@ -259,3 +259,37 @@ test("a mock past its deadline: the learner is told to open the web, no score is
   await expect(c.frame.locator("#view")).toContainText("Open Academy in the web to record the result.");
   await expect(c.frame.locator("#view")).not.toContainText(/Score|Correct/);
 });
+
+test("the countdown reaches zero in the browser: 0:00, Show result appears and is announced, nothing is asked of the server", async ({
+  page,
+}) => {
+  // A fake clock for the page and its frames: the view's own interval and performance.now run, nothing is poked.
+  await page.clock.install();
+  const c = await open(page);
+  await c.frame.locator("button", { hasText: "Continue" }).click();
+  await expect(c.frame.locator("h1")).toHaveText("Question 1 of 7");
+  const timer = c.frame.locator("#timer");
+  const over = c.frame.locator("#over");
+  await expect(timer).not.toHaveText("0:00");
+  await expect(over).toBeHidden();
+  const asked = (await c.calls()).length;
+
+  await page.clock.runFor(5 * 60_000);
+  await expect(timer).not.toHaveText("0:00"); // still counting down
+  await expect(over).toBeHidden();
+
+  await page.clock.runFor(6 * 60_000);
+  await expect(timer).toHaveText("0:00");
+  await expect(over).toBeVisible();
+  await expect(c.frame.locator("#status")).toHaveText("Time is over. Choose Show result.");
+  // The countdown is the view's own arithmetic: it asked the server nothing, and nothing was finalized.
+  expect((await c.calls()).length).toBe(asked);
+  expect(mock.rows().session.status).toBe("active");
+
+  // Only the learner's own request reaches the server, which then holds the deadline.
+  mock.advance(11 * 60_000);
+  await over.locator("button", { hasText: "Show result" }).click();
+  await expect(c.frame.locator("h1")).toHaveText("Time is over");
+  await expect(c.frame.locator("#view")).not.toContainText(/Score|Correct/);
+  expect(c.errors).toEqual([]);
+});
