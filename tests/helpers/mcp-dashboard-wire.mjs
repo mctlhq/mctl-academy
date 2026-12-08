@@ -13,12 +13,12 @@
  *   node tests/helpers/mcp-dashboard-wire.mjs --write
  */
 import { writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { Hono } from "hono";
 import { loadAcademyCatalog } from "../../server/academy/catalog.mjs";
 import { mountAcademyMcp } from "../../server/academy/mcp.mjs";
 import { mountPersonalMcp } from "../../server/academy/mcp-me.mjs";
 import { writeGeneratedFixture } from "./academy-generated-fixture.mjs";
+import { isMainModule } from "../../scripts/lib/entry-point.mjs";
 
 export const FLAG_OFF_FIXTURE = new URL("../fixtures/mcp-dashboard-flag-off.json", import.meta.url);
 
@@ -191,7 +191,7 @@ export async function captureWire({
   return out;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   if (process.argv[2] !== "--write") {
     console.error("usage: node tests/helpers/mcp-dashboard-wire.mjs --write");
     process.exit(2);
