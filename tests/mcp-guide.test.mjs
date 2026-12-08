@@ -7,12 +7,14 @@ import { join } from "node:path";
 import { Hono } from "hono";
 import { MCP_CAPABILITY_ROWS, MCP_STAGES } from "../client/src/seo/mcpCapabilities.mjs";
 import {
+  CURSOR_INSTALL_LINK,
   MCP_CAPABILITY_NAMES,
   MCP_GUIDE_CAPABILITIES,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_PERSONAL_HOSTS,
   MCP_PERSONAL_TOOL,
+  MCP_SERVER_KEY,
   MCP_TOOLS,
   MCP_URL,
   MCP_GUIDE_PATH,
@@ -327,12 +329,53 @@ const renderHosts = (now, rows = FIXTURE_ROWS, stages = fixtureStages()) =>
     .map((endpoint) => mcpGuideHostsHtml(/** @type {any} */ (endpoint), now, { rows, stages }))
     .join("");
 
+describe("Cursor's one-click install link", () => {
+  // Cursor's documented form: cursor://anysphere.cursor-deeplink/mcp/install?name=<key>&config=<base64 JSON>,
+  // URL-encoded. URLSearchParams undoes the URL encoding, Buffer the base64.
+  const link = new URL(CURSOR_INSTALL_LINK);
+  const cursor = MCP_HOSTS.find((h) => h.id === "cursor");
+
+  test("uses the documented scheme, host and path", () => {
+    assert.equal(link.protocol, "cursor:");
+    assert.equal(link.host, "anysphere.cursor-deeplink");
+    assert.equal(link.pathname, "/mcp/install");
+    assert.deepEqual([...link.searchParams.keys()].sort(), ["config", "name"]);
+  });
+
+  test("installs exactly the entry the guide's mcp.json snippet shows", () => {
+    const config = JSON.parse(Buffer.from(link.searchParams.get("config") ?? "", "base64").toString("utf8"));
+    assert.deepEqual(config, { url: MCP_URL });
+    assert.equal(link.searchParams.get("name"), MCP_SERVER_KEY);
+    assert.deepEqual(JSON.parse(cursor?.snippet ?? "").mcpServers, { [MCP_SERVER_KEY]: config });
+  });
+
+  test("keeps base64 padding out of the raw query", () => {
+    // "=" padding left raw would be read as a second key/value separator by a strict parser.
+    assert.doesNotMatch(CURSOR_INSTALL_LINK.split("config=")[1], /[=+/]/);
+  });
+
+  test("is the Cursor entry's link and no other host's", () => {
+    assert.equal(cursor?.installLink?.href, CURSOR_INSTALL_LINK);
+    assert.deepEqual(
+      [...MCP_HOSTS, ...MCP_PERSONAL_HOSTS].filter((h) => "installLink" in h).map((h) => h.id),
+      ["cursor"],
+    );
+  });
+
+  test("points at the public endpoint, never the personal one", () => {
+    assert.doesNotMatch(
+      Buffer.from(link.searchParams.get("config") ?? "", "base64").toString("utf8"),
+      /\/mcp\/me/,
+    );
+  });
+});
+
 describe("the guide says about a host only what the record justifies", () => {
   /** Hosts that carry more than their name and setup steps: a status written by hand would be one. */
   const handWritten = (hosts) =>
     hosts.flatMap((h) =>
       Object.keys(h)
-        .filter((key) => !["id", "name", "steps", "snippet"].includes(key))
+        .filter((key) => !["id", "name", "steps", "snippet", "installLink"].includes(key))
         .map((key) => `${h.id}: ${key}`),
     );
 
