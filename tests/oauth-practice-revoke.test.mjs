@@ -79,7 +79,7 @@ test(
     const dry = await cli(["revoke-practice", "--actor=ops-test", "--dry-run"]);
     assert.equal(dry.code, 0, dry.stderr);
     assert.equal(JSON.parse(dry.stdout).result, "dry_run");
-    assert.equal(JSON.parse(dry.stdout).pairs, 3, dry.stdout);
+    assert.equal(JSON.parse(dry.stdout).pairs, 3);
     assert.deepEqual(await consents(withPractice), ["rp-a"], "a dry run changes nothing");
 
     const run = await cli(["revoke-practice", "--actor=ops-test"]);
