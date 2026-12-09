@@ -1,9 +1,9 @@
 /**
  * The practice session tools of /mcp/me (issue #746, the read phase): `academy_get_session`, model-visible and linked to
  * the session view, and `academy_session_results`, app-only. They exist only for a request that passed the pilot's
- * eligibility (account, client, term; see ../practice-eligibility.mjs), and even then every call checks again, because
- * a tool list is advice, not authorization: the token and the learner's consent must carry `academy:practice.read`,
- * the term must be running, and every item of the session must be permitted by the content gate.
+ * eligibility (the pilot pair inside the window; see ../pilot-config.mjs), and even then every call checks again,
+ * because a tool list is advice, not authorization: the token and the learner's consent must carry
+ * `academy:practice.read`, the window must be open, and every item of the session must be permitted by the content gate.
  *
  * Writes are not here. Start, submit and finish are a later pull request that needs the owner's D2 exception in writing.
  *
@@ -86,8 +86,7 @@ export function trimResults(r) {
 /**
  * @param {object} deps
  * @param {() => { service: any, bank: any } | undefined} deps.runtime the session runtime, once it exists
- * @param {ReturnType<typeof import("../practice-eligibility.mjs").readPracticeEligibility>} deps.eligibility
- * @param {(userId: string) => Promise<{ id: string, githubLogin: string | null } | null>} deps.readUser the account
+ * @param {ReturnType<typeof import("../pilot-config.mjs").readPilotConfig>} deps.pilot
  * @param {(userId: string, clientId: string, scope: string) => Promise<boolean>} deps.hasConsent a consent that names the scope
  * @param {(ctx: { session: any, items: any[] }) => void} deps.gate the content gate
  * @param {{ publicBaseUrl: string }} deps.config for the step-up challenge
@@ -96,8 +95,7 @@ export function trimResults(r) {
  */
 export function createPracticeMcp({
   runtime,
-  eligibility,
-  readUser,
+  pilot,
   hasConsent,
   gate,
   config,
@@ -119,14 +117,14 @@ export function createPracticeMcp({
     return w.count <= LEARNER_LIMIT.max;
   }
 
-  /** @param {any} authInfo */
+  /**
+   * The pilot pair at this instant, from the verified token alone: no lookup, so nothing is cached between calls.
+   * @param {any} authInfo
+   */
   async function eligible(authInfo) {
-    const userId = authInfo?.extra?.userId;
-    if (typeof userId !== "string" || userId === "") return false;
-    if (!eligibility.configured || !eligibility.mayRead(now())) return false;
-    if (runtime() === undefined) return false;
-    const user = await readUser(userId).catch(() => null);
-    return user !== null && eligibility.pairEligible(user, authInfo?.clientId);
+    if (!pilot.isPilotPair({ userId: authInfo?.extra?.userId, clientId: authInfo?.clientId }, now()))
+      return false;
+    return runtime() !== undefined;
   }
 
   const stepUp = () => {
@@ -141,7 +139,7 @@ export function createPracticeMcp({
     const authInfo = authInfoOf(extra);
     const userId = authInfo?.extra?.userId;
     if (typeof userId !== "string" || userId === "") return { fail: refusal("unauthorized") };
-    // Not eligible (or the term ended): the same answer as for a tool that does not exist.
+    // Not eligible (or the window ended): the same answer as for a tool that does not exist.
     if (!(await eligible(authInfo))) return { fail: refusal("not_available") };
     const clientId = String(authInfo.clientId);
     const hasScope = Array.isArray(authInfo.scopes) && authInfo.scopes.includes(READ_SCOPE);

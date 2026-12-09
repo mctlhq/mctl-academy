@@ -71,13 +71,14 @@ async function consent(userId, scopes, clientId = CHATGPT) {
 }
 
 /**
- * @param {object} [o]
+ * @param {object} o
+ * @param {string} o.user the pilot's user id (ACADEMY_MCP_PILOT_USER)
  * @param {Set<string> | "all" | "none"} [o.permit] the question ids on the list ("all": every synthetic one)
  * @param {boolean} [o.app]
- * @param {Date} [o.now]
+ * @param {Date | (() => Date)} [o.now] a fixed instant, or a clock read on every call
  * @param {Record<string, string>} [o.env]
  */
-function setup({ permit = "all", app = true, now = new Date("2026-12-20T10:00:00Z"), env = {} } = {}) {
+function setup({ user, permit = "all", app = true, now = new Date("2026-12-20T10:00:00Z"), env = {} }) {
   const bank = syntheticBank();
   const service = createSessionService({ pool, bank, random: seeded(5) });
   const allowlist = new Map();
@@ -90,9 +91,10 @@ function setup({ permit = "all", app = true, now = new Date("2026-12-20T10:00:00
   const flags = {
     ACADEMY_MCP_SESSION_READ: "on",
     ...(app ? { ACADEMY_MCP_PRACTICE_APP: "on" } : {}),
-    ACADEMY_MCP_PRACTICE_PILOT_LOGIN: "pilot",
-    ACADEMY_MCP_PRACTICE_PILOT_CLIENTS: "chatgpt",
-    ACADEMY_MCP_PRACTICE_DISCLOSE_UNTIL: "2027-01-08",
+    // The window is 2026-12-09T00:00:00.000Z inclusive to 2027-01-08T00:00:00.000Z exclusive.
+    ACADEMY_MCP_PILOT_START: "2026-12-09",
+    ACADEMY_MCP_PILOT_USER: user,
+    ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
     ...env,
   };
   const practice = createPracticeFromEnv({
@@ -102,7 +104,7 @@ function setup({ permit = "all", app = true, now = new Date("2026-12-20T10:00:00
     sessionsOn: true,
     runtime: () => ({ service, bank }),
     allowlist,
-    now: () => now,
+    now: typeof now === "function" ? now : () => now,
     warn: () => {},
   });
   /** @type {Map<string, any>} */
@@ -141,9 +143,9 @@ const text = (r) => r.content?.[0]?.text ?? "";
 for (const era of /** @type {const} */ (["legacy", "modern"])) {
   describe(`practice tools, ${era} era`, () => {
     it("gives the tools to the pilot only; everyone else is served as if the dependency did not exist", async () => {
-      const t = setup();
       const pilot = await account("Pilot");
       const other = await account("someone-else");
+      const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const p = await ERAS[era](t.app, URL_, t.grant(pilot));
       const names = (await p.listTools()).tools.map((x) => x.name).sort();
@@ -155,8 +157,12 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.equal(tools.academy_session_results._meta.ui.resourceUri, undefined);
       assert.deepEqual(tools.academy_get_session._meta.securitySchemes[0].scopes, [...BASELINE, READ]);
 
+      // An account whose GitHub login is the pilot's id is still another account.
+      const namesake = await account(pilot);
       for (const [label, token] of [
         ["another account", t.grant(other)],
+        ["an account with the pilot's id as its login", t.grant(namesake)],
+        ["the pilot on another ChatGPT client id", t.grant(pilot, { clientId: `${CHATGPT}?x` })],
         [
           "the pilot on another client",
           t.grant(pilot, { clientId: "https://claude.ai/oauth/x-client-metadata" }),
@@ -170,16 +176,16 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
     });
 
     it("without the app flag the card is not linked", async () => {
-      const t = setup({ app: false });
       const pilot = await account("pilot");
+      const t = setup({ user: pilot, app: false });
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
       const tools = Object.fromEntries((await c.listTools()).tools.map((x) => [x.name, x]));
       assert.equal(tools.academy_get_session._meta.ui, undefined);
     });
 
     it("reads a session on the mcp channel with no bank text in `content`, and refuses what the token or consent lacks", async () => {
-      const t = setup();
       const pilot = await account("pilot");
+      const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
         courseId: "course-one",
@@ -205,7 +211,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.ok(www.includes(`scope="${[...BASELINE, READ].join(" ")}"`));
       // The token has the scope but the learner's consent does not.
       const lonely = await account("pilot");
-      const noConsent = await ERAS[era](t.app, URL_, t.grant(lonely));
+      const tl = setup({ user: lonely });
+      const noConsent = await ERAS[era](tl.app, URL_, tl.grant(lonely));
       assert.equal(
         (await call(noConsent, "academy_get_session", { courseId: "course-one" })).structuredContent.error
           .code,
@@ -215,8 +222,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
 
     it("the content gate: an unlisted item, an empty list or a changed text sends nothing and records nothing", async () => {
       for (const permit of /** @type {const} */ (["none"])) {
-        const t = setup({ permit });
         const pilot = await account("pilot");
+        const t = setup({ user: pilot, permit });
         await consent(pilot, [...BASELINE, READ]);
         const { snapshot } = await t.service.start(pilot, {
           courseId: "course-one",
@@ -230,8 +237,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
         assert.equal(res.structuredContent.error.code, "content_not_permitted");
       }
-      const t = setup();
       const pilot = await account("pilot");
+      const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
         courseId: "course-one",
@@ -260,8 +267,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
     });
 
     it("results carry the summary, the outcome and the stem of each item, and nothing else of the bank", async () => {
-      const t = setup();
       const pilot = await account("pilot");
+      const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
         courseId: "course-one",
@@ -300,9 +307,9 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
     });
 
     it("another learner's session is not found, a mock cannot be named, and a write tool does not exist", async () => {
-      const t = setup();
       const pilot = await account("pilot");
       const owner = await account("owner-of-it");
+      const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(owner, {
         courseId: "course-one",
@@ -326,54 +333,56 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       }
     });
 
-    it("the term is checked on every call: after it ends the tools are gone and a live token reads nothing", async () => {
-      let t = setup();
+    it("T4: one connection, a mutable clock and a mutated consent; every call checks again", async () => {
       const pilot = await account("pilot");
+      let clock = new Date("2027-01-07T23:59:59.999Z");
+      const t = setup({ user: pilot, now: () => clock });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
         courseId: "course-one",
         idempotencyKey: randomUUID(),
       });
-      assert.notEqual(
-        (
-          await call(await ERAS[era](t.app, URL_, t.grant(pilot)), "academy_get_session", {
-            sessionId: snapshot.sessionId,
-          })
-        ).isError,
-        true,
-      );
-      t = setup({ now: new Date("2027-01-09T00:00:00Z") });
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
-      assert.deepEqual((await c.listTools()).tools, []);
-      const r = await call(c, "academy_get_session", { sessionId: snapshot.sessionId }).then(
+      const read = () => call(c, "academy_get_session", { sessionId: snapshot.sessionId });
+      assert.notEqual((await read()).isError, true);
+
+      // The consent narrowed between two calls of the same connection: the next call is refused.
+      await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
+        pilot,
+        JSON.stringify(BASELINE),
+      ]);
+      assert.equal((await read()).structuredContent.error.code, "insufficient_scope", "consent narrowed");
+      // Revoked: the row is gone.
+      await pool.query(`DELETE FROM "oauthConsent" WHERE "userId" = $1`, [pilot]);
+      assert.equal((await read()).structuredContent.error.code, "insufficient_scope", "consent revoked");
+      await consent(pilot, [...BASELINE, READ]);
+      assert.notEqual((await read()).isError, true, "consent given again");
+
+      // The window ends between two calls of the same connection: refused, and the tools are unlisted.
+      clock = new Date("2027-01-08T00:00:00.000Z");
+      const r = await read().then(
         (x) => x,
         () => ({ gone: true }),
       );
       assert.ok(r.gone === true || r.isError === true);
       assert.equal(JSON.stringify(r).includes("Synthetic"), false);
+      assert.deepEqual((await c.listTools()).tools, []);
     });
   });
 }
 
-it("the per-learner limit answers like a limiter, and counts per learner", async () => {
-  const t = setup();
+it("the per-learner limit answers like a limiter", async () => {
+  // Exactly one id is the pilot, so a second learner can never share this adapter's counter.
   const a = await account("pilot");
-  const b = await account("pilot");
+  const t = setup({ user: a });
   await consent(a, [...BASELINE, READ]);
-  await consent(b, [...BASELINE, READ]);
   const ca = await ERAS.legacy(t.app, URL_, t.grant(a));
-  const cb = await ERAS.legacy(t.app, URL_, t.grant(b));
   let last;
   for (let n = 0; n < LEARNER_LIMIT.max + 1; n += 1)
     last = await call(ca, "academy_get_session", { courseId: "course-one" });
   assert.equal(last.isError, true);
   assert.match(text(last), /429/);
   assert.equal(last.structuredContent, undefined);
-  assert.equal(
-    (await call(cb, "academy_get_session", { courseId: "course-one" })).structuredContent.error.code,
-    "not_found",
-    "the other learner is untouched",
-  );
 });
 
 it("the boot: without its requirements the flag is ignored, and with them but no pilot nobody gets the tools", async () => {
@@ -404,6 +413,18 @@ it("the boot: without its requirements the flag is ignored, and with them but no
     }),
     undefined,
   );
+  for (const notOn of ["ON", " on", "on ", "true", "1"]) {
+    assert.equal(
+      createPracticeFromEnv({
+        ...base,
+        env: { ACADEMY_MCP_SESSION_READ: notOn },
+        mcpAuthConfig: config,
+        sessionsOn: true,
+      }),
+      undefined,
+      `READ=${JSON.stringify(notOn)} is off`,
+    );
+  }
   assert.ok(warns.some((w) => w.includes("ACADEMY_PRACTICE_SCOPES")));
   const adapter = createPracticeFromEnv({
     ...base,
@@ -413,4 +434,35 @@ it("the boot: without its requirements the flag is ignored, and with them but no
   });
   const pilot = await account("pilot");
   assert.equal(await adapter.resolve({ clientId: CHATGPT, extra: { userId: pilot } }), false);
+  assert.ok(warns.some((w) => w.includes("a pilot value is missing or invalid")));
+  // A wildcard user, or a pilot value out of range, is the same as none: nobody gets the tools. The first row is the
+  // valid template these rows mutate, so the loop cannot pass by being off for another reason.
+  /** @type {Array<[Record<string, string>, boolean]>} */
+  const rows = [
+    [{ ACADEMY_MCP_PILOT_USER: pilot }, true],
+    [{ ACADEMY_MCP_PILOT_USER: "*" }, false],
+    [{ ACADEMY_MCP_PILOT_USER: pilot, ACADEMY_MCP_PILOT_START: "2026-12-08" }, false],
+    [{ ACADEMY_MCP_PILOT_USER: pilot, ACADEMY_MCP_PILOT_CLAUDE_FROM: "2026-12-09" }, false],
+  ];
+  for (const [env, expected] of rows) {
+    const off = createPracticeFromEnv({
+      ...base,
+      env: {
+        ACADEMY_MCP_SESSION_READ: "on",
+        ACADEMY_MCP_PILOT_START: "2026-12-09",
+        ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
+        ...env,
+      },
+      mcpAuthConfig: config,
+      sessionsOn: true,
+      runtime: () => ({ service: {}, bank: {} }),
+      allowlist: new Map(),
+      now: () => new Date("2026-12-20T10:00:00Z"),
+    });
+    assert.equal(
+      await off.resolve({ clientId: CHATGPT, extra: { userId: pilot } }),
+      expected,
+      JSON.stringify(env),
+    );
+  }
 });

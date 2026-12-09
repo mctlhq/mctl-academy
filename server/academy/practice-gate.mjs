@@ -11,8 +11,12 @@
  * read is a refusal, not a pass, and so is a repeated `scope` or `client_id`, which the provider might read differently
  * from this check. Without the latch the provider itself refuses these scopes, so this is built only with it.
  *
+ * Who is the pilot pair, and when, comes from server/academy/pilot-config.mjs: the signed-in user's id and the
+ * request's `client_id`, compared exactly, inside the window, with the client's host allowed at this instant. A read
+ * scope also needs the read flag; the write scope also needs the write flag and W reached.
+ *
  * It decides who may be GIVEN a practice scope. A consent given earlier keeps issuing codes on the sign-in callback and
- * continue paths, which this check does not see, so the term (and the account) are enforced again where the practice
+ * continue paths, which this check does not see, so the window (and the pair) are enforced again where the practice
  * tools check access, on every call: the grant alone never reads anything.
  */
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
@@ -31,12 +35,14 @@ const refusal = () =>
 
 /**
  * @param {object} deps
- * @param {(headers: Headers) => Promise<{ id?: string, githubLogin?: string | null } | null>} deps.getUser the signed-in user
- * @param {ReturnType<typeof import("./practice-eligibility.mjs").readPracticeEligibility>} deps.eligibility
- * @param {() => Date} [deps.now]
+ * @param {(headers: Headers) => Promise<{ id?: string } | null>} deps.getUser the signed-in user
+ * @param {ReturnType<typeof import("./pilot-config.mjs").readPilotConfig>} deps.pilot
+ * @param {{ read: boolean, write: boolean }} deps.flags ACADEMY_MCP_SESSION_READ (with its mounts) and
+ *   ACADEMY_MCP_SESSION_WRITE, each exactly `on`
+ * @param {() => Date} [deps.now] read on every request
  * @returns {(request: Request, rel: string) => Promise<Response | null>} a refusal, or null to go on
  */
-export function createPracticeScopeGate({ getUser, eligibility, now = () => new Date() }) {
+export function createPracticeScopeGate({ getUser, pilot, flags, now = () => new Date() }) {
   return async (request, rel) => {
     const authorize = request.method === "GET" && rel === "/oauth2/authorize";
     const consent = request.method === "POST" && rel === "/oauth2/consent";
@@ -67,9 +73,9 @@ export function createPracticeScopeGate({ getUser, eligibility, now = () => new 
     if (!user) return authorize ? null : refusal();
     const t = now();
     const ok =
-      eligibility.pairEligible(user, params.get("client_id") ?? undefined) &&
-      eligibility.mayRead(t) &&
-      (!practice.includes(WRITE) || eligibility.mayWrite(t));
+      flags.read === true &&
+      pilot.isPilotPair({ userId: user.id, clientId: params.get("client_id") ?? undefined }, t) &&
+      (!practice.includes(WRITE) || (flags.write === true && pilot.writeOpen(t)));
     return ok ? null : refusal();
   };
 }

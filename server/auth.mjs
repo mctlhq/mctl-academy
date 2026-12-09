@@ -18,7 +18,7 @@ import {
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
 import { createPracticeScopeGate } from "./academy/practice-gate.mjs";
-import { readPracticeEligibility } from "./academy/practice-eligibility.mjs";
+import { pilotBootLines, readPilotConfig } from "./academy/pilot-config.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
   readMcpAuthConfig,
@@ -439,12 +439,23 @@ export function handleAuthRequest(request) {
  * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: it keeps a practice scope out of
  * the grant of any account or client that is not the pilot's. See server/academy/practice-gate.mjs.
  */
-const practiceScopeGate = mcpAuth.config?.practice
-  ? createPracticeScopeGate({
-      getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
-      eligibility: readPracticeEligibility(process.env),
-    })
-  : null;
+const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate() : null;
+
+function buildPracticeScopeGate() {
+  const pilot = readPilotConfig(process.env);
+  // Each pilot value's name and state, once, never its value (R7). Only with the latch on: without it no practice
+  // scope exists and the pilot is off whatever the values say.
+  for (const line of pilotBootLines(pilot)) console.warn(line);
+  return createPracticeScopeGate({
+    getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+    pilot,
+    flags: {
+      // The session routes and service exist only with ACADEMY_SESSIONS on (server/academy/session/runtime.mjs).
+      read: process.env.ACADEMY_MCP_SESSION_READ === "on" && process.env.ACADEMY_SESSIONS === "on",
+      write: process.env.ACADEMY_MCP_SESSION_WRITE === "on",
+    },
+  });
+}
 
 /** @param {Request} request */
 function handleAuthRequestUngated(request) {

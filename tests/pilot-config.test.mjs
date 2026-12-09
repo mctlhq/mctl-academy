@@ -1,0 +1,376 @@
+/**
+ * The practice pilot's deploy-time values (issue #746, design.md "Deploy-time values"; tasks.md T1, T2, T4).
+ *
+ * T1 pins the window, W and C at the exact instants of tasks.md. T2 walks every row of the table: missing, malformed
+ * and out of range, each asserting the boot state line, that the pilot pair is not eligible at an instant inside the
+ * window, and that the OAuth gate gives no practice scope. T4 (unit half) evaluates one config against a mutable clock;
+ * the per-call half over a live MCP connection is in tests/session-mcp-adapter.test.mjs.
+ */
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  DAY,
+  bootLine,
+  parseDay,
+  parseWebPracticeUsers,
+  pilotBootLines,
+  readPilotConfig,
+} from "../server/academy/pilot-config.mjs";
+import { createPracticeScopeGate } from "../server/academy/practice-gate.mjs";
+
+const USER = "pilot-user-1";
+const CHATGPT = "https://chatgpt.com/oauth/client.json";
+const CLAUDE = "https://claude.ai/oauth/academy-client-metadata";
+const D = "2027-01-04";
+const W = "2027-01-10";
+const C = "2027-01-20";
+const base = {
+  ACADEMY_MCP_PILOT_START: D,
+  ACADEMY_MCP_PILOT_WRITE_FROM: W,
+  ACADEMY_MCP_PILOT_USER: USER,
+  ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
+};
+const at = (/** @type {string} */ iso) => new Date(iso);
+/** Inside the window, after W, before C. */
+const INSIDE = at("2027-01-12T12:00:00.000Z");
+
+const without = (/** @type {Record<string, string | undefined>} */ env, /** @type {string} */ name) => {
+  const copy = { ...env };
+  delete copy[name];
+  return copy;
+};
+
+// ---------------------------------------------------------------------------------------------------------- T1
+
+describe("T1 window boundaries", () => {
+  test("D = 2027-01-04: off just before, on from start(D), on at the last ms, off at start(D) + 30 days", () => {
+    const cfg = readPilotConfig(base);
+    const pair = { userId: USER, clientId: CHATGPT };
+    assert.equal(cfg.isPilotPair(pair, at("2027-01-03T23:59:59.999Z")), false);
+    assert.equal(cfg.isPilotPair(pair, at("2027-01-04T00:00:00.000Z")), true);
+    assert.equal(cfg.isPilotPair(pair, at("2027-02-02T23:59:59.999Z")), true);
+    assert.equal(cfg.isPilotPair(pair, at("2027-02-03T00:00:00.000Z")), false);
+    assert.equal(cfg.inWindow(at("2027-02-03T00:00:00.000Z")), false);
+    assert.equal(
+      at("2027-02-03T00:00:00.000Z").getTime() - at("2027-01-04T00:00:00.000Z").getTime(),
+      30 * DAY,
+    );
+  });
+
+  test("W: writes closed until start(W) exclusive, open from it, closed again at the window end", () => {
+    const cfg = readPilotConfig(base);
+    assert.equal(cfg.writeOpen(at("2027-01-09T23:59:59.999Z")), false);
+    assert.equal(cfg.writeOpen(at("2027-01-10T00:00:00.000Z")), true);
+    assert.equal(cfg.writeOpen(at("2027-02-02T23:59:59.999Z")), true);
+    assert.equal(cfg.writeOpen(at("2027-02-03T00:00:00.000Z")), false);
+    assert.equal(readPilotConfig(without(base, "ACADEMY_MCP_PILOT_WRITE_FROM")).writeOpen(INSIDE), false);
+  });
+
+  test("C: the ChatGPT client until start(C) exclusive, the Claude client from it, never both", () => {
+    const chatgpt = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
+    const claude = readPilotConfig({
+      ...base,
+      ACADEMY_MCP_PILOT_CLAUDE_FROM: C,
+      ACADEMY_MCP_PILOT_CLIENT: CLAUDE,
+    });
+    const before = at("2027-01-19T23:59:59.999Z");
+    const from = at("2027-01-20T00:00:00.000Z");
+    assert.equal(chatgpt.allowedOrigin(before), "https://chatgpt.com");
+    assert.equal(chatgpt.allowedOrigin(from), "https://claude.ai");
+    assert.equal(chatgpt.isPilotPair({ userId: USER, clientId: CHATGPT }, before), true);
+    assert.equal(chatgpt.isPilotPair({ userId: USER, clientId: CHATGPT }, from), false);
+    assert.equal(claude.isPilotPair({ userId: USER, clientId: CLAUDE }, before), false);
+    assert.equal(claude.isPilotPair({ userId: USER, clientId: CLAUDE }, from), true);
+    assert.equal(
+      claude.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-02-02T23:59:59.999Z")),
+      true,
+    );
+    assert.equal(
+      claude.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-02-03T00:00:00.000Z")),
+      false,
+    );
+    // Without C the host is ChatGPT for the whole window.
+    const noC = readPilotConfig(base);
+    assert.equal(noC.allowedOrigin(at("2027-02-02T23:59:59.999Z")), "https://chatgpt.com");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------- T2
+
+const owner = { id: USER };
+const gateFor = (/** @type {Record<string, string | undefined>} */ env, now = INSIDE) =>
+  createPracticeScopeGate({
+    getUser: async () => owner,
+    pilot: readPilotConfig(env),
+    flags: { read: true, write: true },
+    now: () => now,
+  });
+const authorizeReq = (scope, client) =>
+  new Request(
+    `http://localhost:8080/api/auth/oauth2/authorize?${new URLSearchParams({ scope, client_id: client })}`,
+  );
+
+/**
+ * Every value of one row that must turn the pilot off: invalid state, the boot line, no eligible request, no
+ * practice scope.
+ */
+async function assertPilotOff(env, name, expectedState, client = env.ACADEMY_MCP_PILOT_CLIENT ?? CHATGPT) {
+  const cfg = readPilotConfig(env);
+  const label = `${name}=${JSON.stringify(env[name])}`;
+  assert.equal(cfg.states[name], expectedState, label);
+  assert.equal(cfg.valid, false, label);
+  const lines = pilotBootLines(cfg);
+  const line = lines.find((l) => l.startsWith(`[boot] ${name}: `));
+  assert.ok(line, label);
+  assert.match(
+    line,
+    new RegExp(`^\\[boot\\] ${name}: ${expectedState}( \\(unset or not synced\\))?$`),
+    label,
+  );
+  for (const l of lines) {
+    if (typeof env[name] === "string" && env[name].length >= 3)
+      assert.equal(l.includes(env[name]), false, `boot lines never carry the value (${label})`);
+  }
+  for (const now of [INSIDE, at("2027-01-04T00:00:00.000Z"), at("2027-02-02T23:59:59.999Z")]) {
+    assert.equal(cfg.isPilotPair({ userId: USER, clientId: client }, now), false, label);
+    assert.equal(cfg.writeOpen(now), false, label);
+  }
+  const refused = await gateFor(env)(authorizeReq("academy:practice.read", client), "/oauth2/authorize");
+  assert.equal(refused?.status, 400, label);
+}
+
+describe("T2 fail-closed parsing, one row at a time", () => {
+  test("the valid base is on, and every line reads ok", () => {
+    const cfg = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
+    assert.equal(cfg.valid, true);
+    assert.deepEqual(pilotBootLines(cfg).sort(), [
+      "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: ok",
+      "[boot] ACADEMY_MCP_PILOT_CLIENT: ok",
+      "[boot] ACADEMY_MCP_PILOT_START: ok",
+      "[boot] ACADEMY_MCP_PILOT_USER: ok",
+      "[boot] ACADEMY_MCP_PILOT_WRITE_FROM: ok",
+    ]);
+    assert.equal(cfg.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE), true);
+  });
+
+  test("dates: only an exact YYYY-MM-DD that round-trips (no Date.parse, no trim)", () => {
+    assert.equal(parseDay("2027-01-04"), Date.UTC(2027, 0, 4));
+    for (const bad of [
+      undefined,
+      "",
+      "2027-02-30",
+      "2027-13-01",
+      "2027-1-04",
+      " 2027-01-04",
+      "2027-01-04 ",
+      "2027-01-04T00:00:00Z",
+      "2027/01/04",
+      "20270104",
+      "Jan 4 2027",
+    ]) {
+      assert.equal(parseDay(bad), null, String(bad));
+    }
+  });
+
+  test("ACADEMY_MCP_PILOT_START: missing, malformed or before 2026-12-09 is pilot off", async () => {
+    const name = "ACADEMY_MCP_PILOT_START";
+    await assertPilotOff(without(base, name), name, "missing");
+    for (const bad of [
+      "",
+      "2027-02-30",
+      " 2027-01-04",
+      "2027-01-04 ",
+      "2027-01-04T00:00:00Z",
+      "2026-12-08",
+      "*",
+    ]) {
+      // The W of the base is relative to D, so move it with D where D is otherwise valid.
+      await assertPilotOff({ ...base, [name]: bad }, name, "invalid");
+    }
+    const earliest = readPilotConfig({
+      ...base,
+      [name]: "2026-12-09",
+      ACADEMY_MCP_PILOT_WRITE_FROM: "2026-12-09",
+    });
+    assert.equal(earliest.states[name], "ok");
+    assert.equal(earliest.valid, true);
+  });
+
+  test("ACADEMY_MCP_PILOT_WRITE_FROM: missing is writes off; out of [D, D+29] or malformed is pilot off", async () => {
+    const name = "ACADEMY_MCP_PILOT_WRITE_FROM";
+    const noW = readPilotConfig(without(base, name));
+    assert.equal(noW.states[name], "missing");
+    assert.equal(noW.valid, true);
+    assert.equal(noW.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE), true);
+    assert.equal(noW.writeOpen(INSIDE), false);
+    assert.ok(pilotBootLines(noW).includes("[boot] ACADEMY_MCP_PILOT_WRITE_FROM: missing"));
+    const write = await createPracticeScopeGate({
+      getUser: async () => owner,
+      pilot: noW,
+      flags: { read: true, write: true },
+      now: () => INSIDE,
+    })(authorizeReq("academy:practice.read academy:practice.write", CHATGPT), "/oauth2/authorize");
+    assert.equal(write?.status, 400, "no W: no write scope");
+    for (const bad of ["", "2027-01-03", "2027-02-03", "2027-02-30", " 2027-01-10", "2027-01-10T00:00:00Z"]) {
+      await assertPilotOff({ ...base, [name]: bad }, name, "invalid");
+    }
+    for (const ok of [D, "2027-02-02"])
+      assert.equal(readPilotConfig({ ...base, [name]: ok }).states[name], "ok", ok);
+  });
+
+  test("ACADEMY_MCP_PILOT_CLAUDE_FROM: missing is ChatGPT only; out of (D, D+29] or malformed is pilot off", async () => {
+    const name = "ACADEMY_MCP_PILOT_CLAUDE_FROM";
+    const noC = readPilotConfig(base);
+    assert.equal(noC.states[name], "missing");
+    assert.equal(noC.valid, true);
+    for (const bad of ["", D, "2027-02-03", "2027-02-30", "2027-01-20 "]) {
+      await assertPilotOff({ ...base, [name]: bad }, name, "invalid");
+    }
+    for (const ok of ["2027-01-05", "2027-02-02"])
+      assert.equal(readPilotConfig({ ...base, [name]: ok }).states[name], "ok", ok);
+  });
+
+  test("ACADEMY_MCP_PILOT_USER: one id, no wildcard, no list, no whitespace, at most 128 characters", async () => {
+    const name = "ACADEMY_MCP_PILOT_USER";
+    await assertPilotOff(without(base, name), name, "missing");
+    assert.ok(
+      pilotBootLines(readPilotConfig(without(base, name))).includes(
+        "[boot] ACADEMY_MCP_PILOT_USER: missing (unset or not synced)",
+      ),
+    );
+    for (const bad of ["", "*", `${USER},other`, `${USER} `, ` ${USER}`, "a b", "a\tb", "x".repeat(129)]) {
+      await assertPilotOff({ ...base, [name]: bad }, name, "invalid");
+    }
+    const longest = "x".repeat(128);
+    assert.equal(
+      readPilotConfig({ ...base, [name]: longest }).isPilotPair(
+        { userId: longest, clientId: CHATGPT },
+        INSIDE,
+      ),
+      true,
+    );
+  });
+
+  test("ACADEMY_MCP_PILOT_CLIENT: one exact client id on chatgpt.com, or claude.ai with C", async () => {
+    const name = "ACADEMY_MCP_PILOT_CLIENT";
+    await assertPilotOff(without(base, name), name, "missing");
+    for (const bad of [
+      "",
+      "*",
+      "chatgpt",
+      `${CHATGPT},${CLAUDE}`,
+      "http://chatgpt.com/oauth/client.json",
+      "https://user:pass@chatgpt.com/oauth/client.json",
+      "https://chatgpt.com/oauth/other.json",
+      "https://chatgpt.com/oauth/client.json?x=1",
+      "https://chatgpt.com/oauth/client.json#f",
+      ` ${CHATGPT}`,
+      "https://chatgpt.com.evil.example/oauth/client.json",
+      "https://grok.com/oauth/mcp-client.json",
+      "academy-operator-client",
+      CLAUDE, // C unset
+    ]) {
+      await assertPilotOff({ ...base, [name]: bad }, name, "invalid", bad === "" ? CHATGPT : bad);
+    }
+    const claude = readPilotConfig({ ...base, [name]: CLAUDE, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
+    assert.equal(claude.states[name], "ok");
+    assert.equal(
+      claude.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-01-21T00:00:00.000Z")),
+      true,
+    );
+    // Exact compare: another client under the same origin is not the pilot's.
+    const cfg = readPilotConfig(base);
+    assert.equal(cfg.isPilotPair({ userId: USER, clientId: `${CHATGPT}/` }, INSIDE), false);
+    assert.equal(
+      cfg.isPilotPair({ userId: USER, clientId: "https://chatgpt.com/oauth/x.json" }, INSIDE),
+      false,
+    );
+    assert.equal(cfg.isPilotPair({ userId: "someone-else", clientId: CHATGPT }, INSIDE), false);
+    assert.equal(cfg.isPilotPair({ userId: undefined, clientId: CHATGPT }, INSIDE), false);
+    assert.equal(cfg.isPilotPair({ userId: USER, clientId: undefined }, INSIDE), false);
+  });
+
+  test("nothing set at all: every line missing, no one eligible, no practice scope", async () => {
+    const cfg = readPilotConfig({});
+    assert.equal(cfg.valid, false);
+    assert.deepEqual(pilotBootLines(cfg).sort(), [
+      "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: missing",
+      "[boot] ACADEMY_MCP_PILOT_CLIENT: missing (unset or not synced)",
+      "[boot] ACADEMY_MCP_PILOT_START: missing",
+      "[boot] ACADEMY_MCP_PILOT_USER: missing (unset or not synced)",
+      "[boot] ACADEMY_MCP_PILOT_WRITE_FROM: missing",
+    ]);
+    assert.equal(
+      (await gateFor({})(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize"))?.status,
+      400,
+    );
+  });
+
+  test("the flags: without the read flag no practice scope, without the write flag no write scope", async () => {
+    const gate = (flags) =>
+      createPracticeScopeGate({
+        getUser: async () => owner,
+        pilot: readPilotConfig(base),
+        flags,
+        now: () => INSIDE,
+      });
+    const read = authorizeReq("academy:practice.read", CHATGPT);
+    const write = () => authorizeReq("academy:practice.read academy:practice.write", CHATGPT);
+    assert.equal(await gate({ read: true, write: true })(read, "/oauth2/authorize"), null);
+    assert.equal(await gate({ read: true, write: true })(write(), "/oauth2/authorize"), null);
+    assert.equal((await gate({ read: false, write: true })(read, "/oauth2/authorize"))?.status, 400);
+    assert.equal((await gate({ read: true, write: false })(write(), "/oauth2/authorize"))?.status, 400);
+  });
+
+  test("ACADEMY_WEB_PRACTICE_SESSIONS_USERS: the whole list or no one", () => {
+    assert.deepEqual(parseWebPracticeUsers(undefined), { state: "missing", users: new Set() });
+    assert.deepEqual([...parseWebPracticeUsers("a").users], ["a"]);
+    const two = parseWebPracticeUsers("a,b");
+    assert.equal(two.state, "ok");
+    assert.deepEqual([...two.users].sort(), ["a", "b"]);
+    for (const bad of [
+      "",
+      "*",
+      "a,*",
+      "a,,b",
+      ",a",
+      "a,",
+      " a",
+      "a ,b",
+      "a, b",
+      "a b",
+      "x".repeat(129),
+      "a,github:b c",
+    ]) {
+      const r = parseWebPracticeUsers(bad);
+      assert.equal(r.state, "invalid", JSON.stringify(bad));
+      assert.equal(r.users.size, 0, JSON.stringify(bad));
+    }
+    assert.equal(
+      bootLine("ACADEMY_WEB_PRACTICE_SESSIONS_USERS", "missing"),
+      "[boot] ACADEMY_WEB_PRACTICE_SESSIONS_USERS: missing (unset or not synced)",
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------- T4
+
+describe("T4 per-call evaluation", () => {
+  test("one config, one mutable clock: each call reads the clock it is given, nothing is fixed at boot", async () => {
+    let clock = at("2027-01-03T23:59:59.999Z");
+    const cfg = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
+    const gate = createPracticeScopeGate({
+      getUser: async () => owner,
+      pilot: cfg,
+      flags: { read: true, write: true },
+      now: () => clock,
+    });
+    const ask = async () =>
+      (await gate(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize")) === null;
+    assert.equal(await ask(), false, "before D");
+    clock = at("2027-01-04T00:00:00.000Z");
+    assert.equal(await ask(), true, "from D");
+    clock = at("2027-01-20T00:00:00.000Z");
+    assert.equal(await ask(), false, "from C, ChatGPT is no longer the allowed host");
+  });
+});
