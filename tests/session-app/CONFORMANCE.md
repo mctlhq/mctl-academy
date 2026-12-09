@@ -78,7 +78,7 @@ Each of these will add to every figure above.
 ## View 2.0.0 (issue #711, A8a tasks 2, 3 and 5): mock screens
 
 View: `tests/session-app/session-widget-2.0.0.html`, URI `ui://academy/session/2.0.0`, SHA-256
-`461670da80b5fb73029fad794b6beaa17798c39df523e4b3f21d8c2a66a998ee` (62,830 B raw, 15,434 B by gzip(1) -9 and 15,408 B
+`c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318` (63,214 B raw, 15,536 B by gzip(1) -9 and 15,510 B
 as the budget test measures it, zlib with no file name; budgets 65,536 raw and 16,384 gzip, A8-D5 as revised on
 2026-12-08). The pin and the budget live in `tests/session-app-view-2.test.mjs` (no database); the harness test
 (`tests/session-app-mock-harness.test.mjs`) pins the same digest for what `resources/read` serves.
@@ -93,7 +93,7 @@ run on it (`client/src/__tests__/sessionWidget2Practice.test.ts`), with one case
 longer read as a practice card) and one test fixture changed to a different unknown mode.
 
 Notes for later tasks. (1) The raw size was 61,439 of 61,440 B after the A7-D7 repeat disclosure was added; the owner
-revised A8-D5 on 2026-12-08 (raw 65,536 B, gzip unchanged), and task 5 used 1,391 B of it (review round 1 included). Any later change to the view
+revised A8-D5 on 2026-12-08 (raw 65,536 B, gzip unchanged), and task 5 used 1,775 B of it (review rounds 1 and 2 included). Any later change to the view
 needs its own task and owner GO, and, if it does not fit, a new A8-D5 decision, never a quiet bump of the pin. (2) The view reads an expired mock in the
 shape the A7 code on main emits (`status: finished`, `finishedReason: expired`, no `correct` in the counts) and does
 not read `finalizationPending`; design.md's MCP read shape (`expired: true, finalizationPending: true`) must be lined
@@ -120,7 +120,7 @@ MCP read).
 | T2: key recovery from the service (the real service and the database, through the real personal MCP router) | PASS (database, both eras; see the harness section below) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
 | T8: keyboard-only mock flow, arrow keys write nothing, polite announcements, focus on each new heading, 320 px, 44 px targets, no request and no CSP violation under `connect-src 'none'` | PASS (headless Chromium, sandboxed iframe, host stand-in over the in-memory stand-in; no database) | `e2e/session-app-mock.spec.mjs` |
 | T10: size, digest, no external reference | PASS | `tests/session-app-view-2.test.mjs` |
-| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4, both eras, view 2.0.0, over the harness | LOCAL (30 of 30 checks, 15 per era, 2026-12-09 on the task 5 bytes after review round 1; first run 2026-12-08 on the earlier bytes; not in CI: the package is not a dependency) | `tests/session-app/appbridge-run.mjs`; see the harness section below |
+| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4, both eras, view 2.0.0, over the harness | LOCAL (30 of 30 checks, 15 per era, 2026-12-09 on the task 5 bytes after review round 2; first run 2026-12-08 on the earlier bytes; not in CI: the package is not a dependency) | `tests/session-app/appbridge-run.mjs`; see the harness section below |
 | Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 12 data fixtures plus 2 meta tests (14 tests in all) keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
 | T3, T4, T5, T6, T7, T9 against the real service (clock, finalization, expiry, conflicts, availability, parity with the web component, call counts, the limiter) | PASS (database; the harness section below lists what each proves and the controls that were reverted) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
 | T11 to T21 (A8a task 5): the view follow-ups (a) to (h); see "A8a task 5" below | PASS (jsdom: stand-in, and the database for T11 and T16) | `client/src/__tests__/mockSessionWidget.test.ts`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
@@ -155,6 +155,8 @@ existing view line, mutated in a scratch copy only.
 | T14 (d) | `mockSessionWidget.test.ts` | the `sessionId` check of `resultsSpec.ok` removed | yes | yes |
 | T15 (e) | `mockSessionWidget.test.ts` (lost start: controls disabled, Retry keeps the key) | start controls disabled only in flight | yes | yes |
 | T15 (e), failed Reload | `mockSessionWidget.test.ts` (lost start, then a lost, a busy and a refused Reload: no enabled start, Retry and Reload offered, Retry keeps the key) | `perform()` clearing `S.unknown` before a read again (review round 1) | yes | yes |
+| T15 (e), failed Reload wording | `mockSessionWidget.test.ts` (the same lost, busy and refused Reload: the notice keeps "may or may not be recorded" and never says "Nothing was recorded" or "Nothing was changed") | `typed()`, `busy()` and `lost()` each with its refusal wording whatever `S.unknown` holds, one at a time (review round 2) | yes (each of the three) | yes |
+| T15 (e), lost practice start | `mockSessionWidget.test.ts` (a lost practice start: "Mock exam" disabled, a forced click sends no course read, Reload reads `{courseId}` without `mode`) | "Mock exam" disabled only in flight; `openMock` without its `!S.unknown` guard; each alone and both (review round 2) | yes (each) | yes |
 | T15 (e), the guard | `mockSessionWidget.test.ts` (the rendered controls are disabled, so the test re-enables "Yes, start the exam" by hand to reach `startMock`) | `startMock` without its `S.unknown` guard | yes | yes |
 | T16 (f) | `mockSessionWidgetHarness.test.ts` (a practice session active; recorded and unrecorded lost start) | `reload()` without `mode`, `gone()` without the mock-entry wording | yes (2 tests) | yes |
 | T17 (g) | `mockSessionWidget.test.ts` | the `id` check of `courseSpec.ok` removed | yes | yes |
@@ -242,7 +244,8 @@ AppBridge run, 2026-12-08: `@modelcontextprotocol/ext-apps` 2.0.4 installed in a
 task 5 on view SHA-256 `7816a4aac8248937b7f0d1d78c23ff7bd409671c0072d9888eaaecbe39ce5efb`, same package and method,
 the entry check now reading the title heading: 30 of 30 passed (15 per era), LOCAL. Repeated again on 2026-12-09 after
 review round 1 of task 5, on view SHA-256 `461670da80b5fb73029fad794b6beaa17798c39df523e4b3f21d8c2a66a998ee`: 30 of 30
-passed (15 per era), LOCAL. The official `AppBridge` runs in the Node
+passed (15 per era), LOCAL. Repeated again on 2026-12-09 after review round 2, on view SHA-256
+`c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318`: 30 of 30 passed (15 per era), LOCAL. The official `AppBridge` runs in the Node
 process and relays to the sandboxed iframe of a headless Chromium page; in the modern era it forwards `tools/call` itself
 through a v2 `Client` pinned to 2026-07-28, in the legacy era through `oncalltool` with the 2025-11-25 client of the v1 SDK.
 Not covered: the double-iframe proxy of web hosts, any commercial host, the two timeouts (unit-tested only), and the browser
