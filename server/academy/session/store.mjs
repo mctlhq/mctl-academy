@@ -712,21 +712,53 @@ export async function insertAttempt(db, { userId, questionId, domain, correct })
  *
  * @param {Queryable} db
  * @param {{ sessionId: string, position: number, selectedOptionId: string, correct: boolean, attemptId: string,
- *   answeredVia: string, actionKey: string, actionHash: string }} write
+ *   answeredVia: string, clientId?: string | null, actionKey: string, actionHash: string }} write
+ *   `clientId` is the OAuth client of an answer given over MCP; null (the default) for the web.
  */
 export async function answerItem(
   db,
-  { sessionId, position, selectedOptionId, correct, attemptId, answeredVia, actionKey, actionHash },
+  {
+    sessionId,
+    position,
+    selectedOptionId,
+    correct,
+    attemptId,
+    answeredVia,
+    clientId = null,
+    actionKey,
+    actionHash,
+  },
 ) {
+  // The web statement is the one it always was, byte for byte (tests/session-flag-off-identity.test.mjs pins it);
+  // only an answer that carries an OAuth client takes the second.
+  const base = [
+    sessionId,
+    position,
+    selectedOptionId,
+    correct,
+    attemptId,
+    answeredVia,
+    actionKey,
+    actionHash,
+  ];
   exactlyOne(
-    await db.query(
-      `UPDATE academy_session_item
+    clientId === null
+      ? await db.query(
+          `UPDATE academy_session_item
           SET selected_option_id = $3, correct = $4, attempt_id = $5,
               answered_at = (SELECT attempted_at FROM attempts WHERE id = $5),
               answered_via = $6, action_key = $7, action_hash = $8
         WHERE session_id = $1 AND position = $2 AND selected_option_id IS NULL AND skipped_at IS NULL`,
-      [sessionId, position, selectedOptionId, correct, attemptId, answeredVia, actionKey, actionHash],
-    ),
+          base,
+        )
+      : await db.query(
+          `UPDATE academy_session_item
+          SET selected_option_id = $3, correct = $4, attempt_id = $5,
+              answered_at = (SELECT attempted_at FROM attempts WHERE id = $5),
+              answered_via = $6, action_key = $7, action_hash = $8, client_id = $9
+        WHERE session_id = $1 AND position = $2 AND selected_option_id IS NULL AND skipped_at IS NULL`,
+          [...base, clientId],
+        ),
     "answer item",
   );
 }
