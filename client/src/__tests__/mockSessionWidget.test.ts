@@ -1128,6 +1128,10 @@ describe("A8a task 5: the view follow-ups", () => {
       ).toEqual([]);
       expect(button("Retry"), label).toBeDefined();
       expect(button("Reload"), label).toBeDefined();
+      // The failed read leaves the start unknown, and the notice says so (review round 2, R2-spec-1). Control:
+      // typed(), busy() and lost() with their refusal wording whatever S.unknown holds.
+      expect(page(), label).toContain("may or may not be recorded");
+      expect(page(), label).not.toMatch(/Nothing was (recorded|changed)/);
       expect(starts(), label).toHaveLength(1);
       await run({ mock, host }, "Retry");
       expect(starts(), label).toHaveLength(2);
@@ -1151,6 +1155,29 @@ describe("A8a task 5: the view follow-ups", () => {
     const starts = toolCalls({ host }).filter((c) => c.name === "academy_start_session");
     expect(starts).toHaveLength(1);
     expect(page()).toContain("We could not confirm that this went through.");
+  });
+
+  it("T15 (e): a lost practice start never reaches the mock entry, so Reload reads the practice session", async () => {
+    // Review round 2 (R2-correctness-1, R2-scope-1). Control: "Mock exam" disabled only in flight and openMock
+    // without its `!S.unknown` guard. The unknown practice start then reached the mock entry, where Retry resent it
+    // and Reload read the mock: its not_found dropped the practice start, and the next start had a new key.
+    const mock = fresh();
+    const host = await entryScreen();
+    button("Start practice")!.click();
+    await host.settle(() => null);
+    expect(page()).toContain("We could not confirm that this went through.");
+    expect(button("Mock exam")!.disabled).toBe(true);
+    button("Mock exam")!.disabled = false;
+    button("Mock exam")!.click();
+    await host.settle((n: string, a: Loose) => mock.tool(n, a));
+    expect(toolCalls({ host }).map((c) => c.name)).toEqual(["academy_start_session"]);
+    expect(heading()).toBe("Practice");
+    await run({ mock: { tool: () => fn("not_found") } as unknown as Mock, host }, "Reload");
+    expect(toolCalls({ host }).at(-1)).toEqual({
+      name: "academy_get_session",
+      arguments: { courseId: "course-m" },
+    });
+    expect(page()).not.toContain("No mock exam is open for this course.");
   });
 
   it("T17 (g): a course read of another course shows no numbers and no mock start", async () => {

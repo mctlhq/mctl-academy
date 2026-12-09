@@ -620,10 +620,11 @@
             say("A mock exam is not available for this course yet.");
             return true;
           }
-          // Any other typed refusal: nothing was recorded; the card waits for a fresh read.
+          // Any other typed refusal: nothing was recorded; the card waits for a fresh read. A refused read
+          // leaves an unknown write as unknown as it was.
           S.fresh = false;
           S.selected = null;
-          S.notice = "The server refused this request. Nothing was recorded.";
+          S.notice = S.unknown ? UNSURE : "The server refused this request. Nothing was recorded.";
           say(S.notice);
           return true;
         }
@@ -632,20 +633,23 @@
         // retry of an unknown outcome stays unknown: the first try may have been recorded.
         function busy(spec, again) {
           S[again ? "unknown" : "retry"] = spec;
-          S.notice = again
-            ? "The service is busy. The earlier try may or may not be recorded."
-            : "The service is busy. Nothing was recorded. Try again in a moment.";
+          S.notice =
+            again || S.unknown
+              ? "The service is busy. The earlier try may or may not be recorded."
+              : "The service is busy. Nothing was recorded. Try again in a moment.";
           say(S.notice);
         }
+
+        const UNSURE = "We could not confirm that this went through. It may or may not be recorded.";
 
         // Timed out, transport error, unreadable result or a busy server: outcome unknown.
         function lost(spec) {
           if (spec.retryable) {
             S.unknown = spec;
-            S.notice = "We could not confirm that this went through. It may or may not be recorded.";
+            S.notice = UNSURE;
           } else {
             S.retry = spec;
-            S.notice = "That could not be read. Nothing was changed.";
+            S.notice = S.unknown ? UNSURE : "That could not be read. Nothing was changed.";
           }
           say(S.notice);
         }
@@ -835,8 +839,10 @@
           render(true);
         }
 
+        // Not while a start's outcome is unknown: that start is settled on this screen, by its own Retry or Reload.
         function openMock() {
-          if (canCall && S.answerable && S.courseId) perform(courseSpec({ courseId: S.courseId }));
+          if (canCall && S.answerable && S.courseId && !S.unknown)
+            perform(courseSpec({ courseId: S.courseId }));
         }
 
         function startMock() {
@@ -1224,7 +1230,10 @@
           const can = canCall && S.answerable && S.courseId;
           if (can) {
             nodes.push(
-              actions(button("Start practice", start, !!S.flight), button("Mock exam", openMock, !!S.flight)),
+              actions(
+                button("Start practice", start, !!S.flight),
+                button("Mock exam", openMock, !!(S.flight || S.unknown)),
+              ),
             );
             nodes.push(...recoveryNodes());
           } else nodes.push(...webNodes());

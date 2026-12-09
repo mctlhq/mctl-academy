@@ -20,7 +20,7 @@ const sha = (/** @type {string} */ text) => createHash("sha256").update(text).di
  * bytes were re-pinned in place under the same URI. From its registration on, any change is a new version.
  */
 const PINNED_V1 = "a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c";
-const PINNED_V2 = "461670da80b5fb73029fad794b6beaa17798c39df523e4b3f21d8c2a66a998ee";
+const PINNED_V2 = "c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318";
 const BUDGET_V2 = { raw: 65_536, gzip: 16_384 };
 
 /** The same scan as tests/session-app-harness.test.mjs (that file needs a database, this one must not). */
