@@ -111,6 +111,9 @@ function stripped(request) {
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {() => string | undefined} [deps.expectedOrigin]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
+ * @param {{ resolve: (authInfo: any) => Promise<boolean>, register: (server: McpServer) => void }} [deps.practice]
+ *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
+ *   request is served by a server built exactly as it was without this dependency.
  */
 export function createPersonalMcpRouter({
   verifier,
@@ -119,17 +122,23 @@ export function createPersonalMcpRouter({
   limits = {},
   expectedOrigin,
   requestLog = false,
+  practice,
 }) {
-  /** @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server */
-  const buildServer = (Server) => {
+  /**
+   * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server
+   * @param {boolean} withPractice
+   */
+  const buildServer = (Server, withPractice) => {
     const server = new Server(
       { name: "mctl-academy-personal", version: "0.1.0" },
       { capabilities: { tools: {} } },
     );
     registerTools?.(server);
+    if (withPractice) practice?.register(server);
     return server;
   };
-  const modern = createModernMcp(buildServer);
+  const modern = createModernMcp((Server) => buildServer(Server, false));
+  const modernPractice = practice ? createModernMcp((Server) => buildServer(Server, true)) : undefined;
 
   const inv = MCP_AUTH_INVARIANTS;
   /** @type {Hono<{ Variables: { mcpTokenRowId: string } }>} */
@@ -207,15 +216,22 @@ export function createPersonalMcpRouter({
     });
     if (!passed) return tokenVerdict;
 
+    // Decided once per request, after the token is known and before any server is built.
+    const withPractice =
+      practice !== undefined && (await practice.resolve(result.authInfo).catch(() => false));
+
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.
     const forwarded = stripped(c.req.raw);
     const handle = async () => {
       if (await isModernRequest(forwarded, body)) {
-        return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
+        return (withPractice ? modernPractice : modern)(forwarded, {
+          parsedBody: body,
+          authInfo: result.authInfo,
+        });
       }
 
-      const server = buildServer(McpServer);
+      const server = buildServer(McpServer, withPractice);
       const transport = new WebStandardStreamableHTTPServerTransport({
         enableJsonResponse: true,
         maxRequestBodySize: MAX_BODY_BYTES,
@@ -258,6 +274,7 @@ export function createPersonalMcpRouter({
  *   the plan (ACADEMY_MCP_STUDY_PLAN); nothing without it
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
+ * @param {Parameters<typeof createPersonalMcpRouter>[0]["practice"]} [deps.practice] the practice session tools
  * @returns {boolean} whether anything was mounted
  */
 export function mountPersonalMcp(app, deps) {
@@ -309,6 +326,7 @@ export function mountPersonalMcp(app, deps) {
       registerTools,
       limits: deps.limits,
       requestLog: deps.requestLog === true,
+      ...(deps.practice ? { practice: deps.practice } : {}),
     }),
   );
   return true;

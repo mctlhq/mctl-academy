@@ -245,12 +245,25 @@ describe("T1: production code cannot reach the harness", () => {
     assert.ok(seen.size > 30, "the walk found the application");
   });
 
-  test("no file of server/, shared/ or migrations/ names the harness, the view or a session tool", () => {
+  // Issue #746, PR 3: the read tools and the view are production code now, in these files only. Everything else of
+  // the old rule stands: no write tool, no harness, no mock stand-in, no browser-run script anywhere in the server.
+  const READ_PHASE_FILES = new Set([
+    "server/academy/session/mcp-tools.mjs",
+    "server/academy/session/mcp-practice.mjs",
+    "server/academy/session/session-widget.mjs",
+    "server/academy/session/session-widget.html",
+  ]);
+  const READ_PHASE_NAMES = [
+    "academy_get_session",
+    "academy_session_results",
+    "ui://academy/session",
+    "session-widget",
+  ];
+
+  test("no file of server/, shared/ or migrations/ names the harness, a mock stand-in or a write tool", () => {
     const names = [
-      ...SESSION_TOOLS,
-      "ui://academy/session",
+      ...SESSION_TOOLS.filter((t) => !READ_PHASE_NAMES.includes(t)),
       "session-app",
-      "session-widget",
       "session-harness",
       "mock-memory",
       "mock-harness",
@@ -261,8 +274,25 @@ describe("T1: production code cannot reach the harness", () => {
     for (const dir of ["server", "shared", "migrations"]) {
       for (const file of filesUnder(join(ROOT, dir))) {
         const text = readFileSync(file, "utf8");
-        for (const name of names) if (text.includes(name)) hits.push(`${relative(ROOT, file)}: ${name}`);
+        // The view calls the write tools by name (inert until a server registers them) and its module says where its
+        // tested copy lives: for these files only the harness and the stand-ins are forbidden.
+        const own = READ_PHASE_FILES.has(relative(ROOT, file).split(sep).join("/"));
+        for (const name of names) {
+          if (own && (name.startsWith("academy_") || name === "session-app")) continue;
+          if (text.includes(name)) hits.push(`${relative(ROOT, file)}: ${name}`);
+        }
       }
+    }
+    assert.deepEqual(hits, []);
+  });
+
+  test("the read tools and the view are named only by the read-phase files", () => {
+    const hits = [];
+    for (const file of filesUnder(join(ROOT, "server"))) {
+      const rel = relative(ROOT, file).split(sep).join("/");
+      if (READ_PHASE_FILES.has(rel)) continue;
+      const text = readFileSync(file, "utf8");
+      for (const name of READ_PHASE_NAMES) if (text.includes(name)) hits.push(`${rel}: ${name}`);
     }
     assert.deepEqual(hits, []);
   });
