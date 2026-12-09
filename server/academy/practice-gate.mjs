@@ -7,8 +7,13 @@
  *
  * A request that names no practice scope is not looked at. A refusal to ALLOW is a 400 `invalid_scope`, like the
  * `invalid_target` of the resource plugin; a DENY always goes through (declining must never fail). An authorize with
- * no signed-in session goes on to the sign-in page and is judged when it returns. Anything that cannot be read is a
- * refusal, not a pass. Without the latch the provider itself refuses these scopes, so this is built only with it.
+ * no signed-in session goes on to the sign-in page; the consent accept that follows is judged. Anything that cannot be
+ * read is a refusal, not a pass, and so is a repeated `scope` or `client_id`, which the provider might read differently
+ * from this check. Without the latch the provider itself refuses these scopes, so this is built only with it.
+ *
+ * It decides who may be GIVEN a practice scope. A consent given earlier keeps issuing codes on the sign-in callback and
+ * continue paths, which this check does not see, so the term (and the account) are enforced again where the practice
+ * tools check access, on every call: the grant alone never reads anything.
  */
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 
@@ -53,6 +58,7 @@ export function createPracticeScopeGate({ getUser, eligibility, now = () => new 
       if (typeof body?.oauth_query !== "string") return null;
       params = new URLSearchParams(body.oauth_query);
     }
+    if (params.getAll("scope").length > 1 || params.getAll("client_id").length > 1) return refusal();
     const scopes = (params.get("scope") ?? "").split(/\s+/).filter(Boolean);
     const practice = scopes.filter((s) => PRACTICE.has(s));
     if (practice.length === 0) return null;
