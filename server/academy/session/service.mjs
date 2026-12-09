@@ -405,6 +405,9 @@ export function createSessionService({
         found === null && req.replace !== null
           ? await store.lockSessionById(client, userId, req.replace.sessionId)
           : undefined;
+      // The session a `replace` names is ended by a successful start and projected by its refusals, so the gate
+      // judges it before the decision does either.
+      if (h.gate && target) await h.gate({ session: target, items: await itemsOf(client, target) });
       const decision = decideStart({
         request: body,
         receipt: found === null ? null : { hash: found.receipt.hash },
@@ -445,7 +448,8 @@ export function createSessionService({
       if (decision.kind === "resume") {
         // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
         const session = decision.session;
-        if (h.gate) await h.gate({ session, items: await itemsOf(client, session) });
+        const items = await itemsOf(client, session);
+        if (h.gate) await h.gate({ session, items });
         await store.trimResumedReceipts(client, userId, session.id);
         await store.insertStartReceipt(client, {
           userId,
@@ -454,7 +458,6 @@ export function createSessionService({
           sessionId: session.id,
           resumed: true,
         });
-        const items = await itemsOf(client, session);
         const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
         return { result: { snapshot, resumed: true } };
       }

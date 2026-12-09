@@ -131,6 +131,31 @@ it("the gate sees the items of a session on get, results, a resumed start and a 
   );
 });
 
+it("a gate also judges the session that a start with replace names, so replace cannot get past it", async () => {
+  const user = await newUser(pool);
+  const svc = service();
+  const first = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
+  const before = await dumpDb(pool, user);
+  const seen = [];
+  const gate = ({ session }) => {
+    seen.push(session?.id ?? null);
+    refuse();
+  };
+  for (const version of [first.snapshot.sessionVersion, first.snapshot.sessionVersion + 7]) {
+    seen.length = 0;
+    await assert.rejects(
+      svc.start(
+        user,
+        startBody({ replace: { sessionId: first.snapshot.sessionId, expectedSessionVersion: version } }),
+        mcp({ gate }),
+      ),
+      Refused,
+    );
+    assert.deepEqual(seen, [first.snapshot.sessionId], "the named session is judged first");
+  }
+  assert.deepEqual(await dumpDb(pool, user), before, "nothing ended, nothing projected, nothing written");
+});
+
 it("a write guard runs after the learner and user locks, only on writes, and a refusal rolls back", async () => {
   const user = await newUser(pool);
   const svc = service();
