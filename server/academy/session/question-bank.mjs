@@ -333,3 +333,25 @@ export function loadQuestionBank({
     },
   });
 }
+
+/**
+ * A view of a bank that lists only the questions `allow` accepts, for the selection of a new session (the
+ * history lookup and the planner alike; issue #746). Everything else is the bank's own, so a projection that is
+ * given the full bank still reads every stored item. `undefined` (a course or domain the catalogue does not list)
+ * stays `undefined`, and a listed course that the filter empties is an empty list: the two are different answers.
+ *
+ * @template {{ listQuestions: (courseId: string, domainId?: string | null) => ReadonlyArray<any> | undefined }} B
+ * @param {B} bank
+ * @param {(entry: any) => boolean} allow
+ * @returns {B}
+ */
+export function restrictBank(bank, allow) {
+  if (typeof allow !== "function") throw new TypeError("allow must be a function");
+  return Object.freeze({
+    ...bank,
+    listQuestions: (/** @type {string} */ courseId, /** @type {string | null | undefined} */ domainId) => {
+      const listed = bank.listQuestions(courseId, domainId);
+      return listed === undefined ? undefined : Object.freeze(listed.filter((entry) => allow(entry)));
+    },
+  });
+}

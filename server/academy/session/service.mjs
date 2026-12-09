@@ -154,6 +154,47 @@ async function answering(run) {
 }
 
 /**
+ * Per-call hooks for a caller that is not the web adapter (the MCP adapter of issue #746). Every one is optional and
+ * absent for the web routes, whose behaviour is then byte for byte what it was.
+ *
+ * @typedef {object} CallHooks
+ * @property {(ctx: { session: any, items: any[] }) => void | Promise<void>} [gate] runs inside the transaction,
+ *   after the stored items are read and before anything is written or projected, on every path of get, results, submit,
+ *   finish and start (a resumed or replayed session, and the items a new session would hold, included). It refuses by
+ *   throwing, which rolls the transaction back, so a refused write changes no attempt, item or version.
+ * @property {(client: any, userId: string) => void | Promise<void>} [guardWrite] runs inside the write transaction
+ *   of a start, submit or finish, after the learner lock and the user row lock. It refuses by throwing.
+ * @property {(courseId: string) => any} [bankFor] a view of the bank to select a new session from (history lookup and
+ *   planner alike); the full bank when absent or when it returns nothing. Projections always use the full bank.
+ * @property {boolean} [purge] `false` skips the purge that follows a start. Absent or true: the purge runs.
+ * @property {string | null} [clientId] the OAuth client of an answer, stored with `answered_via`. Only with channel `mcp`.
+ */
+
+/**
+ * @param {unknown} hooks
+ * @param {string} channel
+ * @returns {CallHooks}
+ */
+function checkHooks(hooks, channel) {
+  if (hooks === undefined) return {};
+  if (hooks === null || typeof hooks !== "object") throw new TypeError("hooks must be an object");
+  const h = /** @type {CallHooks} */ (hooks);
+  for (const name of /** @type {const} */ (["gate", "guardWrite", "bankFor"])) {
+    if (h[name] !== undefined && typeof h[name] !== "function")
+      throw new TypeError(`hooks.${name} must be a function`);
+  }
+  if (h.purge !== undefined && typeof h.purge !== "boolean")
+    throw new TypeError("hooks.purge must be a boolean");
+  if (h.clientId !== undefined && h.clientId !== null) {
+    if (channel !== "mcp") throw new TypeError("hooks.clientId is for the mcp channel only");
+    if (!isNonEmptyString(h.clientId) || h.clientId.length > 512 || store.cannotBeStored(h.clientId)) {
+      throw new TypeError("hooks.clientId must be a short string");
+    }
+  }
+  return h;
+}
+
+/**
  * @param {object} options
  * @param {{ connect: () => Promise<any> }} options.pool a pg pool (or anything with `connect`)
  * @param {any} options.bank the question bank of question-bank.mjs (loadQuestionBank)
@@ -284,12 +325,13 @@ export function createSessionService({
   /**
    * @param {string} userId the learner, from the web session only
    * @param {any} body the request as the client sent it
-   * @param {{ channel?: string }} [options] `web` (default) or `mcp`; the channel of the daily caps
+   * @param {{ channel?: string, hooks?: CallHooks }} [options] `web` (default) or `mcp`; the channel of the daily caps
    * @returns {Promise<{ snapshot: any, resumed: boolean }>}
    */
-  async function start(userId, body, { channel = "web" } = {}) {
+  async function start(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
+    const h = checkHooks(hooks, channel);
     return answering(async () => {
       // 1. Input validation, shape only. A request refused here is not a start and does not purge.
       const checked = validateStart(body);
@@ -305,14 +347,21 @@ export function createSessionService({
       let failure;
       let failed = false;
       try {
-        value = await startTransaction(userId, body, req, channel, (id) => {
-          replayedSessionId = id;
-        });
+        value = await startTransaction(
+          userId,
+          body,
+          req,
+          channel,
+          (id) => {
+            replayedSessionId = id;
+          },
+          h,
+        );
       } catch (error) {
         failed = true;
         failure = error;
       }
-      await purgeAfterStart(failed ? null : replayedSessionId);
+      if (h.purge !== false) await purgeAfterStart(failed ? null : replayedSessionId);
       if (failed) throw failure;
       return /** @type {{ snapshot: any, resumed: boolean }} */ (value);
     });
@@ -327,9 +376,10 @@ export function createSessionService({
    * @param {any} req the validated request
    * @param {string} channel
    * @param {(id: string | null) => void} onReplay
+   * @param {CallHooks} h
    * @returns {Promise<{ snapshot: any, resumed: boolean }>}
    */
-  async function startTransaction(userId, body, req, channel, onReplay) {
+  async function startTransaction(userId, body, req, channel, onReplay, h) {
     // 2. A mode this release does not implement, before any receipt or session is read. A mock is implemented
     // only with the mock policy on, and only on the web channel (A4 D2: no scored write over MCP).
     const isMock = mock !== null && req.mode === "mock_exam";
@@ -342,6 +392,7 @@ export function createSessionService({
       // 3. The learner lock, tried; 4. the user row.
       if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
       if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+      if (h.guardWrite) await h.guardWrite(client, userId);
       if (isMock) return /** @type {any} */ (mock).startInTx(client, userId, body, channel, onReplay);
 
       // 5. The rows the start judges, each locked FOR UPDATE with the `user_id` predicate before its status,
@@ -354,6 +405,9 @@ export function createSessionService({
         found === null && req.replace !== null
           ? await store.lockSessionById(client, userId, req.replace.sessionId)
           : undefined;
+      // The session a `replace` names is ended by a successful start and projected by its refusals, so the gate
+      // judges it before the decision does either.
+      if (h.gate && target) await h.gate({ session: target, items: await itemsOf(client, target) });
       const decision = decideStart({
         request: body,
         receipt: found === null ? null : { hash: found.receipt.hash },
@@ -383,6 +437,7 @@ export function createSessionService({
         // The recorded result, the current snapshot, no write.
         const session = /** @type {NonNullable<typeof found>} */ (found).session;
         const items = await itemsOf(client, session);
+        if (h.gate) await h.gate({ session, items });
         const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
         onReplay(session.id);
         return {
@@ -393,6 +448,8 @@ export function createSessionService({
       if (decision.kind === "resume") {
         // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
         const session = decision.session;
+        const items = await itemsOf(client, session);
+        if (h.gate) await h.gate({ session, items });
         await store.trimResumedReceipts(client, userId, session.id);
         await store.insertStartReceipt(client, {
           userId,
@@ -401,7 +458,6 @@ export function createSessionService({
           sessionId: session.id,
           resumed: true,
         });
-        const items = await itemsOf(client, session);
         const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
         return { result: { snapshot, resumed: true } };
       }
@@ -409,14 +465,15 @@ export function createSessionService({
       // decision.kind === "create"
       const day = utcDay(t);
       const quota = await store.readQuota(client, userId, day, channel);
-      const entries = theBank.listQuestions(req.courseId, req.domainId);
+      const selectionBank = h.bankFor?.(req.courseId) ?? theBank;
+      const entries = selectionBank.listQuestions(req.courseId, req.domainId);
       const latestAttempts = await store.readLatestAttempts(
         client,
         userId,
         (entries ?? []).map((/** @type {any} */ e) => e.id),
       );
       const plan = planNewSession({
-        bank: theBank,
+        bank: selectionBank,
         request: body,
         channel,
         quota,
@@ -433,6 +490,7 @@ export function createSessionService({
         // A refused replacing start marks no session replaced: nothing has been written.
         throw errorOf(plan);
       }
+      if (h.gate) await h.gate({ session: null, items: plan.items });
       if (decision.persistExpiry) await storeExpiry(client, userId, active, t);
 
       // The claim comes before anything of the new session is written, so that a claim that fails although
@@ -489,12 +547,13 @@ export function createSessionService({
   /**
    * @param {string} userId
    * @param {any} body exactly one of `sessionId` and `courseId`; `mode` only with `courseId`
-   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
+   * @param {{ channel?: string, hooks?: CallHooks }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ snapshot: any }>}
    */
-  async function get(userId, body, { channel = "web" } = {}) {
+  async function get(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
+    const h = checkHooks(hooks, channel);
     return answering(async () => {
       const checked = validateGet(body);
       if (!checked.ok) throw errorOf(checked);
@@ -527,6 +586,7 @@ export function createSessionService({
           }
           assertStoredModeImplemented(session);
           const items = await itemsOf(client, session);
+          if (h.gate) await h.gate({ session, items });
           return { snapshot: projectSnapshot({ session, items, bank: theBank, now: t }) };
         });
         if (!("finalize" in outcome)) return outcome;
@@ -542,12 +602,13 @@ export function createSessionService({
   /**
    * @param {string} userId
    * @param {any} body
-   * @param {{ channel?: string }} [options] the channel recorded as `answered_via`
+   * @param {{ channel?: string, hooks?: CallHooks }} [options] the channel recorded as `answered_via`
    * @returns {Promise<{ feedback?: any, action?: any, snapshot: any, replayed: boolean }>} a practice answer returns its `feedback`, a mock action its `action` (and no feedback)
    */
-  async function submit(userId, body, { channel = "web" } = {}) {
+  async function submit(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
+    const h = checkHooks(hooks, channel);
     return answering(async () => {
       const checked = validateSubmit(body);
       // With the mock policy on, the actions that only a mock has (`clear`, `flag`, `unflag`) are valid in shape
@@ -559,6 +620,7 @@ export function createSessionService({
         const t = now();
         if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+        if (h.guardWrite) await h.guardWrite(client, userId);
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
         if (mock !== null && session.mode === "mock_exam") {
@@ -569,6 +631,7 @@ export function createSessionService({
         // discloses nothing and is not looked into.
         assertStoredModeImplemented(session);
         const items = await itemsOf(client, session);
+        if (h.gate) await h.gate({ session, items });
 
         const decision = decideSubmit({ session, items, request: body, bank: theBank, now: t });
         if (!decision.ok) {
@@ -606,6 +669,7 @@ export function createSessionService({
             correct: effect.correct,
             attemptId,
             answeredVia: channel,
+            ...(h.clientId ? { clientId: h.clientId } : {}),
             actionKey: effect.actionKey,
             actionHash: effect.actionHash,
           });
@@ -647,12 +711,13 @@ export function createSessionService({
    *
    * @param {string} userId
    * @param {any} body `{ sessionId, expectedSessionVersion }`
-   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
+   * @param {{ channel?: string, hooks?: CallHooks }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ snapshot: any }>}
    */
-  async function finish(userId, body, { channel = "web" } = {}) {
+  async function finish(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
+    const h = checkHooks(hooks, channel);
     return answering(async () => {
       const checked = validateFinish(body);
       if (!checked.ok) throw errorOf(checked);
@@ -662,6 +727,7 @@ export function createSessionService({
         const t = now();
         if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
+        if (h.guardWrite) await h.guardWrite(client, userId);
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
         if (mock !== null && session.mode === "mock_exam") {
@@ -670,6 +736,7 @@ export function createSessionService({
         }
         assertStoredModeImplemented(session);
         const items = await itemsOf(client, session);
+        if (h.gate) await h.gate({ session, items });
 
         const decision = decideFinish({ session, items, request: body, bank: theBank, now: t });
         if (!decision.ok) {
@@ -705,12 +772,13 @@ export function createSessionService({
    *
    * @param {string} userId
    * @param {any} body `{ sessionId, cursor?, limit? }`
-   * @param {{ channel?: string }} [options] the channel of the caller; a mock is served on the web channel only
+   * @param {{ channel?: string, hooks?: CallHooks }} [options] the channel of the caller; a mock is served on the web channel only
    * @returns {Promise<{ summary: any, items: any[], nextCursor: number | null }>}
    */
-  async function results(userId, body, { channel = "web" } = {}) {
+  async function results(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
+    const h = checkHooks(hooks, channel);
     return answering(async () => {
       const checked = validateResults(body);
       if (!checked.ok) throw errorOf(checked);
@@ -726,6 +794,7 @@ export function createSessionService({
           }
           assertStoredModeImplemented(session);
           const items = await itemsOf(client, session);
+          if (h.gate) await h.gate({ session, items });
           const summary = projectSummary({ session, items, bank: theBank, now: t });
           const page = pageResults({ items, bank: theBank, cursor: req.cursor, limit: req.limit });
           return { summary, items: page.items, nextCursor: page.nextCursor };
