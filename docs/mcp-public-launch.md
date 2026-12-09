@@ -127,7 +127,9 @@ endpoint `/mcp/me`, read-only, in the owner's browser, driven by the agent:
 
 - claude.ai (release 0.1.127, #740): the card rendered, "Read progress for all
   7 available courses" ran from inside it, and one course matched the web
-  Progress page of the same account. Opening another course is `PARTIAL`.
+  Progress page of the same account. Opening another course was `PARTIAL`
+  then; on 2026-12-09 (release 0.1.147) it opened Physical AI from the course
+  list inside the card (see the dashboard's live matrix).
 - ChatGPT web, Chat mode (release 0.1.128, #744): after the owner added a
   personal plugin, the card rendered, switched to another course, loaded all 7
   courses and ran "Refresh"; two courses were compared with web Progress. This
