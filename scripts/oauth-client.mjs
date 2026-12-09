@@ -16,6 +16,7 @@ import {
   dbErrorSummary,
   validateCreateSpec,
 } from "../server/academy/oauth-client-policy.mjs";
+import { revokePracticeGrants } from "../server/academy/practice-revoke.mjs";
 import {
   SIGNED_QUERY_WINDOW_SECONDS,
   createClient,
@@ -48,6 +49,7 @@ const COMMAND_OPTIONS = {
   create: ["client-id", "name", "redirect-uri", "uri", "actor", "dry-run", "json"],
   disable: ["client-id", "actor", "reason", "json"],
   list: ["json"],
+  "revoke-practice": ["actor", "dry-run", "json"],
 };
 
 /** Strict, so an unknown option, or one of another command, is an error. */
@@ -60,8 +62,8 @@ function parseCli(argv) {
   });
   const [command, ...rest] = positionals;
   if (rest.length > 0) throw new Error("unexpected positional argument");
-  if (!["create", "disable", "list"].includes(command ?? "")) {
-    throw new Error("command must be create, disable or list");
+  if (!["create", "disable", "list", "revoke-practice"].includes(command ?? "")) {
+    throw new Error("command must be create, disable, list or revoke-practice");
   }
   for (const name of Object.keys(values)) {
     if (!COMMAND_OPTIONS[command ?? ""].includes(name)) {
@@ -108,6 +110,27 @@ try {
   } else if (command === "list") {
     const clients = await listClients(pool);
     out({ action: "list", script: SCRIPT, clients });
+  } else if (command === "revoke-practice") {
+    // The scope floor of issue #746: run before any rollback below the release that accepts the practice scopes, and
+    // repeat until `remaining` is 0. Counts only; `--dry-run` changes nothing.
+    if (typeof values.actor !== "string" || !ACTOR_RE.test(values.actor)) {
+      process.stderr.write(
+        `${JSON.stringify({ error: "invalid_spec", detail: "actor is required and must be well-formed" })}\n`,
+      );
+      code = 1;
+    } else {
+      const at = new Date();
+      const r = await revokePracticeGrants(pool, { dryRun: values["dry-run"] === true });
+      out({
+        action: "revoke-practice",
+        result: values["dry-run"] ? "dry_run" : r.remaining === 0 && r.failed === 0 ? "done" : "incomplete",
+        actor: values.actor,
+        at: at.toISOString(),
+        script: SCRIPT,
+        ...r,
+      });
+      code = values["dry-run"] || (r.remaining === 0 && r.failed === 0) ? 0 : 3;
+    }
   } else if (command === "create") {
     const res = await resolveResource(pool, { publicBaseUrl: process.env.PUBLIC_BASE_URL });
     if ("problem" in res) {
