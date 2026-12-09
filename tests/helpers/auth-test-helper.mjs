@@ -31,15 +31,16 @@ export async function authedCookie({ githubLogin, email }) {
  * @param {object} identity
  * @param {string} identity.githubLogin
  * @param {string} [identity.email]
+ * @param {string} [identity.userId] a fixed id, for a test that configures that id before boot
  * @returns {Promise<{ cookie: string, userId: string }>}
  */
-export async function authedUser({ githubLogin, email }) {
+export async function authedUser({ githubLogin, email, userId: fixedId }) {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) {
     throw new Error("BETTER_AUTH_SECRET must be set for tests that authenticate.");
   }
 
-  const userId = randomUUID();
+  const userId = fixedId ?? randomUUID();
   const now = new Date();
 
   await authPool.query(
