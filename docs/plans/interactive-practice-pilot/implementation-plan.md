@@ -14,9 +14,8 @@ of this proposal in mctl-gitops and `a4-mcp` as a dependency of `a5`). That acce
 written on #746. Before PR 1 starts it must be, in the owner's own words:
 
 - the D2-P and D3-P texts of [decisions.md](decisions.md), with real dates;
-- the account (as a user id given to the operator, not in a public comment) and the exact client id
-  of the first host;
-- the question list, approved through PR 7 (CODEOWNERS).
+- the question list of [pilot-question-candidates.md](pilot-question-candidates.md), approved
+  through PR 7 (CODEOWNERS).
 
 ## Gate 0
 
@@ -25,7 +24,7 @@ written on #746. Before PR 1 starts it must be, in the owner's own words:
 | 0.1 Written decision comment on #746 | owner | as above; this plan then binds to it |
 | 0.2 Proposal published in mctl-gitops, independent review, digest-bound approval | owner or lead | mctl-gitops is outside the lab's standing GitHub rules; the lab pushes there only with an explicit OK |
 | 0.3 `a4-mcp` added to the dependencies of `a5` | owner | `mctlhq/.github` manifest change |
-| 0.4 Secrets created: pilot user, pilot client | owner | never in a public file or comment |
+| 0.4 Pilot account and client | none from the owner | account by GitHub login, client by keyword (see design.md); a secret user id only if the login does not resolve |
 
 ## Order and parallelism
 

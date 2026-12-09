@@ -167,9 +167,13 @@ decision (open items are listed in `docs/web-practice-sessions-matrix.md`).
 
 ## Eligibility, deadlines, limits, telemetry
 
-- `ACADEMY_MCP_PRACTICE_PILOT_USER` and `ACADEMY_MCP_PRACTICE_PILOT_CLIENT`: the `user.id` and the
-  **exact** CIMD client id, one of each at a time, both as secret values (the gitops repository is
-  public, and a plain env value containing `:` is dropped).
+- `ACADEMY_MCP_PRACTICE_PILOT_LOGIN` and `ACADEMY_MCP_PRACTICE_PILOT_CLIENT`. The login is the
+  GitHub login of the pilot account, the same pattern as `MCTL_ACADEMY_STATS_ADMINS`; the server
+  resolves it to a `user.id` and compares ids from then on. The client is a keyword, `chatgpt` or
+  `claude`, which code maps to the exact CIMD client id (`https://chatgpt.com/oauth/client.json`,
+  see `docs/mcp-cimd.md`), one at a time. So no id has to be handed over, and no value containing
+  `:` goes into a plain env var. If the login does not resolve to the owner's account, fall back to
+  a user id given as a secret value.
 - `ACADEMY_MCP_PRACTICE_DISCLOSE_UNTIL` and `_WRITE_UNTIL`: dates (`YYYY-MM-DD`, end of day UTC)
   from the D3 and D2 approvals. The server checks them on every call; missing, unreadable or past
   means off, also for an existing token and a cached tool list. A forgotten flag cannot extend a
