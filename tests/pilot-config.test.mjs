@@ -97,39 +97,19 @@ describe("T1 window boundaries", () => {
 
 // ---------------------------------------------------------------------------------------------------------- T2
 
-const owner = { id: USER };
+const READ = "academy:practice.read";
+const READ_WRITE = "academy:practice.read academy:practice.write";
 /**
- * The practice-scope decision for an authorize request (server/academy/practice-gate.mjs): null when it goes on,
- * { status: 400 } when it is refused. The hook points themselves run against the real provider in
- * tests/academy-mcp-auth-practice-gate.test.mjs.
+ * The practice-scope decision itself (allowsPracticeScopes of server/academy/practice-gate.mjs) for the pilot user:
+ * true when the scopes may be granted. This is not the hook: the hook's request parsing and its four points run
+ * against the real provider in tests/academy-mcp-auth-practice-gate.test.mjs.
  *
- * @param {{ getUser: () => Promise<{ id: string }>, pilot: ReturnType<typeof readPilotConfig>,
- *           flags: { read: boolean, write: boolean }, now: () => Date }} deps
+ * @param {{ pilot: ReturnType<typeof readPilotConfig>, flags?: { read: boolean, write: boolean }, now?: Date }} deps
+ * @param {string} scope
+ * @param {string} [client]
  */
-const createPracticeScopeGate =
-  ({ getUser, pilot, flags, now }) =>
-  // The second argument (the endpoint path) of the hook it stands in for is not needed here.
-  async (/** @type {Request} */ request, /** @type {string} */ _path) => {
-    const params = new URL(request.url).searchParams;
-    const user = await getUser();
-    const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
-    const ok = allowsPracticeScopes(
-      { scopes, userId: user.id, clientId: params.get("client_id") },
-      { pilot, flags, now: now() },
-    );
-    return ok ? null : { status: 400 };
-  };
-const gateFor = (/** @type {Record<string, string | undefined>} */ env, now = INSIDE) =>
-  createPracticeScopeGate({
-    getUser: async () => owner,
-    pilot: readPilotConfig(env),
-    flags: { read: true, write: true },
-    now: () => now,
-  });
-const authorizeReq = (scope, client) =>
-  new Request(
-    `http://localhost:8080/api/auth/oauth2/authorize?${new URLSearchParams({ scope, client_id: client })}`,
-  );
+const decide = ({ pilot, flags = { read: true, write: true }, now = INSIDE }, scope, client = CHATGPT) =>
+  allowsPracticeScopes({ scopes: scope.split(" "), userId: USER, clientId: client }, { pilot, flags, now });
 
 /**
  * Every value of one row that must turn the pilot off: invalid state, the boot line, no eligible request, no
@@ -156,8 +136,7 @@ async function assertPilotOff(env, name, expectedState, client = env.ACADEMY_MCP
     assert.equal(cfg.isPilotPair({ userId: USER, clientId: client }, now), false, label);
     assert.equal(cfg.writeOpen(now), false, label);
   }
-  const refused = await gateFor(env)(authorizeReq("academy:practice.read", client), "/oauth2/authorize");
-  assert.equal(refused?.status, 400, label);
+  assert.equal(decide({ pilot: cfg }, READ, client), false, label);
 }
 
 describe("T2 fail-closed parsing, one row at a time", () => {
@@ -225,13 +204,7 @@ describe("T2 fail-closed parsing, one row at a time", () => {
     assert.equal(noW.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE), true);
     assert.equal(noW.writeOpen(INSIDE), false);
     assert.ok(pilotBootLines(noW).includes("[boot] ACADEMY_MCP_PILOT_WRITE_FROM: missing"));
-    const write = await createPracticeScopeGate({
-      getUser: async () => owner,
-      pilot: noW,
-      flags: { read: true, write: true },
-      now: () => INSIDE,
-    })(authorizeReq("academy:practice.read academy:practice.write", CHATGPT), "/oauth2/authorize");
-    assert.equal(write?.status, 400, "no W: no write scope");
+    assert.equal(decide({ pilot: noW }, READ_WRITE), false, "no W: no write scope");
     for (const bad of ["", "2027-01-03", "2027-02-03", "2027-02-30", " 2027-01-10", "2027-01-10T00:00:00Z"]) {
       await assertPilotOff({ ...base, [name]: bad }, name, "invalid");
     }
@@ -321,26 +294,15 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       "[boot] ACADEMY_MCP_PILOT_USER: missing (unset or not synced)",
       "[boot] ACADEMY_MCP_PILOT_WRITE_FROM: missing",
     ]);
-    assert.equal(
-      (await gateFor({})(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize"))?.status,
-      400,
-    );
+    assert.equal(decide({ pilot: readPilotConfig({}) }, READ), false);
   });
 
   test("the flags: without the read flag no practice scope, without the write flag no write scope", async () => {
-    const gate = (flags) =>
-      createPracticeScopeGate({
-        getUser: async () => owner,
-        pilot: readPilotConfig(base),
-        flags,
-        now: () => INSIDE,
-      });
-    const read = authorizeReq("academy:practice.read", CHATGPT);
-    const write = () => authorizeReq("academy:practice.read academy:practice.write", CHATGPT);
-    assert.equal(await gate({ read: true, write: true })(read, "/oauth2/authorize"), null);
-    assert.equal(await gate({ read: true, write: true })(write(), "/oauth2/authorize"), null);
-    assert.equal((await gate({ read: false, write: true })(read, "/oauth2/authorize"))?.status, 400);
-    assert.equal((await gate({ read: true, write: false })(write(), "/oauth2/authorize"))?.status, 400);
+    const pilot = readPilotConfig(base);
+    assert.equal(decide({ pilot, flags: { read: true, write: true } }, READ), true);
+    assert.equal(decide({ pilot, flags: { read: true, write: true } }, READ_WRITE), true);
+    assert.equal(decide({ pilot, flags: { read: false, write: true } }, READ), false);
+    assert.equal(decide({ pilot, flags: { read: true, write: false } }, READ_WRITE), false);
   });
 
   test("W and C with no valid D: judged on their form alone, so the boot line blames D", async () => {
@@ -357,11 +319,7 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       assert.equal(cfg.valid, false, label);
       assert.equal(cfg.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE), false, label);
       assert.equal(cfg.writeOpen(INSIDE), false, label);
-      assert.equal(
-        (await gateFor(env)(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize"))?.status,
-        400,
-        label,
-      );
+      assert.equal(decide({ pilot: cfg }, READ), false, label);
       // A malformed W or C is still invalid without D.
       const bad = readPilotConfig({
         ...env,
@@ -382,17 +340,11 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       ACADEMY_MCP_SESSION_WRITE: "on",
     };
     assert.deepEqual(practiceFlagsFromEnv(on), { read: true, write: true });
-    const gate = (/** @type {Record<string, string | undefined>} */ flagEnv) =>
-      createPracticeScopeGate({
-        getUser: async () => owner,
-        pilot: readPilotConfig(base),
-        flags: practiceFlagsFromEnv(flagEnv),
-        now: () => INSIDE,
-      });
-    const read = () => authorizeReq("academy:practice.read", CHATGPT);
-    const write = () => authorizeReq("academy:practice.read academy:practice.write", CHATGPT);
-    assert.equal(await gate(on)(read(), "/oauth2/authorize"), null);
-    assert.equal(await gate(on)(write(), "/oauth2/authorize"), null);
+    const pilot = readPilotConfig(base);
+    const judge = (/** @type {Record<string, string | undefined>} */ flagEnv, /** @type {string} */ scope) =>
+      decide({ pilot, flags: practiceFlagsFromEnv(flagEnv) }, scope);
+    assert.equal(judge(on, READ), true);
+    assert.equal(judge(on, READ_WRITE), true);
     const notOn = [undefined, "", "ON", "On", " on", "on ", "true", "1", "yes"];
     /** @type {[string, string | undefined, "read" | "write"][]} */
     const rows = [
@@ -420,12 +372,12 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       const flags = practiceFlagsFromEnv(env);
       if (refuses === "read") {
         assert.deepEqual(flags, { read: false, write: false }, label);
-        assert.equal((await gate(env)(read(), "/oauth2/authorize"))?.status, 400, label);
+        assert.equal(judge(env, READ), false, label);
       } else {
         assert.deepEqual(flags, { read: true, write: false }, label);
-        assert.equal(await gate(env)(read(), "/oauth2/authorize"), null, label);
+        assert.equal(judge(env, READ), true, label);
       }
-      assert.equal((await gate(env)(write(), "/oauth2/authorize"))?.status, 400, label);
+      assert.equal(judge(env, READ_WRITE), false, label);
     }
   });
 
@@ -477,18 +429,11 @@ describe("T4 per-call evaluation", () => {
   test("one config, one mutable clock: each call reads the clock it is given, nothing is fixed at boot", async () => {
     let clock = at("2027-01-03T23:59:59.999Z");
     const cfg = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
-    const gate = createPracticeScopeGate({
-      getUser: async () => owner,
-      pilot: cfg,
-      flags: { read: true, write: true },
-      now: () => clock,
-    });
-    const ask = async () =>
-      (await gate(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize")) === null;
-    assert.equal(await ask(), false, "before D");
+    const ask = () => decide({ pilot: cfg, now: clock }, READ);
+    assert.equal(ask(), false, "before D");
     clock = at("2027-01-04T00:00:00.000Z");
-    assert.equal(await ask(), true, "from D");
+    assert.equal(ask(), true, "from D");
     clock = at("2027-01-20T00:00:00.000Z");
-    assert.equal(await ask(), false, "from C, ChatGPT is no longer the allowed host");
+    assert.equal(ask(), false, "from C, ChatGPT is no longer the allowed host");
   });
 });

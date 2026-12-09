@@ -7,9 +7,14 @@
  *   /oauth2/authorize   GET query, POST form, and every internal re-run of it (after the consent page, after
  *                       /oauth2/continue, and after a sign-in, where the provider resumes the authorization)
  *   /oauth2/consent     the signed query in `oauth_query`, narrowed by the body's `scope` when it is given
- *   /oauth2/continue    the signed query in `oauth_query`
  *   /oauth2/token       authorization_code: the scopes stored with the code; refresh_token: the refresh token's
  *                       stored scopes, narrowed by the body's `scope` when it is given
+ *
+ * Consent continuation has two endpoints. /oauth2/consent writes the consent row before it re-runs authorize, so it
+ * is judged on its own. /oauth2/continue writes nothing: every branch of it (postLogin, selected, created) only
+ * re-dispatches /oauth2/authorize with the stored query, and that re-run is judged by the authorize point above. A
+ * hook of its own there could never be the one that refuses, so it has none; its T5 control is skipping the check
+ * on that re-run.
  *
  * Each point reads the scopes the provider will actually use, and the user and client the provider will bind them
  * to: the session's user and the request's `client_id` before a code exists, the code's or the refresh token's own
@@ -18,9 +23,10 @@
  * and for `academy:practice.write` with the write flag and W reached; this holds also when an existing consent
  * already covers the scope, so a consent given inside the window issues nothing after it.
  *
- * A refusal is `invalid_scope` and writes nothing: no consent row, no code, no token. At authorize, consent and
- * continue it is the RFC 6749 section 4.1.2.1 redirect to the client's redirect_uri when that URI is one the client
- * registered, and a 400 otherwise; at the token endpoint it is a 400 (RFC 6749 section 5.2). A failed refresh fails
+ * A refusal is `invalid_scope` and writes nothing: no consent row, no code, no token. At authorize and consent it is
+ * the RFC 6749 section 4.1.2.1 redirect to the client's redirect_uri when the provider would accept that URI for the
+ * client (registered, or for a client that is not `web` a loopback URI that differs only in its port, RFC 8252
+ * section 7.3), and a 400 otherwise; at the token endpoint it is a 400 (RFC 6749 section 5.2). A failed refresh fails
  * as a whole: the host keeps no progress read either until it asks without the practice scopes (R14, accepted).
  * Declining on the consent page always goes through.
  *
@@ -46,12 +52,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 
 export const PRACTICE_SCOPE_PLUGIN_ID = "academy-practice-scope";
-export const PRACTICE_GATE_PATHS = Object.freeze([
-  "/oauth2/authorize",
-  "/oauth2/consent",
-  "/oauth2/continue",
-  "/oauth2/token",
-]);
+export const PRACTICE_GATE_PATHS = Object.freeze(["/oauth2/authorize", "/oauth2/consent", "/oauth2/token"]);
 
 const PRACTICE = new Set(MCP_AUTH_INVARIANTS.practiceScopes);
 export const READ_SCOPE = "academy:practice.read";
@@ -106,6 +107,56 @@ export function fallbackScopes({ scopes, userId, clientId, storedScopes }, { pil
   return added;
 }
 
+/**
+ * The URI without its port when it is an http loopback URI, else undefined: the provider's own rule for native
+ * clients (oauth-provider stripLoopbackRedirectPort, which is not exported), compared on the raw string as it does.
+ * @param {string} uri
+ */
+function loopbackWithoutPort(uri) {
+  let parsed;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    return undefined;
+  }
+  const host = parsed.hostname;
+  const loopback = host === "localhost" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  if (parsed.protocol !== "http:" || !loopback) return undefined;
+  const separator = uri.indexOf("://");
+  if (separator < 0) return undefined;
+  const authorityStart = separator + 3;
+  const offset = uri.slice(authorityStart).search(/[/?#]/);
+  const authorityEnd = offset >= 0 ? authorityStart + offset : uri.length;
+  const authority = uri.slice(authorityStart, authorityEnd);
+  const bracket = authority.indexOf("]");
+  const portStart = authority.startsWith("[")
+    ? authority[bracket + 1] === ":"
+      ? bracket + 1
+      : -1
+    : authority.lastIndexOf(":");
+  if (portStart < 0) return uri;
+  if (!/^\d*$/.test(authority.slice(portStart + 1))) return undefined;
+  return `${uri.slice(0, authorityStart + portStart)}${uri.slice(authorityEnd)}`;
+}
+
+/**
+ * Whether the provider would accept `requested` for a client with these registered URIs (findRegisteredRedirectUri):
+ * an exact match, or for a client that is not `web` an http loopback URI that differs only in its port.
+ * @param {string[]} registered @param {string} requested @param {boolean} isWebClient
+ */
+export function matchesRegisteredRedirect(registered, requested, isWebClient) {
+  if (registered.includes(requested)) return true;
+  if (isWebClient || requested.includes("#")) return false;
+  try {
+    const u = new URL(requested);
+    if (u.username || u.password) return false;
+  } catch {
+    return false;
+  }
+  const stripped = loopbackWithoutPort(requested);
+  return stripped !== undefined && registered.some((r) => loopbackWithoutPort(r) === stripped);
+}
+
 /** @param {string | undefined} url */
 function relPath(url) {
   if (!url) return "";
@@ -157,7 +208,8 @@ export function practiceScopePlugin({
   };
 
   /**
-   * The redirect_uri of the request when the client registered it, else null: an error may be sent only there.
+   * The redirect_uri of the request when the provider would accept it for the client, else null: an error may be sent
+   * only there.
    * @param {any} ctx @param {unknown} clientId @param {unknown} redirectUri
    */
   const trustedRedirect = async (ctx, clientId, redirectUri) => {
@@ -168,7 +220,10 @@ export function practiceScopePlugin({
         where: [{ field: "clientId", value: clientId }],
       });
       if (!client || client.disabled) return null;
-      return asStringArray(client.redirectUris).includes(redirectUri) ? redirectUri : null;
+      const isWebClient = client.applicationType === "web";
+      return matchesRegisteredRedirect(asStringArray(client.redirectUris), redirectUri, isWebClient)
+        ? redirectUri
+        : null;
     } catch {
       return null;
     }
@@ -298,20 +353,18 @@ export function practiceScopePlugin({
   }
 
   /**
-   * /oauth2/consent and /oauth2/continue: the signed query (the provider's own before-hook has verified its
-   * signature by now: it is registered before this one).
+   * /oauth2/consent: the signed query (the provider's own before-hook has verified its signature by now: it is
+   * registered before this one), narrowed by the body's `scope`.
    * @param {any} ctx
    */
-  async function continuation(ctx) {
+  async function consent(ctx) {
     const body = ctx.body;
-    const consent = ctx.path === "/oauth2/consent";
-    if (consent && body?.accept !== true) return; // declining must never fail
+    if (body?.accept !== true) return; // declining must never fail
     if (typeof body?.oauth_query !== "string") return; // the provider refuses it with nothing granted
     const query = new URLSearchParams(body.oauth_query);
     if (query.getAll("scope").length > 1 || query.getAll("client_id").length > 1) throw badRequest();
     const params = Object.fromEntries(query);
-    const scopes =
-      consent && typeof body.scope === "string" ? splitScopes(body.scope) : splitScopes(query.get("scope"));
+    const scopes = typeof body.scope === "string" ? splitScopes(body.scope) : splitScopes(query.get("scope"));
     if (!scopes.some((s) => PRACTICE.has(s))) return;
     let user;
     try {
@@ -377,7 +430,7 @@ export function practiceScopePlugin({
           handler: createAuthMiddleware(async (ctx) => {
             if (ctx.path === "/oauth2/authorize") return authorize(ctx);
             if (ctx.path === "/oauth2/token") return token(ctx);
-            return continuation(ctx);
+            return consent(ctx);
           }),
         },
       ],

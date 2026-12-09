@@ -7,6 +7,7 @@ import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import {
   allowsPracticeScopes,
+  matchesRegisteredRedirect,
   practiceScopePlugin,
   storedTokenId,
 } from "../server/academy/practice-gate.mjs";
@@ -21,15 +22,19 @@ if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
 process.env.ACADEMY_MCP_AUTH = "on";
 process.env.ACADEMY_PRACTICE_SCOPES = "on";
-// The pilot pair of the real-provider cases: a fixed user id and the ChatGPT client id, the window opened today. The
-// cases after the window move the clock (Date only) past start(D) + 30 days; T1 pins the boundaries themselves in
+// The pilot pair of the real-provider cases: a fixed user id and the ChatGPT client id. The window opened today and W is
+// tomorrow, so the real clock is inside the window before W; the cases that need the write phase move the clock (Date
+// only) to WRITE_PHASE, and those after the window past start(D) + 30 days. T1 pins the boundaries themselves in
 // tests/pilot-config.test.mjs.
 const PILOT_ID = randomUUID();
 const TODAY = new Date().toISOString().slice(0, 10);
-const AFTER_WINDOW = Date.parse(`${TODAY}T00:00:00.000Z`) + 30 * DAY + 3_600_000;
+const START = Date.parse(`${TODAY}T00:00:00.000Z`);
+const WRITE_PHASE = START + DAY + 3_600_000;
+const WINDOW_END = START + 30 * DAY;
+const AFTER_WINDOW = WINDOW_END + 3_600_000;
 const CHATGPT = "https://chatgpt.com/oauth/client.json";
 process.env.ACADEMY_MCP_PILOT_START = TODAY;
-process.env.ACADEMY_MCP_PILOT_WRITE_FROM = TODAY;
+process.env.ACADEMY_MCP_PILOT_WRITE_FROM = new Date(START + DAY).toISOString().slice(0, 10);
 process.env.ACADEMY_MCP_PILOT_USER = PILOT_ID;
 process.env.ACADEMY_MCP_PILOT_CLIENT = CHATGPT;
 process.env.ACADEMY_MCP_SESSION_READ = "on";
@@ -39,6 +44,42 @@ delete process.env.ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK;
 process.env.PUBLIC_BASE_URL = "http://localhost:8080";
 process.env.BETTER_AUTH_URL = "http://localhost:8080";
 process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
+// GitHub sign-in with only GitHub's three endpoints faked (as tests/github-signin.test.mjs does): the sign-in callback
+// is where the provider resumes an authorization with the session it has just made.
+process.env.GITHUB_CLIENT_ID = "gate-github-client";
+process.env.GITHUB_CLIENT_SECRET = "gate-github-secret";
+/** @type {Map<string, { id: number, login: string, email: string }>} code or access token -> identity */
+const githubGrants = new Map();
+const realFetch = globalThis.fetch;
+globalThis.fetch = /** @type {typeof fetch} */ (
+  async (input, init = {}) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url === "https://github.com/login/oauth/access_token") {
+      const code = new URLSearchParams(String(init.body ?? "")).get("code") ?? "";
+      const who = githubGrants.get(code);
+      if (!who) return Response.json({ error: "bad_verification_code" });
+      githubGrants.delete(code);
+      const accessToken = `gho_${randomUUID()}`;
+      githubGrants.set(accessToken, who);
+      return Response.json({
+        access_token: accessToken,
+        token_type: "bearer",
+        scope: "read:user,user:email",
+      });
+    }
+    if (url === "https://api.github.com/user" || url === "https://api.github.com/user/emails") {
+      const bearer = new Headers(init.headers).get("authorization")?.replace(/^Bearer /i, "") ?? "";
+      const who = githubGrants.get(bearer);
+      if (!who) return Response.json({ message: "Bad credentials" }, { status: 401 });
+      return Response.json(
+        url.endsWith("/emails")
+          ? [{ email: who.email, primary: true, verified: true }]
+          : { id: who.id, login: who.login, name: who.login, email: null, avatar_url: null },
+      );
+    }
+    return realFetch(input, init);
+  }
+);
 
 const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
@@ -149,6 +190,36 @@ test("the hook: a session that cannot be read refuses an authorize that asks for
   assert.equal(await broken.handler(ctx("academy:progress.read")), undefined);
   // Signed out: the provider sends the sign-in page; the re-run after the sign-in is judged.
   assert.equal(await hook(async () => null).handler(ctx("academy:practice.read")), undefined);
+  // response_mode=fragment: the error goes in the fragment, as the provider sends its own.
+  const fragment = ctx("academy:practice.read");
+  fragment.query.response_mode = "fragment";
+  await assert.rejects(
+    () => broken.handler(fragment),
+    (/** @type {any} */ err) => {
+      const location = new Headers(err.headers).get("location") ?? "";
+      assert.ok(location.startsWith("http://127.0.0.1:9/cb#"), location);
+      const params = new URLSearchParams(location.split("#")[1]);
+      assert.equal(params.get("error"), "invalid_scope", location);
+      assert.equal(params.get("state"), "st", location);
+      return true;
+    },
+  );
+});
+
+test("the error redirect: the provider's own redirect_uri rule, loopback ports varying only for a native client", () => {
+  const registered = ["http://127.0.0.1:9/cb", "http://[::1]:9/cb", "https://app.example/cb"];
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:9/cb", true), true);
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:5555/cb", false), true);
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1/cb", false), true);
+  assert.equal(matchesRegisteredRedirect(registered, "http://[::1]:5555/cb", false), true);
+  // A web client matches exactly; every part but the port must match; nothing but http loopback varies.
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:5555/cb", true), false);
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:5555/other", false), false);
+  assert.equal(matchesRegisteredRedirect(registered, "http://localhost:9/cb", false), false);
+  assert.equal(matchesRegisteredRedirect(registered, "https://127.0.0.1:9/cb", false), false);
+  assert.equal(matchesRegisteredRedirect(registered, "https://app.example:444/cb", false), false);
+  assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:5555/cb#x", false), false);
+  assert.equal(matchesRegisteredRedirect(registered, "http://u:p@127.0.0.1:5555/cb", false), false);
 });
 
 // --------------------------------------------------------------- the real provider
@@ -158,7 +229,8 @@ const RESOURCE = `${BASE}/mcp/me`;
 const REDIRECT = "http://127.0.0.1:9/cb";
 const ALL = "academy:progress.read academy:practice.read academy:practice.write";
 const OFFLINE_ALL = `${ALL} offline_access`;
-const OFFLINE_READ = "academy:progress.read academy:practice.read offline_access";
+const READ = "academy:progress.read academy:practice.read";
+const OFFLINE_READ = `${READ} offline_access`;
 const OTHER_CLIENT = "gate-operator-client";
 
 async function createClient(clientId) {
@@ -269,97 +341,164 @@ const exchange = (clientId, code, verifier) =>
     resource: RESOURCE,
   });
 
-/** Moves the clock (Date only) past the window for fn, with the rows fn reads kept alive that long. */
-async function afterTheWindow(fn) {
+/** Moves the clock (Date only) to `ms` for fn, with the rows fn reads kept alive that long. */
+async function atTime(ms, fn) {
   const far = new Date(AFTER_WINDOW + 365 * DAY);
   await authPool.query(`update "session" set "expiresAt" = $1`, [far]);
   await authPool.query(`update "verification" set "expiresAt" = $1`, [far]);
   await authPool.query(`update "oauthRefreshToken" set "expiresAt" = $1 where revoked is null`, [far]);
-  mock.timers.enable({ apis: ["Date"], now: AFTER_WINDOW });
+  mock.timers.enable({ apis: ["Date"], now: ms });
   try {
     return await fn();
   } finally {
     mock.timers.reset();
   }
 }
+const afterTheWindow = (fn) => atTime(AFTER_WINDOW, fn);
+
+/** The consent page's signed query for the pilot, forced with prompt=consent so that a stored consent cannot skip it. */
+async function consentPageQuery(cookie, scope) {
+  const form = authorizeParams(CHATGPT, scope);
+  form.set("prompt", "consent");
+  const r = await authorize(cookie, CHATGPT, undefined, { form });
+  assert.equal(r.path, "/oauth/consent", `${r.status} ${r.loc} ${JSON.stringify(r.json)}`);
+  return signedQuery(r);
+}
+
+/** The pilot's GitHub identity, linked to the pilot's user id as a real sign-in would have left it. */
+let pilotGithubOnce;
+const pilotGithub = () =>
+  (pilotGithubOnce ??= (async () => {
+    await pilotUser();
+    const identity = { id: 7_460_001, login: "gate-pilot", email: "gate-pilot@users.noreply.github.com" };
+    await authPool.query(
+      `insert into account (id, "accountId", "providerId", "userId", "createdAt", "updatedAt")
+       values ($1, $2, 'github', $3, now(), now())`,
+      [`gh-${PILOT_ID}`, String(identity.id), PILOT_ID],
+    );
+    return identity;
+  })());
+
+/**
+ * A GitHub sign-in that carries a signed authorization query, the way the sign-in page sends it: the provider resumes
+ * the authorization on the callback with the session it has just made, while the request's own cookie is `cookie`.
+ * @param {{ id: number, login: string, email: string }} identity @param {string} oauthQuery @param {string} [cookie]
+ */
+async function githubSignIn(identity, oauthQuery, cookie = "") {
+  const start = await app.request("/api/auth/sign-in/social", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE, ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify({ provider: "github", callbackURL: "/", oauth_query: oauthQuery }),
+  });
+  assert.equal(start.status, 200, await start.clone().text());
+  const github = new URL((await start.json()).url);
+  const code = randomUUID();
+  githubGrants.set(code, identity);
+  const stateCookie = start.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const res = await app.request(
+    `/api/auth/callback/github?${new URLSearchParams({ code, state: github.searchParams.get("state") ?? "" })}`,
+    { headers: { cookie: [cookie, stateCookie].filter(Boolean).join("; ") } },
+  );
+  const json = await res.json().catch(() => ({}));
+  // The user of the session the sign-in made, read back from its cookie.
+  const sessionToken = res.headers
+    .getSetCookie()
+    .find((c) => c.startsWith("better-auth.session_token="))
+    ?.split(";")[0]
+    .split("=")[1]
+    .split(".")[0];
+  const session = sessionToken
+    ? (await authPool.query(`select "userId" from "session" where token = $1`, [sessionToken])).rows[0]
+    : undefined;
+  return { ...outcome(res.status, json.url ?? null), json, signedInAs: session?.userId ?? null };
+}
 
 test(
   "T5 authorize (GET and POST): the pilot pair reaches the consent page; another user or client is refused",
   opt,
-  async () => {
-    await clients();
-    const pilot = await pilotUser();
-    const other = await authedUser({ githubLogin: PILOT_ID }); // a login equal to the pilot's id is not the id
-    const before = await consentRows();
-    for (const post of [false, true]) {
-      const label = post ? "POST" : "GET";
-      const ok = await authorize(pilot.cookie, CHATGPT, ALL, { post });
-      assert.equal(ok.path, "/oauth/consent", `${label}: ${ok.status} ${ok.loc} ${JSON.stringify(ok.json)}`);
-      assert.equal(ok.params.get("scope"), ALL, label);
-      assertRefusedRedirect(await authorize(other.cookie, CHATGPT, ALL, { post }), `${label} another user`);
-      assertRefusedRedirect(
-        await authorize(pilot.cookie, OTHER_CLIENT, ALL, { post }),
-        `${label} another client`,
-      );
-      // The baseline is untouched for everyone.
-      const baseline = await authorize(other.cookie, CHATGPT, "academy:progress.read", { post });
-      assert.equal(baseline.path, "/oauth/consent", label);
-    }
-    // A redirect_uri the client did not register gets no redirect: a 400.
-    const q = authorizeParams(CHATGPT, ALL);
-    q.set("redirect_uri", "https://attacker.example/cb");
-    const unregistered = await app.request(`/api/auth/oauth2/authorize?${q}`, {
-      headers: { Cookie: other.cookie },
-    });
-    assert.equal(unregistered.status, 400);
-    assert.equal((await unregistered.json()).error, "invalid_scope");
-    assert.equal(unregistered.headers.get("location"), null);
-    // Signed out, the request goes on to the sign-in page; what follows the sign-in is judged.
-    const signedOut = await authorize("", CHATGPT, ALL);
-    assert.equal(signedOut.path, "/login");
-    assert.deepEqual(await consentRows(), before);
-  },
+  () =>
+    atTime(WRITE_PHASE, async () => {
+      await clients();
+      const pilot = await pilotUser();
+      const other = await authedUser({ githubLogin: PILOT_ID }); // a login equal to the pilot's id is not the id
+      const before = await consentRows();
+      for (const post of [false, true]) {
+        const label = post ? "POST" : "GET";
+        const ok = await authorize(pilot.cookie, CHATGPT, ALL, { post });
+        assert.equal(
+          ok.path,
+          "/oauth/consent",
+          `${label}: ${ok.status} ${ok.loc} ${JSON.stringify(ok.json)}`,
+        );
+        assert.equal(ok.params.get("scope"), ALL, label);
+        assertRefusedRedirect(await authorize(other.cookie, CHATGPT, ALL, { post }), `${label} another user`);
+        assertRefusedRedirect(
+          await authorize(pilot.cookie, OTHER_CLIENT, ALL, { post }),
+          `${label} another client`,
+        );
+        // The baseline is untouched for everyone.
+        const baseline = await authorize(other.cookie, CHATGPT, "academy:progress.read", { post });
+        assert.equal(baseline.path, "/oauth/consent", label);
+      }
+      // A redirect_uri the client did not register gets no redirect: a 400.
+      const q = authorizeParams(CHATGPT, ALL);
+      q.set("redirect_uri", "https://attacker.example/cb");
+      const unregistered = await app.request(`/api/auth/oauth2/authorize?${q}`, {
+        headers: { Cookie: other.cookie },
+      });
+      assert.equal(unregistered.status, 400);
+      assert.equal((await unregistered.json()).error, "invalid_scope");
+      assert.equal(unregistered.headers.get("location"), null);
+      // Signed out, the request goes on to the sign-in page; what follows the sign-in is judged.
+      const signedOut = await authorize("", CHATGPT, ALL);
+      assert.equal(signedOut.path, "/login");
+      assert.deepEqual(await consentRows(), before);
+    }),
 );
 
 test(
   "T5 consent and continue: the pilot's signed query replayed by another user is refused, nothing written",
   opt,
-  async () => {
-    await clients();
-    const pilot = await pilotUser();
-    const other = await authedUser({ githubLogin: "gate-other-consent" });
-    const query = signedQuery(await authorize(pilot.cookie, CHATGPT, ALL));
-    const before = await consentRows();
+  () =>
+    atTime(WRITE_PHASE, async () => {
+      await clients();
+      const pilot = await pilotUser();
+      const other = await authedUser({ githubLogin: "gate-other-consent" });
+      const query = signedQuery(await authorize(pilot.cookie, CHATGPT, ALL));
+      const before = await consentRows();
 
-    const replay = await consent(other.cookie, query);
-    assert.equal(replay.status, 200, JSON.stringify(replay.json));
-    assertRefusedRedirect(replay, "consent replay");
-    const resumed = await resume(other.cookie, query);
-    assertRefusedRedirect(resumed, "continue replay");
-    assert.deepEqual(await consentRows(), before);
+      const replay = await consent(other.cookie, query);
+      assert.equal(replay.status, 200, JSON.stringify(replay.json));
+      assertRefusedRedirect(replay, "consent replay");
+      const resumed = await resume(other.cookie, query);
+      assertRefusedRedirect(resumed, "continue replay");
+      assert.deepEqual(await consentRows(), before);
 
-    // Narrowed on the consent page to the baseline, the same query grants the baseline only.
-    const narrowed = await consent(other.cookie, query, { scope: "academy:progress.read" });
-    assert.equal(narrowed.params.get("error"), null, JSON.stringify(narrowed.json));
-    const rows = await authPool.query(`select scopes from "oauthConsent" where "userId" = $1`, [
-      other.userId,
-    ]);
-    assert.deepEqual(rows.rows[0].scopes, ["academy:progress.read"]);
-    // Declining always goes through, with the provider's own access_denied.
-    const denied = await postJson("/api/auth/oauth2/consent", other.cookie, {
-      accept: false,
-      oauth_query: query,
-    });
-    assert.equal(denied.params.get("error"), "access_denied");
+      // Narrowed on the consent page to the baseline, the same query grants the baseline only.
+      const narrowed = await consent(other.cookie, query, { scope: "academy:progress.read" });
+      assert.equal(narrowed.params.get("error"), null, JSON.stringify(narrowed.json));
+      const rows = await authPool.query(`select scopes from "oauthConsent" where "userId" = $1`, [
+        other.userId,
+      ]);
+      assert.deepEqual(rows.rows[0].scopes, ["academy:progress.read"]);
+      // Declining always goes through, with the provider's own access_denied.
+      const denied = await postJson("/api/auth/oauth2/consent", other.cookie, {
+        accept: false,
+        oauth_query: query,
+      });
+      assert.equal(denied.params.get("error"), "access_denied");
 
-    // The pilot pair grants inside the window, through consent and through continue.
-    const granted = await consent(pilot.cookie, query);
-    assert.equal(granted.status, 200, JSON.stringify(granted.json));
-    assert.ok(granted.params.get("code"), granted.loc);
-    const signedOut = await authorize("", CHATGPT, ALL);
-    const viaContinue = await resume(pilot.cookie, signedQuery(signedOut));
-    assert.ok(viaContinue.params.get("code"), `${viaContinue.status} ${viaContinue.loc}`);
-  },
+      // The pilot pair grants inside the window, through consent and through continue.
+      const granted = await consent(pilot.cookie, query);
+      assert.equal(granted.status, 200, JSON.stringify(granted.json));
+      assert.ok(granted.params.get("code"), granted.loc);
+      const signedOut = await authorize("", CHATGPT, ALL);
+      const viaContinue = await resume(pilot.cookie, signedQuery(signedOut));
+      assert.ok(viaContinue.params.get("code"), `${viaContinue.status} ${viaContinue.loc}`);
+    }),
 );
 
 test("T5 after the window: an existing practice consent issues nothing at any point", opt, async () => {
@@ -377,10 +516,19 @@ test("T5 after the window: an existing practice consent issues nothing at any po
   const issued = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { challenge: pending.challenge });
   const pendingCode = issued.params.get("code");
   assert.ok(pendingCode, `covered by the consent, a code is issued at once: ${issued.loc}`);
+  // The consent page shown to the pilot a minute before the window closes (a signed query lives ten minutes).
+  const lateQuery = await atTime(WINDOW_END - 60_000, () => consentPageQuery(pilot.cookie, OFFLINE_READ));
   const before = await consentRows();
   const refreshRows = async () =>
     (await authPool.query(`select id, revoked from "oauthRefreshToken" order by id`)).rows;
   const refreshBefore = await refreshRows();
+
+  // Accepted a minute after the window closed: refused by the consent point itself, before the provider writes the
+  // consent row (its re-run of authorize would refuse too, but only after that write).
+  await atTime(WINDOW_END + 60_000, async () => {
+    assertRefusedRedirect(await consent(pilot.cookie, lateQuery), "consent by the pilot after the window");
+  });
+  assert.deepEqual(await consentRows(), before, "the consent row is untouched");
 
   await afterTheWindow(async () => {
     assertRefusedRedirect(await authorize(pilot.cookie, CHATGPT, OFFLINE_READ), "authorize GET");
@@ -388,7 +536,8 @@ test("T5 after the window: an existing practice consent issues nothing at any po
       await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { post: true }),
       "authorize POST",
     );
-    // Signed out, the authorize goes on to the sign-in page; the continuation after it is judged.
+    // Signed out, the authorize goes on to the sign-in page; the continuation after it is judged: /oauth2/continue
+    // only re-dispatches authorize with the stored query, and the authorize point refuses that re-run.
     const signedOut = await authorize("", CHATGPT, OFFLINE_READ);
     assert.equal(signedOut.path, "/login");
     assertRefusedRedirect(await resume(pilot.cookie, signedQuery(signedOut)), "continue");
@@ -512,10 +661,156 @@ test("T5 a repeated scope or client_id is refused before it can reach the consen
 test("T5 a percent-encoded path does not slip past the gate", opt, async () => {
   await clients();
   const other = await authedUser({ githubLogin: "gate-other-2" });
+  // The router resolves no endpoint for it, so neither the provider nor the gate runs: a 404, not a consent page.
   const r = await authorize(other.cookie, CHATGPT, ALL, { path: "/api/auth/oauth2/%61uthorize" });
-  assert.notEqual(r.path, "/oauth/consent", `${r.status} ${r.loc}`);
-  assert.equal(r.params.get("code"), null);
+  assert.equal(r.status, 404, `${r.status} ${r.loc}`);
+  assert.equal(r.loc ?? null, null);
 });
+
+test(
+  "T5 a fetch-mode authorize is refused with the JSON form of the invalid_scope redirect",
+  opt,
+  async () => {
+    await clients();
+    const other = await authedUser({ githubLogin: "gate-other-json" });
+    const res = await app.request(`/api/auth/oauth2/authorize?${authorizeParams(CHATGPT, ALL)}`, {
+      headers: { Cookie: other.cookie, "sec-fetch-mode": "cors" },
+    });
+    assert.equal(res.headers.get("location"), null);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.redirect, true, JSON.stringify(body));
+    assertRefusedRedirect({ ...outcome(res.status, body.url), json: body }, "fetch mode");
+  },
+);
+
+test(
+  "T5 a native client's loopback redirect_uri on another port gets the invalid_scope redirect as well",
+  opt,
+  async () => {
+    await clients();
+    const pilot = await pilotUser();
+    const other = await authedUser({ githubLogin: "gate-other-loopback" });
+    const LOOPBACK = "http://127.0.0.1:5555/cb";
+    const form = authorizeParams(CHATGPT, READ);
+    form.set("redirect_uri", LOOPBACK);
+    // The provider accepts the other port for this client (RFC 8252 section 7.3): the pilot pair goes on, to the
+    // consent page or, with a stored consent covering it, straight to a code on that URI.
+    const ok = await authorize(pilot.cookie, CHATGPT, undefined, { form });
+    assert.equal(ok.params.get("error"), null, `${ok.status} ${ok.loc}`);
+    assert.ok(
+      ok.path === "/oauth/consent" || (ok.loc?.startsWith(`${LOOPBACK}?`) && ok.params.get("code")),
+      `${ok.status} ${ok.loc}`,
+    );
+    const refused = await authorize(other.cookie, CHATGPT, undefined, { form });
+    assert.equal(refused.loc?.split("?")[0], LOOPBACK, `${refused.status} ${refused.loc}`);
+    assert.equal(refused.params.get("error"), "invalid_scope");
+    assert.equal(refused.params.get("state"), "st");
+    assert.equal(refused.params.get("code"), null);
+    // Another path on the same host is not the registered URI: a 400, no redirect.
+    form.set("redirect_uri", "http://127.0.0.1:5555/other");
+    const unregistered = await authorize(other.cookie, CHATGPT, undefined, { form });
+    assert.equal(unregistered.status, 400);
+    assert.equal(unregistered.loc ?? null, null);
+  },
+);
+
+test(
+  "T5 the authorize the provider resumes after a sign-in is judged with the session that sign-in made",
+  opt,
+  async () => {
+    await clients();
+    const pilot = await pilotUser();
+    const before = await consentRows();
+    // Another user signs in, from a browser with no session and from one holding the pilot's: on the callback the
+    // request's cookie is that old session or none, and only the session the sign-in made is the one to judge.
+    let n = 0;
+    for (const [label, cookie] of [
+      ["no session cookie", ""],
+      ["the pilot's session cookie", pilot.cookie],
+    ]) {
+      // The read scope, which the pilot's own session may have now: judged by that cookie, it would go on.
+      const query = signedQuery(await authorize("", CHATGPT, READ));
+      n += 1;
+      const r = await githubSignIn(
+        { id: 7_460_100 + n, login: `gate-signin-${n}`, email: `gate-signin-${n}@example.test` },
+        query,
+        cookie,
+      );
+      assert.ok(r.signedInAs, label);
+      assert.notEqual(r.signedInAs, pilot.userId, label);
+      assertRefusedRedirect(r, `sign-in as another user, ${label}`);
+    }
+    assert.deepEqual(await consentRows(), before);
+  },
+);
+
+test(
+  "T5 a sign-in by the pilot after the window resumes no authorization, though a consent covers it",
+  opt,
+  async () => {
+    await clients();
+    const pilot = await pilotUser();
+    // The pilot pair after the window, with a practice consent given inside it that covers the request.
+    const a = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ);
+    if (!a.params.get("code")) await consent(pilot.cookie, signedQuery(a));
+    const covered = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ);
+    assert.ok(covered.params.get("code"), `the consent covers it inside the window: ${covered.loc}`);
+    const withConsent = await consentRows();
+    await afterTheWindow(async () => {
+      const query = signedQuery(await authorize("", CHATGPT, OFFLINE_READ));
+      const r = await githubSignIn(await pilotGithub(), query);
+      assert.equal(r.signedInAs, PILOT_ID);
+      assertRefusedRedirect(r, "sign-in as the pilot after the window");
+    });
+    assert.deepEqual(await consentRows(), withConsent);
+  },
+);
+
+test(
+  "T5 before W: the write scope is refused at every point, the read scope still goes on",
+  opt,
+  async () => {
+    await clients();
+    const pilot = await pilotUser();
+    // In the write phase: a consent, a refresh token and a pending code, all holding academy:practice.write, and the
+    // consent page's signed query for it.
+    const { tokens, issued, pending, query } = await atTime(WRITE_PHASE, async () => {
+      const first = pkce();
+      const a = await authorize(pilot.cookie, CHATGPT, OFFLINE_ALL, { challenge: first.challenge });
+      const granted = a.params.get("code") ? a : await consent(pilot.cookie, signedQuery(a));
+      const tokens = await exchange(CHATGPT, granted.params.get("code"), first.verifier);
+      assert.equal(tokens.status, 200, JSON.stringify(tokens.json));
+      assert.ok(tokens.json.scope.split(" ").includes("academy:practice.write"), tokens.json.scope);
+      const pending = pkce();
+      const issued = await authorize(pilot.cookie, CHATGPT, OFFLINE_ALL, { challenge: pending.challenge });
+      assert.ok(issued.params.get("code"), issued.loc);
+      return { tokens, issued, pending, query: await consentPageQuery(pilot.cookie, ALL) };
+    });
+    const before = await consentRows();
+
+    // The real clock: inside the window, before W.
+    for (const post of [false, true]) {
+      assertRefusedRedirect(await authorize(pilot.cookie, CHATGPT, ALL, { post }), `authorize post=${post}`);
+    }
+    assertRefusedRedirect(await consent(pilot.cookie, query), "consent");
+    const code = await exchange(CHATGPT, issued.params.get("code"), pending.verifier);
+    assert.equal(code.status, 400, JSON.stringify(code.json));
+    assert.equal(code.json.error, "invalid_scope");
+    const refresh = await token({
+      grant_type: "refresh_token",
+      refresh_token: tokens.json.refresh_token,
+      client_id: CHATGPT,
+      resource: RESOURCE,
+    });
+    assert.equal(refresh.status, 400, JSON.stringify(refresh.json));
+    assert.equal(refresh.json.error, "invalid_scope");
+    assert.deepEqual(await consentRows(), before);
+    // The read scope alone is inside its phase: the consent covers it, so a code is issued at once.
+    const read = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ);
+    assert.ok(read.params.get("code"), `${read.status} ${read.loc}`);
+  },
+);
 
 test(
   "T7 with the fallback off, an authorize gains no practice scope, the pilot pair's included",
@@ -567,7 +862,7 @@ test("the server's wiring: flags not exactly `on`, or READ without its mounts, g
     const { pilot, flags } = readPracticeScopeConfig(env, quiet);
     return allowsPracticeScopes(
       { scopes: scope.split(" "), userId: PILOT_ID, clientId: CHATGPT },
-      { pilot, flags, now: new Date() },
+      { pilot, flags, now: new Date(WRITE_PHASE) },
     );
   };
   // The control: the same environment with every switch exactly `on` lets the pilot pair through.
