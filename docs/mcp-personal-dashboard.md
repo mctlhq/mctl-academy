@@ -231,7 +231,7 @@ text answer.
 
 | Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | NOT_RUN | NOT_RUN |
+| Claude (claude.ai) | PASS | PASS (Physical AI opened from the course list) | PASS (7 of 7 courses) | PASS (one course in detail) | NOT_RUN | NOT_RUN |
 | ChatGPT | PASS | PASS | PASS (7 of 7 courses) | PASS (two courses) | NOT_RUN | NOT_RUN |
 | Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
@@ -244,7 +244,18 @@ cell observed on another run has one that also names its column.
 record (`client/src/seo/mcpCapabilities.mjs`).
 
 - `observed: Claude (claude.ai). 2026-12-05, release 0.1.127`
+- `observed: Claude (claude.ai) / Open another course. 2026-12-09, release 0.1.147`
 - `observed: ChatGPT. 2026-12-05, release 0.1.128`
+
+### Observations of 2026-12-09 (release 0.1.147)
+
+Read-only, in the owner's browser, driven by the agent, on the personal
+connector `/mcp/me` in claude.ai: the card for `ai-cloudops-engineer` rendered;
+"All courses" listed the 7 courses inside the card; "View progress" on Physical
+AI opened that course in the same card, with counts equal to a direct
+`academy_get_progress` call for the same account. A catalogue question in the
+same chat was answered through `academy_course`. This closes the `PARTIAL` of
+2026-12-05 for "Open another course".
 
 ### Observations of 2026-12-05 (release 0.1.127, flag on)
 
