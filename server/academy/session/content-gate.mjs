@@ -14,7 +14,7 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { canonicalJson } from "./question-bank.mjs";
+import { canonicalJson, restrictBank } from "./question-bank.mjs";
 
 /** Thrown inside a service transaction by the gate: it rolls the transaction back, so nothing is written. */
 export class ContentNotPermitted extends Error {
@@ -64,26 +64,52 @@ export function loadPilotAllowlist(file = ALLOWLIST_FILE) {
 }
 
 /**
+ * The one per-question rule of the content gate, shared by the gate (items of a stored or planned session) and the
+ * candidate filter (the bank a new MCP session is selected from), so the two can never disagree: the question is in
+ * the bank, listed, and its text is still the text whose digest was approved.
+ *
+ * @param {Map<string, string>} list question id to approved digest
+ * @param {any} entry a BankEntry, or undefined for a question the bank does not hold
+ * @returns {boolean}
+ */
+export function isPermittedEntry(list, entry) {
+  if (entry === undefined || entry === null) return false;
+  const approved = list.get(entry.id);
+  return approved !== undefined && approved === disclosureDigest(entry);
+}
+
+/**
  * @param {object} deps
  * @param {{ getQuestion: (id: string) => any }} deps.bank
  * @param {() => Map<string, string>} deps.allowlist read at every call, so a test or a reload can change it
- * @returns {(ctx: { session: any, items: any[] }) => void} the `gate` hook of the session service
+ * @returns {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} the `gate` hook of the
+ *   session service; the content gate reads nothing through `tx`
  */
 export function createContentGate({ bank, allowlist }) {
-  return ({ items }) => {
+  return (_tx, { items }) => {
     const list = allowlist();
     if (list.size === 0) throw new ContentNotPermitted();
     for (const item of items) {
       const entry = bank.getQuestion(item.questionId);
-      const approved = list.get(item.questionId);
-      if (
-        entry === undefined ||
-        approved === undefined ||
-        item.questionRevision !== entry.questionRevision ||
-        approved !== disclosureDigest(entry)
-      ) {
+      if (!isPermittedEntry(list, entry) || item.questionRevision !== entry.questionRevision) {
         throw new ContentNotPermitted();
       }
     }
+  };
+}
+
+/**
+ * The `bankFor` hook of an MCP start: the bank restricted by the same predicate as the gate. A list that permits
+ * nothing gives an empty course, which the planner answers `no_eligible_questions`.
+ *
+ * @param {object} deps
+ * @param {any} deps.bank the full question bank
+ * @param {() => Map<string, string>} deps.allowlist read at every call
+ * @returns {(courseId: string) => any}
+ */
+export function createCandidateFilter({ bank, allowlist }) {
+  return () => {
+    const list = allowlist();
+    return restrictBank(bank, (entry) => isPermittedEntry(list, entry));
   };
 }

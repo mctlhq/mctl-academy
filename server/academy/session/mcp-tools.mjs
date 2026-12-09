@@ -88,7 +88,8 @@ export function trimResults(r) {
  * @param {() => { service: any, bank: any } | undefined} deps.runtime the session runtime, once it exists
  * @param {ReturnType<typeof import("../pilot-config.mjs").readPilotConfig>} deps.pilot
  * @param {(userId: string, clientId: string, scope: string) => Promise<boolean>} deps.hasConsent a consent that names the scope
- * @param {(ctx: { session: any, items: any[] }) => void} deps.gate the content gate
+ * @param {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} deps.gate the content gate (the
+ *   `gate` hook of the session service)
  * @param {{ publicBaseUrl: string }} deps.config for the step-up challenge
  * @param {boolean} [deps.app] link and serve the session view (ACADEMY_MCP_PRACTICE_APP)
  * @param {() => Date} [deps.now]

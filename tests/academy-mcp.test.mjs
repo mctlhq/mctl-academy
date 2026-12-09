@@ -72,6 +72,9 @@ describe("synthetic SDK client", () => {
     for (const t of tools) {
       assert.equal(t.annotations.readOnlyHint, true);
       assert.equal(t.annotations.destructiveHint, false);
+      // Directories read the name from the annotations; it must be the tool's own title.
+      assert.ok(t.title, t.name);
+      assert.equal(t.annotations.title, t.title, t.name);
       assert.equal(t.inputSchema.additionalProperties, false);
       assert.equal(t._meta, undefined);
     }

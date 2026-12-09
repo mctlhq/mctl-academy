@@ -29,7 +29,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
-import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { ok, readOnlyTool, typedError } from "./mcp-result.mjs";
 import { CATALOG_APP_URI, registerCatalogWidget } from "./catalog-widget.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
@@ -65,7 +65,7 @@ export function registerCatalogTools(server, catalog, { appUri } = {}) {
       title: "List courses",
       description: "List the available practice courses with their published question counts.",
       inputSchema: catalogInput,
-      annotations: READ_ONLY,
+      annotations: readOnlyTool("List courses"),
       ...view,
     },
     async () => ok(catalog.listCourses()),
@@ -77,7 +77,7 @@ export function registerCatalogTools(server, catalog, { appUri } = {}) {
       description:
         "Describe one course: its domains, their weights and published question counts, and mock exam size.",
       inputSchema: courseInput,
-      annotations: READ_ONLY,
+      annotations: readOnlyTool("Describe a course"),
       ...view,
     },
     async ({ courseId }) => {

@@ -222,6 +222,9 @@ export function registerMockHarness(
     return rows[0]?.mode ?? null;
   }
   const channelFor = (/** @type {string | null} */ mode) => (mode === MOCK_MODE ? mockChannel : "mcp");
+  /** The options of a submit: an answer over `mcp` names its client (#746 R21), here the synthetic harness one. */
+  const submitOptions = (/** @type {string} */ channel) =>
+    channel === "mcp" ? { channel, hooks: { clientId: `${ORIGIN}/harness/client.json` } } : { channel };
 
   /**
    * The mock this read would otherwise finalize: stored active and at or past its deadline on the harness clock.
@@ -364,7 +367,7 @@ export function registerMockHarness(
       _meta: { ui: { visibility: ["app"] } },
     },
     async (userId, args) =>
-      service.submit(userId, args, { channel: channelFor(await modeOf(userId, args.sessionId)) }),
+      service.submit(userId, args, submitOptions(channelFor(await modeOf(userId, args.sessionId)))),
     { meta: true },
   );
   register(
