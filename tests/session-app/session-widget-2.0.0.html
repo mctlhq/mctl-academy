@@ -314,8 +314,8 @@
         }
 
         // A7 mockAvailability counts; anything else is unknown, never "available".
+        const row = (d) => isObj(d) && text(d.domainId) && count(d.need) && count(d.eligible);
         function readAvailability(a) {
-          const row = (d) => isObj(d) && text(d.domainId) && count(d.need) && count(d.eligible);
           if (!isObj(a) || typeof a.available !== "boolean" || !orNull(a.reason, text)) return null;
           if (
             typeof a.discloseBankSize !== "boolean" ||
@@ -471,16 +471,25 @@
         function gone(meta, note) {
           const courseId = S.courseId;
           const mock = S.snap && S.snap.mode === MOCK;
+          const entry = S.stage === "mockEntry";
           S = blank();
           S.stage = "empty";
           S.answerable = meta[ANSWERABLE] === true;
           S.courseId = courseId;
-          S.notice = note || "That " + (mock ? "mock exam" : "practice session") + " no longer exists.";
+          S.notice = entry
+            ? "No mock exam is open for this course."
+            : note || "That " + (mock ? "mock exam" : "practice session") + " no longer exists.";
         }
 
         function fromDelivered(params) {
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
+          const bad =
+            "The " +
+            (isObj(data) && isObj(data.snapshot) && data.snapshot.mode === MOCK
+              ? "mock exam"
+              : "practice session") +
+            " could not be read.";
           if (isObj(params) && params.isError === true) {
             const code = isObj(data) && isObj(data.error) ? data.error.code : null;
             if (AUTH_CODES.includes(code)) return clearAll();
@@ -494,13 +503,13 @@
               S.notice = "No practice session is open.";
               return;
             }
-            return unreadable("The practice session could not be read.");
+            return unreadable(bad);
           }
           if (isObj(data) && isObj(data.snapshot)) {
             const snap = readSnapshot(data.snapshot);
-            return snap ? adopt(snap, meta, false) : unreadable("The practice session could not be read.");
+            return snap ? adopt(snap, meta, false) : unreadable(bad);
           }
-          unreadable("The practice session could not be read.");
+          unreadable(bad);
         }
 
         function unreadable(message) {
@@ -602,6 +611,13 @@
           }
           if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
           S.confirmStart = false;
+          // A refused mock start: the server's deficits replace the course read (A7 shape, top level).
+          const d = r.data.deficits;
+          if (r.code === "mock_unavailable" && S.stage === "mockEntry" && Array.isArray(d) && d.every(row)) {
+            S.avail = { available: false, deficits: d };
+            say("A mock exam is not available for this course yet.");
+            return true;
+          }
           // Any other typed refusal: nothing was recorded; the card waits for a fresh read.
           S.fresh = false;
           S.selected = null;
@@ -654,7 +670,12 @@
 
         function reload() {
           if (S.snap) return perform(getSpec({ sessionId: S.snap.sessionId }));
-          if (S.courseId) return perform(getSpec({ courseId: S.courseId }));
+          if (S.courseId)
+            return perform(
+              getSpec(
+                S.stage === "mockEntry" ? { courseId: S.courseId, mode: MOCK } : { courseId: S.courseId },
+              ),
+            );
         }
 
         function startSpec(args) {
@@ -732,7 +753,7 @@
             ok(r) {
               const mock = S.snap && S.snap.mode === MOCK;
               const summary = (mock ? readMockSummary : readSummary)(r.data.summary);
-              if (!summary || !readItems(r.data.items)) return false;
+              if (!summary || summary.sessionId !== args.sessionId || !readItems(r.data.items)) return false;
               if (mock && !r.data.items.every((i) => i.status || typeof i.correct === "boolean"))
                 return false;
               if (!(r.data.nextCursor === null || count(r.data.nextCursor))) return false;
@@ -754,7 +775,9 @@
             args,
             retryable: false,
             ok(r) {
+              if (r.data.id !== args.courseId) return false;
               S.stage = "mockEntry";
+              S.title = text(r.data.title) ? r.data.title : S.courseId;
               S.avail = readAvailability(r.data.mockAvailability);
               say("Mock exam.");
               return true;
@@ -816,7 +839,7 @@
 
         function startMock() {
           const a = S.avail;
-          if (!(canCall && S.answerable && S.confirmStart && a && a.available)) return;
+          if (!(canCall && S.answerable && S.confirmStart && a && a.available) || S.unknown) return;
           perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey(), mode: MOCK }));
         }
 
@@ -1342,7 +1365,8 @@
 
         function mockEntryNodes() {
           const a = S.avail;
-          const nodes = [element("h1", "Mock exam" + (": " + S.courseId))];
+          const off = !!(S.flight || S.unknown);
+          const nodes = [element("h1", "Mock exam: " + S.title)];
           nodes.push(noticeNode());
           nodes.push(P("This is not an official or proctored exam.", "muted"));
           if (a === null)
@@ -1351,33 +1375,36 @@
               P("We could not read whether a mock exam is available for this course."),
               ...webNodes(true),
             ];
-          const bank = a.discloseBankSize ? ` The course has ${a.bankSize} eligible questions.` : "";
-          nodes.push(P(`${a.questionCount} questions, ${a.timeLimitMinutes} minutes.${bank}`));
-          // A7-D7 repeat disclosure, as mostQuestionsRepeat in the web client.
-          const lap = a.domains.reduce((n, d) => n + (d.eligible ? (d.need * d.need) / d.eligible : 0), 0);
-          if (a.discloseBankSize && lap * 2 > a.questionCount) {
-            nodes.push(
-              P(
-                `Most questions repeat from one mock exam to the next: two mock exams of this course share about ${Math.round(lap)} of ${a.questionCount} questions on average.`,
-              ),
-            );
+          // A refused start has no course read (`domains`): no facts and no repeat disclosure.
+          if (a.domains) {
+            const bank = a.discloseBankSize ? ` The course has ${a.bankSize} eligible questions.` : "";
+            nodes.push(P(`${a.questionCount} questions, ${a.timeLimitMinutes} minutes.${bank}`));
+            // A7-D7 repeat disclosure, as mostQuestionsRepeat in the web client.
+            const lap = a.domains.reduce((n, d) => n + (d.eligible ? (d.need * d.need) / d.eligible : 0), 0);
+            if (a.discloseBankSize && lap * 2 > a.questionCount) {
+              nodes.push(
+                P(
+                  `Most questions repeat from one mock exam to the next: two mock exams of this course share about ${Math.round(lap)} of ${a.questionCount} questions on average.`,
+                ),
+              );
+            }
           }
           if (!a.available) {
             const list = element("ul");
             for (const d of a.deficits) {
-              const t = a.domains.find((x) => x.domainId === d.domainId);
+              const t = a.domains && a.domains.find((x) => x.domainId === d.domainId);
               list.append(element("li", `${t ? t.title : d.domainId}: needs ${d.need}, has ${d.eligible}.`));
             }
             nodes.push(P("A mock exam is not available for this course yet."), list, ...webNodes(true));
           } else if (!S.confirmStart) {
             nodes.push(
-              actions(button("Start mock exam", () => ((S.confirmStart = true), render(true)), !!S.flight)),
+              actions(button("Start mock exam", () => ((S.confirmStart = true), render(true)), off)),
             );
           } else {
             nodes.push(
               P(`Start now? The ${a.timeLimitMinutes} minute timer starts at once and cannot be paused.`),
               actions(
-                button("Yes, start the exam", startMock, !!S.flight),
+                button("Yes, start the exam", startMock, off),
                 button("Not now", () => ((S.confirmStart = false), render(true))),
               ),
             );

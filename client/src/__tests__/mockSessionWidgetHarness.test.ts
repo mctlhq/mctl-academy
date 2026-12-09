@@ -669,12 +669,15 @@ d("T6, view side: unavailable and unknown availability, from the real service", 
     await c.close();
   });
 
-  it("available at the entry, short at the start: the real refusal (mock_unavailable) records nothing and the card does not start", async () => {
+  it("T11 (a): available at the entry, short at the start: the real refusal (mock_unavailable) records nothing, and the card shows its deficits and no start", async () => {
+    // Control: A8a task 5 (a) reverted (typed() without the mock_unavailable branch): the generic text comes back.
     const r = await rig();
     const host = await mount(VIEW);
     await deliverGet(r, { courseId: "course-m", mode: "mock_exam" });
     await click(host, r, "Mock exam");
     expect(button("Start mock exam")).toBeDefined();
+    // The bank-size line of the course read, before the start (course-m is below the repeat threshold).
+    expect(page()).toMatch(/7 questions, 10 minutes\. The course has 15 eligible questions\./);
     button("Start mock exam")!.click();
     // The bank loses eligible questions before the learner confirms.
     const base = courseM();
@@ -698,12 +701,74 @@ d("T6, view side: unavailable and unknown availability, from the real service", 
     const before = await dump(r.userId);
     button("Yes, start the exam")!.click();
     await host.settleAsync(viaThin);
-    // Pins the GENERIC refusal text: the known gap in CONFORMANCE.md (the card does not show the deficits of a
-    // mock_unavailable start). If A8-D5 adds them to the card, update this assertion deliberately.
-    expect(page()).toContain("The server refused this request. Nothing was recorded.");
-    expect(heading()).toBe("Mock exam: course-m");
+    expect(heading()).toBe("Mock exam: Course course-m");
+    expect(page()).not.toContain("The server refused this request.");
+    expect(page()).toContain("A mock exam is not available for this course yet.");
+    // Domain 2 kept one of its five questions and needs two; the refusal names domains by id.
+    expect(Array.from(document.querySelectorAll("#view li")).map((x) => x.textContent)).toEqual([
+      "domain-2: needs 2, has 1.",
+    ]);
+    // The bank-size line and the repeat disclosure came from the course read: dropped with it.
+    expect(page()).not.toMatch(/\d+ questions, \d+ minutes|eligible questions|Most questions repeat/);
+    expect(page()).not.toMatch(/deficit|quota_mismatch/);
+    expect(buttons().some((b) => /start/i.test(b.textContent!))).toBe(false);
     expect(await dump(r.userId)).toEqual(before);
+    await new Promise((res) => setTimeout(res, 30));
+    expect(names(host)).toEqual(["academy_course", "academy_start_session"]);
     await c.close();
+  });
+});
+
+// ------------------------------------------------------------------------ T16
+
+d("T16 (A8a task 5 (f)): Reload from the mock entry reads the mock, with a practice session active", () => {
+  // Control: (f) reverted (reload() sends no `mode`, and gone() names a practice session).
+  /** A learner with an active practice session, on the mock entry screen, who confirms the start; `lose` decides
+   * whether the start reaches the service before its response is lost. */
+  async function lostStart(r: Rig, recorded: boolean) {
+    const p = await r.tool("academy_start_session", {
+      courseId: "course-m",
+      idempotencyKey: keyOfCourse(31),
+    });
+    expect(p.isError, JSON.stringify(p.structuredContent)).not.toBe(true);
+    expect(p.structuredContent.snapshot.mode).toBe("practice");
+    const host = await mount(VIEW);
+    await deliverGet(r, { courseId: "course-m", mode: "mock_exam" });
+    await click(host, r, "Mock exam");
+    button("Start mock exam")!.click();
+    button("Yes, start the exam")!.click();
+    await host.settleAsync(async (name: string, args: Loose) => {
+      if (recorded) await r.tool(name, args);
+      throw new Error("the response was lost");
+    });
+    expect(page()).toContain("We could not confirm that this went through.");
+    return host;
+  }
+
+  it("a recorded start whose response was lost reloads into the mock, never the practice question, and writes nothing", async () => {
+    const r = await rig();
+    const host = await lostStart(r, true);
+    const before = await dump(r.userId);
+    await click(host, r, "Reload");
+    expect(calls(host).at(-1)).toEqual({
+      name: "academy_get_session",
+      arguments: { courseId: "course-m", mode: "mock_exam" },
+    });
+    expect(heading()).toBe("Question 1 of 7");
+    expect(page()).not.toContain("Practice question");
+    expect(await dump(r.userId)).toEqual(before);
+  });
+
+  it("an unrecorded one says that no mock exam is open for this course", async () => {
+    const r = await rig();
+    const host = await lostStart(r, false);
+    const before = await dump(r.userId);
+    await click(host, r, "Reload");
+    expect(calls(host).at(-1).arguments).toEqual({ courseId: "course-m", mode: "mock_exam" });
+    expect(page()).toContain("No mock exam is open for this course.");
+    expect(page()).not.toMatch(/practice session no longer exists|Practice question/);
+    expect(radios()).toHaveLength(0);
+    expect(await dump(r.userId)).toEqual(before);
   });
 });
 

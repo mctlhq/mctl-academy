@@ -234,11 +234,12 @@ async function runEra(era, browser, origin) {
   // The whole mock through the official bridge, to the real service.
   const before = forwarded.length;
   await press("Mock exam");
-  await waitHeading("Mock exam: course-m");
+  await waitHeading("Mock exam: Course course-m");
   check(
     era,
-    "entry: academy_course forwarded by the bridge; the facts and the repeat disclosure are shown",
+    "entry: academy_course forwarded by the bridge; the heading names the course title; the facts are shown",
     forwarded.slice(before).join() === "academy_course" &&
+      (await heading()) === "Mock exam: Course course-m" &&
       /7 questions, 10 minutes/.test(await frame.locator("#view").innerText()),
   );
   await press("Start mock exam");

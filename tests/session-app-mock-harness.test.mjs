@@ -110,7 +110,7 @@ describe("the harness surface (T1, harness side)", () => {
       assert.equal(res.contents[0].text, MOCK_APP_HTML);
       assert.equal(
         sha(res.contents[0].text),
-        "5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2",
+        "7816a4aac8248937b7f0d1d78c23ff7bd409671c0072d9888eaaecbe39ce5efb",
       );
       // An unknown key and an unknown action are refused before the service sees them.
       const bad = await client.callTool({
