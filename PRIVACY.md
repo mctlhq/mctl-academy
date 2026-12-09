@@ -62,10 +62,7 @@ deny it. Consent is given per app, is explicit, and you can revoke it at any
 time. For an app you allow:
 
 - It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.
-- Unless you also allow practice access (the next three points): It cannot read your answers, the questions, your e-mail address, your name or any account id.
-- If an app also asks for practice access, the approval page says so and you can still deny it. Then: It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links.
-- Only if it asks for the write part as well: It can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.
-- With practice access: Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account.
+- It cannot read your answers, the questions, your e-mail address, your name or any account id.
 - What it reads leaves Academy. The app's own terms then apply, and it may pass the data to its AI model provider.
 - It stays connected after you sign out of this website, for up to 30 days without use. Signing out does not disconnect it.
 - You can disconnect it at any time under Connected apps in your account menu. Deleting your account disconnects every app.

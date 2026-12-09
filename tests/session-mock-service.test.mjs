@@ -205,7 +205,7 @@ it("T1 channel: every operation on a stored mock from the MCP channel is `mode_n
   const { svc, userId, snap } = await begin();
   const c0 = await card(svc, userId, snap, 0);
   const before = await dumpAll(pool, userId);
-  const mcp = { channel: "mcp" };
+  const mcp = { channel: "mcp", hooks: { clientId: "https://chatgpt.com/oauth/client.json" } };
   await refused(svc.submit(userId, act(snap, "answer", nextKey(), c0), mcp), "mode_not_available");
   await refused(svc.submit(userId, act(snap, "flag", nextKey(), c0), mcp), "mode_not_available");
   for (const action of ["unflag", "skip", "clear"])
@@ -241,6 +241,7 @@ it("T1 channel: an MCP read of an expired mock does not finalize it (A7-D3); the
     await refused(
       svc.submit(userId, act(snap, action, nextKey(), c1, action === "answer" ? { optionId: "a" } : {}), {
         channel: "mcp",
+        hooks: { clientId: "https://chatgpt.com/oauth/client.json" },
       }),
       "mode_not_available",
     );

@@ -5,15 +5,16 @@
  *   ACADEMY_MCP_SESSION_READ   exactly `on`: the read tools. Needs ACADEMY_PRACTICE_SCOPES, ACADEMY_SESSIONS and
  *                              ACADEMY_MCP_AUTH; without one of them it is ignored, with a boot warning.
  *   ACADEMY_MCP_PRACTICE_APP   exactly `on`, with the read tools: link and serve the session view.
+ *
+ * Who gets the tools, and when, is the pilot pair of ../pilot-config.mjs, evaluated on every request from the clock.
+ * The state of each pilot value is logged at boot by server/auth.mjs, with the latch.
  */
 import { loadPilotAllowlist, createContentGate } from "./content-gate.mjs";
 import { createPracticeMcp } from "./mcp-tools.mjs";
-import { readPracticeEligibility } from "../practice-eligibility.mjs";
+import { readPilotConfig } from "../pilot-config.mjs";
 
 export const SESSION_READ_FLAG = "ACADEMY_MCP_SESSION_READ";
 export const PRACTICE_APP_FLAG = "ACADEMY_MCP_PRACTICE_APP";
-
-const USER_TTL_MS = 30 * 1000;
 
 /**
  * @param {object} deps
@@ -52,37 +53,23 @@ export function createPracticeFromEnv({
     warn(`[boot] ${SESSION_READ_FLAG}=on ignored: ${missing.join(", ")} is not on`);
     return undefined;
   }
-  const eligibility = readPracticeEligibility(env);
-  if (!eligibility.configured) {
-    warn(
-      `[boot] ${SESSION_READ_FLAG} is on but no pilot account or client is configured: no one gets the tools`,
-    );
+  const pilot = readPilotConfig(env);
+  if (!pilot.valid) {
+    warn(`[boot] ${SESSION_READ_FLAG} is on but a pilot value is missing or invalid: no one gets the tools`);
   }
   const permitted = allowlist ?? loadPilotAllowlist();
   if (permitted.size === 0)
     warn("[boot] practice tools: the permitted question list is empty, no question text is sent");
 
-  /** @type {Map<string, { at: number, user: { id: string, githubLogin: string | null } | null }>} */
-  const users = new Map();
   /** @type {ReturnType<typeof createContentGate> | undefined} */
   let contentGate;
 
   return createPracticeMcp({
     runtime,
-    eligibility,
+    pilot,
     config: mcpAuthConfig,
     app: env[PRACTICE_APP_FLAG] === "on",
     ...(now ? { now } : {}),
-    readUser: async (userId) => {
-      const t = (now ?? (() => new Date()))().getTime();
-      const hit = users.get(userId);
-      if (hit && t - hit.at < USER_TTL_MS) return hit.user;
-      const { rows } = await authPool.query(`SELECT id, "githubLogin" FROM "user" WHERE id = $1`, [userId]);
-      const user = rows[0] ? { id: String(rows[0].id), githubLogin: rows[0].githubLogin ?? null } : null;
-      if (users.size > 1000) users.clear();
-      users.set(userId, { at: t, user });
-      return user;
-    },
     hasConsent: async (userId, clientId, scope) => {
       const { rows } = await authPool.query(
         `SELECT 1 FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2 AND scopes ? $3::text LIMIT 1`,
@@ -90,11 +77,11 @@ export function createPracticeFromEnv({
       );
       return rows.length > 0;
     },
-    gate: (ctx) => {
+    gate: (tx, ctx) => {
       const rt = runtime();
       if (rt === undefined) throw new Error("practice tools: no session runtime");
       contentGate ??= createContentGate({ bank: rt.bank, allowlist: () => permitted });
-      contentGate(ctx);
+      contentGate(tx, ctx);
     },
   });
 }
