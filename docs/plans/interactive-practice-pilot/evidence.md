@@ -4,6 +4,8 @@ Code: mctl-academy `9a1b135dcdfd` (0.1.146), `origin/main` on 2026-12-08. Deploy
 `platform-gitops/services/labs/mctl-academy/values.yaml` read at `3d4bc3e`. "Code" means read, not
 run: no test suite was run for this proposal.
 
+Update 2026-12-09: `origin/main` is 0.1.147 (`9259ca5`). `server/`, view 1.0.0 and the harness are unchanged since `9a1b135`; view 2.0.0 changed under the revised A8-D5 budget (63,214 B raw). Nothing in this proposal depends on 2.0.0.
+
 ## Production
 
 | Fact | Evidence |

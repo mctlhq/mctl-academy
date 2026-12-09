@@ -1,6 +1,6 @@
 # Decisions
 
-None of these is made. The text below is a draft for the owner to accept, change or refuse.
+Status 2026-12-09: the coordinator relays that the owner accepted D2-P, D3-P and O3 to O5 as recommended. That is not yet recorded in writing on #746; see [implementation-plan.md](implementation-plan.md), "Decisions as relayed". The text below is the draft the acceptance refers to.
 
 ## D2: scored writes over MCP
 

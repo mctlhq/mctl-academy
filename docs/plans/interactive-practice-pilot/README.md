@@ -16,6 +16,7 @@ the section "Tracked by #746" of the A4 proposal and the A5 proposal in mctl-git
 | [requirements.md](requirements.md) | Goal, scope, acceptance criteria |
 | [design.md](design.md) | Adapter, tools, scopes, content gate, web resume |
 | [tasks.md](tasks.md) | Minimal pull request sequence and tests |
+| [implementation-plan.md](implementation-plan.md) | Per-PR files, order, parallelism, gates |
 | [evidence.md](evidence.md) | Current state with file and line references |
 | [decisions.md](decisions.md) | D2 and D3 amendments, owner decision matrix |
 | [threat-model.md](threat-model.md) | Threats, controls, residual risk |
