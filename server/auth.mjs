@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
 import { genericOAuth } from "better-auth/plugins";
-import { oauthProvider } from "@better-auth/oauth-provider";
+import { getIssuer, oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
 import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
@@ -17,7 +17,11 @@ import {
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
-import { createPracticeScopeGate, practiceFlagsFromEnv } from "./academy/practice-gate.mjs";
+import {
+  practiceFallbackFromEnv,
+  practiceFlagsFromEnv,
+  practiceScopePlugin,
+} from "./academy/practice-gate.mjs";
 import { pilotBootLines, readPilotConfig } from "./academy/pilot-config.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
@@ -215,6 +219,13 @@ async function captureOauthStamp() {
   }
 }
 
+/**
+ * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: one before-hook at authorize,
+ * consent, continue and token keeps a practice scope out of the grants and tokens of any account or client that is
+ * not the pilot's, and fills a missing `scope` with the baseline. See server/academy/practice-gate.mjs.
+ */
+const practiceScope = mcpAuth.config?.practice ? readPracticeScopeConfig(process.env) : null;
+
 export const auth = betterAuth({
   database: authPool,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -407,8 +418,37 @@ export const auth = betterAuth({
       cimdPlugin: () => cimd(academyCimdOptions()),
     }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
+    // After the provider: its own before-hook verifies the signature of `oauth_query` first.
+    ...(practiceScope
+      ? [
+          practiceScopePlugin({
+            ...practiceScope,
+            getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+            getIssuer,
+          }),
+        ]
+      : []),
   ],
 });
+
+/**
+ * The practice-scope configuration as the server reads it from an environment: the pilot values, the flags of
+ * practiceFlagsFromEnv and the consent-request fallback, and one boot line per pilot value with its name and state,
+ * never its value (R7). Exported so a test can read an environment of its own.
+ *
+ * R7 is read here as "logged with the latch": the lines are written only when the latch (ACADEMY_PRACTICE_SCOPES) is
+ * on, because with it off no practice scope exists and the pilot is off whatever the values say. Leaving a latch-off
+ * boot's output unchanged is a choice made here, not a property that a test enforces. Rollout step 3 sets the values
+ * and the latch together, so the activation check reads these lines on that boot.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @param {(line: string) => void} [warn]
+ */
+export function readPracticeScopeConfig(env, warn = (line) => console.warn(line)) {
+  const pilot = readPilotConfig(env);
+  for (const line of pilotBootLines(pilot)) warn(line);
+  return { pilot, flags: practiceFlagsFromEnv(env), fallback: practiceFallbackFromEnv(env) };
+}
 
 /**
  * The /api/auth/* handler. Everything goes to better-auth unchanged except
@@ -423,49 +463,6 @@ export const auth = betterAuth({
  * @param {Request} request
  */
 export function handleAuthRequest(request) {
-  if (!practiceScopeGate) return handleAuthRequestUngated(request);
-  // The path as the provider will see it: a percent-encoded spelling must not slip past the check.
-  let path = new URL(request.url).pathname;
-  try {
-    path = decodeURIComponent(path);
-  } catch {
-    // an undecodable path matches no route of the provider either
-  }
-  const rel = path.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
-  return practiceScopeGate(request, rel).then((refused) => refused ?? handleAuthRequestUngated(request));
-}
-
-/**
- * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: it keeps a practice scope out of
- * the grant of any account or client that is not the pilot's. See server/academy/practice-gate.mjs.
- */
-const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate(process.env) : null;
-
-/**
- * The gate as the server builds it from an environment: the pilot values, the flags of practiceFlagsFromEnv, and one
- * boot line per pilot value with its name and state, never its value (R7). Exported so a test can build it from an
- * environment of its own against the real provider's session lookup.
- *
- * R7 is read here as "logged with the latch": the lines are written only when the latch (ACADEMY_PRACTICE_SCOPES) is
- * on, because with it off no practice scope exists and the pilot is off whatever the values say. Leaving a latch-off
- * boot's output unchanged is a choice made here, not a property that a test enforces. Rollout step 3 sets the values
- * and the latch together, so the activation check reads these lines on that boot.
- *
- * @param {Record<string, string | undefined>} env
- * @param {(line: string) => void} [warn]
- */
-export function buildPracticeScopeGate(env, warn = (line) => console.warn(line)) {
-  const pilot = readPilotConfig(env);
-  for (const line of pilotBootLines(pilot)) warn(line);
-  return createPracticeScopeGate({
-    getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
-    pilot,
-    flags: practiceFlagsFromEnv(env),
-  });
-}
-
-/** @param {Request} request */
-function handleAuthRequestUngated(request) {
   const url = new URL(request.url);
   if (zitadel.config && url.pathname === ZITADEL_CALLBACK_PATH) {
     url.pathname = `/api/auth/callback/${ZITADEL_PROVIDER_ID}`;

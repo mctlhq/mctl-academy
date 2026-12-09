@@ -16,7 +16,7 @@ import {
   pilotBootLines,
   readPilotConfig,
 } from "../server/academy/pilot-config.mjs";
-import { createPracticeScopeGate, practiceFlagsFromEnv } from "../server/academy/practice-gate.mjs";
+import { allowsPracticeScopes, practiceFlagsFromEnv } from "../server/academy/practice-gate.mjs";
 
 const USER = "pilot-user-1";
 const CHATGPT = "https://chatgpt.com/oauth/client.json";
@@ -98,6 +98,27 @@ describe("T1 window boundaries", () => {
 // ---------------------------------------------------------------------------------------------------------- T2
 
 const owner = { id: USER };
+/**
+ * The practice-scope decision for an authorize request (server/academy/practice-gate.mjs): null when it goes on,
+ * { status: 400 } when it is refused. The hook points themselves run against the real provider in
+ * tests/academy-mcp-auth-practice-gate.test.mjs.
+ *
+ * @param {{ getUser: () => Promise<{ id: string }>, pilot: ReturnType<typeof readPilotConfig>,
+ *           flags: { read: boolean, write: boolean }, now: () => Date }} deps
+ */
+const createPracticeScopeGate =
+  ({ getUser, pilot, flags, now }) =>
+  // The second argument (the endpoint path) of the hook it stands in for is not needed here.
+  async (/** @type {Request} */ request, /** @type {string} */ _path) => {
+    const params = new URL(request.url).searchParams;
+    const user = await getUser();
+    const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
+    const ok = allowsPracticeScopes(
+      { scopes, userId: user.id, clientId: params.get("client_id") },
+      { pilot, flags, now: now() },
+    );
+    return ok ? null : { status: 400 };
+  };
 const gateFor = (/** @type {Record<string, string | undefined>} */ env, now = INSIDE) =>
   createPracticeScopeGate({
     getUser: async () => owner,
