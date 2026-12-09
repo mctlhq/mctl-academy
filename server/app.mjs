@@ -55,6 +55,7 @@ import {
   loadSessionRuntime,
 } from "./academy/session/runtime.mjs";
 import { withMockAvailability } from "./academy/mock-availability.mjs";
+import { isPilotAccount, parsePilotAccounts, pilotConfigured } from "./academy/pilot-accounts.mjs";
 
 export const app = new Hono();
 
@@ -268,16 +269,38 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * mounted. Absent otherwise, and then the answer is byte-identical to main's.
  */
 const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
-app.get("/api/sign-in-options", (c) => {
+// The per-account web practice switch (issue #746): ACADEMY_WEB_PRACTICE_PILOT_LOGIN lists GitHub logins (see
+// server/academy/pilot-accounts.mjs). Like the global switch it is read only with the session routes mounted. Unset,
+// empty or without sessions it does nothing: no session read, no header, the bytes pinned from main.
+const webPracticePilot = parsePilotAccounts(process.env.ACADEMY_WEB_PRACTICE_PILOT_LOGIN);
+const webPracticePilotOn =
+  !webPracticeSessions && sessionService !== undefined && pilotConfigured(webPracticePilot);
+if (process.env.ACADEMY_WEB_PRACTICE_PILOT_LOGIN) {
+  if (webPracticePilotOn) console.log("[academy-sessions] web practice pilot accounts: on");
+  else if (webPracticeSessions)
+    console.warn("[boot] ACADEMY_WEB_PRACTICE_PILOT_LOGIN ignored: the global switch is on");
+  else
+    console.warn(
+      "[boot] ACADEMY_WEB_PRACTICE_PILOT_LOGIN ignored: ACADEMY_SESSIONS is not on or no account is listed",
+    );
+}
+app.get("/api/sign-in-options", async (c) => {
   const options = mcpAuthConfig
     ? { zitadel: zitadelSignIn(), connectedApps: true }
     : { zitadel: zitadelSignIn() };
-  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions) return c.json(options);
+  // The answer depends on who asks only when the pilot switch is configured; the session read is for that case alone.
+  let pilotPractice = false;
+  if (webPracticePilotOn) {
+    const user = (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user;
+    pilotPractice = isPilotAccount(webPracticePilot, user);
+  }
+  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !webPracticePilotOn)
+    return c.json(options);
   c.header("Cache-Control", "no-store");
   return c.json({
     ...options,
     ...(studyPlanWeb ? { studyPlan: true } : {}),
-    ...(webPracticeSessions ? { webPracticeSessions: true } : {}),
+    ...(webPracticeSessions || pilotPractice ? { webPracticeSessions: true } : {}),
     ...(webMockSessions ? { webMockSessions: true } : {}),
   });
 });
