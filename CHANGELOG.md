@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.1.148](https://github.com/mctlhq/mctl-academy/compare/0.1.147...0.1.148) (2026-12-09)
+
+
+### Features
+
+* **mcp:** add annotations.title to the read-only tools ([6068eda](https://github.com/mctlhq/mctl-academy/commit/6068eda950c098106e703cf50999637be38c1f3c))
+* **mcp:** add annotations.title to the read-only tools ([96fd468](https://github.com/mctlhq/mctl-academy/commit/96fd4682886112236b53492220eda04a53901514))
+* **mcp:** let Glama connect to /mcp/me by CIMD ([5fa34e5](https://github.com/mctlhq/mctl-academy/commit/5fa34e505df74f203b49b3a1ba6e0bd094d8a587))
+* **mcp:** let Glama connect to /mcp/me by CIMD ([67a6279](https://github.com/mctlhq/mctl-academy/commit/67a62790bd5aaed3359be0fb71e6711be6d60ef7))
+* **oauth:** add the practice scope latch and consent copy ([d066a6d](https://github.com/mctlhq/mctl-academy/commit/d066a6dc802a2235c6a923fd711a96ffde78aad8))
+* **oauth:** add the practice scope latch, consent copy and pilot gate ([faccc01](https://github.com/mctlhq/mctl-academy/commit/faccc01bff05f98a5f35734daefc97a080ef8cd0))
+* **oauth:** keep practice scopes to the pilot account, client and term ([634a6bf](https://github.com/mctlhq/mctl-academy/commit/634a6bffe9e27853a5e0b00956e7d3e82df528f4))
+* **sessions:** add a per-account switch for the web practice screen ([f02e528](https://github.com/mctlhq/mctl-academy/commit/f02e528d7c3f314c2cd7f795ebd9bed5b5f03d86))
+* **sessions:** add a per-account switch for the web practice screen ([334b98a](https://github.com/mctlhq/mctl-academy/commit/334b98a110e6572de9eb394299db7f2c5a6f6ffb))
+* **sessions:** add per-call hooks to the session service ([13b122a](https://github.com/mctlhq/mctl-academy/commit/13b122a884254c5a055cf5d2bcd424c12b9da401))
+* **sessions:** add per-call hooks to the session service ([735179c](https://github.com/mctlhq/mctl-academy/commit/735179cf599065bf1129dd99e17f0aeaeeea50be))
+* **sessions:** add the read-phase practice tools to /mcp/me ([f54923f](https://github.com/mctlhq/mctl-academy/commit/f54923ff25222ea377da32aa756debed90ba70dd))
+* **sessions:** add the read-phase practice tools to /mcp/me ([3685390](https://github.com/mctlhq/mctl-academy/commit/36853908c1aae1a0ff8b669f02fa3c97ab29e382))
+
+
+### Bug Fixes
+
+* address review round 1 on the session hooks ([eeeb24a](https://github.com/mctlhq/mctl-academy/commit/eeeb24a143024cb9f55ff27a2c9c9341121ad804))
+* **oauth:** refuse a repeated scope or client_id in the practice gate ([8d77a65](https://github.com/mctlhq/mctl-academy/commit/8d77a658a852d3c18d0122628f5e631c53d33507))
+* **pilot:** address review round 1 ([81cd3e1](https://github.com/mctlhq/mctl-academy/commit/81cd3e131ff2a4a3ff7b4793a3e277e5c374af39))
+* **pilot:** address review round 2 ([c8454a1](https://github.com/mctlhq/mctl-academy/commit/c8454a144928158e5304dcc640e6cc0ef7465f69))
+* **pilot:** one fail-closed pilot config per the deploy-time table ([b02e7b9](https://github.com/mctlhq/mctl-academy/commit/b02e7b9bf0d03b0b2904f069f43a833a9ba7438f))
+* **pilot:** one fail-closed pilot config per the deploy-time table ([1027666](https://github.com/mctlhq/mctl-academy/commit/102766668256ac3d93ff9cbde89dfafd7caa05dd))
+* **privacy:** restore the privacy text from before the practice scopes ([c04533a](https://github.com/mctlhq/mctl-academy/commit/c04533a8668ac6675e240352fcd25e17b6052caf))
+* **privacy:** restore the privacy text from before the practice scopes ([da3202a](https://github.com/mctlhq/mctl-academy/commit/da3202ad69e8c6f52937efb950a41019f52ed1b1))
+* **session-app:** align the session hooks with the [#746](https://github.com/mctlhq/mctl-academy/issues/746) write path ([d9fe165](https://github.com/mctlhq/mctl-academy/commit/d9fe1653ae3cda9a12ccbf5fac329fb576426df5))
+* **sessions:** align the session hooks with the [#746](https://github.com/mctlhq/mctl-academy/issues/746) write path ([50af143](https://github.com/mctlhq/mctl-academy/commit/50af143c9e1d84f828dc44b5f69adb6002f21e8b))
+* **sessions:** gate the session a start with replace names ([316b8af](https://github.com/mctlhq/mctl-academy/commit/316b8afde8a2fcfbcbf0047186d4e9942e578a58))
+
 ## [0.1.147](https://github.com/mctlhq/mctl-academy/compare/0.1.146...0.1.147) (2026-12-09)
 
 

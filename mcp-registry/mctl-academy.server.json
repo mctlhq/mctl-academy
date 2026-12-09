@@ -3,7 +3,7 @@
   "name": "io.github.mctlhq/mctl-academy",
   "title": "MCTL Academy",
   "description": "Your MCTL Academy practice progress per course, and the course catalog. Read-only; OAuth sign-in.",
-  "version": "0.1.147",
+  "version": "0.1.148",
   "websiteUrl": "https://academy.mctl.ai/mcp-guide",
   "repository": {
     "url": "https://github.com/mctlhq/mctl-academy",
