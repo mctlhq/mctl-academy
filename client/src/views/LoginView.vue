@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { MButton } from "@mctlhq/ui";
 import { authClient } from "../authClient";
 import OAuthSignIn from "../components/OAuthSignIn.vue";
+import ReviewerSignIn from "../components/ReviewerSignIn.vue";
 import { authorizeContinueUrl } from "../services/oauthConsent";
 
 /**
@@ -22,11 +23,13 @@ const checking = computed(() => session.value?.isPending ?? true);
 // which boots this view: offer no sign-in then, like /oauth/consent. A failed
 // read of the flag is "unavailable", never "on".
 const flagOn = ref<boolean | null>(null);
+const reviewerLogin = ref(false);
 onMounted(async () => {
   try {
     const res = await fetch("/api/sign-in-options");
-    const body = res.ok ? ((await res.json()) as { connectedApps?: unknown }) : null;
+    const body = res.ok ? ((await res.json()) as { connectedApps?: unknown; reviewerLogin?: unknown }) : null;
     flagOn.value = body?.connectedApps === true;
+    reviewerLogin.value = body?.reviewerLogin === true;
   } catch {
     flagOn.value = false;
   }
@@ -53,6 +56,7 @@ function continueToApp() {
     <template v-else>
       <p>An app asked to read your progress in mctl Academy. Sign in to review the request.</p>
       <OAuthSignIn callback-url="/" :oauth-query="raw" />
+      <ReviewerSignIn v-if="reviewerLogin" @signed-in="continueToApp" />
     </template>
   </section>
 </template>

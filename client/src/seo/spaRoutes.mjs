@@ -13,6 +13,7 @@ export const PRIVACY_PATH = "/privacy";
 
 /** The support page: where to report a problem (client/src/seo/supportPage.mjs). */
 export const SUPPORT_PATH = "/support";
+export const TERMS_PATH = "/terms";
 
 export const STATIC_SPA_PATHS = Object.freeze([
   "/",
@@ -24,6 +25,7 @@ export const STATIC_SPA_PATHS = Object.freeze([
   "/mcp-guide",
   PRIVACY_PATH,
   SUPPORT_PATH,
+  TERMS_PATH,
 ]);
 
 /** The OAuth consent page the provider redirects to (server/academy/mcp-auth.mjs). */

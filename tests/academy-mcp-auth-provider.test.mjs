@@ -2,7 +2,11 @@ import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { REVIEWER_EMAIL, REVIEWER_ID } from "../server/academy/reviewer.mjs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 
@@ -12,6 +16,7 @@ const db = await createThrowawayDb();
 if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
 process.env.ACADEMY_MCP_AUTH = "on";
+process.env.ACADEMY_REVIEWER_LOGIN = "on";
 process.env.PUBLIC_BASE_URL = "http://localhost:8080";
 process.env.BETTER_AUTH_URL = "http://localhost:8080";
 process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
@@ -460,3 +465,67 @@ test(
     assert.equal(anon.status, 401);
   },
 );
+
+test("directory reviewer can sign in and authorize the personal read-only MCP tools", opt, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "academy-reviewer-bundle-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  execFileSync(process.execPath, ["scripts/build-content-bundle.mjs"], {
+    env: {
+      ...process.env,
+      ACADEMY_SERVER_GENERATED_DIR: dir,
+      ACADEMY_BUNDLE_OUT: join(dir, "client-bundle.json"),
+      ACADEMY_CATALOG_OUT: join(dir, "client-catalog.json"),
+      ACADEMY_SITEMAP_OUT: join(dir, "sitemap.xml"),
+    },
+    stdio: "ignore",
+  });
+  const password = randomBytes(24).toString("base64url");
+  const provision = () =>
+    execFileSync(process.execPath, ["scripts/provision-reviewer.mjs"], {
+      env: { ...process.env, ACADEMY_MCP_GENERATED_DIR: dir, ACADEMY_REVIEWER_PASSWORD: password },
+    });
+  provision();
+  provision();
+  const {
+    rows: [seeded],
+  } = await authPool.query("SELECT count(*)::int AS count FROM attempts WHERE user_id = $1", [REVIEWER_ID]);
+  assert.equal(seeded.count, 8);
+
+  const passwordRequest = (path, email, supplied) =>
+    app.request(`${BASE}/api/auth/${path}`, {
+      method: "POST",
+      headers: { Origin: BASE, "content-type": "application/json", "cf-connecting-ip": "192.0.2.1" },
+      body: JSON.stringify({ email, name: "Extra test user", password: supplied }),
+    });
+  assert.equal((await passwordRequest("sign-up/email", "other@example.invalid", password)).ok, false);
+  assert.equal((await passwordRequest("sign-in/email", "other@example.invalid", password)).status, 401);
+  assert.equal((await passwordRequest("sign-in/email", REVIEWER_EMAIL, "wrong-password")).status, 401);
+  const signedIn = await passwordRequest("sign-in/email", REVIEWER_EMAIL, password);
+  assert.equal(signedIn.status, 200);
+  assert.equal((await signedIn.json()).user.id, REVIEWER_ID);
+  const cookie = signedIn.headers
+    .getSetCookie()
+    .map((entry) => entry.split(";", 1)[0])
+    .join("; ");
+  assert.ok(cookie);
+
+  const clientId = "directory-reviewer-test-client";
+  await createClient(clientId);
+  const grant = await fullFlow(cookie, clientId);
+  const response = await app.request(`${BASE}/mcp/me`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${grant.access_token}`,
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  assert.equal(response.status, 200);
+  const { result } = await response.json();
+  assert.deepEqual(
+    result.tools.map((tool) => tool.name),
+    ["academy_catalog", "academy_course", "academy_get_progress"],
+  );
+  for (const tool of result.tools) assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+});

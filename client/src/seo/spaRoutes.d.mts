@@ -1,6 +1,7 @@
 // Types for spaRoutes.mjs (plain JavaScript so the server can import it).
 export const PRIVACY_PATH: string;
 export const SUPPORT_PATH: string;
+export const TERMS_PATH: string;
 export const STATIC_SPA_PATHS: readonly string[];
 export const CONSENT_PATH: string;
 export const LOGIN_PATH: string;

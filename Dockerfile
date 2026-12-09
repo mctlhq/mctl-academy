@@ -41,7 +41,7 @@ COPY migrations ./migrations
 # One operator script, run only by a one-shot Kubernetes Job (docs/mcp-pilot-operator-runbook.md):
 # `bun scripts/oauth-client.mjs <create|disable|list>`. It is not started by CMD and adds no
 # route; it imports only server/ files already copied above and ./package.json.
-COPY scripts/oauth-client.mjs ./scripts/oauth-client.mjs
+COPY scripts/oauth-client.mjs scripts/provision-reviewer.mjs ./scripts/
 COPY --from=builder /app/client/dist ./client/dist
 # server/spa.mjs renders course pages with the client's own head-tag builder
 # and route list, and checks course ids against the generated catalog. The
