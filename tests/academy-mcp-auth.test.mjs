@@ -100,6 +100,7 @@ describe("T2 invariants and the seam", () => {
       codeChallengeMethods: ["S256"],
       scopes: ["academy:progress.read", "offline_access"],
       requiredScope: "academy:progress.read",
+      practiceScopes: ["academy:practice.read", "academy:practice.write"],
       maxBearerLength: 256,
       prmPath: "/.well-known/oauth-protected-resource/mcp/me",
       asMetadataPath: "/.well-known/oauth-authorization-server/api/auth",

@@ -5,6 +5,7 @@ import {
   classifyConsentUrl,
   fetchConsentClient,
   isKnownScope,
+  isPracticeScope,
   parseConsentQuery,
   scopeLabel,
   submitConsent,
@@ -29,8 +30,18 @@ function stubFetch(response: { status: number; body?: unknown } | Error) {
 }
 
 describe("scope labels", () => {
-  it("labels both Academy scopes and nothing else", () => {
+  it("labels the Academy scopes and nothing else", () => {
     expect(scopeLabel("academy:progress.read")).toBe("Read your recorded progress");
+    expect(scopeLabel("academy:practice.read")).toBe(
+      "Read your practice sessions, including questions and your answers",
+    );
+    expect(scopeLabel("academy:practice.write")).toBe(
+      "Start and end practice sessions and record answers for you",
+    );
+    expect(isPracticeScope("academy:practice.read")).toBe(true);
+    expect(isPracticeScope("academy:practice.write")).toBe(true);
+    expect(isPracticeScope("academy:progress.read")).toBe(false);
+    expect(isPracticeScope("offline_access")).toBe(false);
     expect(scopeLabel("offline_access")).toBe("Stay connected after you sign out");
     expect(scopeLabel("academy:progress.write")).toBe("Other access");
   });

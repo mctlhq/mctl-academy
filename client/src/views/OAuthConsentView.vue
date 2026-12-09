@@ -8,6 +8,9 @@ import {
   COPY_CANNOT_READ,
   COPY_DISCONNECT,
   COPY_LEAVES_ACADEMY,
+  COPY_PRACTICE_READS,
+  COPY_PRACTICE_REMAINS,
+  COPY_PRACTICE_WRITES,
   COPY_READS,
   COPY_STAYS_CONNECTED,
 } from "../content/consentCopy";
@@ -15,6 +18,7 @@ import {
   appDisplayName,
   fetchConsentClient,
   isKnownScope,
+  isPracticeScope,
   navigateTop,
   parseConsentQuery,
   scopeLabel,
@@ -45,6 +49,9 @@ const flagOn = ref<boolean | null>(null);
 
 const appName = computed(() => (client.value ? appDisplayName(client.value) : ""));
 const hasUnknownScope = computed(() => (query.value?.scopes ?? []).some((s) => !isKnownScope(s)));
+const wantsPractice = computed(() => (query.value?.scopes ?? []).some(isPracticeScope));
+const wantsPracticeWrite = computed(() => query.value?.scopes.includes("academy:practice.write") ?? false);
+const wantsProgress = computed(() => query.value?.scopes.includes("academy:progress.read") ?? false);
 const wantsOffline = computed(() => query.value?.scopes.includes("offline_access") ?? false);
 
 async function loadClient(q: ConsentQuery) {
@@ -201,14 +208,17 @@ async function decide(accept: boolean) {
     </template>
 
     <template v-else-if="query">
-      <h1>Connect {{ appName }} to your Academy progress</h1>
+      <h1>
+        Connect {{ appName }} to your Academy {{ wantsPractice ? "progress and practice" : "progress" }}
+      </h1>
       <p v-if="notice" role="status">{{ notice }}</p>
 
       <section aria-labelledby="oauth-who">
         <h2 id="oauth-who">Who is asking</h2>
         <p>
           {{ appName }} (client id <code>{{ query.clientId }}</code
-          >) wants to read your progress in mctl Academy.
+          >) wants to
+          {{ wantsPractice ? "read your practice and progress in" : "read your progress in" }} mctl Academy.
         </p>
       </section>
 
@@ -220,8 +230,13 @@ async function decide(accept: boolean) {
             >)
           </li>
         </ul>
-        <p>{{ COPY_READS }}</p>
-        <p>{{ COPY_CANNOT_READ }}</p>
+        <p v-if="wantsProgress || !wantsPractice">{{ COPY_READS }}</p>
+        <template v-if="wantsPractice">
+          <p>{{ COPY_PRACTICE_READS }}</p>
+          <p v-if="wantsPracticeWrite">{{ COPY_PRACTICE_WRITES }}</p>
+          <p>{{ COPY_PRACTICE_REMAINS }}</p>
+        </template>
+        <p v-else>{{ COPY_CANNOT_READ }}</p>
         <p>{{ COPY_LEAVES_ACADEMY }}</p>
       </section>
 
