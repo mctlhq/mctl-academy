@@ -8,7 +8,9 @@
  * tests/fixtures/mcp-dashboard-flag-off.json was generated from main at
  * 814771c, before the dashboard code existed. Regenerate it only when a change
  * is meant to alter what a server without the dashboard flag answers (an SDK
- * bump, a catalogue view or tool change), and say so in that PR:
+ * bump, a catalogue view or tool change), and say so in that PR. It was
+ * regenerated when the tools gained `annotations.title`; only that field moved.
+ * To regenerate:
  *
  *   node tests/helpers/mcp-dashboard-wire.mjs --write
  */

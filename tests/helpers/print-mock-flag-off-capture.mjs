@@ -8,7 +8,8 @@
 // tests/fixtures/mock-flag-off-capture.json was recorded by running this file, unchanged, in a checkout of main
 // a2a953c (which has no ACADEMY_MOCK_SESSIONS and no ACADEMY_MCP_MOCK_AVAILABILITY code). Regenerate it only when
 // a change is meant to alter what a server without the two flags answers (an SDK bump, a security header, a
-// route or tool change), and say so in that PR:
+// route or tool change), and say so in that PR. It was regenerated when the tools gained `annotations.title`;
+// only that field of tools/list moved.
 //
 //   <the same environment as the test> node tests/helpers/print-mock-flag-off-capture.mjs --write
 //

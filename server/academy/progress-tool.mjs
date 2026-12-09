@@ -13,7 +13,7 @@
 import * as z from "zod";
 import { calculateProgressStats, isAttemptLog, recommendDomain, studyPlan } from "../../shared/progress.mjs";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
-import { READ_ONLY, ok, typedError } from "./mcp-result.mjs";
+import { ok, readOnlyTool, typedError } from "./mcp-result.mjs";
 import { emitLog } from "./runtime-report.mjs";
 import { authInfoOf } from "./mcp-protocol.mjs";
 import { PROGRESS_WIDGET_URI } from "./progress-widget.mjs";
@@ -91,7 +91,7 @@ export function registerProgressTool(
       description:
         "Your progress in one course: attempted, correct and unseen questions overall and per domain. Counts cover only attempts recorded on the server.",
       inputSchema: progressInput,
-      annotations: READ_ONLY,
+      annotations: readOnlyTool("Your progress in a course"),
       _meta: { ui: { resourceUri: dashboard ? dashboardUri : PROGRESS_WIDGET_URI } },
     },
     async ({ courseId }, extra) => {

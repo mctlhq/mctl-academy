@@ -7,7 +7,9 @@
  * code and reads neither variable. The wire fixture was regenerated when the
  * tool came to link dashboard view 1.0.1 and to list it after 1.0.0, and again
  * when it came to link 1.0.2 and to list it after 1.0.1: each time only the
- * view link of tools/list and the resource list of /mcp/me changed.
+ * view link of tools/list and the resource list of /mcp/me changed. It was
+ * regenerated again when the tools gained `annotations.title`, the only field
+ * that moved.
  *
  * - tests/fixtures/mcp-study-plan-flag-off.json: the capture of
  *   mcp-dashboard-wire.mjs with ACADEMY_MCP_DASHBOARD on, the state the plan

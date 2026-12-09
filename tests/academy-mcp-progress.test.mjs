@@ -59,6 +59,7 @@ test("registers one strict, read-only tool", () => {
   assert.equal(def.config.annotations.destructiveHint, false);
   assert.equal(def.config.annotations.idempotentHint, true);
   assert.equal(def.config.annotations.openWorldHint, false);
+  assert.equal(def.config.annotations.title, def.config.title);
   assert.equal(def.config.inputSchema.safeParse({ courseId: "course-one" }).success, true);
   assert.equal(def.config.inputSchema.safeParse({ courseId: "course-one", userId: "b" }).success, false);
   assert.equal(def.config.inputSchema.safeParse({ courseId: "Bad Id" }).success, false);
@@ -338,6 +339,8 @@ test("T-list: three strict read-only tools on /mcp/me, the two catalogue tools o
   for (const t of result.tools) {
     assert.equal(t.annotations.readOnlyHint, true, t.name);
     assert.equal(t.annotations.destructiveHint, false, t.name);
+    assert.ok(t.title, t.name);
+    assert.equal(t.annotations.title, t.title, t.name);
     assert.equal(t.inputSchema.additionalProperties, false, t.name);
   }
   // The catalogue tools answer exactly what the anonymous endpoint answers.
@@ -365,6 +368,7 @@ test("T-list: three strict read-only tools on /mcp/me, the two catalogue tools o
   }
   const tool = result.tools.find((t) => t.name === "academy_get_progress");
   assert.deepEqual(tool.annotations, {
+    title: "Your progress in a course",
     readOnlyHint: true,
     destructiveHint: false,
     idempotentHint: true,
