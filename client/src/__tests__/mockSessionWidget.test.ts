@@ -983,6 +983,8 @@ describe("A8a task 5: the view follow-ups", () => {
       } else {
         expect(page(), label).toContain("A mock exam is not available for this course yet.");
         expect(Array.from(document.querySelectorAll("#view li")).map((x) => x.textContent)).toEqual(lines);
+        // No deficits: the sentence alone, with no empty list after it.
+        expect(document.querySelector("#view ul") !== null, label).toBe(lines.length > 0);
         expect(page(), label).not.toMatch(
           /\d+ questions, \d+ minutes|eligible questions|Most questions repeat/,
         );
@@ -1093,6 +1095,62 @@ describe("A8a task 5: the view follow-ups", () => {
     expect(starts()).toHaveLength(2);
     expect(starts()[1]).toEqual(starts()[0]);
     expect(heading()).toBe("Question 1 of 7");
+  });
+
+  it("T15 (e): a Reload that fails keeps the start's outcome unknown: no start control, and Retry keeps the key", async () => {
+    // Control: perform() clearing S.unknown before a read again (review round 1, R1-1): the failed Reload
+    // releases the start controls, and Yes sends a second start with a new key.
+    const busy = { isError: true, content: [{ type: "text", text: "429 Too Many Requests" }] };
+    const failures: Array<[string, unknown]> = [
+      ["lost", null],
+      ["busy", busy],
+      ["refused", fn("invalid_request")],
+    ];
+    for (const [label, answer] of failures) {
+      const { mock, host } = await mockEntry();
+      const starts = () => toolCalls({ host }).filter((c) => c.name === "academy_start_session");
+      button("Start mock exam")!.click();
+      button("Yes, start the exam")!.click();
+      await host.settle(() => null);
+      await run({ mock: { tool: () => answer } as unknown as Mock, host }, "Reload");
+      expect(toolCalls({ host }).at(-1), label).toEqual({
+        name: "academy_get_session",
+        arguments: { courseId: "course-m", mode: "mock_exam" },
+      });
+      const shown = buttons().filter((b) => /^(Start mock exam|Yes, start the exam)$/.test(b.textContent!));
+      expect(shown.length, label).toBe(1);
+      expect(shown[0].disabled, label).toBe(true);
+      shown[0].click();
+      if (button("Not now")) button("Not now")!.click();
+      expect(
+        buttons().filter((b) => /start/i.test(b.textContent!) && !b.disabled),
+        label,
+      ).toEqual([]);
+      expect(button("Retry"), label).toBeDefined();
+      expect(button("Reload"), label).toBeDefined();
+      expect(starts(), label).toHaveLength(1);
+      await run({ mock, host }, "Retry");
+      expect(starts(), label).toHaveLength(2);
+      expect(starts()[1], label).toEqual(starts()[0]);
+      expect(heading(), label).toBe("Question 1 of 7");
+      teardown();
+    }
+  });
+
+  it("T15 (e): startMock itself refuses while a start's outcome is unknown", async () => {
+    // Control: startMock without its `|| S.unknown` guard. The rendered controls are disabled, so the test
+    // re-enables the button by hand to reach the handler: a new key would be sent.
+    const { mock, host } = await mockEntry();
+    button("Start mock exam")!.click();
+    button("Yes, start the exam")!.click();
+    await host.settle(() => null);
+    const yes = button("Yes, start the exam")!;
+    yes.disabled = false;
+    yes.click();
+    await host.settle((n: string, a: Loose) => mock.tool(n, a));
+    const starts = toolCalls({ host }).filter((c) => c.name === "academy_start_session");
+    expect(starts).toHaveLength(1);
+    expect(page()).toContain("We could not confirm that this went through.");
   });
 
   it("T17 (g): a course read of another course shows no numbers and no mock start", async () => {

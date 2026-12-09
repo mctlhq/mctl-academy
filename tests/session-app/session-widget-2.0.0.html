@@ -564,7 +564,9 @@
           acted = true;
           const again = S.unknown === spec;
           S.flight = spec.kind;
-          S.unknown = S.retry = null;
+          // A read (not retryable) leaves an unknown write unknown: only its own outcome can settle it.
+          if (spec.retryable) S.unknown = null;
+          S.retry = null;
           S.notice = "";
           render(false);
           say(WORKING[spec.kind]);
@@ -1395,7 +1397,11 @@
               const t = a.domains && a.domains.find((x) => x.domainId === d.domainId);
               list.append(element("li", `${t ? t.title : d.domainId}: needs ${d.need}, has ${d.eligible}.`));
             }
-            nodes.push(P("A mock exam is not available for this course yet."), list, ...webNodes(true));
+            nodes.push(
+              P("A mock exam is not available for this course yet."),
+              a.deficits.length ? list : null,
+              ...webNodes(true),
+            );
           } else if (!S.confirmStart) {
             nodes.push(
               actions(button("Start mock exam", () => ((S.confirmStart = true), render(true)), off)),
