@@ -24,6 +24,7 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
  * publishes one document for grok.com and console.x.ai; Cursor one for its
  * agents and bot on www.cursor.com, on the bare origin. Hermes Agent publishes
  * one document per pod and server on AgentsPodium, which owns the callbacks.
+ * Glama publishes one document for its directory's connector test profiles.
  */
 const METADATA_PATHS = Object.freeze({
   "https://claude.ai": /^\/oauth\/[a-z0-9-]+-client-metadata$/,
@@ -34,6 +35,7 @@ const METADATA_PATHS = Object.freeze({
   "https://antigravity.google": /^\/oauth\/client-metadata\.json$/,
   "https://www.town.com": /^\/\.well-known\/oauth-client-id$/,
   "https://agentspodium.com": /^\/oauth\/mcp\/clients\/[a-z0-9-]{1,64}\/[a-z0-9-]{1,64}\.json$/,
+  "https://glama.ai": /^\/api\/app\/mcp\/oauth\/client-metadata\.json$/,
 });
 
 /** Exact origin from the list and that vendor's document path, nothing else. */

@@ -29,6 +29,12 @@ id is typed and no operator registers anything. Off by default.
   - `https://agentspodium.com/oauth/mcp/clients/<pod>/<server>.json` (Hermes
     Agent): one document per pod, public client. Any pod may connect: the
     redirect URIs sit on agentspodium.com, which AgentsPodium owns.
+  - `https://glama.ai/api/app/mcp/oauth/client-metadata.json` (Glama): a public
+    client, PKCE only, with its one callback on glama.ai. Glama's directory
+    health-checks a listed connector hourly with a test profile the owner signs
+    into; until this entry the profile stopped at `invalid_client` ("client_id
+    URL is not permitted by the server's fetch policy") and the `/mcp/me`
+    listing showed as unhealthy.
 
 ## Client authentication
 
