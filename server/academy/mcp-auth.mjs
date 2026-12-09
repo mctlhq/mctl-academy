@@ -11,6 +11,13 @@ export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
 /** Second switch, only meaningful with ACADEMY_MCP_AUTH=on: let trusted clients register by CIMD. */
 export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
+/**
+ * Third switch, only meaningful with ACADEMY_MCP_AUTH=on (issue #746, the "scope latch" of the A4 design): the
+ * provider accepts the practice scopes. Nothing is advertised (metadata, PRM and the 401 challenge keep the baseline)
+ * and no tool needs a practice scope until the session tools exist, so on its own it changes no grant. Once a practice
+ * grant exists it is the rollback floor: turning it off first needs those grants revoked (docs, rollout).
+ */
+export const MCP_PRACTICE_FLAG = "ACADEMY_PRACTICE_SCOPES";
 
 function deepFreeze(value) {
   if (value && typeof value === "object") {
@@ -49,6 +56,8 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   scopes: ["academy:progress.read", "offline_access"],
   // The only scope /mcp/me requires; offline_access is requested, not required.
   requiredScope: "academy:progress.read",
+  // Accepted by the provider only with ACADEMY_PRACTICE_SCOPES=on, never advertised, never required by /mcp/me.
+  practiceScopes: ["academy:practice.read", "academy:practice.write"],
   maxBearerLength: 256,
   prmPath: "/.well-known/oauth-protected-resource/mcp/me",
   // RFC 8414 section 3.1: the well-known segment goes before the issuer's
@@ -116,7 +125,7 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
  * a client picks its method from this list. Introspection is blocked, so it is
  * not advertised at all.
  * @param {object} meta
- * @param {{ cimd?: boolean }} config
+ * @param {{ cimd?: boolean, practice?: boolean }} config
  */
 export function advertisedAuthMetadata(meta, config) {
   const methods = config.cimd
@@ -132,6 +141,9 @@ export function advertisedAuthMetadata(meta, config) {
   );
   out.token_endpoint_auth_methods_supported = [...methods];
   out.revocation_endpoint_auth_methods_supported = [...methods];
+  // The provider lists every scope it accepts; the practice scopes are advertised nowhere (A4 D4: only in a
+  // per-tool refusal), so the document stays what it was.
+  if (config.practice) out.scopes_supported = [...MCP_AUTH_INVARIANTS.scopes];
   return out;
 }
 
@@ -166,7 +178,7 @@ function readUrl(env, name, isProduction) {
 }
 
 /**
- * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean }> }}
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean, practice?: boolean }> }}
  *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
  */
 export function readMcpAuthConfig(env, { isProduction }) {
@@ -214,6 +226,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
       issuerOrigin: pub.url.origin,
       resource,
       ...(env[MCP_CIMD_FLAG] === "on" ? { cimd: true } : {}),
+      ...(env[MCP_PRACTICE_FLAG] === "on" ? { practice: true } : {}),
     }),
   };
 }
@@ -223,14 +236,23 @@ export function readMcpAuthConfig(env, { isProduction }) {
  * validated config. Refresh rotation on every use is the plugin's behaviour
  * (it has no option for it); storeTokens is stated explicitly.
  */
-/** @param {{ resource: string, cimd?: boolean }} config */
+/** @param {{ resource: string, cimd?: boolean, practice?: boolean }} config */
 export function mcpAuthProviderOptions(config) {
   const inv = MCP_AUTH_INVARIANTS;
   return Object.freeze({
     disableJwtPlugin: inv.disableJwtPlugin,
     allowDynamicClientRegistration: inv.allowDynamicClientRegistration,
     storeTokens: inv.storeTokens,
-    scopes: [...inv.scopes],
+    scopes: config.practice ? [...inv.scopes, ...inv.practiceScopes] : [...inv.scopes],
+    // With the latch on a discovered client starts from the baseline and may ask for the practice scopes; consent
+    // is still required for each, and the provider's own metadata is cut back to the baseline.
+    ...(config.practice
+      ? {
+          advertisedMetadata: { scopes_supported: [...inv.scopes] },
+          clientRegistrationDefaultScopes: [...inv.scopes],
+          clientRegistrationAllowedScopes: [...inv.practiceScopes],
+        }
+      : {}),
     resources: [config.resource],
     // A discovered client is linked to the one resource, like an operator-created one.
     ...(config.cimd ? { clientRegistrationDefaultResources: [config.resource] } : {}),
