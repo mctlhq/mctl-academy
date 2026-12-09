@@ -447,8 +447,8 @@ const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate(proc
  * environment of its own against the real provider's session lookup.
  *
  * R7 is read here as "logged with the latch": the lines are written only when the latch (ACADEMY_PRACTICE_SCOPES) is
- * on, because with it off no practice scope exists and the pilot is off whatever the values say, and a latch-off boot
- * must print exactly what the baseline prints (tests/practice-sessions-boot.test.mjs). Rollout step 3 sets the values
+ * on, because with it off no practice scope exists and the pilot is off whatever the values say. Leaving a latch-off
+ * boot's output unchanged is a choice made here, not a property that a test enforces. Rollout step 3 sets the values
  * and the latch together, so the activation check reads these lines on that boot.
  *
  * @param {Record<string, string | undefined>} env

@@ -431,10 +431,21 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       const r = parseWebPracticeUsers(bad);
       assert.equal(r.state, "invalid", JSON.stringify(bad));
       assert.equal(r.users.size, 0, JSON.stringify(bad));
+      assert.equal(
+        bootLine("ACADEMY_WEB_PRACTICE_SESSIONS_USERS", r.state),
+        "[boot] ACADEMY_WEB_PRACTICE_SESSIONS_USERS: invalid",
+        JSON.stringify(bad),
+      );
     }
+    // The line for each state this parser yields. Writing it at boot is server/app.mjs's job (PR-D), which asserts
+    // the logged lines in tests/web-practice-pilot.test.mjs.
     assert.equal(
-      bootLine("ACADEMY_WEB_PRACTICE_SESSIONS_USERS", "missing"),
+      bootLine("ACADEMY_WEB_PRACTICE_SESSIONS_USERS", parseWebPracticeUsers(undefined).state),
       "[boot] ACADEMY_WEB_PRACTICE_SESSIONS_USERS: missing (unset or not synced)",
+    );
+    assert.equal(
+      bootLine("ACADEMY_WEB_PRACTICE_SESSIONS_USERS", two.state),
+      "[boot] ACADEMY_WEB_PRACTICE_SESSIONS_USERS: ok",
     );
   });
 });

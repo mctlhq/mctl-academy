@@ -333,6 +333,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       }
     });
 
+    // T4 here covers consent narrowed, revoked and given again, and the window end. "Expired" is a token property,
+    // covered by the bearer checks (tests/academy-mcp-auth-bearer.test.mjs: "expired row", "(d) session expired").
     it("T4: one connection, a mutable clock and a mutated consent; every call checks again", async () => {
       const pilot = await account("pilot");
       let clock = new Date("2027-01-07T23:59:59.999Z");
@@ -372,7 +374,9 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
 }
 
 it("the per-learner limit answers like a limiter", async () => {
-  // Exactly one id is the pilot, so a second learner can never share this adapter's counter.
+  // Exactly one id is the pilot, so a second learner can never share this adapter's counter: the per-learner keying
+  // (createPracticeMcp's `windows`, keyed by userId) is not observable through the adapter, and this test pins only
+  // the limit itself.
   const a = await account("pilot");
   const t = setup({ user: a });
   await consent(a, [...BASELINE, READ]);
