@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.149](https://github.com/mctlhq/mctl-academy/compare/0.1.148...0.1.149) (2026-12-09)
+
+
+### Features
+
+* prepare Academy for ChatGPT directory review ([b5d500f](https://github.com/mctlhq/mctl-academy/commit/b5d500f15a2b3097ee48305432bf2f4bd4c519d4))
+
 ## [0.1.148](https://github.com/mctlhq/mctl-academy/compare/0.1.147...0.1.148) (2026-12-09)
 
 
