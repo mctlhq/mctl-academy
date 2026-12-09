@@ -75,23 +75,31 @@ Authorization steps NOT included (none exists yet, #746):
 
 Each of these will add to every figure above.
 
-## View 2.0.0 (issue #711, A8a tasks 2 and 3): mock screens
+## View 2.0.0 (issue #711, A8a tasks 2, 3 and 5): mock screens
 
 View: `tests/session-app/session-widget-2.0.0.html`, URI `ui://academy/session/2.0.0`, SHA-256
-`5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2` (61,439 B raw, 15,076 B gzip -9; budgets 61,440
-and 16,384, A8-D5). The pin and the budget live in `tests/session-app-view-2.test.mjs` (no database). View 1.0.0 is not
+`c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318` (63,214 B raw, 15,536 B by gzip(1) -9 and 15,510 B
+as the budget test measures it, zlib with no file name; budgets 65,536 raw and 16,384 gzip, A8-D5 as revised on
+2026-12-08). The pin and the budget live in `tests/session-app-view-2.test.mjs` (no database); the harness test
+(`tests/session-app-mock-harness.test.mjs`) pins the same digest for what `resources/read` serves.
+
+Re-pinned in place (A8a task 5). Task 5 changed the view's bytes and kept the URI `ui://academy/session/2.0.0`. The
+rule that a changed byte is a new URI version protects hosts that may hold a published view; 2.0.0 has never been
+registered or served outside `tests/` (T1), so no host can hold it, and its new bytes were re-pinned under the same
+URI (the digest before task 5 was `5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2`, 61,439 B raw).
+From its registration on, any change is a new version. View 1.0.0 is not
 changed and its digest is checked again there. The practice behaviour of 2.0.0 is the whole practice suite of 1.0.0
 run on it (`client/src/__tests__/sessionWidget2Practice.test.ts`), with one case that does not apply (a mock is no
 longer read as a practice card) and one test fixture changed to a different unknown mode.
 
-Notes for later tasks. (1) The raw size is 61,439 of 61,440 B after the A7-D7 repeat disclosure was added (it was 192 B
-short of fitting; comments were trimmed to make room): any further change to the view needs the A8-D5 budget revision
-("revisit after the first build") from the owner, not a quiet bump of the pin. (2) The view reads an expired mock in the
+Notes for later tasks. (1) The raw size was 61,439 of 61,440 B after the A7-D7 repeat disclosure was added; the owner
+revised A8-D5 on 2026-12-08 (raw 65,536 B, gzip unchanged), and task 5 used 1,775 B of it (review rounds 1 and 2 included). Any later change to the view
+needs its own task and owner GO, and, if it does not fit, a new A8-D5 decision, never a quiet bump of the pin. (2) The view reads an expired mock in the
 shape the A7 code on main emits (`status: finished`, `finishedReason: expired`, no `correct` in the counts) and does
 not read `finalizationPending`; design.md's MCP read shape (`expired: true, finalizationPending: true`) must be lined
-up with it when the MCP read amendment is written. (3) The entry heading shows the course id, not the title that
-`academy_course` returns, and an unreadable delivered mock says "The practice session could not be read": presentation
-gaps, not safety ones. (4) `e2e/session-app-mock.spec.mjs` needs no database, but under the main `playwright.config.ts`
+up with it when the MCP read amendment is written. (3) Closed by task 5: the entry heading shows the title that
+`academy_course` returns (the id when it has none), and an unreadable delivered mock says "The mock exam could not be
+read." (4) `e2e/session-app-mock.spec.mjs` needs no database, but under the main `playwright.config.ts`
 its `webServer` starts the app, which needs `DATABASE_URL`: it runs in CI, and locally only with a config that has no
 `webServer`. `client/vite.config.ts` (test-only `server.deps.external`) is the one non-test file this work touches and
 does not affect the build.
@@ -112,12 +120,72 @@ MCP read).
 | T2: key recovery from the service (the real service and the database, through the real personal MCP router) | PASS (database, both eras; see the harness section below) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
 | T8: keyboard-only mock flow, arrow keys write nothing, polite announcements, focus on each new heading, 320 px, 44 px targets, no request and no CSP violation under `connect-src 'none'` | PASS (headless Chromium, sandboxed iframe, host stand-in over the in-memory stand-in; no database) | `e2e/session-app-mock.spec.mjs` |
 | T10: size, digest, no external reference | PASS | `tests/session-app-view-2.test.mjs` |
-| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4, both eras, view 2.0.0, over the harness | LOCAL (30 of 30 checks, 15 per era, 2026-12-08; not in CI: the package is not a dependency) | `tests/session-app/appbridge-run.mjs`; see the harness section below |
+| T10: official `AppBridge` of `@modelcontextprotocol/ext-apps` 2.0.4, both eras, view 2.0.0, over the harness | LOCAL (30 of 30 checks, 15 per era, 2026-12-09 on the task 5 bytes after review round 2; first run 2026-12-08 on the earlier bytes; not in CI: the package is not a dependency) | `tests/session-app/appbridge-run.mjs`; see the harness section below |
 | Task 3: the weakest-domain rule is shared: `client/src/exam/weakestDomain.ts` (A7, unchanged) is what both web results screens call; the view cannot import TypeScript, so it carries a copy and 12 data fixtures plus 2 meta tests (14 tests in all) keep the copy honest (answered, unanswered, withdrawn, ties both ways, all perfect, nothing scored, unknown title) against the function and the mounted `ServerMockResultsScreen` | PASS | `client/src/__tests__/mockResultsViewParity.test.ts` |
 | T3, T4, T5, T6, T7, T9 against the real service (clock, finalization, expiry, conflicts, availability, parity with the web component, call counts, the limiter) | PASS (database; the harness section below lists what each proves and the controls that were reverted) | `tests/session-app-mock-harness.test.mjs`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
+| T11 to T21 (A8a task 5): the view follow-ups (a) to (h); see "A8a task 5" below | PASS (jsdom: stand-in, and the database for T11 and T16) | `client/src/__tests__/mockSessionWidget.test.ts`, `client/src/__tests__/mockSessionWidgetHarness.test.ts` |
 | Replace of an active mock by a new start, the daily cap, learner erasure and the purge through the card | NOT_RUN | covered by the A7 server tests (`tests/session-mock-*.test.mjs`) without a card; no card test drives them |
 
 Not proven by anything above, as it stood after tasks 2 and 3 (task 4 closed the first three; see the harness section): that the real A7 service produces what the stand-in produces, the `mock_unavailable` deficits over the real start, the timer against the service clock; and any host.
+
+### A8a task 5: view follow-ups (2026-12-09)
+
+What changed in the view, all under `tests/`: (a) a start refused with `mock_unavailable` switches the entry screen to
+its unavailable block, built from the refusal's top-level `deficits` (domains named by id, as the refusal carries
+them; no bank-size line and no repeat disclosure, which came from the course read; no mock start; a refusal with an
+empty list shows the sentence alone; a malformed one keeps the generic text; `reason` is never shown); (b) the entry
+heading shows the course `title` as text, or the id when the title is missing, empty or not a string; (c) an unreadable
+delivered snapshot with `mode: "mock_exam"` says "The mock exam could not be read."; (d) `resultsSpec.ok` refuses a
+summary of another `sessionId`, mock and practice; (e) while a start's outcome is unknown both start controls are
+disabled and `startMock` refuses, so only Retry (same key) and Reload remain, and a Reload that fails (lost, busy or
+refused) leaves the start unknown, since a read never settles a write; (f) Reload from the mock entry reads
+`{courseId, mode: "mock_exam"}`, and its not-found says "No mock exam is open for this course."; (g) the course read is
+refused unless its `id` is the course asked for. (h) is tests only. `tests/session-app/appbridge-run.mjs` now checks
+the entry heading as "Mock exam: Course course-m" (b).
+
+The rule that a read never settles a write is global in 2.0.0, not limited to a mock start: `perform()` keeps
+`S.unknown` across a read, and `typed()`, `busy()` and `lost()` keep the unsure wording while it holds. It applies to
+every retryable write, a practice submit, skip, start and finish included. This is a deliberate difference from 1.0.0,
+whose `perform()` clears the unknown write before any read (`session-widget.html:436`): there a lost practice submit
+followed by a Reload that fails is forgotten, the notice of a lost read says "Nothing was changed.", and the submit
+can no longer be retried with its first key. In 2.0.0 answering stays disabled, the notice stays "may or may not be
+recorded", and Retry resends the first try (review round 3, R3-spec-2). The shared practice suite pins both sides.
+
+Each test was shown to be a detector: with its control mutated it failed, and with the view restored (byte-identical,
+checked by SHA-256) it passed. For T11 to T17 the control is the new behaviour reverted; for T18 to T21 an existing
+view line, mutated in a scratch copy only. Task 5 also names an existing line for T13 (`:287`, `:289`, the refusals in
+`readMockSnapshot`); that mutation makes the leaking snapshot readable, so it exercises the T2 no-leak refusal and not
+the mode-dependent wording of (c). The control recorded for T13 is therefore (c) reverted (review round 3).
+
+| Test | Where | Control mutated | Red with it | Green restored |
+| --- | --- | --- | --- | --- |
+| T11 (a) | both vitest files (harness: thin-bank start; jsdom: deficits, empty list, three malformed refusals) | the `mock_unavailable` branch of `typed()` disabled; for the empty list, the list appended with no deficits (review round 1) | yes (2 tests; 1 for the empty list) | yes |
+| T12 (b) | `mockSessionWidget.test.ts` | the heading renders `S.courseId` again | yes | yes |
+| T13 (c) | `mockSessionWidget.test.ts` (the T2 unreadable-mock cases expect the mock wording; a new test keeps the practice wording) | (c) reverted: the unreadable-snapshot wording of `fromDelivered` fixed to "practice session" (review round 3) | yes (4 tests: T13 and the three T2 unreadable-mock tests) | yes |
+| T14 (d) | `mockSessionWidget.test.ts` | the `sessionId` check of `resultsSpec.ok` removed | yes | yes |
+| T15 (e) | `mockSessionWidget.test.ts` (lost start: controls disabled, Retry keeps the key) | start controls disabled only in flight | yes | yes |
+| T15 (e), failed Reload | `mockSessionWidget.test.ts` (lost start, then a lost, a busy and a refused Reload: no enabled start, Retry and Reload offered, Retry keeps the key) | `perform()` clearing `S.unknown` before a read again (review round 1) | yes | yes |
+| T15 (e), failed Reload wording | `mockSessionWidget.test.ts` (the same lost, busy and refused Reload: the notice keeps "may or may not be recorded" and never says "Nothing was recorded" or "Nothing was changed") | `typed()`, `busy()` and `lost()` each with its refusal wording whatever `S.unknown` holds, one at a time (review round 2) | yes (each of the three) | yes |
+| T15 (e), lost practice start | `mockSessionWidget.test.ts` (a lost practice start: "Mock exam" disabled, a forced click sends no course read, Reload reads `{courseId}` without `mode`) | "Mock exam" disabled only in flight; `openMock` without its `!S.unknown` guard; each alone and both (review round 2) | yes (each) | yes |
+| T15 (e), the guard | `mockSessionWidget.test.ts` (the rendered controls are disabled, so the test re-enables "Yes, start the exam" by hand to reach `startMock`) | `startMock` without its `S.unknown` guard | yes | yes |
+| T16 (f) | `mockSessionWidgetHarness.test.ts` (a practice session active; recorded and unrecorded lost start) | `reload()` without `mode`, `gone()` without the mock-entry wording | yes (2 tests) | yes |
+| T17 (g) | `mockSessionWidget.test.ts` | the `id` check of `courseSpec.ok` removed | yes | yes |
+| T18 (h) | `mockSessionWidget.test.ts` (answer, clear, flag, unflag, with and without a receipt) | the `viewReceipt` assignment in `submit()` removed | yes | yes |
+| T19 (h) | `mockSessionWidget.test.ts` (driven without a view change: More results answered `session_finished` with another session's snapshot) | the `sessionId` comparison of `keep` in `adopt()` removed | yes | yes |
+| T19 (h), the cache reuse of `adopt()` (`same`, `prev.snap.sessionId === snap.sessionId`) | NOT_RUN: it cannot be driven without a view change (review round 3, R3-spec-1) | the comparison removed: no test fails (checked, all three mock vitest files green) | n/a | n/a |
+| Read never settles a write, practice (R3-spec-2) | `sessionWidget.test.ts` via `sessionWidget2Practice.test.ts` (a lost submit, then a lost, a busy and a refused Reload: answering disabled, the unsure notice, Retry resends the first try; the 1.0.0 run pins the old behaviour) | `perform()` clearing `S.unknown` before a read again (3 tests); `typed()`, `busy()` and `lost()` each with its refusal wording, one at a time (1 test each) | yes | yes |
+| T20 (h) | `mockSessionWidget.test.ts` | `i.status !== "withdrawn"` removed from `itemLine` | yes | yes |
+| T21 (h) | `mockSessionWidget.test.ts` | the two "No weak domain" endings swapped | yes | yes |
+
+Why the `same` comparison cannot be driven: `same` needs `at`, which only the mock move (`getSpec`) and the mock act
+(`mockActSpec`) pass, and both `ok()` refuse a snapshot whose `sessionId` is not the `sessionId` they sent. That
+`sessionId` is `S.snap.sessionId` when the spec was built, and `S.snap` is not replaced before the answer: one call is in
+flight at most, a host-delivered result is ignored once the card has made a call (`acted`), and every other change of
+`S.snap` goes through `adopt()` or a reset that also drops the retained `S.unknown` and `S.retry`. So when `same` is
+evaluated, `prev.snap.sessionId === snap.sessionId` already holds; the comparison is defence in depth. No view byte
+was spent on it.
+
+Not in task 5: `viewReceipt` on the mock start and finish (needs an amendment of the A4 deferred write schemas).
 
 ## A8a harness (issue #711, task 4): the real A7 domain on a database
 
@@ -192,7 +260,12 @@ copy of the view, so the detector is shown red on every run.
 
 AppBridge run, 2026-12-08: `@modelcontextprotocol/ext-apps` 2.0.4 installed in a scratch directory (not in the repository),
 `APPBRIDGE_DIR=<dir> DATABASE_URL=... node tests/session-app/appbridge-run.mjs`, view SHA-256
-`5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2`: 30 of 30 passed. The official `AppBridge` runs in the Node
+`5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2`: 30 of 30 passed. Repeated on 2026-12-09 for A8a
+task 5 on view SHA-256 `7816a4aac8248937b7f0d1d78c23ff7bd409671c0072d9888eaaecbe39ce5efb`, same package and method,
+the entry check now reading the title heading: 30 of 30 passed (15 per era), LOCAL. Repeated again on 2026-12-09 after
+review round 1 of task 5, on view SHA-256 `461670da80b5fb73029fad794b6beaa17798c39df523e4b3f21d8c2a66a998ee`: 30 of 30
+passed (15 per era), LOCAL. Repeated again on 2026-12-09 after review round 2, on view SHA-256
+`c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318`: 30 of 30 passed (15 per era), LOCAL. The official `AppBridge` runs in the Node
 process and relays to the sandboxed iframe of a headless Chromium page; in the modern era it forwards `tools/call` itself
 through a v2 `Client` pinned to 2026-07-28, in the legacy era through `oncalltool` with the 2025-11-25 client of the v1 SDK.
 Not covered: the double-iframe proxy of web hosts, any commercial host, the two timeouts (unit-tested only), and the browser
@@ -200,11 +273,9 @@ keyboard run (T8), which still runs on the DB-free stand-in (`e2e/session-app-mo
 
 Findings of the harness, for the owner and for later tasks (none changes the view):
 
-- The view is unchanged: the 1.0.0 and 2.0.0 digests and the 61,439 of 61,440 B size stand. No defect that needs bytes was found.
-- Over a real start of a course that is unavailable (or became so), the card shows the generic refusal ("The server refused
-  this request. Nothing was recorded."), not the deficits: `typed()` knows no `mock_unavailable`. The entry screen names the deficits
-  from `academy_course` before the start, so this only shows when the bank changes between the entry and the start. A presentation
-  gap, not a safety one; fixing it costs view bytes and needs the A8-D5 budget decision.
+- The view was unchanged by task 4 (61,439 of 61,440 B then). No defect that needs bytes was found.
+- Over a real start of a course that is unavailable (or became so), the card showed the generic refusal, not the deficits.
+  Closed by task 5 (a): the card now shows the refusal's deficits (T11).
 - With an unreadable availability the entry screen stays on its first screen with "That could not be read. Nothing was changed."
   and offers the practice start and "Mock exam" again, never a mock start.
 - The real service finalizes on a web read and a late write; only the harness read is "no finalize" (above). When the MCP read

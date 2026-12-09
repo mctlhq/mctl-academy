@@ -14,10 +14,14 @@ const V1 = read("session-widget.html");
 const V2 = read("session-widget-2.0.0.html");
 const sha = (/** @type {string} */ text) => createHash("sha256").update(text).digest("hex");
 
-/** A changed byte of a view is a new version of the URI, never a new digest here. */
+/**
+ * A changed byte of a published view is a new version of the URI, never a new digest here. One exception, A8a task 5
+ * (issue #711): 2.0.0 has never been registered or served outside tests/ (T1), so no host can hold it, and its follow-up
+ * bytes were re-pinned in place under the same URI. From its registration on, any change is a new version.
+ */
 const PINNED_V1 = "a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c";
-const PINNED_V2 = "5156ead58ec31b6cea308baa99a32894d0dcbb2618339a084a5cc3d3f36825e2";
-const BUDGET_V2 = { raw: 61_440, gzip: 16_384 };
+const PINNED_V2 = "c282c302749c97a306844f21d81023146dec83128d5d542ac4910c87c714e318";
+const BUDGET_V2 = { raw: 65_536, gzip: 16_384 };
 
 /** The same scan as tests/session-app-harness.test.mjs (that file needs a database, this one must not). */
 function staticFindings(/** @type {string} */ html) {

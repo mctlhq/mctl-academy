@@ -782,6 +782,49 @@ describe("load: a 429 is shown as service busy and never retried by the card", (
     });
   }
 
+  // A8a task 5 review round 3 (R3-spec-2): in 2.0.0 a read never settles a write, for every retryable write, a
+  // practice submit included. A lost submit followed by a Reload that fails (lost, busy or refused) stays unknown:
+  // answering stays off, the notice is the unsure one, and Retry resends the first try. This is a deliberate
+  // difference from 1.0.0, whose perform() clears the unknown write before any read: there the lost Reload is a
+  // plain unreadable read, and the submit can no longer be retried with its first key. Control (scratch copy of 2.0.0): perform() clearing
+  // S.unknown before a read again.
+  const failedReloads: Array<[string, (m: Message) => Promise<void>]> = [
+    ["lost", (m) => fail(m, { code: -32000, message: "connection reset" })],
+    ["busy", (m) => fail(m, { code: 429, message: "x" })],
+    ["refused", (m) => answer(m, typedErr("invalid_request"))],
+  ];
+  for (const [name, reloadFails] of failedReloads) {
+    it(`a lost submit, then a ${name} Reload: ${isV2 ? "still unknown (2.0.0)" : "1.0.0 clears it"}`, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      const firstSent = JSON.parse(JSON.stringify(calls(sent)[1].params));
+      await fail(calls(sent)[1], { code: -32000, message: "connection reset" });
+      expect(page()).toContain("could not confirm");
+      button("Reload")!.click();
+      expect(calls(sent)[2].params).toEqual({ name: "academy_get_session", arguments: { sessionId: SID } });
+      await reloadFails(calls(sent)[2]);
+      if (!isV2) {
+        // 1.0.0: the submit is forgotten. A lost read says nothing was changed, and the card offers only Try
+        // again for the read, never a Retry of the submit.
+        if (name === "lost") expect(page()).toContain("That could not be read. Nothing was changed.");
+        expect(button("Retry")).toBeUndefined();
+        return;
+      }
+      expect(page()).toContain("may or may not be recorded");
+      expect(page()).not.toMatch(/Nothing was (recorded|changed)/);
+      expect(radios().every((r) => r.disabled)).toBe(true);
+      for (const label of ["Check answer", "Skip", "End session"])
+        expect(button(label)?.disabled ?? true, label).toBe(true);
+      expect(button("Reload")).toBeDefined();
+      button("Retry")!.click();
+      expect(calls(sent)).toHaveLength(4);
+      expect(JSON.parse(JSON.stringify(calls(sent)[3].params))).toEqual(firstSent);
+      await answer(calls(sent)[3], submitOk({ replayed: true }));
+      expect(heading()).toBe("Not correct");
+    });
+  }
+
   it("a lost send, a retry, then a typed refusal leaves no stale Retry", async () => {
     const sent = await liveCard();
     choose("a");

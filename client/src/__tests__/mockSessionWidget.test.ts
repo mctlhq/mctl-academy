@@ -30,6 +30,7 @@ import {
 // tests/session-app/CONFORMANCE.md: nothing here goes through an MCP route, the A8a harness (task 4) or a database.
 const VIEW = viewHtml("session-widget-2.0.0.html");
 const ANSWERABLE = "ai.mctl.academy/answerable";
+const MOCK_MODE = "mock_exam";
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const bankM = mockBankOf([courseM()]);
@@ -109,7 +110,7 @@ describe("the entry screen (design: Entry; the view side of T6)", () => {
     expect(buttons().map((b) => b.textContent)).toEqual(["Start practice", "Mock exam"]);
     await run(ctx, "Mock exam");
     expect(toolCalls(ctx)).toEqual([{ name: "academy_course", arguments: { courseId: "course-m" } }]);
-    expect(heading()).toBe("Mock exam: course-m");
+    expect(heading()).toBe("Mock exam: Course course-m");
     expect(page()).toContain("not an official or proctored exam");
     expect(page()).toContain("7 questions, 10 minutes.");
     expect(page()).toContain("The course has 15 eligible questions.");
@@ -567,8 +568,10 @@ describe("unreadable mock results are unreadable, never a card (the controls of 
       const snap = unreadable(mutate);
       deliverResult({ structuredContent: { snapshot: snap }, _meta: { [ANSWERABLE]: true } });
       // An item-level `correct` is an unknown field the reader never draws; the counts are refused outright.
+      // T13 (A8a task 5 (c)): an unreadable mock says so in mock words. Control (scratch copy of the view): (c)
+      // reverted, the unreadable-snapshot wording of fromDelivered fixed to "practice session".
       if (snap.counts.correct !== undefined || snap.counts.skipped !== undefined) {
-        expect(heading()).toBe("The practice session could not be read.");
+        expect(heading()).toBe("The mock exam could not be read.");
         expect(radios()).toHaveLength(0);
       } else {
         expect(page()).not.toMatch(/correct/i);
@@ -598,7 +601,7 @@ describe("unreadable mock results are unreadable, never a card (the controls of 
     for (const mutate of cases) {
       await mount(VIEW);
       deliverResult({ structuredContent: { snapshot: unreadable(mutate) }, _meta: { [ANSWERABLE]: true } });
-      expect(heading(), String(mutate)).toBe("The practice session could not be read.");
+      expect(heading(), String(mutate)).toBe("The mock exam could not be read.");
       expect(radios()).toHaveLength(0);
       teardown();
     }
@@ -695,7 +698,7 @@ describe("T2: the key cannot be recovered before the exam is finalized", () => {
     snap.counts.correct = 3;
     await mount(VIEW);
     deliverResult({ structuredContent: { snapshot: snap }, _meta: { [ANSWERABLE]: true } });
-    expect(heading()).toBe("The practice session could not be read.");
+    expect(heading()).toBe("The mock exam could not be read.");
     expect(page()).not.toContain("3");
   });
 
@@ -895,6 +898,383 @@ describe("review fixes: the repeat disclosure, the selection, the timer, withdra
       await resultsOf((s) => (s.score.denominator += 1));
       refused();
     });
+  });
+});
+
+// A8a task 5 (issue #711): the view follow-ups (a) to (h). Each test names its control; T11 to T17 fail with the new
+// behaviour of (a) to (g) reverted, T18 to T21 with the existing view line named mutated in a scratch copy.
+describe("A8a task 5: the view follow-ups", () => {
+  const RECEIPT = "ai.mctl.academy/viewReceipt";
+  const OTHER = "cccccccc-0000-4000-8000-0000000000cc";
+
+  /** The practice entry screen of course-m, as a delivered not_found with the course in `_meta`. */
+  async function entryScreen() {
+    const host = await mount(VIEW);
+    fromHost({
+      method: "ui/notifications/tool-result",
+      params: {
+        ...fn("not_found"),
+        _meta: { [ANSWERABLE]: true, "ai.mctl.academy/course": { id: "course-m" } },
+      },
+    });
+    await flushPromises();
+    return host;
+  }
+  const goodAvailability = () =>
+    fresh().tool("academy_course", { courseId: "course-m" }).structuredContent.mockAvailability;
+  /** The mock entry screen, its course read answered by `course` (the stand-in's answer when omitted). */
+  async function mockEntry(course?: object) {
+    const mock = fresh();
+    const host = await entryScreen();
+    button("Mock exam")!.click();
+    await host.settle((n: string, a: Loose) => (course ? { structuredContent: course } : mock.tool(n, a)));
+    return { mock, host };
+  }
+  /** A finished course-m mock whose results page is answered through `edit` (the stand-in's page, then edited). */
+  async function resultsVia(edit: (r: any) => void, bank: unknown = bankM) {
+    const mock = fresh(bank);
+    const courseId = bank === bankN ? "course-n" : "course-m";
+    mock.tool("academy_start_session", { courseId, idempotencyKey: key(1), mode: "mock_exam" });
+    const host = await mount(VIEW);
+    deliverResult(mock.delivered());
+    const ctx = { mock, host };
+    await run(ctx, "Continue");
+    await run(ctx, "Finish exam");
+    await run(ctx, "Finish exam");
+    await run(ctx, "Yes, finish the exam");
+    button("Show results")!.click();
+    await host.settle((n: string, a: Loose) => {
+      const r: any = mock.tool(n, a);
+      if (n === "academy_session_results") edit(r.structuredContent);
+      return r;
+    });
+    return ctx;
+  }
+  const paragraphs = () => Array.from(document.querySelectorAll("#view p")).map((x) => x.textContent);
+
+  it("T11 (a): a refused start with deficits shows them; a malformed refusal keeps the generic text", async () => {
+    // Control: (a) reverted (typed() without the mock_unavailable branch): the deficit lines never appear.
+    const refusal = (extra: object) => fn("mock_unavailable", extra);
+    const cases: Array<[object, string[] | null]> = [
+      [
+        { deficits: [{ domainId: "domain-2", need: 2, eligible: 1 }], reason: "deficit" },
+        ["domain-2: needs 2, has 1."],
+      ],
+      [{ deficits: [], reason: "quota_mismatch" }, []],
+      [{ reason: "deficit" }, null],
+      [{ deficits: "domain-2", reason: "deficit" }, null],
+      [{ deficits: [{ domainId: "domain-2", need: -1, eligible: 1 }], reason: "deficit" }, null],
+    ];
+    for (const [extra, lines] of cases) {
+      const { host } = await mockEntry();
+      button("Start mock exam")!.click();
+      button("Yes, start the exam")!.click();
+      await host.settle(() => refusal(extra));
+      const label = JSON.stringify(extra);
+      expect(heading(), label).toBe("Mock exam: Course course-m");
+      // A malformed refusal is the generic one: the course read stands, so its start stays (today's behaviour).
+      expect(
+        buttons().some((b) => /start/i.test(b.textContent!)),
+        label,
+      ).toBe(lines === null);
+      if (lines === null) {
+        expect(page(), label).toContain("The server refused this request. Nothing was recorded.");
+        expect(page(), label).not.toContain("A mock exam is not available for this course yet.");
+      } else {
+        expect(page(), label).toContain("A mock exam is not available for this course yet.");
+        expect(Array.from(document.querySelectorAll("#view li")).map((x) => x.textContent)).toEqual(lines);
+        // No deficits: the sentence alone, with no empty list after it.
+        expect(document.querySelector("#view ul") !== null, label).toBe(lines.length > 0);
+        expect(page(), label).not.toMatch(
+          /\d+ questions, \d+ minutes|eligible questions|Most questions repeat/,
+        );
+        // The reason code is never shown as text.
+        expect(page(), label).not.toMatch(/deficit|quota_mismatch/);
+      }
+      expect(host.calls().map((m) => m.params.name)).toEqual(["academy_course", "academy_start_session"]);
+      teardown();
+    }
+  });
+
+  it("T12 (b): the entry heading shows the course title as text, and the id when the title is unusable", async () => {
+    // Control: (b) reverted (the heading renders the course id again).
+    const good = goodAvailability();
+    const rows: Array<[unknown, string]> = [
+      ["Course <b>M</b> & co", "Mock exam: Course <b>M</b> & co"],
+      [undefined, "Mock exam: course-m"],
+      ["", "Mock exam: course-m"],
+      [42, "Mock exam: course-m"],
+      [null, "Mock exam: course-m"],
+    ];
+    for (const [title, expected] of rows) {
+      await mockEntry({ id: "course-m", title, mockAvailability: good });
+      expect(heading(), String(title)).toBe(expected);
+      expect(document.querySelector("#view h1 b")).toBeNull();
+      expect(page()).toContain("7 questions, 10 minutes.");
+      teardown();
+    }
+  });
+
+  it("T13 (c): the practice wording of an unreadable delivered result is unchanged", async () => {
+    // The mock half of T13 is in the T2 tests above. Control: (c) reverted (the unreadable-snapshot wording fixed
+    // to "practice session"), which turns this test and the three T2 unreadable-mock tests red.
+    for (const snapshot of [{ mode: "practice", sessionId: "x" }, { sessionId: "x" }, "x"]) {
+      await mount(VIEW);
+      deliverResult({ structuredContent: { snapshot }, _meta: { [ANSWERABLE]: true } });
+      expect(heading(), JSON.stringify(snapshot)).toBe("The practice session could not be read.");
+      teardown();
+    }
+    await mount(VIEW);
+    deliverResult({
+      isError: true,
+      structuredContent: { error: { code: "x" }, snapshot: { mode: MOCK_MODE } },
+    });
+    expect(heading()).toBe("The mock exam could not be read.");
+  });
+
+  it("T14 (d): results of another session are unreadable, for a mock and for practice", async () => {
+    // Control: (d) reverted (resultsSpec.ok without the sessionId check).
+    await resultsVia((r) => (r.summary.sessionId = OTHER));
+    expect(page()).not.toMatch(/Score|Weakest domain|Domain 1:|By domain/);
+    expect(page()).toContain("That could not be read");
+    expect(button("Show results")).toBeDefined();
+    teardown();
+    const practice = {
+      sessionId: key(5),
+      mode: "practice",
+      courseId: "course-m",
+      status: "finished",
+      sessionVersion: 3,
+      finishedReason: "completed",
+      counts: { total: 2, answered: 2, correct: 1, skipped: 0, withdrawn: 0, remaining: 0 },
+      currentItem: null,
+    };
+    const page1 = (sessionId: string) => ({
+      structuredContent: {
+        summary: {
+          sessionId,
+          status: "finished",
+          counts: { total: 2, answered: 2, correct: 1, skipped: 0, withdrawn: 0 },
+          score: { correct: 1, denominator: 2 },
+        },
+        items: [],
+        nextCursor: null,
+      },
+    });
+    for (const [sessionId, readable] of [
+      [key(5), true],
+      [OTHER, false],
+    ] as Array<[string, boolean]>) {
+      const host = await mount(VIEW);
+      deliverResult({ structuredContent: { snapshot: practice }, _meta: { [ANSWERABLE]: true } });
+      expect(heading()).toBe("Practice complete");
+      button("Show results")!.click();
+      await host.settle(() => page1(sessionId));
+      expect(page().includes("Score: 1 of 2"), sessionId).toBe(readable);
+      expect(page().includes("That could not be read"), sessionId).toBe(!readable);
+      expect(button("Show results") !== undefined, sessionId).toBe(!readable);
+      teardown();
+    }
+  });
+
+  it("T15 (e): while a start's outcome is unknown no start control is enabled, and Retry resends the same key", async () => {
+    // Control: (e) reverted (the start controls disabled only in flight, startMock without the S.unknown guard).
+    const { mock, host } = await mockEntry();
+    button("Start mock exam")!.click();
+    button("Yes, start the exam")!.click();
+    await host.settle(() => null);
+    expect(page()).toContain("We could not confirm that this went through.");
+    expect(button("Yes, start the exam")!.disabled).toBe(true);
+    button("Yes, start the exam")!.click();
+    button("Not now")!.click();
+    expect(button("Start mock exam")!.disabled).toBe(true);
+    button("Start mock exam")!.click();
+    expect(button("Yes, start the exam")).toBeUndefined();
+    const starts = () => toolCalls({ host }).filter((c) => c.name === "academy_start_session");
+    expect(starts()).toHaveLength(1);
+    await run({ mock, host }, "Retry");
+    expect(starts()).toHaveLength(2);
+    expect(starts()[1]).toEqual(starts()[0]);
+    expect(heading()).toBe("Question 1 of 7");
+  });
+
+  it("T15 (e): a Reload that fails keeps the start's outcome unknown: no start control, and Retry keeps the key", async () => {
+    // Control: perform() clearing S.unknown before a read again (review round 1, R1-1): the failed Reload
+    // releases the start controls, and Yes sends a second start with a new key.
+    const busy = { isError: true, content: [{ type: "text", text: "429 Too Many Requests" }] };
+    const failures: Array<[string, unknown]> = [
+      ["lost", null],
+      ["busy", busy],
+      ["refused", fn("invalid_request")],
+    ];
+    for (const [label, answer] of failures) {
+      const { mock, host } = await mockEntry();
+      const starts = () => toolCalls({ host }).filter((c) => c.name === "academy_start_session");
+      button("Start mock exam")!.click();
+      button("Yes, start the exam")!.click();
+      await host.settle(() => null);
+      await run({ mock: { tool: () => answer } as unknown as Mock, host }, "Reload");
+      expect(toolCalls({ host }).at(-1), label).toEqual({
+        name: "academy_get_session",
+        arguments: { courseId: "course-m", mode: "mock_exam" },
+      });
+      const shown = buttons().filter((b) => /^(Start mock exam|Yes, start the exam)$/.test(b.textContent!));
+      expect(shown.length, label).toBe(1);
+      expect(shown[0].disabled, label).toBe(true);
+      shown[0].click();
+      if (button("Not now")) button("Not now")!.click();
+      expect(
+        buttons().filter((b) => /start/i.test(b.textContent!) && !b.disabled),
+        label,
+      ).toEqual([]);
+      expect(button("Retry"), label).toBeDefined();
+      expect(button("Reload"), label).toBeDefined();
+      // The failed read leaves the start unknown, and the notice says so (review round 2, R2-spec-1). Control:
+      // typed(), busy() and lost() with their refusal wording whatever S.unknown holds.
+      expect(page(), label).toContain("may or may not be recorded");
+      expect(page(), label).not.toMatch(/Nothing was (recorded|changed)/);
+      expect(starts(), label).toHaveLength(1);
+      await run({ mock, host }, "Retry");
+      expect(starts(), label).toHaveLength(2);
+      expect(starts()[1], label).toEqual(starts()[0]);
+      expect(heading(), label).toBe("Question 1 of 7");
+      teardown();
+    }
+  });
+
+  it("T15 (e): startMock itself refuses while a start's outcome is unknown", async () => {
+    // Control: startMock without its `|| S.unknown` guard. The rendered controls are disabled, so the test
+    // re-enables the button by hand to reach the handler: a new key would be sent.
+    const { mock, host } = await mockEntry();
+    button("Start mock exam")!.click();
+    button("Yes, start the exam")!.click();
+    await host.settle(() => null);
+    const yes = button("Yes, start the exam")!;
+    yes.disabled = false;
+    yes.click();
+    await host.settle((n: string, a: Loose) => mock.tool(n, a));
+    const starts = toolCalls({ host }).filter((c) => c.name === "academy_start_session");
+    expect(starts).toHaveLength(1);
+    expect(page()).toContain("We could not confirm that this went through.");
+  });
+
+  it("T15 (e): a lost practice start never reaches the mock entry, so Reload reads the practice session", async () => {
+    // Review round 2 (R2-correctness-1, R2-scope-1). Control: "Mock exam" disabled only in flight and openMock
+    // without its `!S.unknown` guard. The unknown practice start then reached the mock entry, where Retry resent it
+    // and Reload read the mock: its not_found dropped the practice start, and the next start had a new key.
+    const mock = fresh();
+    const host = await entryScreen();
+    button("Start practice")!.click();
+    await host.settle(() => null);
+    expect(page()).toContain("We could not confirm that this went through.");
+    expect(button("Mock exam")!.disabled).toBe(true);
+    button("Mock exam")!.disabled = false;
+    button("Mock exam")!.click();
+    await host.settle((n: string, a: Loose) => mock.tool(n, a));
+    expect(toolCalls({ host }).map((c) => c.name)).toEqual(["academy_start_session"]);
+    expect(heading()).toBe("Practice");
+    await run({ mock: { tool: () => fn("not_found") } as unknown as Mock, host }, "Reload");
+    expect(toolCalls({ host }).at(-1)).toEqual({
+      name: "academy_get_session",
+      arguments: { courseId: "course-m" },
+    });
+    expect(page()).not.toContain("No mock exam is open for this course.");
+  });
+
+  it("T17 (g): a course read of another course shows no numbers and no mock start", async () => {
+    // Control: (g) reverted (courseSpec.ok without the id check).
+    await mockEntry({ id: "course-x", title: "Course X", mockAvailability: goodAvailability() });
+    expect(page()).not.toMatch(/\d+ questions|Course X|Mock exam:/);
+    expect(button("Start mock exam")).toBeUndefined();
+    expect(button("Yes, start the exam")).toBeUndefined();
+    expect(page()).toContain("That could not be read");
+    expect(button("Start practice")).toBeDefined();
+  });
+
+  it("T18 (h): the four mock submit actions send the receipt of the last adopted result, and none without one", async () => {
+    // Control (scratch copy of the view): the `viewReceipt` assignment in submit() removed.
+    const acts = async (ctx: Awaited<ReturnType<typeof live>>) => {
+      choose(optionIds()[0]);
+      await run(ctx, "Save answer");
+      await run(ctx, "Clear");
+      await run(ctx, "Flag");
+      await run(ctx, "Remove flag");
+      return toolCalls(ctx).filter((c) => c.name === "academy_submit_answer");
+    };
+    const mock = fresh();
+    mock.tool("academy_start_session", { courseId: "course-m", idempotencyKey: key(1), mode: "mock_exam" });
+    const host = await mount(VIEW);
+    deliverResult(mock.delivered());
+    let n = 0;
+    const issued: string[] = [];
+    const sentWith: Array<string | undefined> = [];
+    const withReceipt = (name: string, args: Loose) => {
+      if (name === "academy_submit_answer") sentWith.push(issued.at(-1));
+      const r: any = mock.tool(name, args);
+      issued.push(`receipt-${++n}`);
+      return { ...r, _meta: { ...r._meta, [RECEIPT]: issued.at(-1) } };
+    };
+    const ctx = { mock, host: { ...host, settle: () => host.settle(withReceipt) } };
+    button("Continue")!.click();
+    await host.settle(withReceipt);
+    const submits = await acts(ctx as any);
+    expect(submits.map((c) => c.arguments.action)).toEqual(["answer", "clear", "flag", "unflag"]);
+    expect(submits.map((c) => c.arguments.viewReceipt)).toEqual(sentWith);
+    expect(sentWith.every((x) => typeof x === "string")).toBe(true);
+    teardown();
+    const plain = await live();
+    const none = await acts(plain);
+    expect(none).toHaveLength(4);
+    for (const c of none) expect("viewReceipt" in c.arguments).toBe(false);
+  });
+
+  it("T19 (h): a session_finished answer to More results with another session's snapshot keeps no summary", async () => {
+    // Control (scratch copy of the view): the sessionId comparison of `keep` in adopt() removed.
+    const ctx = await resultsVia(() => undefined, bankN);
+    expect(page()).toContain("Score: 0 of 12.");
+    const other = fresh(bankN);
+    other.tool("academy_start_session", { courseId: "course-n", idempotencyKey: key(2), mode: "mock_exam" });
+    const s = other.snapshot();
+    other.tool("academy_finish_session", {
+      sessionId: s.sessionId,
+      expectedSessionVersion: s.sessionVersion,
+    });
+    const finished = { ...structuredClone(other.snapshot()), sessionId: OTHER };
+    button("More results")!.click();
+    await ctx.host.settle(() => fn("session_finished", { snapshot: finished }));
+    expect(heading()).toBe("Mock exam finished");
+    expect(page()).toContain("This mock exam has ended.");
+    expect(page()).not.toMatch(/Score|Weakest domain|By domain|Question \d+:/);
+    expect(button("Show results")).toBeDefined();
+  });
+
+  it("T20 (h): a withdrawn item in the review draws no stem, even when the page carries one", async () => {
+    // Control (scratch copy of the view): `i.status !== "withdrawn"` removed from itemLine.
+    await resultsVia((r) => {
+      r.items[0] = { ...r.items[0], status: "withdrawn", stem: "WITHDRAWN-STEM" };
+      r.items[1] = { ...r.items[1], stem: "KEPT-STEM" };
+    });
+    expect(page()).toContain("Question 1: no longer available");
+    expect(page()).not.toContain("WITHDRAWN-STEM");
+    expect(page()).toContain("KEPT-STEM");
+  });
+
+  it("T21 (h): the two No weak domain endings, exactly", async () => {
+    // Control (scratch copy of the view): the two endings in domainNodes swapped.
+    await resultsVia((r) => {
+      for (const d of r.summary.domains) Object.assign(d, { correct: d.total, incorrect: 0, unanswered: 0 });
+      r.summary.score.correct = r.summary.score.denominator;
+    });
+    expect(paragraphs()).toContain("Score: 7 of 7.");
+    expect(paragraphs()).toContain("No weak domain: every scored domain was fully correct.");
+    teardown();
+    await resultsVia((r) => {
+      for (const d of r.summary.domains)
+        Object.assign(d, { correct: 0, incorrect: 0, unanswered: 0, total: 0, withdrawn: 1 });
+      r.summary.score = { correct: 0, denominator: 0 };
+    });
+    expect(paragraphs()).toContain("Score: 0 of 0.");
+    expect(paragraphs()).toContain("No weak domain: nothing was scored.");
   });
 });
 
