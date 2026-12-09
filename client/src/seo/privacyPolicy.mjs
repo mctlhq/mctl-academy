@@ -602,7 +602,25 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It cannot read your answers, the questions, your e-mail address, your name or any account id."
+          "text": "Unless you also allow practice access (the next three points): It cannot read your answers, the questions, your e-mail address, your name or any account id."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "If an app also asks for practice access, the approval page says so and you can still deny it. Then: It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Only if it asks for the write part as well: It can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "With practice access: Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account."
         }
       ],
       [

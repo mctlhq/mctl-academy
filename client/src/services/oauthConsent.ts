@@ -8,10 +8,17 @@ import { CONSENT_PATH } from "../seo/spaRoutes.mjs";
  */
 const SCOPE_LABELS: Record<string, string> = Object.assign(Object.create(null), {
   "academy:progress.read": "Read your recorded progress",
+  "academy:practice.read": "Read your practice sessions, including questions and your answers",
+  "academy:practice.write": "Start and end practice sessions and record answers for you",
   offline_access: "Stay connected after you sign out",
 });
 
 export const OTHER_ACCESS_LABEL = "Other access";
+
+/** Whether a requested scope reaches questions or answers (issue #746). */
+export function isPracticeScope(scope: string): boolean {
+  return scope === "academy:practice.read" || scope === "academy:practice.write";
+}
 
 export function isKnownScope(scope: string): boolean {
   return Object.hasOwn(SCOPE_LABELS, scope);
