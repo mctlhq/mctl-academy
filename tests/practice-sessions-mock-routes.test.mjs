@@ -855,6 +855,7 @@ it("the mock is served on the web channel only: a request cannot name another, a
     submit: () =>
       service.submit(a.userId, act(a.snap, "flag", { questionId: "q", questionRevision: "r" }), {
         channel: "mcp",
+        hooks: { clientId: "https://chatgpt.com/oauth/client.json" },
       }),
     finish: () =>
       service.finish(

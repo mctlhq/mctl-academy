@@ -1969,7 +1969,7 @@ it("submit records the channel it came in on as answered_via, web by default, mc
   for (const [options, via] of tbl([
     [undefined, "web"],
     [{ channel: "web" }, "web"],
-    [{ channel: "mcp" }, "mcp"],
+    [{ channel: "mcp", hooks: { clientId: "https://chatgpt.com/oauth/client.json" } }, "mcp"],
   ])) {
     const user = await newUser(pool);
     const svc = service();

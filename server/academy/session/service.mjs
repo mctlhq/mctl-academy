@@ -154,42 +154,55 @@ async function answering(run) {
 }
 
 /**
- * Per-call hooks for a caller that is not the web adapter (the MCP adapter of issue #746). Every one is optional and
- * absent for the web routes, whose behaviour is then byte for byte what it was.
+ * Per-call hooks for a caller that is not the web adapter: the write path of issue #746 (design.md, "Write path").
+ * Every one is optional for the web routes, which pass none and behave byte for byte as they did; an answer over
+ * `mcp` must name its client (R21). A key this list does not name is a programming error, so a hook the spec does
+ * not have (a purge switch, say) cannot be passed silently: every start runs the purge (A4 D9).
  *
  * @typedef {object} CallHooks
- * @property {(ctx: { session: any, items: any[] }) => void | Promise<void>} [gate] runs inside the transaction,
- *   after the stored items are read and before anything is written or projected, on every path of get, results, submit,
- *   finish and start (a resumed or replayed session, and the items a new session would hold, included). It refuses by
- *   throwing, which rolls the transaction back, so a refused write changes no attempt, item or version.
- * @property {(client: any, userId: string) => void | Promise<void>} [guardWrite] runs inside the write transaction
- *   of a start, submit or finish, after the learner lock and the user row lock. It refuses by throwing.
- * @property {(courseId: string) => any} [bankFor] a view of the bank to select a new session from (history lookup and
- *   planner alike); the full bank when absent or when it returns nothing. Projections always use the full bank.
- * @property {boolean} [purge] `false` skips the purge that follows a start. Absent or true: the purge runs.
- * @property {string | null} [clientId] the OAuth client of an answer, stored with `answered_via`. Only with channel `mcp`.
+ * @property {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void | Promise<void>} [gate]
+ *   runs inside the transaction `tx`, after the session and its items are read and before any projection or write,
+ *   on every path of get, results, start (replay, resume, create; the active session a start meets and the session
+ *   `replace` names, before either is ended or projected), submit (after the decision, so that `replayed` is known,
+ *   and before the expiry or the refusal snapshot) and finish. `replayed` is true only for an exact replay of a start
+ *   or a submit, which returns its recorded result. It refuses by throwing, which rolls the transaction back, so a
+ *   refused write changes no attempt, item or version.
+ * @property {(tx: any) => void | Promise<void>} [authorizeWrite] runs inside the write transaction of a start, submit
+ *   or finish, after the learner lock and `lockUserRow` and before the first session row lock. The adapter binds the
+ *   learner and client. It refuses by throwing.
+ * @property {(courseId: string) => any} [bankFor] the view of the bank a new session is selected from (history lookup
+ *   and planner alike). It fails closed: a nullish view is an error, never the full bank, and a view with no question
+ *   of the course is `no_eligible_questions`. Projections always use the full bank.
+ * @property {string} [clientId] the OAuth client of an answer, stored with `answered_via`. Only with channel `mcp`,
+ *   and required on an `mcp` submit.
  */
+
+const HOOK_NAMES = Object.freeze(["gate", "authorizeWrite", "bankFor", "clientId"]);
 
 /**
  * @param {unknown} hooks
  * @param {string} channel
+ * @param {{ answers?: boolean }} [options] `answers`: the call may store an answer (submit), so `mcp` needs a client
  * @returns {CallHooks}
  */
-function checkHooks(hooks, channel) {
-  if (hooks === undefined) return {};
-  if (hooks === null || typeof hooks !== "object") throw new TypeError("hooks must be an object");
-  const h = /** @type {CallHooks} */ (hooks);
-  for (const name of /** @type {const} */ (["gate", "guardWrite", "bankFor"])) {
+function checkHooks(hooks, channel, { answers = false } = {}) {
+  if (hooks !== undefined && (hooks === null || typeof hooks !== "object"))
+    throw new TypeError("hooks must be an object");
+  const h = /** @type {CallHooks} */ (hooks ?? {});
+  for (const name of Object.keys(h)) {
+    if (!HOOK_NAMES.includes(name)) throw new TypeError(`hooks.${name} is not a session hook`);
+  }
+  for (const name of /** @type {const} */ (["gate", "authorizeWrite", "bankFor"])) {
     if (h[name] !== undefined && typeof h[name] !== "function")
       throw new TypeError(`hooks.${name} must be a function`);
   }
-  if (h.purge !== undefined && typeof h.purge !== "boolean")
-    throw new TypeError("hooks.purge must be a boolean");
-  if (h.clientId !== undefined && h.clientId !== null) {
+  if (h.clientId !== undefined) {
     if (channel !== "mcp") throw new TypeError("hooks.clientId is for the mcp channel only");
     if (!isNonEmptyString(h.clientId) || h.clientId.length > 512 || store.cannotBeStored(h.clientId)) {
       throw new TypeError("hooks.clientId must be a short string");
     }
+  } else if (answers && channel === "mcp") {
+    throw new TypeError("an mcp answer needs hooks.clientId (R21)");
   }
   return h;
 }
@@ -361,7 +374,7 @@ export function createSessionService({
         failed = true;
         failure = error;
       }
-      if (h.purge !== false) await purgeAfterStart(failed ? null : replayedSessionId);
+      await purgeAfterStart(failed ? null : replayedSessionId);
       if (failed) throw failure;
       return /** @type {{ snapshot: any, resumed: boolean }} */ (value);
     });
@@ -392,8 +405,23 @@ export function createSessionService({
       // 3. The learner lock, tried; 4. the user row.
       if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
       if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
-      if (h.guardWrite) await h.guardWrite(client, userId);
+      if (h.authorizeWrite) await h.authorizeWrite(client);
       if (isMock) return /** @type {any} */ (mock).startInTx(client, userId, body, channel, onReplay);
+      /**
+       * The sessions this start has already put through the gate, with the items it read for them: each is judged
+       * once, before it is used, and its rows are locked, so the items read for the gate are the ones to project.
+       *
+       * @type {Map<string, any[]>}
+       */
+      const gated = new Map();
+      /** @param {any} session @param {any[]} items @param {boolean} replayed */
+      const gate = async (session, items, replayed) => {
+        if (!h.gate || (session !== null && gated.has(session.id))) return;
+        await h.gate(client, { session, items, replayed });
+        if (session !== null) gated.set(session.id, items);
+      };
+      /** @param {any} session the items of a locked session, read once per transaction when the gate read them */
+      const itemsOfLocked = async (session) => gated.get(session.id) ?? (await itemsOf(client, session));
 
       // 5. The rows the start judges, each locked FOR UPDATE with the `user_id` predicate before its status,
       // expiry or version is looked at (line 21): the session of the key's receipt; only without a receipt,
@@ -405,9 +433,11 @@ export function createSessionService({
         found === null && req.replace !== null
           ? await store.lockSessionById(client, userId, req.replace.sessionId)
           : undefined;
-      // The session a `replace` names is ended by a successful start and projected by its refusals, so the gate
-      // judges it before the decision does either.
-      if (h.gate && target) await h.gate({ session: target, items: await itemsOf(client, target) });
+      // The session a `replace` names is ended by a successful start and projected by its refusals, and the active
+      // session is resumed (projected) or, past its expiry, stored `finished(expired)` by a refusal or a creation:
+      // the gate judges both before the decision does any of that.
+      if (h.gate && target) await gate(target, await itemsOf(client, target), false);
+      if (h.gate && active) await gate(active, await itemsOf(client, active), false);
       const decision = decideStart({
         request: body,
         receipt: found === null ? null : { hash: found.receipt.hash },
@@ -436,8 +466,8 @@ export function createSessionService({
       if (decision.kind === "replay") {
         // The recorded result, the current snapshot, no write.
         const session = /** @type {NonNullable<typeof found>} */ (found).session;
-        const items = await itemsOf(client, session);
-        if (h.gate) await h.gate({ session, items });
+        const items = await itemsOfLocked(session);
+        await gate(session, items, true);
         const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
         onReplay(session.id);
         return {
@@ -448,8 +478,8 @@ export function createSessionService({
       if (decision.kind === "resume") {
         // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
         const session = decision.session;
-        const items = await itemsOf(client, session);
-        if (h.gate) await h.gate({ session, items });
+        const items = await itemsOfLocked(session);
+        await gate(session, items, false);
         await store.trimResumedReceipts(client, userId, session.id);
         await store.insertStartReceipt(client, {
           userId,
@@ -465,7 +495,10 @@ export function createSessionService({
       // decision.kind === "create"
       const day = utcDay(t);
       const quota = await store.readQuota(client, userId, day, channel);
-      const selectionBank = h.bankFor?.(req.courseId) ?? theBank;
+      // A restricted view fails closed: no view is an error, never the full bank.
+      const selectionBank = h.bankFor ? h.bankFor(req.courseId) : theBank;
+      if (selectionBank === undefined || selectionBank === null)
+        throw new TypeError("hooks.bankFor returned no bank");
       const entries = selectionBank.listQuestions(req.courseId, req.domainId);
       const latestAttempts = await store.readLatestAttempts(
         client,
@@ -490,7 +523,7 @@ export function createSessionService({
         // A refused replacing start marks no session replaced: nothing has been written.
         throw errorOf(plan);
       }
-      if (h.gate) await h.gate({ session: null, items: plan.items });
+      await gate(null, plan.items, false);
       if (decision.persistExpiry) await storeExpiry(client, userId, active, t);
 
       // The claim comes before anything of the new session is written, so that a claim that fails although
@@ -586,7 +619,7 @@ export function createSessionService({
           }
           assertStoredModeImplemented(session);
           const items = await itemsOf(client, session);
-          if (h.gate) await h.gate({ session, items });
+          if (h.gate) await h.gate(client, { session, items, replayed: false });
           return { snapshot: projectSnapshot({ session, items, bank: theBank, now: t }) };
         });
         if (!("finalize" in outcome)) return outcome;
@@ -608,7 +641,7 @@ export function createSessionService({
   async function submit(userId, body, { channel = "web", hooks } = {}) {
     assertUser(userId);
     if (!CHANNELS.includes(channel)) throw new TypeError(`unknown channel ${channel}`);
-    const h = checkHooks(hooks, channel);
+    const h = checkHooks(hooks, channel, { answers: true });
     return answering(async () => {
       const checked = validateSubmit(body);
       // With the mock policy on, the actions that only a mock has (`clear`, `flag`, `unflag`) are valid in shape
@@ -620,7 +653,7 @@ export function createSessionService({
         const t = now();
         if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
-        if (h.guardWrite) await h.guardWrite(client, userId);
+        if (h.authorizeWrite) await h.authorizeWrite(client);
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
         if (mock !== null && session.mode === "mock_exam") {
@@ -631,9 +664,19 @@ export function createSessionService({
         // discloses nothing and is not looked into.
         assertStoredModeImplemented(session);
         const items = await itemsOf(client, session);
-        if (h.gate) await h.gate({ session, items });
 
+        // The decision writes nothing and projects nothing; it is the only place that knows whether this is an
+        // exact replay. The gate runs right after it, before the expiry is stored, before a refusal's snapshot is
+        // built and before anything of the answer is written, so a replay can return its recorded result while a
+        // new answer is judged in full (the view receipt of #746 is checked only when `replayed` is false).
         const decision = decideSubmit({ session, items, request: body, bank: theBank, now: t });
+        if (h.gate) {
+          await h.gate(client, {
+            session,
+            items,
+            replayed: decision.ok === true && decision.replayed === true,
+          });
+        }
         if (!decision.ok) {
           if (decision.persistExpiry) {
             // This request is the "next write" that stores the expiry; nothing of the submitted action is written.
@@ -727,7 +770,7 @@ export function createSessionService({
         const t = now();
         if (!(await store.tryLearnerLock(client, userId))) throw new SessionError("session_busy");
         if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
-        if (h.guardWrite) await h.guardWrite(client, userId);
+        if (h.authorizeWrite) await h.authorizeWrite(client);
         const session = await store.lockSessionById(client, userId, req.sessionId);
         if (session === null) throw new SessionError("not_found");
         if (mock !== null && session.mode === "mock_exam") {
@@ -736,7 +779,7 @@ export function createSessionService({
         }
         assertStoredModeImplemented(session);
         const items = await itemsOf(client, session);
-        if (h.gate) await h.gate({ session, items });
+        if (h.gate) await h.gate(client, { session, items, replayed: false });
 
         const decision = decideFinish({ session, items, request: body, bank: theBank, now: t });
         if (!decision.ok) {
@@ -794,7 +837,7 @@ export function createSessionService({
           }
           assertStoredModeImplemented(session);
           const items = await itemsOf(client, session);
-          if (h.gate) await h.gate({ session, items });
+          if (h.gate) await h.gate(client, { session, items, replayed: false });
           const summary = projectSummary({ session, items, bank: theBank, now: t });
           const page = pageResults({ items, bank: theBank, cursor: req.cursor, limit: req.limit });
           return { summary, items: page.items, nextCursor: page.nextCursor };
