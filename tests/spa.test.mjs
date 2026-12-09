@@ -83,6 +83,28 @@ describe("unknown paths are real 404s", () => {
   });
 });
 
+test("OpenAI domain challenge serves the exact configured token and stays absent when unset", async (t) => {
+  const path = "/.well-known/openai-apps-challenge";
+  const original = process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+  t.after(() => {
+    if (original === undefined) delete process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+    else process.env.ACADEMY_OPENAI_APPS_CHALLENGE = original;
+  });
+  delete process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+  const missing = await app.request(path);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("cache-control"), "no-store");
+
+  const token = "openai-apps-challenge-AbC_123==";
+  process.env.ACADEMY_OPENAI_APPS_CHALLENGE = token;
+  const challenge = await app.request(path);
+  assert.equal(challenge.status, 200);
+  assert.equal(challenge.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(challenge.headers.get("cache-control"), "no-store");
+  assert.equal(await challenge.text(), token);
+  assert.equal((await app.request(path + "/")).status, 404);
+});
+
 describe("known pages", () => {
   test("/ and every router page answer 200 with the right canonical", async () => {
     {

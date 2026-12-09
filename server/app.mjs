@@ -10,6 +10,7 @@ import {
   mcpAuthConfig,
   asServerMetadata,
   zitadelSignIn,
+  reviewerLoginEnabled,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
@@ -311,7 +312,11 @@ if (process.env.ACADEMY_WEB_PRACTICE_PILOT_LOGIN) {
 }
 app.get("/api/sign-in-options", async (c) => {
   const options = mcpAuthConfig
-    ? { zitadel: zitadelSignIn(), connectedApps: true }
+    ? {
+        zitadel: zitadelSignIn(),
+        connectedApps: true,
+        ...(reviewerLoginEnabled ? { reviewerLogin: true } : {}),
+      }
     : { zitadel: zitadelSignIn() };
   // The answer depends on who asks only when the pilot switch is configured; the session read is for that case alone.
   let pilotPractice = false;
@@ -319,7 +324,13 @@ app.get("/api/sign-in-options", async (c) => {
     const user = (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user;
     pilotPractice = isPilotAccount(webPracticePilot, user);
   }
-  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !webPracticePilotOn)
+  if (
+    !studyPlanWeb &&
+    !webPracticeSessions &&
+    !webMockSessions &&
+    !webPracticePilotOn &&
+    !reviewerLoginEnabled
+  )
     return c.json(options);
   c.header("Cache-Control", "no-store");
   return c.json({
@@ -572,6 +583,17 @@ app.get(LLMS_TXT_PATH, (c) =>
     "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
   }),
 );
+
+// OpenAI checks this origin directly. Keep the exact configured bytes and
+// avoid caching an old challenge or a 404 while the domain is being verified.
+app.get("/.well-known/openai-apps-challenge", (c) => {
+  const token = process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+  return c.text(token || "Not Found", token ? 200 : 404, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+  });
+});
 
 // Static frontend assets from client/dist, then index.html for everything
 // else -- 200 for the router's pages and catalog courses (with the course's

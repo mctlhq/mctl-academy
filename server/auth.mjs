@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { genericOAuth } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
+import { REVIEWER_EMAIL, REVIEWER_ID } from "./academy/reviewer.mjs";
 import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
 import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
@@ -17,8 +19,8 @@ import {
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
-import { createPracticeScopeGate } from "./academy/practice-gate.mjs";
-import { readPracticeEligibility } from "./academy/practice-eligibility.mjs";
+import { createPracticeScopeGate, practiceFlagsFromEnv } from "./academy/practice-gate.mjs";
+import { pilotBootLines, readPilotConfig } from "./academy/pilot-config.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
   readMcpAuthConfig,
@@ -215,7 +217,24 @@ async function captureOauthStamp() {
   }
 }
 
+export const reviewerLoginEnabled = Boolean(mcpAuth.config) && process.env.ACADEMY_REVIEWER_LOGIN === "on";
+
 export const auth = betterAuth({
+  ...(reviewerLoginEnabled
+    ? {
+        emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true },
+        hooks: {
+          before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path !== "/sign-in/email") return;
+            const body = ctx.body;
+            const email = body && typeof body === "object" && "email" in body ? body.email : undefined;
+            if (typeof email !== "string" || email.toLowerCase() !== REVIEWER_EMAIL) {
+              throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+            }
+          }),
+        },
+      }
+    : {}),
   database: authPool,
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
@@ -278,6 +297,9 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (session, ctx) => {
+          if (ctx?.path === "/sign-in/email" && session.userId !== REVIEWER_ID) {
+            throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+          }
           // A returning GitHub user: the login is set before the session
           // row exists. Through the adapter in use, so a transaction, if
           // one is open, is not waited on from a second pool client. A
@@ -304,6 +326,10 @@ export const auth = betterAuth({
     account: {
       create: {
         before: async (account, ctx) => {
+          // The shared synthetic account must never acquire a social identity.
+          if (account.userId === REVIEWER_ID) {
+            throw new APIError("FORBIDDEN", { message: "Reviewer account linking is disabled" });
+          }
           await refuseZitadelCrossLink(async (userId) => {
             // A first sign-in creates the user and the account in one
             // better-auth transaction. Asking through that transaction's
@@ -439,12 +465,30 @@ export function handleAuthRequest(request) {
  * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: it keeps a practice scope out of
  * the grant of any account or client that is not the pilot's. See server/academy/practice-gate.mjs.
  */
-const practiceScopeGate = mcpAuth.config?.practice
-  ? createPracticeScopeGate({
-      getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
-      eligibility: readPracticeEligibility(process.env),
-    })
-  : null;
+const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate(process.env) : null;
+
+/**
+ * The gate as the server builds it from an environment: the pilot values, the flags of practiceFlagsFromEnv, and one
+ * boot line per pilot value with its name and state, never its value (R7). Exported so a test can build it from an
+ * environment of its own against the real provider's session lookup.
+ *
+ * R7 is read here as "logged with the latch": the lines are written only when the latch (ACADEMY_PRACTICE_SCOPES) is
+ * on, because with it off no practice scope exists and the pilot is off whatever the values say. Leaving a latch-off
+ * boot's output unchanged is a choice made here, not a property that a test enforces. Rollout step 3 sets the values
+ * and the latch together, so the activation check reads these lines on that boot.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @param {(line: string) => void} [warn]
+ */
+export function buildPracticeScopeGate(env, warn = (line) => console.warn(line)) {
+  const pilot = readPilotConfig(env);
+  for (const line of pilotBootLines(pilot)) warn(line);
+  return createPracticeScopeGate({
+    getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+    pilot,
+    flags: practiceFlagsFromEnv(env),
+  });
+}
 
 /** @param {Request} request */
 function handleAuthRequestUngated(request) {

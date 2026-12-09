@@ -29,8 +29,10 @@ import {
   mcpHostReport,
 } from "./mcpGuide.mjs";
 import { PRIVACY_POLICY } from "./privacyPage.mjs";
-import { PRIVACY_PATH, SUPPORT_PATH } from "./spaRoutes.mjs";
+import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "./spaRoutes.mjs";
 import { SUPPORT_INDEPENDENCE, SUPPORT_LEAD, SUPPORT_SECTIONS, SUPPORT_TITLE } from "./supportPage.mjs";
+
+import { TERMS_LEAD, TERMS_SECTIONS, TERMS_TITLE } from "./termsPage.mjs";
 
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
@@ -210,6 +212,12 @@ export function noscriptBody(page, catalog, now) {
         // to PRIVACY.md (tests/privacy-page.test.mjs).
         return `<article>${privacyPolicyHtml()}</article><p><a href="/">mctl academy home</a></p>`;
       }
+      if (page.path === TERMS_PATH) {
+        const sections = TERMS_SECTIONS.map(
+          ({ heading, body }) => `<h2>${esc(heading)}</h2><p>${esc(body)}</p>`,
+        ).join("");
+        return `<article><h1>${esc(TERMS_TITLE)}</h1><p>${esc(TERMS_LEAD)}</p>${sections}<p><a href="/privacy">Privacy</a> · <a href="/support">Support</a></p></article>`;
+      }
       if (page.path === SUPPORT_PATH) {
         // The fixed text and a way back, nothing more (tests/support-page.test.mjs).
         return `<article>${supportHtml()}</article><p><a href="/">mctl academy home</a></p>`;
@@ -221,13 +229,11 @@ export function noscriptBody(page, catalog, now) {
 }
 
 /** Pages whose text is fixed as a whole, so nothing is appended to it. */
-const FIXED_TEXT_PATHS = Object.freeze([PRIVACY_PATH, SUPPORT_PATH]);
+const FIXED_TEXT_PATHS = Object.freeze([PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH]);
 
 /**
  * The full `<noscript>` element, or "" when the page has no content block.
- * Every page ends with the practice notice except /privacy, which is the
- * policy as written, and /support, whose wording is fixed as a whole: the
- * notice speaks of a course overview those pages lack.
+ * Course and practice pages include a notice about JavaScript requirements.
  */
 export function noscriptBlock(page, catalog, now) {
   const body = noscriptBody(page, catalog, now);

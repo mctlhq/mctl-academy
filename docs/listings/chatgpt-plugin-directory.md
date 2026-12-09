@@ -1,0 +1,95 @@
+# ChatGPT and Codex Plugin Directory
+
+MCTL Academy's first submission uses the personal read-only connection at
+`https://academy.mctl.ai/mcp/me`. It follows the
+[Claude listing](https://claude.ai/directory/mctl-academy) and its
+[submission packet](claude-connectors-directory.md). The ChatGPT custom
+connection was validated before this submission. An imported draft still
+needs its own domain verification, OAuth connection and tool scan.
+
+## Package
+
+The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
+listing copy and the five positive and three negative review cases. The
+[MCP configuration](chatgpt-plugin-directory/.mcp.json) uses OAuth CIMD with
+the authorization and token endpoints advertised by Academy. Confirm the
+Education category and MCTL publisher display name in the portal. There is
+no country allowlist in the draft.
+
+The package reuses the Academy icon at `client/public/icons/icon-512.png`.
+Build the ZIP from the repository root using these commands:
+
+```sh
+bundle_dir=$(mktemp -d)
+mkdir "$bundle_dir/assets" "$bundle_dir/.codex-plugin"
+cp docs/listings/chatgpt-plugin-directory/.codex-plugin/plugin.json "$bundle_dir/.codex-plugin/"
+cp docs/listings/chatgpt-plugin-directory/.mcp.json "$bundle_dir/"
+cp client/public/icons/icon-512.png "$bundle_dir/assets/academy.png"
+(cd "$bundle_dir" && zip -X -q mctl-academy.zip .codex-plugin/plugin.json .mcp.json assets/academy.png)
+printf '%s\n' "$bundle_dir/mctl-academy.zip"
+```
+
+The review video URL belongs in the dashboard under Review details. The
+[publication guide](https://developers.openai.com/plugins/deploy/submission)
+also supports providing it through the manifest.
+
+## Reviewer account
+
+Provision a synthetic Academy learner using the release image and the
+Academy database connection. Run `bun scripts/provision-reviewer.mjs`
+with `DATABASE_URL` injected as it is for Academy and a generated
+24–128 character `ACADEMY_REVIEWER_PASSWORD` from the secret store. The
+script seeds solved questions and open mistakes in Agentic AI Builder and
+AI CloudOps Engineer. Physical AI starts with no attempts. The same
+password can be used to rerun provisioning without appending duplicate
+sample attempts. Run this against the same content release that will be
+reviewed.
+
+Set `ACADEMY_REVIEWER_LOGIN=on` for Academy while the account is needed.
+With personal MCP enabled, the OAuth login page offers **Directory reviewer
+sign-in**. In Review details, give the reviewer the email
+`openai-reviewer@academy.invalid`, the generated password, and these steps:
+
+1. Connect MCTL Academy in ChatGPT. When redirected to Academy, expand
+   **Directory reviewer sign-in**, enter the credentials and select **Sign in**.
+2. Review Academy's consent prompt and approve read access.
+3. Return to ChatGPT, select the plugin and follow the review cases.
+
+Check the login in a clean browser off the company network. Keep the account
+available throughout review. Keep the password in the secret store and
+enter it only in OpenAI's private Review details. Turning the login flag off
+prevents new password sign-ins. To end existing access, revoke OAuth
+connections and delete the synthetic account through Academy's account menu
+before turning the flag off.
+
+## Video walkthrough
+
+Record the imported draft in a fresh ChatGPT conversation with the seeded
+account. Start at connection, show the Academy consent screen, then run the
+cases in the manifest in order. For the study-plan case, open the interactive
+card and show the recommended domain and the course switcher. Show case
+results without revealing credentials, tokens or unrelated chats. Upload the
+recording to a reviewer-accessible URL and verify playback while signed out.
+
+## Submission
+
+- Verify the business identity in [OpenAI organization settings](https://platform.openai.com/settings/organization/general).
+  Select that identity and its owning project in [Plugins](https://platform.openai.com/plugins).
+- Approve the public Terms text, deploy the Academy release and check the
+  website, Terms, Privacy and Support URLs from a clean browser.
+- Upload the ZIP, then open the MCP connection in the draft. Set
+  `ACADEMY_OPENAI_APPS_CHALLENGE` on Academy to the portal-issued token
+  for `academy.mctl.ai`. Verify that
+  `https://academy.mctl.ai/.well-known/openai-apps-challenge` returns HTTP
+  200 and the exact token as plain text. Complete Verify and Connect.
+- Confirm the scan sees `academy_catalog`, `academy_course` and
+  `academy_get_progress`, all read-only. Run all eight cases in ChatGPT
+  with the reviewer account and verify the card and text results.
+- Add reviewer access and the recording URL. Complete OpenAI's policy
+  attestations and submit the draft for manual review. Publish the
+  approved version when the owner authorizes publication.
+
+The OpenAI submission and video fields are documented in the
+[submission guide](https://developers.openai.com/plugins/deploy/submission).
+Review expectations and the demo access requirements are in the
+[MCP review guide](https://developers.openai.com/plugins/deploy/app-review).
