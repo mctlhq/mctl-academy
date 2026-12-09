@@ -17,6 +17,8 @@ import {
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
+import { createPracticeScopeGate } from "./academy/practice-gate.mjs";
+import { readPracticeEligibility } from "./academy/practice-eligibility.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
   readMcpAuthConfig,
@@ -421,6 +423,31 @@ export const auth = betterAuth({
  * @param {Request} request
  */
 export function handleAuthRequest(request) {
+  if (!practiceScopeGate) return handleAuthRequestUngated(request);
+  // The path as the provider will see it: a percent-encoded spelling must not slip past the check.
+  let path = new URL(request.url).pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // an undecodable path matches no route of the provider either
+  }
+  const rel = path.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  return practiceScopeGate(request, rel).then((refused) => refused ?? handleAuthRequestUngated(request));
+}
+
+/**
+ * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: it keeps a practice scope out of
+ * the grant of any account or client that is not the pilot's. See server/academy/practice-gate.mjs.
+ */
+const practiceScopeGate = mcpAuth.config?.practice
+  ? createPracticeScopeGate({
+      getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+      eligibility: readPracticeEligibility(process.env),
+    })
+  : null;
+
+/** @param {Request} request */
+function handleAuthRequestUngated(request) {
   const url = new URL(request.url);
   if (zitadel.config && url.pathname === ZITADEL_CALLBACK_PATH) {
     url.pathname = `/api/auth/callback/${ZITADEL_PROVIDER_ID}`;
