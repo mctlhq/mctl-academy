@@ -37,9 +37,9 @@ export const PRIVACY_PARITY_SENTENCES = [
   COPY_READS,
   COPY_CANNOT_READ,
   COPY_LEAVES_ACADEMY,
-  COPY_PRACTICE_READS,
-  COPY_PRACTICE_WRITES,
-  COPY_PRACTICE_REMAINS,
+  // The three COPY_PRACTICE_* sentences join this list in the same PR that adds
+  // the owner-approved practice wording to PRIVACY.md (#746). Until then no
+  // practice scope can be granted, so the consent page never shows them.
   COPY_STAYS_CONNECTED,
   COPY_DISCONNECT,
 ] as const;
