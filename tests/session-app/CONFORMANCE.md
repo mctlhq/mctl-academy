@@ -143,15 +143,25 @@ refused) leaves the start unknown, since a read never settles a write; (f) Reloa
 refused unless its `id` is the course asked for. (h) is tests only. `tests/session-app/appbridge-run.mjs` now checks
 the entry heading as "Mock exam: Course course-m" (b).
 
+The rule that a read never settles a write is global in 2.0.0, not limited to a mock start: `perform()` keeps
+`S.unknown` across a read, and `typed()`, `busy()` and `lost()` keep the unsure wording while it holds. It applies to
+every retryable write, a practice submit, skip, start and finish included. This is a deliberate difference from 1.0.0,
+whose `perform()` clears the unknown write before any read (`session-widget.html:436`): there a lost practice submit
+followed by a Reload that fails is forgotten, the notice of a lost read says "Nothing was changed.", and the submit
+can no longer be retried with its first key. In 2.0.0 answering stays disabled, the notice stays "may or may not be
+recorded", and Retry resends the first try (review round 3, R3-spec-2). The shared practice suite pins both sides.
+
 Each test was shown to be a detector: with its control mutated it failed, and with the view restored (byte-identical,
-checked by SHA-256) it passed. For T11 to T17 the control is the new behaviour reverted; for T13 and T18 to T21 an
-existing view line, mutated in a scratch copy only.
+checked by SHA-256) it passed. For T11 to T17 the control is the new behaviour reverted; for T18 to T21 an existing
+view line, mutated in a scratch copy only. Task 5 also names an existing line for T13 (`:287`, `:289`, the refusals in
+`readMockSnapshot`); that mutation makes the leaking snapshot readable, so it exercises the T2 no-leak refusal and not
+the mode-dependent wording of (c). The control recorded for T13 is therefore (c) reverted (review round 3).
 
 | Test | Where | Control mutated | Red with it | Green restored |
 | --- | --- | --- | --- | --- |
 | T11 (a) | both vitest files (harness: thin-bank start; jsdom: deficits, empty list, three malformed refusals) | the `mock_unavailable` branch of `typed()` disabled; for the empty list, the list appended with no deficits (review round 1) | yes (2 tests; 1 for the empty list) | yes |
 | T12 (b) | `mockSessionWidget.test.ts` | the heading renders `S.courseId` again | yes | yes |
-| T13 (c) | `mockSessionWidget.test.ts` (the T2 unreadable-mock cases expect the mock wording; a new test keeps the practice wording) | the refusal of `skipped` and of an early `correct` in `readMockSnapshot` removed | yes (2 tests) | yes |
+| T13 (c) | `mockSessionWidget.test.ts` (the T2 unreadable-mock cases expect the mock wording; a new test keeps the practice wording) | (c) reverted: the unreadable-snapshot wording of `fromDelivered` fixed to "practice session" (review round 3) | yes (4 tests: T13 and the three T2 unreadable-mock tests) | yes |
 | T14 (d) | `mockSessionWidget.test.ts` | the `sessionId` check of `resultsSpec.ok` removed | yes | yes |
 | T15 (e) | `mockSessionWidget.test.ts` (lost start: controls disabled, Retry keeps the key) | start controls disabled only in flight | yes | yes |
 | T15 (e), failed Reload | `mockSessionWidget.test.ts` (lost start, then a lost, a busy and a refused Reload: no enabled start, Retry and Reload offered, Retry keeps the key) | `perform()` clearing `S.unknown` before a read again (review round 1) | yes | yes |
@@ -162,8 +172,18 @@ existing view line, mutated in a scratch copy only.
 | T17 (g) | `mockSessionWidget.test.ts` | the `id` check of `courseSpec.ok` removed | yes | yes |
 | T18 (h) | `mockSessionWidget.test.ts` (answer, clear, flag, unflag, with and without a receipt) | the `viewReceipt` assignment in `submit()` removed | yes | yes |
 | T19 (h) | `mockSessionWidget.test.ts` (driven without a view change: More results answered `session_finished` with another session's snapshot) | the `sessionId` comparison of `keep` in `adopt()` removed | yes | yes |
+| T19 (h), the cache reuse of `adopt()` (`same`, `prev.snap.sessionId === snap.sessionId`) | NOT_RUN: it cannot be driven without a view change (review round 3, R3-spec-1) | the comparison removed: no test fails (checked, all three mock vitest files green) | n/a | n/a |
+| Read never settles a write, practice (R3-spec-2) | `sessionWidget.test.ts` via `sessionWidget2Practice.test.ts` (a lost submit, then a lost, a busy and a refused Reload: answering disabled, the unsure notice, Retry resends the first try; the 1.0.0 run pins the old behaviour) | `perform()` clearing `S.unknown` before a read again (3 tests); `typed()`, `busy()` and `lost()` each with its refusal wording, one at a time (1 test each) | yes | yes |
 | T20 (h) | `mockSessionWidget.test.ts` | `i.status !== "withdrawn"` removed from `itemLine` | yes | yes |
 | T21 (h) | `mockSessionWidget.test.ts` | the two "No weak domain" endings swapped | yes | yes |
+
+Why the `same` comparison cannot be driven: `same` needs `at`, which only the mock move (`getSpec`) and the mock act
+(`mockActSpec`) pass, and both `ok()` refuse a snapshot whose `sessionId` is not the `sessionId` they sent. That
+`sessionId` is `S.snap.sessionId` when the spec was built, and `S.snap` is not replaced before the answer: one call is in
+flight at most, a host-delivered result is ignored once the card has made a call (`acted`), and every other change of
+`S.snap` goes through `adopt()` or a reset that also drops the retained `S.unknown` and `S.retry`. So when `same` is
+evaluated, `prev.snap.sessionId === snap.sessionId` already holds; the comparison is defence in depth. No view byte
+was spent on it.
 
 Not in task 5: `viewReceipt` on the mock start and finish (needs an amendment of the A4 deferred write schemas).
 

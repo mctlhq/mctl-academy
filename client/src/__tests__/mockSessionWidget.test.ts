@@ -568,8 +568,8 @@ describe("unreadable mock results are unreadable, never a card (the controls of 
       const snap = unreadable(mutate);
       deliverResult({ structuredContent: { snapshot: snap }, _meta: { [ANSWERABLE]: true } });
       // An item-level `correct` is an unknown field the reader never draws; the counts are refused outright.
-      // T13 (A8a task 5 (c)): an unreadable mock says so in mock words. Control (scratch copy of the view): the
-      // refusal of `skipped` and of an early `correct` in readMockSnapshot removed.
+      // T13 (A8a task 5 (c)): an unreadable mock says so in mock words. Control (scratch copy of the view): (c)
+      // reverted, the unreadable-snapshot wording of fromDelivered fixed to "practice session".
       if (snap.counts.correct !== undefined || snap.counts.skipped !== undefined) {
         expect(heading()).toBe("The mock exam could not be read.");
         expect(radios()).toHaveLength(0);
@@ -902,7 +902,7 @@ describe("review fixes: the repeat disclosure, the selection, the timer, withdra
 });
 
 // A8a task 5 (issue #711): the view follow-ups (a) to (h). Each test names its control; T11 to T17 fail with the new
-// behaviour of (a) to (g) reverted, T13 and T18 to T21 with the existing view line named mutated in a scratch copy.
+// behaviour of (a) to (g) reverted, T18 to T21 with the existing view line named mutated in a scratch copy.
 describe("A8a task 5: the view follow-ups", () => {
   const RECEIPT = "ai.mctl.academy/viewReceipt";
   const OTHER = "cccccccc-0000-4000-8000-0000000000cc";
@@ -1016,7 +1016,8 @@ describe("A8a task 5: the view follow-ups", () => {
   });
 
   it("T13 (c): the practice wording of an unreadable delivered result is unchanged", async () => {
-    // The mock half of T13 is in the T2 tests above. Control there: the readMockSnapshot refusals removed.
+    // The mock half of T13 is in the T2 tests above. Control: (c) reverted (the unreadable-snapshot wording fixed
+    // to "practice session"), which turns this test and the three T2 unreadable-mock tests red.
     for (const snapshot of [{ mode: "practice", sessionId: "x" }, { sessionId: "x" }, "x"]) {
       await mount(VIEW);
       deliverResult({ structuredContent: { snapshot }, _meta: { [ANSWERABLE]: true } });
