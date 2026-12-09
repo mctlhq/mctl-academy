@@ -173,6 +173,29 @@ test("gate: the pilot account and client pass; others get invalid_scope; a signe
   );
 });
 
+test("gate: a repeated scope or client_id is refused on both requests, whatever the first value says", async () => {
+  const dupScope = (extra) =>
+    new Request(
+      `http://localhost:8080/api/auth/oauth2/authorize?scope=academy:progress.read&scope=${extra}&client_id=${encodeURIComponent(CHATGPT)}`,
+    );
+  const dupClient = new Request(
+    `http://localhost:8080/api/auth/oauth2/authorize?scope=academy:practice.read&client_id=${encodeURIComponent(CHATGPT)}&client_id=other`,
+  );
+  const consentDup = new Request("http://localhost:8080/api/auth/oauth2/consent", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      accept: true,
+      oauth_query: `scope=academy:progress.read&scope=academy:practice.write&client_id=${encodeURIComponent(CHATGPT)}`,
+    }),
+  });
+  for (const user of [owner, stranger]) {
+    assert.equal((await gateFor(user)(dupScope("academy:practice.write"), "/oauth2/authorize")).status, 400);
+    assert.equal((await gateFor(user)(dupClient, "/oauth2/authorize")).status, 400);
+    assert.equal((await gateFor(user)(consentDup, "/oauth2/consent")).status, 400);
+  }
+});
+
 test("gate: declining always goes through, and the terms are enforced per scope", async () => {
   assert.equal(await gateFor(stranger)(consentReq("academy:practice.write", false), "/oauth2/consent"), null);
   const afterWrite = new Date("2027-01-09T00:00:00Z");
@@ -280,6 +303,24 @@ test(
     assert.notEqual(denied.json.error, "invalid_scope");
   },
 );
+
+test("the provider: a repeated scope is refused before it can reach the consent page", opt, async () => {
+  const other = await authedUser({ githubLogin: "gate-other-3" });
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: "gate-client",
+    redirect_uri: REDIRECT,
+    state: "st",
+    resource: RESOURCE,
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  q.append("scope", "academy:progress.read");
+  q.append("scope", ALL);
+  const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: other.cookie } });
+  assert.equal(res.status, 400, res.headers.get("location") ?? "");
+  assert.equal((await res.json()).error, "invalid_scope");
+});
 
 test("the provider: a percent-encoded path does not slip past the gate", opt, async () => {
   const other = await authedUser({ githubLogin: "gate-other-2" });
