@@ -49,7 +49,7 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
-      TRUSTED_AUTHORS: 'mashkovd mctl-lab-bot[bot]'
+      TRUSTED_AUTHORS: 'mashkovd mctl-lab-bot[bot] dependabot[bot]'
       # Same paths the Claude reviewer skips: deterministic gates cover them.
       SKIP_PATHS: '^(content/(questions|lessons|sources)/|content/discovery-state\.yaml$|client/src/(content-bundle|course-catalog)\.json$|docs/content/[^/]+-review\.json$)'
       MAX_DIFF_BYTES: '400000'
@@ -58,16 +58,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          if [ "$HEAD_REPO" != "$REPO" ]; then
-            echo "::error::PR comes from a fork; Codex does not review it. A maintainer must review it by hand."
-            exit 1
-          fi
-          case " $TRUSTED_AUTHORS " in
-            *" $AUTHOR "*) ;;
-            *) echo "::error::PR author $AUTHOR is not trusted for Codex review. A maintainer must review it by hand."
-               exit 1 ;;
-          esac
 
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
@@ -84,6 +74,18 @@ jobs:
             echo "Only generated or content paths changed; Codex review skipped."
             exit 0
           fi
+
+          # Trust gate after the content skip, so content-only PRs from bots
+          # (replenish, Dependabot) still pass without calling Codex.
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::PR comes from a fork; Codex does not review it. A maintainer must review it by hand."
+            exit 1
+          fi
+          case " $TRUSTED_AUTHORS " in
+            *" $AUTHOR "*) ;;
+            *) echo "::error::PR author $AUTHOR is not trusted for Codex review. A maintainer must review it by hand."
+               exit 1 ;;
+          esac
 
           gh api -H 'Accept: application/vnd.github.v3.diff' "repos/$REPO/pulls/$PR" > pr.diff
           if [ "$(wc -c < pr.diff)" -gt "$MAX_DIFF_BYTES" ]; then
@@ -120,14 +122,20 @@ jobs:
           while IFS= read -r line; do
             if [[ "$line" =~ ^-\ (P[123])\ ([^[:space:]:]+):\ (.+)$ ]]; then
               sev="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; text="${BASH_REMATCH[3]}"
-              grep -Fxq -- "$file" files.txt || continue
+              if ! grep -Fxq -- "$file" files.txt; then
+                printf -- '- **%s** (finding on a path outside this PR; text withheld)\n' "$sev" >> findings.md
+                continue
+              fi
               text="$(printf '%s' "$text" | tr -cd '[:alnum:][:space:].,;:()/_`#'"'"'-' | cut -c1-240)"
               printf -- '- **%s** `%s`: %s\n' "$sev" "$file" "$text" >> findings.md
             fi
           done < review.md
 
           verdict="$(tr -d '\r' < review.md | grep -E '^CODEX_VERDICT: (PASS|FAIL)$' | tail -n 1 || true)"
-          if grep -q '^- \*\*P[12]\*\*' findings.md || [ "$verdict" != "CODEX_VERDICT: PASS" ]; then
+          # Decide on every P1/P2 line Codex wrote, published or not.
+          if tr -d '\r' < review.md | grep -Eq '^[-*] +\**P[12]\b' \
+             || grep -q '^- \*\*P[12]\*\*' findings.md \
+             || [ "$verdict" != "CODEX_VERDICT: PASS" ]; then
             result="FAIL"
           else
             result="PASS"
