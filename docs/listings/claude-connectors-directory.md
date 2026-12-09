@@ -63,8 +63,11 @@ adding it is a small server change.
 **Support contact:** `https://academy.mctl.ai/support` (issues at
 `https://github.com/mctlhq/mctl-academy/issues`; there is no support e-mail)
 
-**Icon:** left empty. The portal recommends the favicon of the server's URL,
-which it already shows.
+**Icon:** custom icon URL `https://academy.mctl.ai/icons/icon-512.png`
+(512 x 512 PNG, the Academy "A" hexagon). Without it the portal shows the
+favicon Google returns for `mctl.ai`, the MCTL platform mark, not the
+Academy's. The portal says a custom icon replaces the favicon in the directory
+listing only; Claude's own connector UI keeps the domain favicon.
 
 **URL slug** (permanent once published): `mctl-academy`
 
