@@ -233,6 +233,7 @@ is an error.
 node scripts/oauth-client.mjs create  --client-id <id> --name <text> --redirect-uri <uri> [--redirect-uri <uri> ...] [--uri <https>] --actor <handle> [--dry-run]
 node scripts/oauth-client.mjs disable --client-id <id> --actor <handle> --reason <text>
 node scripts/oauth-client.mjs list
+node scripts/oauth-client.mjs revoke-practice --actor <handle> [--apply]
 ```
 
 - **Preflight.** Every command first checks the provider tables, the ledger and
@@ -255,6 +256,16 @@ node scripts/oauth-client.mjs list
   signed before the mark stays valid for 600 s (D1), so **run `disable` again
   after the `rerun_after` time in the receipt**. The bearer refuses a disabled
   client's tokens meanwhile.
+- **revoke-practice** is the scope floor of issue #746: run it before any
+  rollback below the release that accepts the practice scopes. It removes
+  `academy:practice.read` and `academy:practice.write` from every consent row
+  that holds either, one row per transaction under the pair lock, and keeps
+  every other scope, so the learner still reads progress. The narrowing trigger
+  (`academy_oauth_consent_narrowed`) then revokes that pair's grants and tokens;
+  the pair itself is not revoked, and sessions and attempts stay. It is a dry
+  run unless `--apply` is given, and prints counts only (`matched`, `narrowed`,
+  `failed`, `remaining`). Repeat the applied run until it reports
+  `remaining: 0`; it exits 3 while it does not.
 - **Redirect policy.** One client takes one class of URI, at most eight, each
   exact and normalised (`new URL(u).href === u`), with no query, fragment,
   userinfo or wildcard: either `http` loopback (`127.0.0.1`, `[::1]` or

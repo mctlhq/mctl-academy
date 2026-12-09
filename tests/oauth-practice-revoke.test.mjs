@@ -4,11 +4,14 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
-import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 
-// The scope floor of issue #746: `oauth-client.mjs revoke-practice` revokes exactly the pairs whose consent names a
-// practice scope, reports counts only, and leaves every other consent and every session alone. Synthetic data.
+// T5, revoke half (issue #746, tasks.md PR2): `oauth-client.mjs revoke-practice` is a dry run unless `--apply`;
+// applied, it removes only the practice scopes from every consent that holds one, the narrowing trigger revokes that
+// pair's tokens, and it reports counts only. Baseline consents, sessions and attempts stay. Synthetic data.
+// Control: a matcher that finds no row (practiceConsents in server/academy/practice-revoke.mjs) turns the applied-run
+// test red.
 const db = await createThrowawayDb();
 if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
@@ -32,6 +35,8 @@ const cli = (args) =>
     );
   });
 
+const PRACTICE = ["academy:practice.read", "academy:practice.write"];
+
 async function user() {
   const id = randomUUID();
   await authPool.query(
@@ -51,58 +56,143 @@ async function consent(userId, clientId, scopes) {
     [randomUUID(), clientId, userId, JSON.stringify(scopes)],
   );
 }
-const consents = async (userId) =>
-  (await authPool.query(`SELECT "clientId" FROM "oauthConsent" WHERE "userId" = $1`, [userId])).rows.map(
-    (r) => r.clientId,
+/** A live access and refresh token of the pair, through the issue guard (the consent covers the scopes). */
+async function tokens(userId, clientId, scopes) {
+  const codeId = await insertGrant(authPool, userId, clientId);
+  for (const table of ["oauthRefreshToken", "oauthAccessToken"]) {
+    await authPool.query(
+      `INSERT INTO "${table}" (id, token, "clientId", "userId", "authorizationCodeId", scopes, "expiresAt", "createdAt")
+       VALUES ($1, $1, $2, $3, $4, $5, now() + interval '1 hour', now())`,
+      [randomUUID(), clientId, userId, codeId, JSON.stringify(scopes)],
+    );
+  }
+}
+async function learnerData(userId) {
+  await authPool.query(
+    `INSERT INTO attempts (user_id, question_id, domain, correct, attempted_at) VALUES ($1, 'q-1', 'd-1', true, now())`,
+    [userId],
   );
+  await authPool.query(
+    `INSERT INTO academy_session (user_id, mode, course_id, filter, status, bank_version, expires_at)
+     VALUES ($1, 'practice', 'c-1', 'remaining', 'active', repeat('b', 64), now() + interval '30 days')`,
+    [userId],
+  );
+}
+/** Every row this command may touch, per (user, client), as plain data. */
+async function snapshot() {
+  const q = async (sql) => (await authPool.query(sql)).rows;
+  return {
+    consents: await q(
+      `SELECT "userId", "clientId", scopes FROM "oauthConsent" ORDER BY "userId", "clientId"`,
+    ),
+    access: await q(
+      `SELECT "userId", "clientId", count(*)::int n FROM "oauthAccessToken" GROUP BY 1, 2 ORDER BY 1, 2`,
+    ),
+    refresh: await q(
+      `SELECT "userId", "clientId", count(*)::int n FROM "oauthRefreshToken" GROUP BY 1, 2 ORDER BY 1, 2`,
+    ),
+    grants: await q(
+      `SELECT "userId", "clientId", count(*)::int n FROM academy_oauth_grant GROUP BY 1, 2 ORDER BY 1, 2`,
+    ),
+    attempts: await q(`SELECT user_id, question_id, correct FROM attempts ORDER BY user_id`),
+    sessions: await q(`SELECT user_id, status, course_id FROM academy_session ORDER BY user_id`),
+  };
+}
+const pairCount = (rows, userId, clientId) =>
+  rows.find((r) => r.userId === userId && r.clientId === clientId)?.n ?? 0;
+const scopesOf = (snap, userId, clientId) =>
+  snap.consents.find((r) => r.userId === userId && r.clientId === clientId)?.scopes;
 
 test(
-  "revoke-practice: dry run counts, the real run revokes practice pairs only, and a rerun finds none",
+  "T5 revoke-practice: a dry run changes nothing; applied, only the practice scopes go and that pair's tokens with them",
   opt,
   async () => {
-    const withPractice = await user();
-    const readOnly = await user();
-    const baseline = await user();
-    await consent(withPractice, "rp-a", [
-      "academy:progress.read",
-      "academy:practice.read",
-      "academy:practice.write",
-    ]);
-    await consent(readOnly, "rp-b", ["academy:progress.read", "academy:practice.read", "offline_access"]);
-    await consent(baseline, "rp-c", ["academy:progress.read", "offline_access"]);
-    await consent(baseline, "rp-d", ["academy:practice.write"]);
+    const learner = await user();
+    const other = await user();
+    await consent(learner, "rp-a", ["academy:progress.read", "offline_access", ...PRACTICE]);
+    await tokens(learner, "rp-a", ["academy:progress.read", "offline_access", "academy:practice.read"]);
+    await consent(other, "rp-b", ["academy:progress.read", "offline_access"]);
+    await tokens(other, "rp-b", ["academy:progress.read", "offline_access"]);
+    await learnerData(learner);
+    await learnerData(other);
+    const before = await snapshot();
+    assert.equal(pairCount(before.access, learner, "rp-a"), 1);
+    assert.equal(pairCount(before.refresh, learner, "rp-a"), 1);
 
     const noActor = await cli(["revoke-practice"]);
     assert.equal(noActor.code, 1);
-    assert.deepEqual(await consents(withPractice), ["rp-a"]);
+    assert.deepEqual(await snapshot(), before, "no actor: nothing written");
 
-    const dry = await cli(["revoke-practice", "--actor=ops-test", "--dry-run"]);
+    const dry = await cli(["revoke-practice", "--actor=ops-test"]);
     assert.equal(dry.code, 0, dry.stderr);
-    assert.equal(JSON.parse(dry.stdout).result, "dry_run");
-    assert.equal(JSON.parse(dry.stdout).pairs, 3);
-    assert.deepEqual(await consents(withPractice), ["rp-a"], "a dry run changes nothing");
+    const dryBody = JSON.parse(dry.stdout);
+    assert.equal(dryBody.result, "dry_run");
+    assert.deepEqual([dryBody.matched, dryBody.narrowed, dryBody.failed, dryBody.remaining], [1, 0, 0, 1]);
+    assert.deepEqual(await snapshot(), before, "a dry run changes nothing");
 
-    const run = await cli(["revoke-practice", "--actor=ops-test"]);
+    const run = await cli(["revoke-practice", "--actor=ops-test", "--apply"]);
     assert.equal(run.code, 0, run.stderr);
     const body = JSON.parse(run.stdout);
     assert.equal(body.result, "done");
-    assert.deepEqual([body.pairs, body.revoked, body.failed, body.remaining], [3, 3, 0, 0]);
-    for (const leak of [withPractice, readOnly, baseline, "rp-a", "rp-b", "rp-d", "academy:practice"]) {
-      assert.equal(run.stdout.includes(leak), false, "counts only");
+    assert.deepEqual([body.matched, body.narrowed, body.failed, body.remaining], [1, 1, 0, 0]);
+    assert.deepEqual(
+      Object.keys(body).sort(),
+      ["action", "actor", "at", "failed", "matched", "narrowed", "remaining", "result", "script"],
+      "counts only",
+    );
+    for (const leak of [learner, other, "rp-a", "rp-b", "academy:", "progress.read"]) {
+      assert.equal(run.stdout.includes(leak), false, `the output names no id or scope (${leak})`);
     }
-    assert.deepEqual(await consents(withPractice), []);
-    assert.deepEqual(await consents(readOnly), []);
-    assert.deepEqual(await consents(baseline), ["rp-c"], "a baseline-only consent is untouched");
-    const again = JSON.parse((await cli(["revoke-practice", "--actor=ops-test"])).stdout);
-    assert.deepEqual([again.pairs, again.revoked, again.remaining, again.result], [0, 0, 0, "done"]);
+
+    const after1 = await snapshot();
+    assert.deepEqual(
+      scopesOf(after1, learner, "rp-a"),
+      ["academy:progress.read", "offline_access"],
+      "only the practice scopes are removed; progress.read survives",
+    );
+    assert.equal(
+      pairCount(after1.access, learner, "rp-a"),
+      0,
+      "the narrowing trigger revoked the access token",
+    );
+    assert.equal(pairCount(after1.refresh, learner, "rp-a"), 0, "and the refresh token");
+    assert.equal(pairCount(after1.grants, learner, "rp-a"), 0, "and the grant");
+    // The baseline-only pair, its tokens, and every attempt and session are untouched.
+    assert.deepEqual(scopesOf(after1, other, "rp-b"), scopesOf(before, other, "rp-b"));
+    assert.equal(pairCount(after1.access, other, "rp-b"), 1);
+    assert.equal(pairCount(after1.refresh, other, "rp-b"), 1);
+    assert.equal(pairCount(after1.grants, other, "rp-b"), 1);
+    assert.deepEqual(after1.attempts, before.attempts);
+    assert.deepEqual(after1.sessions, before.sessions);
+
+    const again = await cli(["revoke-practice", "--actor=ops-test", "--apply"]);
+    assert.equal(again.code, 0, again.stderr);
+    const againBody = JSON.parse(again.stdout);
+    assert.deepEqual(
+      [againBody.matched, againBody.narrowed, againBody.failed, againBody.remaining, againBody.result],
+      [0, 0, 0, 0, "done"],
+      "a rerun finds none",
+    );
+    assert.deepEqual(await snapshot(), after1, "a rerun changes nothing");
   },
 );
 
 test(
-  "revoke-practice is not valid with another command's options, and is no accident of `disable`",
+  "revoke-practice takes only its own options: no --dry-run, no option of another command",
   opt,
   async () => {
-    assert.equal((await cli(["revoke-practice", "--actor=ops-test", "--client-id=x"])).code, 1);
-    assert.equal((await cli(["disable", "--actor=ops-test", "--dry-run"])).code, 1);
+    const learner = await user();
+    await consent(learner, "rp-c", ["academy:progress.read", "academy:practice.read"]);
+    const before = await snapshot();
+    for (const args of [
+      ["revoke-practice", "--actor=ops-test", "--apply", "--client-id=x"],
+      ["revoke-practice", "--actor=ops-test", "--apply", "--dry-run"],
+      ["revoke-practice", "--actor=ops-test", "--apply=yes"],
+      ["revoke-practice", "--actor=bad actor!", "--apply"],
+      ["disable", "--actor=ops-test", "--apply"],
+    ]) {
+      assert.equal((await cli(args)).code, 1, args.join(" "));
+    }
+    assert.deepEqual(await snapshot(), before, "a refused invocation writes nothing");
   },
 );

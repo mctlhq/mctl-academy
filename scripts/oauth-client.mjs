@@ -1,5 +1,5 @@
 // Operator script: create, disable and list public OAuth clients for the personal
-// MCP endpoint. Run it inside the application container (DATABASE_URL comes from
+// MCP endpoint, and remove the practice scopes from consents (revoke-practice). Run it inside the application container (DATABASE_URL comes from
 // the environment only). It imports neither server/auth.mjs nor server/app.mjs and
 // adds no HTTP route. See docs/mcp-oauth-request-fence.md, "OAuth clients".
 //
@@ -16,7 +16,7 @@ import {
   dbErrorSummary,
   validateCreateSpec,
 } from "../server/academy/oauth-client-policy.mjs";
-import { revokePracticeGrants } from "../server/academy/practice-revoke.mjs";
+import { revokePracticeScopes } from "../server/academy/practice-revoke.mjs";
 import {
   SIGNED_QUERY_WINDOW_SECONDS,
   createClient,
@@ -37,6 +37,7 @@ const OPTIONS = /** @type {const} */ ({
   actor: { type: "string" },
   reason: { type: "string" },
   "dry-run": { type: "boolean" },
+  apply: { type: "boolean" },
   json: { type: "boolean" },
 });
 
@@ -49,7 +50,8 @@ const COMMAND_OPTIONS = {
   create: ["client-id", "name", "redirect-uri", "uri", "actor", "dry-run", "json"],
   disable: ["client-id", "actor", "reason", "json"],
   list: ["json"],
-  "revoke-practice": ["actor", "dry-run", "json"],
+  // Dry run by default; only `--apply` writes. `--dry-run` is not an option here, so no run is ever both.
+  "revoke-practice": ["actor", "apply", "json"],
 };
 
 /** Strict, so an unknown option, or one of another command, is an error. */
@@ -91,7 +93,7 @@ try {
 const { command } = parsed;
 // parseArgs types every option as a union of all of them; this is the real shape.
 const values =
-  /** @type {{ "client-id"?: string, name?: string, uri?: string, actor?: string, reason?: string, "redirect-uri"?: string[], "dry-run"?: boolean, json?: boolean }} */ (
+  /** @type {{ "client-id"?: string, name?: string, uri?: string, actor?: string, reason?: string, "redirect-uri"?: string[], "dry-run"?: boolean, apply?: boolean, json?: boolean }} */ (
     /** @type {unknown} */ (parsed.values)
   );
 
@@ -111,25 +113,32 @@ try {
     const clients = await listClients(pool);
     out({ action: "list", script: SCRIPT, clients });
   } else if (command === "revoke-practice") {
-    // The scope floor of issue #746: run before any rollback below the release that accepts the practice scopes, and
-    // repeat until `remaining` is 0. Counts only; `--dry-run` changes nothing.
+    // The scope floor of issue #746: run before any rollback below the release that accepts the practice scopes.
+    // It removes both practice scopes from every consent that holds one, and the narrowing trigger revokes that
+    // pair's tokens; baseline scopes stay. Dry run unless --apply; repeat the applied run until `remaining` is 0.
+    // Counts only.
     if (typeof values.actor !== "string" || !ACTOR_RE.test(values.actor)) {
       process.stderr.write(
         `${JSON.stringify({ error: "invalid_spec", detail: "actor is required and must be well-formed" })}\n`,
       );
       code = 1;
     } else {
+      const apply = values.apply === true;
       const at = new Date();
-      const r = await revokePracticeGrants(pool, { dryRun: values["dry-run"] === true });
+      const r = await revokePracticeScopes(pool, { apply });
+      const complete = r.remaining === 0 && r.failed === 0;
       out({
         action: "revoke-practice",
-        result: values["dry-run"] ? "dry_run" : r.remaining === 0 && r.failed === 0 ? "done" : "incomplete",
+        result: apply ? (complete ? "done" : "incomplete") : "dry_run",
         actor: values.actor,
         at: at.toISOString(),
         script: SCRIPT,
-        ...r,
+        matched: r.matched,
+        narrowed: r.narrowed,
+        failed: r.failed,
+        remaining: r.remaining,
       });
-      code = values["dry-run"] || (r.remaining === 0 && r.failed === 0) ? 0 : 3;
+      code = !apply || complete ? 0 : 3;
     }
   } else if (command === "create") {
     const res = await resolveResource(pool, { publicBaseUrl: process.env.PUBLIC_BASE_URL });
