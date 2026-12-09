@@ -29,7 +29,9 @@ export const APP_FRAME_PATH = `/app-frame/catalog/${CATALOG_APP_URI.split("/").p
 /** The inline script of the view, hashed, so it is the only script the frame may run. */
 function inlineScriptHashes(html) {
   const hashes = [];
-  for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  // Case-insensitive and with any attributes: every script element of the
+  // document is hashed, so none can run unlisted or slip past this list.
+  for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
     hashes.push(`'sha256-${createHash("sha256").update(match[1], "utf8").digest("base64")}'`);
   }
   if (hashes.length === 0) throw new Error("app frame: the catalogue view has no inline script");

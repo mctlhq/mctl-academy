@@ -121,13 +121,21 @@ rc=0
 rpc 8081 tools/list | jq -e '[.result.tools[] | has("_meta")] | any | not' >/dev/null || rc=1
 check "boot B (ACADEMY_MCP_APPS unset): no view metadata" "$rc"
 
-# Boot D: the MCP Apps view of the catalogue is in the shipped image.
-d=$(boot 8083 -e ACADEMY_MCP=on -e ACADEMY_MCP_APPS=on); cids+=("$d")
+# Boot D: the MCP Apps view of the catalogue is in the shipped image. The tools
+# link 1.1.0; 1.0.0 stays served for hosts that cached the earlier tool list.
+# The web showcase is on too, so the site's own frame of 1.1.0 is checked here.
+d=$(boot 8083 -e ACADEMY_MCP=on -e ACADEMY_MCP_APPS=on -e ACADEMY_WEB_APP_SHOWCASE=on); cids+=("$d")
 wait_up 8083
 rc=0
-rpc 8083 tools/list | jq -e '[.result.tools[]._meta.ui.resourceUri] | unique == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
-rpc 8083 resources/list | jq -e '[.result.resources[].uri] == ["ui://academy/app/1.0.0"]' >/dev/null || rc=1
+rpc 8083 tools/list | jq -e '[.result.tools[]._meta.ui.resourceUri] | unique == ["ui://academy/app/1.1.0"]' >/dev/null || rc=1
+rpc 8083 resources/list | jq -e '[.result.resources[].uri] == ["ui://academy/app/1.0.0", "ui://academy/app/1.1.0"]' >/dev/null || rc=1
 check "boot D (ACADEMY_MCP_APPS=on): tools link the shipped view" "$rc"
+rc=0
+frame_headers=$(curl -fsS -D - -o /dev/null "http://localhost:8083/app-frame/catalog/1.1.0") || rc=1
+grep -qi '^content-security-policy:.*sandbox allow-scripts' <<<"$frame_headers" || rc=1
+grep -qi '^x-frame-options: SAMEORIGIN' <<<"$frame_headers" || rc=1
+curl -fsS "http://localhost:8083/api/mcp-status" | jq -e '.showcase == true' >/dev/null || rc=1
+check "boot D (ACADEMY_WEB_APP_SHOWCASE=on): the frame of 1.1.0 is served" "$rc"
 
 runtime_line() { # container id
   docker logs "$1" 2>&1 | grep '"msg":"academy_runtime"' | head -1 || true

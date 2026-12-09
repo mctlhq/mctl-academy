@@ -52,7 +52,9 @@ test("the frame has its own policy: sandboxed, no network, only the view's scrip
   assert.equal(directives["frame-ancestors"], "'self'");
   assert.equal(directives.sandbox, "allow-scripts");
   assert.equal(directives["connect-src"], undefined, "connect-src must fall back to default-src 'none'");
-  const script = /<script>([\s\S]*?)<\/script>/.exec(CATALOG_APP_HTML)[1];
+  const scripts = [...CATALOG_APP_HTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
+  assert.equal(scripts.length, 1, "the view has exactly one script element");
+  const script = scripts[0][1];
   const hash = createHash("sha256").update(script, "utf8").digest("base64");
   assert.equal(directives["script-src"], `'sha256-${hash}'`);
   assert.equal(res.headers.get("x-frame-options"), "SAMEORIGIN");
