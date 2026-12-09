@@ -215,11 +215,25 @@ it("a start judges the expired active session it meets before storing finished(e
   };
   await assert.rejects(svc.start(user, startBody({ size: 2 }), mcp({ gate })), Refused);
   assert.deepEqual(seen, [snapshot.sessionId], "the expired active session is judged first");
-  // The quota row of the earlier day is the purge's to delete (every start purges, refused or not); the session,
-  // its items and its receipts are the start's own rows, and they are untouched.
-  const { quota: _purged, ...after } = await dumpDb(pool, user);
-  const { quota: _before, ...kept } = before;
-  assert.deepEqual(after, kept, "its expiry is not stored");
+  // The quota row of the earlier day is the purge's to delete (every start purges, refused or not), so only that
+  // day's rows are left out; a quota row of the current UTC day, which the refused start would write, still counts.
+  // The session, its items and its receipts are the start's own rows, and they are untouched.
+  const today = clock.date.toISOString().slice(0, 10);
+  // node-postgres parses a `date` into local midnight, so its local fields are the stored day.
+  /** @param {{ day: Date }} row */
+  const dayOf = ({ day }) =>
+    `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  /** @param {Awaited<ReturnType<typeof dumpDb>>} dump */
+  const withoutPurgedQuota = (dump) => ({ ...dump, quota: dump.quota.filter((row) => dayOf(row) === today) });
+  assert.ok(
+    before.quota.some((row) => dayOf(row) !== today),
+    "the earlier day's quota row exists before the start",
+  );
+  assert.deepEqual(
+    withoutPurgedQuota(await dumpDb(pool, user)),
+    withoutPurgedQuota(before),
+    "its expiry is not stored",
+  );
   assert.deepEqual(await statusOf(snapshot.sessionId), { status: "active", finished_reason: null });
 
   // A gate that permits it: the expiry is stored and the new session is judged as well, each once.
