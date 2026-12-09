@@ -10,6 +10,8 @@
  * is meant to alter what a server without the dashboard flag answers (an SDK
  * bump, a catalogue view or tool change), and say so in that PR. It was
  * regenerated when the tools gained `annotations.title`; only that field moved.
+ * It was regenerated again when the catalogue tools started linking
+ * ui://academy/app/1.1.0: only that link and the extra resource moved.
  * To regenerate:
  *
  *   node tests/helpers/mcp-dashboard-wire.mjs --write

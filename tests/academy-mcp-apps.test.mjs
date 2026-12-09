@@ -13,7 +13,7 @@ import {
 import { loadAcademyCatalog } from "../server/academy/catalog.mjs";
 import { createMcpRouter, mountAcademyMcp } from "../server/academy/mcp.mjs";
 import { mountPersonalMcp } from "../server/academy/mcp-me.mjs";
-import { CATALOG_APP_MIME, CATALOG_APP_URI } from "../server/academy/catalog-widget.mjs";
+import { CATALOG_APP_MIME, CATALOG_APP_URI, CATALOG_APP_V1_URI } from "../server/academy/catalog-widget.mjs";
 import { PROGRESS_WIDGET_URI } from "../server/academy/progress-widget.mjs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 
@@ -25,8 +25,12 @@ const catalog = loadAcademyCatalog(writeGeneratedFixture());
 // catalog-widget.mjs and a new line here, never a new digest for an old URI.
 const PUBLISHED = {
   "ui://academy/app/1.0.0": "2ecfd83c528da1abbd1dc3fa7a7694b7b44039508a1b90ac9a576523ce6483cc",
+  "ui://academy/app/1.1.0": "465fe8873d2f093d1b00aa8e45a1411f408e0e06c2ab70a9bcf51763eac32f97",
 };
-const VIEW = readFileSync(new URL("../server/academy/catalog-widget.html", import.meta.url), "utf8");
+const readView = (name) => readFileSync(new URL(`../server/academy/${name}`, import.meta.url), "utf8");
+// The version the tools link, and the one before it, which stays served.
+const VIEW = readView("catalog-branded-widget.html");
+const VIEW_V1 = readView("catalog-widget.html");
 
 function mounted(env) {
   const app = new Hono();
@@ -104,8 +108,14 @@ for (const [era, connect] of Object.entries(ERAS)) {
       const { resources } = await on.listResources();
       assert.deepEqual(
         resources.map((r) => [r.uri, r.mimeType]),
-        [[CATALOG_APP_URI, CATALOG_APP_MIME]],
+        [
+          [CATALOG_APP_V1_URI, CATALOG_APP_MIME],
+          [CATALOG_APP_URI, CATALOG_APP_MIME],
+        ],
       );
+      const v1 = /** @type {any[]} */ ((await on.readResource({ uri: CATALOG_APP_V1_URI })).contents);
+      assert.equal(v1.length, 1);
+      assert.equal(v1[0].text, VIEW_V1);
       const contents = /** @type {any[]} */ ((await on.readResource({ uri: CATALOG_APP_URI })).contents);
       assert.equal(contents.length, 1);
       assert.equal(contents[0].mimeType, CATALOG_APP_MIME);
@@ -115,7 +125,7 @@ for (const [era, connect] of Object.entries(ERAS)) {
         csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
       };
       assert.deepEqual(contents[0]._meta?.ui, meta);
-      assert.deepEqual(/** @type {any} */ (resources[0])._meta?.ui, meta);
+      for (const resource of resources) assert.deepEqual(/** @type {any} */ (resource)._meta?.ui, meta);
       for (const uri of [PROGRESS_WIDGET_URI, "ui://academy/app/9.9.9", "file:///etc/passwd"]) {
         await assert.rejects(on.readResource({ uri }), uri);
       }
@@ -136,19 +146,24 @@ for (const [era, connect] of Object.entries(ERAS)) {
 describe("catalogue view, boundaries", () => {
   test("the view bytes are pinned to their URI", () => {
     assert.equal(createHash("sha256").update(VIEW).digest("hex"), PUBLISHED[CATALOG_APP_URI]);
+    assert.equal(createHash("sha256").update(VIEW_V1).digest("hex"), PUBLISHED[CATALOG_APP_V1_URI]);
   });
 
-  test("the view is one self-contained document within budget", () => {
-    assert.match(VIEW, /^<!doctype html>/);
-    assert.doesNotMatch(
-      VIEW,
-      /<script[^>]+src=|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|\s(src|href)=/,
-    );
-    // The only absolute URL is the site the "open" request names.
-    assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
-    assert.ok(Buffer.byteLength(VIEW) <= 32 * 1024, `raw ${Buffer.byteLength(VIEW)}`);
-    assert.ok(gzipSync(VIEW).length <= 10 * 1024, `gzip ${gzipSync(VIEW).length}`);
-  });
+  for (const [label, VIEW] of [
+    ["1.1.0", readView("catalog-branded-widget.html")],
+    ["1.0.0", readView("catalog-widget.html")],
+  ])
+    test(`the view ${label} is one self-contained document within budget`, () => {
+      assert.match(VIEW, /^<!doctype html>/);
+      assert.doesNotMatch(
+        VIEW,
+        /<script[^>]+src=|<link\b|<img\b|<iframe\b|@import|url\(|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|Worker\(|import\(|window\.open|innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|\s(src|href)=/,
+      );
+      // The only absolute URL is the site the "open" request names.
+      assert.deepEqual(VIEW.match(/https?:\/\/[^"'\s)]+/g), ["https://academy.mctl.ai/"]);
+      assert.ok(Buffer.byteLength(VIEW) <= 32 * 1024, `raw ${Buffer.byteLength(VIEW)}`);
+      assert.ok(gzipSync(VIEW).length <= 10 * 1024, `gzip ${gzipSync(VIEW).length}`);
+    });
 
   test("the request guards are the same with the view on", async () => {
     const app = new Hono();

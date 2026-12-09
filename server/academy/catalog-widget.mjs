@@ -12,11 +12,17 @@ import { readFileSync } from "node:fs";
  * Immutable: hosts may prefetch and cache a UI resource by URI, so every byte
  * change of the view gets a new version here (tests pin the digest per URI).
  */
-export const CATALOG_APP_URI = "ui://academy/app/1.0.0";
+export const CATALOG_APP_V1_URI = "ui://academy/app/1.0.0";
+/**
+ * The version the two tools link: 1.1.0 (catalog-branded-widget.mjs), the same
+ * card in the MCTL palette that also takes the host's standard style variables.
+ * 1.0.0 stays served unchanged for hosts that cached the earlier tool list.
+ */
+export const CATALOG_APP_URI = "ui://academy/app/1.1.0";
 export const CATALOG_APP_MIME = "text/html;profile=mcp-app";
 
 // Empty allowlists: the host applies its default-src 'none' baseline.
-const UI_META = Object.freeze({
+export const UI_META = Object.freeze({
   ui: {
     prefersBorder: true,
     csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
@@ -29,7 +35,7 @@ const html = readFileSync(new URL("./catalog-widget.html", import.meta.url), "ut
 export function registerCatalogWidget(server) {
   server.registerResource(
     "academy-catalog-view",
-    CATALOG_APP_URI,
+    CATALOG_APP_V1_URI,
     {
       title: "Practice courses",
       description: "Inline view of the course catalogue and one course.",
@@ -37,7 +43,7 @@ export function registerCatalogWidget(server) {
       _meta: UI_META,
     },
     async () => ({
-      contents: [{ uri: CATALOG_APP_URI, mimeType: CATALOG_APP_MIME, text: html, _meta: UI_META }],
+      contents: [{ uri: CATALOG_APP_V1_URI, mimeType: CATALOG_APP_MIME, text: html, _meta: UI_META }],
     }),
   );
 }

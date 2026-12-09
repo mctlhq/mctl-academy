@@ -160,7 +160,9 @@ describe("McpConnect", () => {
     const w = mount(McpConnect, { global: { plugins: [router] } });
     await flushPromises();
     expect(w.get("[data-testid=mcp-url]").text()).toBe(MCP_URL);
-    expect(w.get("[role=status]").text()).toMatch(/Not enabled yet/);
+    expect(w.get("[data-testid=mcp-me-url]").text()).toBe(MCP_ME_URL);
+    expect(w.get("[data-testid=mcp-state-public]").text()).toMatch(/Not enabled yet/);
+    expect(w.get("[data-testid=mcp-state-personal]").text()).toMatch(/Not enabled yet/);
     expect(mcpAvailability.value).toBe("off");
   });
   it("lists exactly the documented tools", async () => {

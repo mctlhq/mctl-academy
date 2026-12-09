@@ -10,7 +10,7 @@ process.env.ACADEMY_MCP_APPS = "on";
 process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 delete process.env.PUBLIC_BASE_URL;
 const { app } = await import("../server/app.mjs");
-const { CATALOG_APP_URI } = await import("../server/academy/catalog-widget.mjs");
+const { CATALOG_APP_URI, CATALOG_APP_V1_URI } = await import("../server/academy/catalog-widget.mjs");
 
 const rpc = async (method) =>
   (
@@ -29,6 +29,6 @@ test("ACADEMY_MCP_APPS=on: the application serves the view and links both tools"
   );
   assert.deepEqual(
     (await rpc("resources/list")).result.resources.map((r) => r.uri),
-    [CATALOG_APP_URI],
+    [CATALOG_APP_V1_URI, CATALOG_APP_URI],
   );
 });

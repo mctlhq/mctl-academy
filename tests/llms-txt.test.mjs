@@ -44,7 +44,7 @@ delete process.env.ACADEMY_MCP_CIMD;
 const { app } = await import("../server/app.mjs");
 
 const NONE = Object.freeze({ catalog: false, personal: false });
-const BOTH = Object.freeze({ catalog: true, personal: true });
+const BOTH = Object.freeze({ catalog: true, personal: true, showcase: false });
 const MOUNT_STATES = [NONE, { catalog: true, personal: false }, { catalog: false, personal: true }, BOTH];
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");

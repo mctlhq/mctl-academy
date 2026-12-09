@@ -31,6 +31,7 @@ import * as z from "zod";
 import { COURSE_ID_PATTERN } from "./catalog.mjs";
 import { ok, readOnlyTool, typedError } from "./mcp-result.mjs";
 import { CATALOG_APP_URI, registerCatalogWidget } from "./catalog-widget.mjs";
+import { registerCatalogBrandedWidget } from "./catalog-branded-widget.mjs";
 import { originAllowed } from "../middleware/origin.mjs";
 import { hostIsLoopback, readBounded, MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
@@ -95,6 +96,7 @@ export function registerCatalogTools(server, catalog, { appUri } = {}) {
 export function createAcademyMcpServer(catalog, Server = McpServer, { apps = false } = {}) {
   const server = new Server({ name: "mctl-academy", version: "0.1.0" });
   if (apps) registerCatalogWidget(server);
+  if (apps) registerCatalogBrandedWidget(server);
   registerCatalogTools(server, catalog, { appUri: apps ? CATALOG_APP_URI : undefined });
   return server;
 }

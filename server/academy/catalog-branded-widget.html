@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCTL Academy courses</title>
+    <style>
+      /* Version 1.1.0. The host's standard MCP Apps variables win; without them
+         the card falls back to the MCTL palette. The accent is the card's own. */
+      :root {
+        color-scheme: light dark;
+        --fg: var(--color-text-primary, light-dark(#15181d, #e6e7e9));
+        --muted: var(--color-text-secondary, light-dark(#3a3f47, #a4a8ae));
+        --subtle: var(--color-text-tertiary, light-dark(#656a73, #7d828b));
+        --line: var(--color-border-primary, light-dark(#d8d2c4, #2a313a));
+        --surface: var(--color-background-primary, light-dark(#fffdf8, #15181d));
+        --raised: var(--color-background-secondary, light-dark(#f7f4ec, #0f1114));
+        --accent: light-dark(#b83d28, #e25a3c);
+        --accent-text: light-dark(#ab301b, #ec6345);
+        --accent-fg: light-dark(#fff8f3, #0a0b0d);
+        --accent-soft: light-dark(#f6e4dc, #241512);
+        --radius: var(--border-radius-md, 8px);
+        --radius-lg: var(--border-radius-lg, 12px);
+        --sans: var(--font-sans, system-ui, sans-serif);
+        --mono: var(--font-mono, ui-monospace, "SFMono-Regular", Menlo, monospace);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      /* A host may show the card at a fixed height, so the card scrolls. Overlay
+         scrollbars hide that until the learner scrolls: keep a thin bar in
+         view, and give it the accent while the pointer is over the card. */
+      html {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      html:hover {
+        scrollbar-color: var(--accent) transparent;
+      }
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: var(--line);
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--accent);
+      }
+      /* Shown while the card is cut off by the host and not scrolled to its end. */
+      .more {
+        position: sticky;
+        bottom: 0;
+        margin: -14px -18px -18px;
+        padding: 36px 18px 10px;
+        background: linear-gradient(transparent, var(--surface) 70%);
+        color: var(--accent-text);
+        font: 600 11px/1 var(--mono);
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--fg);
+        font: 14px/1.5 var(--sans);
+      }
+      main,
+      #view {
+        display: grid;
+        gap: 14px;
+      }
+      main {
+        padding: 18px;
+        background: var(--surface);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .brand {
+        margin: 0;
+        font: 600 11px/1 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--accent-text);
+      }
+      h1 {
+        margin: 0;
+        font-size: 19px;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        margin: 0;
+        font-size: 14.5px;
+        line-height: 1.3;
+      }
+      p {
+        margin: 0;
+      }
+      #status:empty {
+        display: none;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .count {
+        font: 12px/1.4 var(--mono);
+        color: var(--subtle);
+        white-space: nowrap;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      li {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        background: var(--raised);
+        padding: 12px 14px;
+        display: grid;
+        gap: 6px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 4px 12px;
+      }
+      /* A domain's share of the mock exam, drawn as well as written. */
+      .bar {
+        height: 6px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        overflow: hidden;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .facts > p {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent-text);
+        font: 12px/1.5 var(--mono);
+      }
+      .note {
+        color: var(--subtle);
+        font-size: 12.5px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      li .actions {
+        margin-top: 4px;
+      }
+      button {
+        padding: 7px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--fg);
+        font: 500 13px/1.3 var(--sans);
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      button.primary:hover:not(:disabled) {
+        color: var(--accent-fg);
+        background: color-mix(in srgb, var(--accent) 88%, black);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">MCTL Academy</p>
+      <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
+      <div id="view"></div>
+      <p id="more" class="more" aria-hidden="true" hidden>Scroll for more</p>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        const SITE = "https://academy.mctl.ai/";
+        const PROTOCOL = "2026-01-26";
+        const CALL_TIMEOUT_MS = 30000;
+        const INIT_TIMEOUT_MS = 10000;
+        const RESULT_WAIT_MS = 10000;
+        // A refused or failed call is usually a rate limit shared with other
+        // users of the same assistant, so nothing here retries by itself.
+        const BUSY =
+          "The request did not go through. The service may be busy: wait a minute, then try again.";
+        const UNCONNECTED =
+          "This view could not connect to the assistant. Its text answer has the same information.";
+        const COURSE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+        const byId = (id) => document.getElementById(id);
+        const view = byId("view");
+
+        let active = true;
+        let ready = false;
+        let canCall = false;
+        let canOpen = false;
+        let nextId = 1;
+        // Bumped by every new view: a navigation answer that arrives after
+        // another one is dropped.
+        let turn = 0;
+        // Set by the first navigation. The card shows the result of the call
+        // that created it until then; afterwards a tool-result from the host
+        // can only be an echo of the view's own call and must not move it.
+        let navigated = false;
+        let catalog = null;
+        // Courses already read in this card, so going back and forth costs no
+        // further request against the endpoint's rate limit.
+        const courses = new Map();
+        let current = null;
+        const pending = new Map();
+
+        const send = (message) => window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*");
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            const id = nextId++;
+            pending.set(id, { resolve, reject });
+            send({ id, method, params });
+          });
+
+        const text = (value) => typeof value === "string" && value.length > 0;
+        const count = (value) => Number.isInteger(value) && value >= 0;
+        const isCourse = (c) =>
+          !!c &&
+          typeof c.id === "string" &&
+          COURSE_ID.test(c.id) &&
+          text(c.title) &&
+          (c.summary === undefined || typeof c.summary === "string") &&
+          typeof c.available === "boolean" &&
+          count(c.publishedQuestionCount);
+
+        // Anything not exactly readable is shown as unreadable, never as an
+        // empty catalogue or a zero count.
+        function parse(result) {
+          const data = result && result.structuredContent;
+          if (!result || result.isError) {
+            const code = data && data.error && data.error.code;
+            return {
+              kind: "error",
+              text: code === "not_found" ? "That course was not found." : "Courses could not be read.",
+            };
+          }
+          if (data && Array.isArray(data.courses) && data.courses.every(isCourse)) {
+            return { kind: "catalog", courses: data.courses };
+          }
+          if (
+            isCourse(data) &&
+            Array.isArray(data.domains) &&
+            data.domains.every(
+              (d) => !!d && text(d.title) && count(d.weight) && count(d.publishedQuestionCount),
+            ) &&
+            !!data.mock &&
+            count(data.mock.questionCount) &&
+            count(data.mock.timeLimitMinutes)
+          ) {
+            return { kind: "course", course: data };
+          }
+          return { kind: "error", text: "Courses could not be read." };
+        }
+
+        function element(tag, content, className) {
+          const node = document.createElement(tag);
+          if (content !== undefined) node.textContent = content;
+          if (className) node.className = className;
+          return node;
+        }
+
+        function button(label, onClick, primary) {
+          const node = element("button", label, primary ? "primary" : undefined);
+          node.type = "button";
+          node.addEventListener("click", onClick);
+          return node;
+        }
+
+        const questions = (n) => n + (n === 1 ? " published question" : " published questions");
+
+        function openLink(path, label) {
+          const node = button(
+            label,
+            () => {
+              const showUrl = () => {
+                node.textContent = "Open " + SITE + path;
+              };
+              // A host refuses either with a JSON-RPC error or with isError.
+              request("ui/open-link", { url: SITE + path }).then((result) => {
+                if (result && result.isError) showUrl();
+              }, showUrl);
+            },
+            true,
+          );
+          return node;
+        }
+
+        function backButton() {
+          if (catalog) {
+            return button("All courses", () => {
+              navigated = true;
+              draw({ kind: "catalog", courses: catalog }, true);
+            });
+          }
+          if (canCall) return button("All courses", () => navigate("academy_catalog", {}));
+          return null;
+        }
+
+        function actions(...nodes) {
+          const row = element("div", undefined, "actions");
+          row.append(...nodes.filter(Boolean));
+          return row;
+        }
+
+        function catalogNodes(entries) {
+          const list = element("ul");
+          list.append(
+            ...entries.map((c) => {
+              const item = element("li");
+              const head = element("div", undefined, "row");
+              head.append(
+                element("h2", c.title),
+                element("span", c.available ? questions(c.publishedQuestionCount) : "Coming soon", "count"),
+              );
+              item.append(head);
+              if (c.summary) item.append(element("p", c.summary, "muted"));
+              if (canCall) {
+                const open = button("View course", () => show(c.id), true);
+                open.setAttribute("aria-label", "View course: " + c.title);
+                item.append(actions(open));
+              }
+              return item;
+            }),
+          );
+          const nodes = [element("h1", "Practice courses")];
+          if (!entries.length) nodes.push(element("p", "No courses are listed.", "muted"));
+          nodes.push(list);
+          if (!canCall && entries.length) {
+            nodes.push(element("p", "Ask the assistant about a course to see its domains.", "muted"));
+          }
+          if (canOpen) nodes.push(actions(openLink("", "Open Academy")));
+          return nodes;
+        }
+
+        function courseNodes(c) {
+          const nodes = [element("h1", c.title)];
+          if (c.summary) nodes.push(element("p", c.summary, "muted"));
+          const list = element("ul");
+          list.append(
+            ...c.domains.map((d) => {
+              const item = element("li");
+              const head = element("div", undefined, "row");
+              head.append(
+                element("h2", d.title),
+                element("span", "Weight " + d.weight + "% · " + questions(d.publishedQuestionCount), "count"),
+              );
+              const bar = element("div", undefined, "bar");
+              bar.setAttribute("aria-hidden", "true");
+              const fill = element("span");
+              fill.style.width = Math.min(d.weight, 100) + "%";
+              bar.append(fill);
+              item.append(head, bar);
+              return item;
+            }),
+          );
+          const facts = element("div", undefined, "facts");
+          facts.append(
+            element("p", c.available ? questions(c.publishedQuestionCount) : "Coming soon"),
+            element(
+              "p",
+              "Mock exam: " + c.mock.questionCount + " questions, " + c.mock.timeLimitMinutes + " minutes.",
+            ),
+          );
+          nodes.push(facts, list);
+          nodes.push(
+            element("p", "Counts cover published practice questions. This is not exam readiness.", "note"),
+            actions(backButton(), canOpen ? openLink("courses/" + c.id, "Open in Academy") : null),
+          );
+          return nodes;
+        }
+
+        // moveFocus only after a change the learner asked for in this view.
+        function draw(next, moveFocus) {
+          turn++;
+          current = next;
+          if (next.kind === "catalog") catalog = next.courses;
+          if (next.kind === "course") courses.set(next.course.id, next.course);
+          let nodes;
+          if (next.kind === "catalog") nodes = catalogNodes(next.courses);
+          else if (next.kind === "course") nodes = courseNodes(next.course);
+          else {
+            nodes = [
+              element("h1", next.text),
+              actions(canCall && next.retry ? button("Try again", next.retry) : null, backButton()),
+            ];
+          }
+          view.replaceChildren(...nodes);
+          requestAnimationFrame(markMore);
+          byId("status").textContent = "";
+          if (moveFocus) {
+            const heading = view.querySelector("h1");
+            heading.tabIndex = -1;
+            heading.focus();
+          }
+        }
+
+        function show(courseId) {
+          navigated = true;
+          const known = courses.get(courseId);
+          if (known) draw({ kind: "course", course: known }, true);
+          else navigate("academy_course", { courseId });
+        }
+
+        // One call per activation; nothing is retried without the learner.
+        function navigate(name, args) {
+          navigated = true;
+          const mine = ++turn;
+          const retry = () => navigate(name, args);
+          for (const node of view.querySelectorAll("button")) node.disabled = true;
+          byId("status").textContent = "Loading…";
+          let timer;
+          const deadline = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("timeout")), CALL_TIMEOUT_MS);
+          });
+          Promise.race([request("tools/call", { name, arguments: args }), deadline])
+            .then(parse, () => ({ kind: "error", text: BUSY }))
+            .then((next) => {
+              clearTimeout(timer);
+              if (mine !== turn || !active) return;
+              if (next.kind === "error") next.retry = retry;
+              draw(next, true);
+            });
+        }
+
+        function applyContext(context) {
+          if (!context) return;
+          if (context.theme === "dark" || context.theme === "light") {
+            document.documentElement.dataset.theme = context.theme;
+          }
+          const variables = context.styles && context.styles.variables;
+          for (const key of Object.keys(variables || {})) {
+            if (key.startsWith("--") && typeof variables[key] === "string") {
+              document.documentElement.style.setProperty(key, variables[key]);
+            }
+          }
+        }
+
+        let lastSize = "";
+        function reportSize() {
+          if (!ready || !active) return;
+          const width = document.documentElement.clientWidth;
+          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          if (width + ":" + height === lastSize) return;
+          lastSize = width + ":" + height;
+          send({ method: "ui/notifications/size-changed", params: { width, height } });
+        }
+        const resize = window.ResizeObserver ? new ResizeObserver(reportSize) : null;
+
+        // Overlay scrollbars hide that a host cut the card off at a fixed
+        // height; say so until the learner reaches the end.
+        function markMore() {
+          const root = document.documentElement;
+          byId("more").hidden = root.scrollHeight - root.clientHeight - root.scrollTop <= 4;
+        }
+        window.addEventListener("scroll", markMore, { passive: true });
+        window.addEventListener("resize", markMore);
+
+        function onMessage(event) {
+          if (event.source !== window.parent || !active) return;
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+          if (!message.method) {
+            const call = pending.get(message.id);
+            if (!call || !("result" in message || "error" in message)) return;
+            pending.delete(message.id);
+            if (message.error) call.reject(new Error("declined"));
+            else call.resolve(message.result);
+            return;
+          }
+          if (message.id !== undefined && message.id !== null) {
+            if (message.method === "ping") send({ id: message.id, result: {} });
+            else if (message.method === "ui/resource-teardown") {
+              send({ id: message.id, result: {} });
+              active = false;
+              if (resize) resize.disconnect();
+              window.removeEventListener("message", onMessage);
+            } else send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+            return;
+          }
+          if (message.method === "ui/notifications/tool-result") {
+            if (!navigated) draw(parse(message.params), false);
+          } else if (message.method === "ui/notifications/tool-cancelled") {
+            if (!navigated) draw({ kind: "error", text: "The request was cancelled." }, false);
+          } else if (message.method === "ui/notifications/host-context-changed") applyContext(message.params);
+        }
+        window.addEventListener("message", onMessage);
+
+        const unconnected = setTimeout(() => {
+          if (!ready && active) byId("status").textContent = UNCONNECTED;
+        }, INIT_TIMEOUT_MS);
+
+        // A host that remounts the card without handing the result over again
+        // leaves the learner a way to ask for it.
+        function offerLoad() {
+          if (!active || current) return;
+          if (!canCall) {
+            byId("status").textContent = "No courses were received. Ask the assistant to show them again.";
+            return;
+          }
+          view.replaceChildren(actions(button("Show courses", () => navigate("academy_catalog", {}))));
+        }
+
+        request("ui/initialize", {
+          protocolVersion: PROTOCOL,
+          appInfo: { name: "mctl-academy-catalog", version: "1.0.0" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+        }).then(
+          (result) => {
+            clearTimeout(unconnected);
+            applyContext(result && result.hostContext);
+            const host = (result && result.hostCapabilities) || {};
+            canCall = !!host.serverTools;
+            canOpen = !!host.openLinks;
+            if (current) draw(current, false);
+            else {
+              byId("status").textContent = "Waiting for the courses…";
+              setTimeout(offerLoad, RESULT_WAIT_MS);
+            }
+            ready = true;
+            send({ method: "ui/notifications/initialized", params: {} });
+            if (resize) resize.observe(document.querySelector("main"));
+          },
+          () => {
+            clearTimeout(unconnected);
+            byId("status").textContent = UNCONNECTED;
+          },
+        );
+      })();
+    </script>
+  </body>
+</html>
