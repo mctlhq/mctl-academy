@@ -814,7 +814,9 @@ const SERVER_OUTBOUND_IMPORTERS = {
     "server/routes/votes.mjs",
   ],
   "server/zitadel.mjs": ["server/allowlist.mjs", "server/auth.mjs"],
-  "server/academy/cimd.mjs": ["server/auth.mjs"],
+  // pilot-config takes only isTrustedClientIdUrl, a pure check of the URL
+  // string; it never reaches cimdTransport.
+  "server/academy/cimd.mjs": ["server/academy/pilot-config.mjs", "server/auth.mjs"],
   "server/db.mjs": [
     "server/app.mjs",
     "server/index.mjs",
