@@ -90,11 +90,11 @@ export function createPracticeFromEnv({
       );
       return rows.length > 0;
     },
-    gate: (ctx) => {
+    gate: (tx, ctx) => {
       const rt = runtime();
       if (rt === undefined) throw new Error("practice tools: no session runtime");
       contentGate ??= createContentGate({ bank: rt.bank, allowlist: () => permitted });
-      contentGate(ctx);
+      contentGate(tx, ctx);
     },
   });
 }

@@ -21,7 +21,7 @@ import pg from "pg";
 import { createSessionService } from "../server/academy/session/service.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import { cleanBanks, lcg } from "./helpers/session-fixture.mjs";
-import { runPracticeScenario } from "./helpers/flag-off-scenario.mjs";
+import { runPracticeScenario, runResumeScenario } from "./helpers/flag-off-scenario.mjs";
 
 const db = await createThrowawayDb();
 const SKIP = db.skip ?? false;
@@ -82,4 +82,21 @@ it("flag off: the same scenario with the policy ON does differ from main (the co
   const got = await run({ mockEnabled: true });
   // With the policy on, a mock start and a mock lookup are served, so their refusals disappear.
   assert.notDeepEqual(got.codes, golden.codes);
+});
+
+const resumeGolden = JSON.parse(
+  readFileSync(new URL("./fixtures/flag-off-resume-statements.json", import.meta.url), "utf8"),
+);
+
+it("web start paths (new, resumed, expired then created) run main's statements next to the #746 hooks", async () => {
+  assert.ok(resumeGolden.statements.length > 20, "the recording is not empty");
+  const got = await runResumeScenario({
+    pool,
+    createService: (p, bank, clock) =>
+      createSessionService({ pool: p, bank, now: clock.now, random: lcg(7) }),
+  });
+  assert.deepEqual(got.resumed, [false, true, false], "a new session, a resume, a creation after the expiry");
+  assert.deepEqual(got.resumed, resumeGolden.resumed);
+  assert.equal(firstDifference(resumeGolden.statements, got.statements), "none");
+  assert.equal(got.statements.length, resumeGolden.statements.length);
 });

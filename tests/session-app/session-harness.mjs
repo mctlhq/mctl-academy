@@ -45,6 +45,8 @@ export const SESSION_TOOLS = Object.freeze([
 ]);
 
 const ORIGIN = "http://localhost:8080";
+/** The synthetic OAuth client the harness records with an MCP answer: the service requires one (#746 R21). */
+const HARNESS_CLIENT_ID = `${ORIGIN}/harness/client.json`;
 const uuid = z.string().uuid();
 const courseId = z.string().regex(COURSE_ID_PATTERN);
 const MODES = ["practice", "mock_exam"];
@@ -217,7 +219,8 @@ export function registerSessionHarness(server, { service, bank, answerable = tru
       annotations: WRITE,
       _meta: { ui: { visibility: ["app"] } },
     },
-    (userId, args) => service.submit(userId, args, { channel: "mcp" }),
+    (userId, args) =>
+      service.submit(userId, args, { channel: "mcp", hooks: { clientId: HARNESS_CLIENT_ID } }),
     true,
   );
   register(

@@ -1,7 +1,10 @@
 /**
- * The per-call hooks of the session service (issue #746, PR 1): a gate inside the transaction, a write guard after the
- * locks, a restricted bank for selection, no purge after a start, and the OAuth client stored with an MCP answer.
- * They are inert unless a caller passes them, which the web routes never do: the existing suites are the proof of that.
+ * The per-call hooks of the session service, aligned with the #746 write path (design.md, "Write path"; tasks.md T10):
+ * `gate(tx, { session, items, replayed })` inside the transaction before any projection or write, `authorizeWrite(tx)`
+ * after the user row lock and before the first session row lock, a fail-closed restricted bank for selection, the
+ * OAuth client stored with (and required for) an MCP answer, and no way to skip the purge of a start. They are inert
+ * unless a caller passes them, which the web routes never do: the existing suites, and the web start paths pinned in
+ * tests/session-flag-off-identity.test.mjs, are the proof of that.
  *
  * "Refused" means the thrown error reaches the caller untouched and a dump of every row of the learner, with xmin,
  * is equal before and after.
@@ -13,6 +16,13 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import { createSessionService } from "../server/academy/session/service.mjs";
 import { restrictBank } from "../server/academy/session/question-bank.mjs";
+import {
+  ContentNotPermitted,
+  createCandidateFilter,
+  createContentGate,
+  disclosureDigest,
+  isPermittedEntry,
+} from "../server/academy/session/content-gate.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import {
   BUNDLE,
@@ -43,6 +53,8 @@ after(async () => {
 });
 const it = (name, fn) => test(name, { skip: SKIP }, fn);
 
+const DAY = 24 * 60 * 60 * 1000;
+const CLIENT = "https://chatgpt.com/oauth/client.json";
 const bank0 = bankOf(BUNDLE());
 let keys = 5000;
 const nextKey = () => key(keys++);
@@ -63,7 +75,13 @@ class Refused extends Error {}
 const refuse = () => {
   throw new Refused("refused by the hook");
 };
-const mcp = (hooks) => ({ channel: "mcp", hooks });
+/** The options of an MCP call: the client is always named, as the adapter does. */
+const mcp = (hooks = {}) => ({ channel: "mcp", hooks: { clientId: CLIENT, ...hooks } });
+const statusOf = async (sessionId) =>
+  (await pool.query(`SELECT status, finished_reason FROM academy_session WHERE id = $1`, [sessionId]))
+    .rows[0];
+
+// ---------------------------------------------------------------------------------------------------------- gate
 
 it("a gate that refuses leaves every row of the learner as it was, on submit, finish and a new start", async () => {
   const user = await newUser(pool);
@@ -89,38 +107,37 @@ it("a gate that refuses leaves every row of the learner as it was, on submit, fi
   assert.deepEqual(await dumpDb(pool, other), untouched);
 });
 
-it("the gate sees the items of a session on get, results, a resumed start and a replayed start", async () => {
+it("the gate gets the transaction and the items, with replayed set only for an exact replay", async () => {
   const user = await newUser(pool);
   const svc = service();
   const seen = [];
-  const gate = ({ session, items }) =>
-    seen.push([session?.id ?? null, items.map((i) => i.questionId ?? i.question_id)]);
+  const gate = (tx, { session, items, replayed }) =>
+    seen.push({ tx: typeof tx?.query, id: session?.id ?? null, n: items.length, replayed });
   const first = await svc.start(user, startBody({ size: 3 }), mcp({ gate }));
-  assert.equal(seen.length, 1, "a new session: the items it would hold, before any write");
-  assert.equal(seen[0][0], null);
-  assert.equal(seen[0][1].length, 3);
+  assert.deepEqual(
+    seen,
+    [{ tx: "function", id: null, n: 3, replayed: false }],
+    "a new session, before any write",
+  );
 
   seen.length = 0;
   await svc.start(user, startBody(), mcp({ gate })); // resume: the active session of the course
-  assert.equal(seen.length, 1);
-  assert.equal(seen[0][0], first.snapshot.sessionId);
+  assert.deepEqual(seen, [{ tx: "function", id: first.snapshot.sessionId, n: 3, replayed: false }]);
 
   const k = nextKey();
   const replayedFrom = await svc.start(user, startBody({ idempotencyKey: k }), { channel: "mcp" });
   seen.length = 0;
   await svc.start(user, startBody({ idempotencyKey: k }), mcp({ gate })); // the same key: a replay
-  assert.equal(seen.length, 1);
-  assert.equal(seen[0][0], replayedFrom.snapshot.sessionId);
+  assert.deepEqual(seen, [{ tx: "function", id: replayedFrom.snapshot.sessionId, n: 3, replayed: true }]);
   await assert.rejects(svc.start(user, startBody({ idempotencyKey: k }), mcp({ gate: refuse })), Refused);
 
   seen.length = 0;
   await svc.get(user, { sessionId: first.snapshot.sessionId }, mcp({ gate }));
   await svc.results(user, { sessionId: first.snapshot.sessionId }, mcp({ gate }));
-  assert.equal(seen.length, 2);
-  for (const [id, questions] of seen) {
-    assert.equal(id, first.snapshot.sessionId);
-    assert.equal(questions.length, 3);
-  }
+  assert.deepEqual(seen, [
+    { tx: "function", id: first.snapshot.sessionId, n: 3, replayed: false },
+    { tx: "function", id: first.snapshot.sessionId, n: 3, replayed: false },
+  ]);
   await assert.rejects(
     svc.get(user, { sessionId: first.snapshot.sessionId }, mcp({ gate: refuse })),
     Refused,
@@ -129,6 +146,92 @@ it("the gate sees the items of a session on get, results, a resumed start and a 
     svc.results(user, { sessionId: first.snapshot.sessionId }, mcp({ gate: refuse })),
     Refused,
   );
+
+  seen.length = 0;
+  const body = act(first.snapshot);
+  await svc.submit(user, body, mcp({ gate }));
+  await svc.submit(user, body, mcp({ gate }));
+  assert.deepEqual(
+    seen.map((s) => s.replayed),
+    [false, true],
+    "a new answer, then its exact replay",
+  );
+});
+
+it("an exact replay returns its recorded result past a gate that refuses every non-replayed call (T9/T10)", async () => {
+  const user = await newUser(pool);
+  const svc = service();
+  const { snapshot } = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
+  const body = act(snapshot);
+  const recorded = await svc.submit(user, body, mcp());
+  const onlyReplays = (_tx, { replayed }) => {
+    if (!replayed) refuse();
+  };
+  const before = await dumpDb(pool, user);
+  const again = await svc.submit(user, body, mcp({ gate: onlyReplays }));
+  assert.equal(again.replayed, true);
+  assert.deepEqual(again.feedback, recorded.feedback, "the recorded result");
+  assert.deepEqual(await dumpDb(pool, user), before, "a replay writes nothing");
+  // The same gate refuses a new answer, and the refusal writes nothing.
+  await assert.rejects(svc.submit(user, act(recorded.snapshot), mcp({ gate: onlyReplays })), Refused);
+  assert.deepEqual(await dumpDb(pool, user), before);
+});
+
+it("on submit the gate runs before a refusal's snapshot and before an expiry is stored", async () => {
+  const clock = clockAt();
+  const svc = service({ now: clock.now });
+  const user = await newUser(pool);
+  const { snapshot } = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
+  const before = await dumpDb(pool, user);
+  // A stale version is a refusal that carries a snapshot: the gate refuses first, so nothing is projected.
+  await assert.rejects(
+    svc.submit(user, act(snapshot, "answer", { expectedSessionVersion: 99 }), mcp({ gate: refuse })),
+    Refused,
+  );
+  // Past the expiry, the submit would store finished(expired): the gate refuses first, so the row stays active.
+  clock.date = new Date(clock.date.getTime() + 31 * DAY);
+  await assert.rejects(svc.submit(user, act(snapshot), mcp({ gate: refuse })), Refused);
+  assert.deepEqual(await dumpDb(pool, user), before);
+  assert.deepEqual(await statusOf(snapshot.sessionId), { status: "active", finished_reason: null });
+  // Control: without the gate the same submit stores the expiry.
+  await assert.rejects(
+    svc.submit(user, act(snapshot), mcp()),
+    (err) => typeof (/** @type {any} */ (err).code) === "string",
+  );
+  assert.equal((await statusOf(snapshot.sessionId)).finished_reason, "expired");
+});
+
+it("a start judges the expired active session it meets before storing finished(expired)", async () => {
+  const clock = clockAt();
+  const svc = service({ now: clock.now });
+  const user = await newUser(pool);
+  const { snapshot } = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
+  clock.date = new Date(clock.date.getTime() + 31 * DAY);
+  const before = await dumpDb(pool, user);
+  const seen = [];
+  const gate = (_tx, { session }) => {
+    seen.push(session?.id ?? null);
+    if (session !== null) refuse();
+  };
+  await assert.rejects(svc.start(user, startBody({ size: 2 }), mcp({ gate })), Refused);
+  assert.deepEqual(seen, [snapshot.sessionId], "the expired active session is judged first");
+  // The quota row of the earlier day is the purge's to delete (every start purges, refused or not); the session,
+  // its items and its receipts are the start's own rows, and they are untouched.
+  const { quota: _purged, ...after } = await dumpDb(pool, user);
+  const { quota: _before, ...kept } = before;
+  assert.deepEqual(after, kept, "its expiry is not stored");
+  assert.deepEqual(await statusOf(snapshot.sessionId), { status: "active", finished_reason: null });
+
+  // A gate that permits it: the expiry is stored and the new session is judged as well, each once.
+  seen.length = 0;
+  const next = await svc.start(
+    user,
+    startBody({ size: 2 }),
+    mcp({ gate: (_tx, { session }) => seen.push(session?.id ?? null) }),
+  );
+  assert.deepEqual(seen, [snapshot.sessionId, null]);
+  assert.equal(next.resumed, false);
+  assert.equal((await statusOf(snapshot.sessionId)).finished_reason, "expired");
 });
 
 it("a gate also judges the session that a start with replace names, so replace cannot get past it", async () => {
@@ -137,7 +240,7 @@ it("a gate also judges the session that a start with replace names, so replace c
   const first = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
   const before = await dumpDb(pool, user);
   const seen = [];
-  const gate = ({ session }) => {
+  const gate = (_tx, { session }) => {
     seen.push(session?.id ?? null);
     refuse();
   };
@@ -156,31 +259,75 @@ it("a gate also judges the session that a start with replace names, so replace c
   assert.deepEqual(await dumpDb(pool, user), before, "nothing ended, nothing projected, nothing written");
 });
 
-it("a write guard runs after the learner and user locks, only on writes, and a refusal rolls back", async () => {
+// -------------------------------------------------------------------------------------------- authorizeWrite
+
+it("authorizeWrite(tx) runs on start, submit and finish only, and a refusal rolls back", async () => {
   const user = await newUser(pool);
   const svc = service();
   const calls = [];
-  const guardWrite = (client, userId) => {
-    calls.push([typeof client.query, userId]);
+  const authorizeWrite = (...args) => {
+    calls.push([args.length, typeof args[0]?.query]);
   };
-  const { snapshot } = await svc.start(user, startBody({ size: 2 }), mcp({ guardWrite }));
-  await svc.get(user, { sessionId: snapshot.sessionId }, mcp({ guardWrite }));
-  await svc.results(user, { sessionId: snapshot.sessionId }, mcp({ guardWrite }));
-  assert.deepEqual(calls, [["function", user]], "start only");
-  const fed = await svc.submit(user, act(snapshot), mcp({ guardWrite }));
+  const { snapshot } = await svc.start(user, startBody({ size: 2 }), mcp({ authorizeWrite }));
+  await svc.get(user, { sessionId: snapshot.sessionId }, mcp({ authorizeWrite }));
+  await svc.results(user, { sessionId: snapshot.sessionId }, mcp({ authorizeWrite }));
+  assert.deepEqual(calls, [[1, "function"]], "start only, with the transaction alone");
+  const fed = await svc.submit(user, act(snapshot), mcp({ authorizeWrite }));
   await svc.finish(
     user,
     { sessionId: fed.snapshot.sessionId, expectedSessionVersion: fed.snapshot.sessionVersion },
-    mcp({ guardWrite }),
+    mcp({ authorizeWrite }),
   );
   assert.equal(calls.length, 3);
 
   const again = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
   const before = await dumpDb(pool, user);
-  await assert.rejects(svc.submit(user, act(again.snapshot), mcp({ guardWrite: refuse })), Refused);
-  await assert.rejects(svc.start(user, startBody({ size: 2 }), mcp({ guardWrite: refuse })), Refused);
+  await assert.rejects(svc.submit(user, act(again.snapshot), mcp({ authorizeWrite: refuse })), Refused);
+  await assert.rejects(svc.start(user, startBody({ size: 2 }), mcp({ authorizeWrite: refuse })), Refused);
   assert.deepEqual(await dumpDb(pool, user), before);
+  await assert.rejects(
+    svc.start(user, startBody(), mcp({ guardWrite: () => {} })),
+    TypeError,
+    "the old name is not a hook",
+  );
 });
+
+it("authorizeWrite runs after the user row lock and before the first session row lock (lock order)", async () => {
+  const MARK = "SELECT 'authorize-write' AS mark";
+  const authorizeWrite = (tx) => tx.query(MARK);
+  const order = (statements) => {
+    const user = statements.findIndex((s) => /FROM "user" WHERE id = \$1 FOR KEY SHARE/.test(s));
+    const mark = statements.indexOf(MARK);
+    const session = statements.findIndex((s) => /academy_session\b[\s\S]*FOR UPDATE/.test(s));
+    return { user, mark, session };
+  };
+  const user = await newUser(pool);
+  const run = async (fn) => {
+    const rec = recordingPool(pool);
+    const svc = createSessionService({ pool: rec, bank: bank0, now: clockAt().now, random: lcg(3) });
+    const out = await fn(svc);
+    return { out, at: order(rec.statements) };
+  };
+  const started = await run((svc) => svc.start(user, startBody({ size: 2 }), mcp({ authorizeWrite })));
+  const fed = await run((svc) => svc.submit(user, act(started.out.snapshot), mcp({ authorizeWrite })));
+  const done = await run((svc) =>
+    svc.finish(
+      user,
+      { sessionId: fed.out.snapshot.sessionId, expectedSessionVersion: fed.out.snapshot.sessionVersion },
+      mcp({ authorizeWrite }),
+    ),
+  );
+  for (const [name, { at }] of Object.entries({ start: started, submit: fed, finish: done })) {
+    assert.ok(
+      at.user >= 0 && at.mark >= 0 && at.session >= 0,
+      `${name}: every statement seen ${JSON.stringify(at)}`,
+    );
+    assert.ok(at.user < at.mark, `${name}: after the user row lock`);
+    assert.ok(at.mark < at.session, `${name}: before the first session row lock`);
+  }
+});
+
+// -------------------------------------------------------------------------------------------------- bankFor
 
 it("the selection comes from the restricted bank, and a restriction that empties the course is no_eligible_questions", async () => {
   const user = await newUser(pool);
@@ -208,6 +355,20 @@ it("the selection comes from the restricted bank, and a restriction that empties
   );
 });
 
+it("a bankFor that returns no view fails closed: an error and nothing created, never the full bank", async () => {
+  const svc = service();
+  for (const nothing of [undefined, null]) {
+    const user = await newUser(pool);
+    const before = await dumpDb(pool, user);
+    await assert.rejects(
+      svc.start(user, startBody({ size: 6 }), mcp({ bankFor: () => nothing })),
+      TypeError,
+      `bankFor returned ${nothing}`,
+    );
+    assert.deepEqual(await dumpDb(pool, user), before);
+  }
+});
+
 it("restrictBank keeps an unlisted course undefined and a filtered-out course empty", () => {
   const restricted = restrictBank(bank0, () => false);
   assert.equal(restricted.listQuestions("course-one").length, 0);
@@ -216,30 +377,73 @@ it("restrictBank keeps an unlisted course undefined and a filtered-out course em
   assert.throws(() => restrictBank(bank0, null), TypeError);
 });
 
-it("purge: false skips the purge after a start; the default runs it in a transaction of its own", async () => {
-  const transactions = async (hooks) => {
+it("the candidate filter and the content gate share one per-question predicate", async () => {
+  const listed = bank0.getQuestion("q-p-a1");
+  const stale = bank0.getQuestion("q-p-b2");
+  const list = new Map([
+    [listed.id, disclosureDigest(listed)],
+    [stale.id, "0".repeat(64)],
+  ]);
+  assert.equal(isPermittedEntry(list, listed), true);
+  assert.equal(isPermittedEntry(list, stale), false, "a stale digest");
+  assert.equal(isPermittedEntry(list, bank0.getQuestion("q-p-a2")), false, "unlisted");
+  assert.equal(isPermittedEntry(list, undefined), false, "not in the bank");
+
+  const bankFor = createCandidateFilter({ bank: bank0, allowlist: () => list });
+  const gate = createContentGate({ bank: bank0, allowlist: () => list });
+  const user = await newUser(pool);
+  const { snapshot } = await service().start(user, startBody({ size: 6 }), mcp({ bankFor, gate }));
+  assert.equal(
+    snapshot.counts.total,
+    1,
+    "only the permitted question is drawn, and the gate lets it through",
+  );
+  assert.equal(snapshot.currentItem.questionId, listed.id);
+  await assert.rejects(
+    service().start(
+      await newUser(pool),
+      startBody(),
+      mcp({ bankFor, gate: createContentGate({ bank: bank0, allowlist: () => new Map() }) }),
+    ),
+    ContentNotPermitted,
+  );
+  const none = createCandidateFilter({ bank: bank0, allowlist: () => new Map() });
+  await assert.rejects(
+    service().start(await newUser(pool), startBody(), mcp({ bankFor: none })),
+    (err) => /** @type {any} */ (err).code === "no_eligible_questions",
+  );
+});
+
+// ---------------------------------------------------------------------------------------------------- purge
+
+it("every start purges, MCP starts with every hook included; there is no hook to skip it", async () => {
+  const transactions = async (options) => {
     const user = await newUser(pool);
     const rec = recordingPool(pool);
     const svc = createSessionService({ pool: rec, bank: bank0, now: clockAt().now, random: lcg(3) });
-    await svc.start(user, startBody(), { channel: "mcp", ...(hooks ? { hooks } : {}) });
+    await svc.start(user, startBody(), options);
     return rec.statements.filter((s) => /^\s*BEGIN\b/.test(s)).length;
   };
-  assert.equal(await transactions(undefined), 2, "the start and its purge");
-  assert.equal(await transactions({ purge: false }), 1, "the start alone");
+  assert.equal(await transactions(undefined), 2, "a web start and its purge");
+  assert.equal(
+    await transactions(mcp({ gate: () => {}, authorizeWrite: () => {}, bankFor: () => bank0 })),
+    2,
+    "an MCP start and its purge",
+  );
+  const user = await newUser(pool);
+  await assert.rejects(service().start(user, startBody(), mcp({ purge: false })), TypeError);
 });
 
-it("the OAuth client is stored with an MCP answer and nowhere else", async () => {
-  const client = "https://chatgpt.com/oauth/client.json";
+// ------------------------------------------------------------------------------------------------- clientId
+
+it("the OAuth client is stored with an MCP answer, required for one, and refused anywhere else", async () => {
   const svc = service();
   const user = await newUser(pool);
   const { snapshot } = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
-  await svc.submit(user, act(snapshot), mcp({ clientId: client }));
+  await svc.submit(user, act(snapshot), mcp());
   const web = await newUser(pool);
   const w = await svc.start(web, startBody({ size: 2 }));
   await svc.submit(web, act(w.snapshot));
-  const noClient = await newUser(pool);
-  const n = await svc.start(noClient, startBody({ size: 2 }), { channel: "mcp" });
-  await svc.submit(noClient, act(n.snapshot), { channel: "mcp" });
   const via = async (id) =>
     (
       await pool.query(
@@ -247,13 +451,27 @@ it("the OAuth client is stored with an MCP answer and nowhere else", async () =>
         [id],
       )
     ).rows[0];
-  assert.deepEqual(await via(snapshot.sessionId), { answered_via: "mcp", client_id: client });
+  assert.deepEqual(await via(snapshot.sessionId), { answered_via: "mcp", client_id: CLIENT });
   assert.deepEqual(await via(w.snapshot.sessionId), { answered_via: "web", client_id: null });
-  assert.deepEqual(await via(n.snapshot.sessionId), { answered_via: "mcp", client_id: null });
+
+  // An MCP answer that names no client is refused before anything is read or written (R21).
+  const noClient = await newUser(pool);
+  const n = await svc.start(noClient, startBody({ size: 2 }), { channel: "mcp" });
+  const before = await dumpDb(pool, noClient);
+  for (const options of [
+    { channel: "mcp" },
+    { channel: "mcp", hooks: {} },
+    { channel: "mcp", hooks: { clientId: null } },
+    { channel: "mcp", hooks: { clientId: undefined } },
+    mcp({ clientId: "" }),
+  ]) {
+    await assert.rejects(svc.submit(noClient, act(n.snapshot), options), TypeError, JSON.stringify(options));
+  }
+  assert.deepEqual(await dumpDb(pool, noClient), before);
+
   await assert.rejects(
-    svc.submit(web, act(w.snapshot), { channel: "web", hooks: { clientId: client } }),
+    svc.submit(web, act(w.snapshot), { channel: "web", hooks: { clientId: CLIENT } }),
     TypeError,
   );
-  await assert.rejects(svc.submit(web, act(w.snapshot), mcp({ clientId: "" })), TypeError);
   await assert.rejects(svc.submit(web, act(w.snapshot), mcp({ gate: "no" })), TypeError);
 });
