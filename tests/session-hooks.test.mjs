@@ -259,6 +259,40 @@ it("a gate also judges the session that a start with replace names, so replace c
   assert.deepEqual(await dumpDb(pool, user), before, "nothing ended, nothing projected, nothing written");
 });
 
+it("a gate judges the session replace names even when it is not the active one", async () => {
+  // A finished session of the course and no active one: only the replace target can reach the gate, so this
+  // pins the target gate on its own (in the test above the gate on the active session covers it as well).
+  const user = await newUser(pool);
+  const svc = service();
+  const first = await svc.start(user, startBody({ size: 2 }), { channel: "mcp" });
+  const done = await svc.finish(
+    user,
+    { sessionId: first.snapshot.sessionId, expectedSessionVersion: first.snapshot.sessionVersion },
+    { channel: "mcp" },
+  );
+  const targetId = first.snapshot.sessionId;
+  assert.notEqual((await statusOf(targetId)).status, "active");
+  const before = await dumpDb(pool, user);
+  const seen = [];
+  const gate = (_tx, { session }) => {
+    seen.push(session?.id ?? null);
+    if (session?.id === targetId) refuse();
+  };
+  for (const version of [done.snapshot.sessionVersion, done.snapshot.sessionVersion + 7]) {
+    seen.length = 0;
+    await assert.rejects(
+      svc.start(
+        user,
+        startBody({ replace: { sessionId: targetId, expectedSessionVersion: version } }),
+        mcp({ gate }),
+      ),
+      Refused,
+    );
+    assert.deepEqual(seen, [targetId], "the named finished session is judged, and judged first");
+  }
+  assert.deepEqual(await dumpDb(pool, user), before, "nothing projected, nothing written");
+});
+
 // -------------------------------------------------------------------------------------------- authorizeWrite
 
 it("authorizeWrite(tx) runs on start, submit and finish only, and a refusal rolls back", async () => {

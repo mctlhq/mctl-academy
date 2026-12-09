@@ -407,14 +407,21 @@ export function createSessionService({
       if (!(await store.lockUserRow(client, userId))) throw new SessionError("not_found");
       if (h.authorizeWrite) await h.authorizeWrite(client);
       if (isMock) return /** @type {any} */ (mock).startInTx(client, userId, body, channel, onReplay);
-      /** The sessions this start has already put through the gate: each is judged once, before it is used. */
-      const gated = new Set();
+      /**
+       * The sessions this start has already put through the gate, with the items it read for them: each is judged
+       * once, before it is used, and its rows are locked, so the items read for the gate are the ones to project.
+       *
+       * @type {Map<string, any[]>}
+       */
+      const gated = new Map();
       /** @param {any} session @param {any[]} items @param {boolean} replayed */
       const gate = async (session, items, replayed) => {
         if (!h.gate || (session !== null && gated.has(session.id))) return;
         await h.gate(client, { session, items, replayed });
-        if (session !== null) gated.add(session.id);
+        if (session !== null) gated.set(session.id, items);
       };
+      /** @param {any} session the items of a locked session, read once per transaction when the gate read them */
+      const itemsOfLocked = async (session) => gated.get(session.id) ?? (await itemsOf(client, session));
 
       // 5. The rows the start judges, each locked FOR UPDATE with the `user_id` predicate before its status,
       // expiry or version is looked at (line 21): the session of the key's receipt; only without a receipt,
@@ -459,7 +466,7 @@ export function createSessionService({
       if (decision.kind === "replay") {
         // The recorded result, the current snapshot, no write.
         const session = /** @type {NonNullable<typeof found>} */ (found).session;
-        const items = await itemsOf(client, session);
+        const items = await itemsOfLocked(session);
         await gate(session, items, true);
         const snapshot = projectSnapshot({ session, items, bank: theBank, now: t });
         onReplay(session.id);
@@ -471,7 +478,7 @@ export function createSessionService({
       if (decision.kind === "resume") {
         // The active session as it is; only a receipt is recorded, and neither expiry nor version move.
         const session = decision.session;
-        const items = await itemsOf(client, session);
+        const items = await itemsOfLocked(session);
         await gate(session, items, false);
         await store.trimResumedReceipts(client, userId, session.id);
         await store.insertStartReceipt(client, {
