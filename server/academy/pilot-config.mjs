@@ -80,8 +80,13 @@ export function isUserId(raw) {
  * @returns {string | null} the origin
  */
 export function pilotClientOrigin(raw) {
+  // isTrustedClientIdUrl is stricter than the design.md table on purpose: it also wants the vendor's metadata document
+  // path (chatgpt.com: /oauth/client.json; claude.ai: /oauth/<slug>-client-metadata) and the canonical spelling. A
+  // client id that CIMD registration would refuse can never be the pilot pair, so reading it `invalid` fails closed.
   if (typeof raw !== "string" || raw.includes(",") || !isTrustedClientIdUrl(raw)) return null;
   const { origin } = new URL(raw);
+  // Defence in depth: isTrustedClientIdUrl already requires an origin in cimdTrustedOrigins, so the second half is
+  // unreachable while it does. It stays so that loosening that check cannot widen the pilot's hosts.
   if (!PILOT_ORIGINS.includes(origin) || !MCP_AUTH_INVARIANTS.cimdTrustedOrigins.includes(origin))
     return null;
   return origin;
@@ -118,14 +123,16 @@ export function readPilotConfig(env) {
   const d = parseDay(env[PILOT_VARS.start]);
   const dOk = d !== null && d >= EARLIEST_START;
   state(PILOT_VARS.start, dOk);
-  const last = dOk ? d + (WINDOW_DAYS - 1) * DAY : null;
+  const first = dOk ? d : null;
+  const last = first === null ? null : first + (WINDOW_DAYS - 1) * DAY;
 
+  // W and C are bounded relative to D. With no valid D the pilot is off through D's own state, and their bounds cannot
+  // be checked: each is then judged on its form alone, so the boot line blames D and not a well-formed W or C.
   const w = parseDay(env[PILOT_VARS.writeFrom]);
-  // Bounds are relative to D; with no valid D no W can be in range, and the pilot is off anyway.
-  state(PILOT_VARS.writeFrom, w !== null && dOk && last !== null && d <= w && w <= last);
+  state(PILOT_VARS.writeFrom, w !== null && (first === null || last === null || (first <= w && w <= last)));
 
   const c = parseDay(env[PILOT_VARS.claudeFrom]);
-  state(PILOT_VARS.claudeFrom, c !== null && dOk && last !== null && d < c && c <= last);
+  state(PILOT_VARS.claudeFrom, c !== null && (first === null || last === null || (first < c && c <= last)));
 
   const user = env[PILOT_VARS.user];
   state(PILOT_VARS.user, isUserId(user));

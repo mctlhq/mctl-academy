@@ -17,7 +17,7 @@ import {
   stampCodeValue,
 } from "./academy/oauth-fence.mjs";
 import { withConflictRetry } from "./academy/conflict-retry.mjs";
-import { createPracticeScopeGate } from "./academy/practice-gate.mjs";
+import { createPracticeScopeGate, practiceFlagsFromEnv } from "./academy/practice-gate.mjs";
 import { pilotBootLines, readPilotConfig } from "./academy/pilot-config.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
@@ -439,21 +439,28 @@ export function handleAuthRequest(request) {
  * The practice-scope check (issue #746), built only with ACADEMY_PRACTICE_SCOPES on: it keeps a practice scope out of
  * the grant of any account or client that is not the pilot's. See server/academy/practice-gate.mjs.
  */
-const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate() : null;
+const practiceScopeGate = mcpAuth.config?.practice ? buildPracticeScopeGate(process.env) : null;
 
-function buildPracticeScopeGate() {
-  const pilot = readPilotConfig(process.env);
-  // Each pilot value's name and state, once, never its value (R7). Only with the latch on: without it no practice
-  // scope exists and the pilot is off whatever the values say.
-  for (const line of pilotBootLines(pilot)) console.warn(line);
+/**
+ * The gate as the server builds it from an environment: the pilot values, the flags of practiceFlagsFromEnv, and one
+ * boot line per pilot value with its name and state, never its value (R7). Exported so a test can build it from an
+ * environment of its own against the real provider's session lookup.
+ *
+ * R7 is read here as "logged with the latch": the lines are written only when the latch (ACADEMY_PRACTICE_SCOPES) is
+ * on, because with it off no practice scope exists and the pilot is off whatever the values say, and a latch-off boot
+ * must print exactly what the baseline prints (tests/practice-sessions-boot.test.mjs). Rollout step 3 sets the values
+ * and the latch together, so the activation check reads these lines on that boot.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @param {(line: string) => void} [warn]
+ */
+export function buildPracticeScopeGate(env, warn = (line) => console.warn(line)) {
+  const pilot = readPilotConfig(env);
+  for (const line of pilotBootLines(pilot)) warn(line);
   return createPracticeScopeGate({
     getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
     pilot,
-    flags: {
-      // The session routes and service exist only with ACADEMY_SESSIONS on (server/academy/session/runtime.mjs).
-      read: process.env.ACADEMY_MCP_SESSION_READ === "on" && process.env.ACADEMY_SESSIONS === "on",
-      write: process.env.ACADEMY_MCP_SESSION_WRITE === "on",
-    },
+    flags: practiceFlagsFromEnv(env),
   });
 }
 

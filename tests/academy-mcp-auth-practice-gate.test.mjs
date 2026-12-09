@@ -32,7 +32,20 @@ process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 
 const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
-const { authPool } = await import("../server/auth.mjs");
+// The boot lines of the latched gate (R7), captured while server/auth.mjs builds it.
+const bootWarnings = [];
+const realWarn = console.warn;
+console.warn = (...args) => {
+  bootWarnings.push(args.join(" "));
+  realWarn(...args);
+};
+let authModule;
+try {
+  authModule = await import("../server/auth.mjs");
+} finally {
+  console.warn = realWarn;
+}
+const { authPool, buildPracticeScopeGate } = authModule;
 const { app } = await import("../server/app.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 
@@ -196,6 +209,11 @@ async function createClient(clientId) {
     [`cr-${clientId}`, clientId, RESOURCE],
   );
 }
+// One ChatGPT client and one pilot account per database, whichever provider case runs first.
+let clientOnce;
+const chatgptClient = () => (clientOnce ??= createClient(CHATGPT));
+let pilotOnce;
+const pilotUser = () => (pilotOnce ??= authedUser({ githubLogin: "gate-pilot", userId: PILOT_ID }));
 function pkce() {
   const verifier = randomBytes(32).toString("base64url");
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
@@ -228,8 +246,8 @@ test(
   "the provider: the pilot account reaches the consent page and can grant; another account is refused on both requests",
   opt,
   async () => {
-    await createClient(CHATGPT);
-    const pilot = await authedUser({ githubLogin: "gate-pilot", userId: PILOT_ID });
+    await chatgptClient();
+    const pilot = await pilotUser();
     // Another account whose GitHub login is the pilot's id: logins are never matched.
     const other = await authedUser({ githubLogin: PILOT_ID });
 
@@ -284,3 +302,71 @@ test("the provider: a percent-encoded path does not slip past the gate", opt, as
   assert.notEqual(new URL(r.loc ?? BASE, BASE).pathname, "/oauth/consent", `${r.status} ${r.loc}`);
   assert.ok(r.status === 400 || r.status === 404 || r.loc === null || !r.loc.includes("consent"));
 });
+
+test("the boot: with the latch on, one line per pilot value, its name and state, never its value", () => {
+  const lines = bootWarnings.filter((l) => l.startsWith("[boot] ACADEMY_MCP_PILOT_"));
+  assert.deepEqual(lines.sort(), [
+    "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: missing",
+    "[boot] ACADEMY_MCP_PILOT_CLIENT: ok",
+    "[boot] ACADEMY_MCP_PILOT_START: ok",
+    "[boot] ACADEMY_MCP_PILOT_USER: ok",
+    "[boot] ACADEMY_MCP_PILOT_WRITE_FROM: ok",
+  ]);
+  for (const l of bootWarnings) {
+    assert.equal(l.includes(PILOT_ID), false);
+    assert.equal(l.includes(CHATGPT), false);
+  }
+});
+
+test(
+  "the server's wiring: flags not exactly `on`, or READ without its mounts, give the pilot pair no practice scope",
+  opt,
+  async () => {
+    await chatgptClient();
+    const pilot = await pilotUser();
+    const consentRows = async () =>
+      (await authPool.query(`select scopes from "oauthConsent" where "userId" = $1 order by id`, [PILOT_ID]))
+        .rows;
+    const request = (scope) =>
+      new Request(
+        `${BASE}/api/auth/oauth2/authorize?${new URLSearchParams({
+          response_type: "code",
+          client_id: CHATGPT,
+          redirect_uri: REDIRECT,
+          scope,
+          state: "st",
+          resource: RESOURCE,
+          code_challenge: pkce().challenge,
+          code_challenge_method: "S256",
+        })}`,
+        { headers: { Cookie: pilot.cookie } },
+      );
+    const quiet = () => {};
+    const READ = "academy:progress.read academy:practice.read";
+    // The control: the same environment with every switch exactly `on` lets the pilot pair through.
+    assert.equal(await buildPracticeScopeGate(process.env, quiet)(request(ALL), "/oauth2/authorize"), null);
+    const before = await consentRows();
+    /** @type {[string, string | undefined, string][]} */
+    const cases = [
+      ["ACADEMY_MCP_SESSION_READ", "ON", READ],
+      ["ACADEMY_MCP_SESSION_READ", " on", READ],
+      ["ACADEMY_MCP_SESSION_READ", "on ", READ],
+      ["ACADEMY_MCP_SESSION_READ", undefined, READ],
+      ["ACADEMY_SESSIONS", undefined, READ],
+      ["ACADEMY_SESSIONS", "off", READ],
+      ["ACADEMY_MCP_AUTH", undefined, READ],
+      ["ACADEMY_MCP_SESSION_WRITE", "ON", ALL],
+      ["ACADEMY_MCP_SESSION_WRITE", "on ", ALL],
+      ["ACADEMY_MCP_SESSION_WRITE", undefined, ALL],
+    ];
+    for (const [name, value, scope] of cases) {
+      const env = { ...process.env, [name]: value };
+      if (value === undefined) delete env[name];
+      const label = `${name}=${JSON.stringify(value)}`;
+      const refused = await buildPracticeScopeGate(env, quiet)(request(scope), "/oauth2/authorize");
+      assert.equal(refused?.status, 400, label);
+      assert.equal((await refused.json()).error, "invalid_scope", label);
+    }
+    assert.deepEqual(await consentRows(), before);
+  },
+);

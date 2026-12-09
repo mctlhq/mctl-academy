@@ -16,7 +16,7 @@ import {
   pilotBootLines,
   readPilotConfig,
 } from "../server/academy/pilot-config.mjs";
-import { createPracticeScopeGate } from "../server/academy/practice-gate.mjs";
+import { createPracticeScopeGate, practiceFlagsFromEnv } from "../server/academy/practice-gate.mjs";
 
 const USER = "pilot-user-1";
 const CHATGPT = "https://chatgpt.com/oauth/client.json";
@@ -320,6 +320,92 @@ describe("T2 fail-closed parsing, one row at a time", () => {
     assert.equal(await gate({ read: true, write: true })(write(), "/oauth2/authorize"), null);
     assert.equal((await gate({ read: false, write: true })(read, "/oauth2/authorize"))?.status, 400);
     assert.equal((await gate({ read: true, write: false })(write(), "/oauth2/authorize"))?.status, 400);
+  });
+
+  test("W and C with no valid D: judged on their form alone, so the boot line blames D", async () => {
+    for (const badD of [undefined, "", "2027-02-30", "2026-12-08"]) {
+      const env = { ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C };
+      if (badD === undefined) delete env.ACADEMY_MCP_PILOT_START;
+      else env.ACADEMY_MCP_PILOT_START = badD;
+      const cfg = readPilotConfig(env);
+      const label = `D=${JSON.stringify(badD)}`;
+      assert.equal(cfg.states.ACADEMY_MCP_PILOT_START, badD === undefined ? "missing" : "invalid", label);
+      assert.equal(cfg.states.ACADEMY_MCP_PILOT_WRITE_FROM, "ok", label);
+      assert.equal(cfg.states.ACADEMY_MCP_PILOT_CLAUDE_FROM, "ok", label);
+      // Still off: D alone keeps the pilot off.
+      assert.equal(cfg.valid, false, label);
+      assert.equal(cfg.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE), false, label);
+      assert.equal(cfg.writeOpen(INSIDE), false, label);
+      assert.equal(
+        (await gateFor(env)(authorizeReq("academy:practice.read", CHATGPT), "/oauth2/authorize"))?.status,
+        400,
+        label,
+      );
+      // A malformed W or C is still invalid without D.
+      const bad = readPilotConfig({
+        ...env,
+        ACADEMY_MCP_PILOT_WRITE_FROM: "2027-02-30",
+        ACADEMY_MCP_PILOT_CLAUDE_FROM: " 2027-01-20",
+      });
+      assert.equal(bad.states.ACADEMY_MCP_PILOT_WRITE_FROM, "invalid", label);
+      assert.equal(bad.states.ACADEMY_MCP_PILOT_CLAUDE_FROM, "invalid", label);
+    }
+  });
+
+  test("the flags from the environment: each switch only as exactly `on`, READ only with its mounts", async () => {
+    const on = {
+      ACADEMY_MCP_AUTH: "on",
+      ACADEMY_PRACTICE_SCOPES: "on",
+      ACADEMY_SESSIONS: "on",
+      ACADEMY_MCP_SESSION_READ: "on",
+      ACADEMY_MCP_SESSION_WRITE: "on",
+    };
+    assert.deepEqual(practiceFlagsFromEnv(on), { read: true, write: true });
+    const gate = (/** @type {Record<string, string | undefined>} */ flagEnv) =>
+      createPracticeScopeGate({
+        getUser: async () => owner,
+        pilot: readPilotConfig(base),
+        flags: practiceFlagsFromEnv(flagEnv),
+        now: () => INSIDE,
+      });
+    const read = () => authorizeReq("academy:practice.read", CHATGPT);
+    const write = () => authorizeReq("academy:practice.read academy:practice.write", CHATGPT);
+    assert.equal(await gate(on)(read(), "/oauth2/authorize"), null);
+    assert.equal(await gate(on)(write(), "/oauth2/authorize"), null);
+    const notOn = [undefined, "", "ON", "On", " on", "on ", "true", "1", "yes"];
+    /** @type {[string, string | undefined, "read" | "write"][]} */
+    const rows = [
+      ...notOn.map(
+        (v) => /** @type {[string, string | undefined, "read"]} */ (["ACADEMY_MCP_SESSION_READ", v, "read"]),
+      ),
+      ...notOn.map(
+        (v) => /** @type {[string, string | undefined, "read"]} */ (["ACADEMY_SESSIONS", v, "read"]),
+      ),
+      ...notOn.map(
+        (v) => /** @type {[string, string | undefined, "read"]} */ (["ACADEMY_MCP_AUTH", v, "read"]),
+      ),
+      ...notOn.map(
+        (v) => /** @type {[string, string | undefined, "read"]} */ (["ACADEMY_PRACTICE_SCOPES", v, "read"]),
+      ),
+      ...notOn.map(
+        (v) =>
+          /** @type {[string, string | undefined, "write"]} */ (["ACADEMY_MCP_SESSION_WRITE", v, "write"]),
+      ),
+    ];
+    for (const [name, value, refuses] of rows) {
+      const env = { ...on, [name]: value };
+      if (value === undefined) delete env[name];
+      const label = `${name}=${JSON.stringify(value)}`;
+      const flags = practiceFlagsFromEnv(env);
+      if (refuses === "read") {
+        assert.deepEqual(flags, { read: false, write: false }, label);
+        assert.equal((await gate(env)(read(), "/oauth2/authorize"))?.status, 400, label);
+      } else {
+        assert.deepEqual(flags, { read: true, write: false }, label);
+        assert.equal(await gate(env)(read(), "/oauth2/authorize"), null, label);
+      }
+      assert.equal((await gate(env)(write(), "/oauth2/authorize"))?.status, 400, label);
+    }
   });
 
   test("ACADEMY_WEB_PRACTICE_SESSIONS_USERS: the whole list or no one", () => {

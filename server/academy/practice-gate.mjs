@@ -79,3 +79,23 @@ export function createPracticeScopeGate({ getUser, pilot, flags, now = () => new
     return ok ? null : refusal();
   };
 }
+
+/**
+ * The gate's flags, from the environment (design.md "Deploy-time values", read and write phase). Each switch counts
+ * only as the exact value `on`: `ON`, ` on`, `on ` or unset is off, never a default.
+ *
+ *   read   ACADEMY_MCP_SESSION_READ, with the latch (ACADEMY_PRACTICE_SCOPES), ACADEMY_MCP_AUTH (the personal MCP
+ *          mount exists only with it) and ACADEMY_SESSIONS (the session service exists only with it)
+ *   write  the read phase's flags, and ACADEMY_MCP_SESSION_WRITE
+ *
+ * @param {Record<string, string | undefined>} env
+ * @returns {{ read: boolean, write: boolean }}
+ */
+export function practiceFlagsFromEnv(env) {
+  const read =
+    env.ACADEMY_MCP_AUTH === "on" &&
+    env.ACADEMY_PRACTICE_SCOPES === "on" &&
+    env.ACADEMY_SESSIONS === "on" &&
+    env.ACADEMY_MCP_SESSION_READ === "on";
+  return { read, write: read && env.ACADEMY_MCP_SESSION_WRITE === "on" };
+}
