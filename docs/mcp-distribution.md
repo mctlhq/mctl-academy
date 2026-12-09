@@ -195,7 +195,8 @@ secret). The provider allows no shared secrets, so this surface is out of scope.
 ## Order
 
 1. No review gate: MCP Registry, "Add to Cursor" link, Gemini CLI extension.
-2. Claude Connectors Directory for `/mcp/me`: icon and screenshots.
+2. Claude Connectors Directory for `/mcp/me`: published on 2026-12-09
+   (`docs/listings/claude-connectors-directory.md`).
 3. ChatGPT: `/terms`, the challenge route, the demo account, video, test cases.
 4. Cursor / Grok: plugin repository; prove or fix desktop Cursor OAuth.
 5. Gemini app: settle the three OAuth questions in Developer Mode first.
