@@ -3,7 +3,7 @@
   "name": "io.github.mctlhq/mctl-academy",
   "title": "MCTL Academy",
   "description": "Your MCTL Academy practice progress per course, and the course catalog. Read-only; OAuth sign-in.",
-  "version": "0.1.146",
+  "version": "0.1.147",
   "websiteUrl": "https://academy.mctl.ai/mcp-guide",
   "repository": {
     "url": "https://github.com/mctlhq/mctl-academy",
@@ -13,12 +13,16 @@
     {
       "src": "https://academy.mctl.ai/favicon.svg",
       "mimeType": "image/svg+xml",
-      "sizes": ["any"]
+      "sizes": [
+        "any"
+      ]
     },
     {
       "src": "https://academy.mctl.ai/icons/icon-512.png",
       "mimeType": "image/png",
-      "sizes": ["512x512"]
+      "sizes": [
+        "512x512"
+      ]
     }
   ],
   "remotes": [
