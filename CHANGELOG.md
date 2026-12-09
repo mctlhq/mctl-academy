@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.147](https://github.com/mctlhq/mctl-academy/compare/0.1.146...0.1.147) (2026-12-09)
+
+
+### Features
+
+* **mcp-guide:** add a one-click "Add to Cursor" link ([cd8d626](https://github.com/mctlhq/mctl-academy/commit/cd8d6264961fa7d6f14fc4843ff1046b4a232e9f))
+* **mcp:** Add to Cursor link, MCP Registry entries, Gemini CLI manifest ([6425c8a](https://github.com/mctlhq/mctl-academy/commit/6425c8a356dff141f1f4cc38a2fc4ba134af36df))
+* **session-app:** A8a task 5 view follow-ups for mock view 2.0.0 ([d4e13e3](https://github.com/mctlhq/mctl-academy/commit/d4e13e3d8a36966f7bc03ca3f1950c434c68806b))
+* **session-app:** A8a task 5 view follow-ups for mock view 2.0.0 ([2ab7e0f](https://github.com/mctlhq/mctl-academy/commit/2ab7e0f9c45e3af59da7945cb57b7911c6cdee74))
+
+
+### Bug Fixes
+
+* **session-app:** keep a lost mock start unknown across a failed read ([4d9b05b](https://github.com/mctlhq/mctl-academy/commit/4d9b05b305ab63bfebbb3f7a52f153c3bc926f17))
+* **session-app:** keep an unknown start on the screen that settles it ([2d6d73e](https://github.com/mctlhq/mctl-academy/commit/2d6d73eda2d6ffd3d044c2da589a570e5138c773))
+
 ## [0.1.146](https://github.com/mctlhq/mctl-academy/compare/0.1.145...0.1.146) (2026-12-08)
 
 
