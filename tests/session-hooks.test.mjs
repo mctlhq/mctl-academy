@@ -198,7 +198,7 @@ it("the selection comes from the restricted bank, and a restriction that empties
   const empty = await newUser(pool);
   await assert.rejects(
     svc.start(empty, startBody(), mcp({ bankFor: () => restrictBank(bank0, () => false) })),
-    (err) => err.code === "no_eligible_questions",
+    (err) => /** @type {any} */ (err).code === "no_eligible_questions",
   );
   const web = await newUser(pool);
   assert.equal(
