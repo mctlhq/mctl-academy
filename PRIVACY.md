@@ -12,6 +12,7 @@ progress, and it counts page views. This page lists both.
 | Your name and profile image, as provided by the sign-in provider | Shown in the interface | GitHub or Google OAuth | Until account deletion |
 | Your name, if you sign in with ZITADEL (no profile image; a name that is an e-mail address is replaced by "Learner") | Shown in the interface | MCTL's ZITADEL sign-in, where offered | Until account deletion |
 | Your ZITADEL user id, if you sign in with ZITADEL | Identifies your account; the e-mail address is never used for that | ZITADEL (OpenID Connect) | Until account deletion |
+| Directory reviewer account only: a synthetic email and display name, a password hash, and sample attempts | To let directory reviewers test a separate Academy account | Provisioned by the Academy operator | Until reviewer account deletion |
 | Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled) | So a request already in progress cannot restore access you removed | Your use of the app | Until account deletion |
 | Connected MCP apps (only where connecting apps is enabled): the app's registered name, the scopes you allowed, the resource, the time you consented, and hashes of its access and refresh tokens (never the tokens themselves) | So the app you allowed can read your progress, and so you can disconnect it | Your consent, given per app | Until you disconnect the app, its refresh token expires (30 days without use; token hashes are kept for at most one hour more), or you delete your account. Database backups keep it for about 14 days |
 | Your attempts and answers | Progress tracking, Review-mistakes, and the dashboard | Your use of the app | Until account deletion |
@@ -29,9 +30,9 @@ That is the complete list of data this application and its analytics store.
 - **Cookieless visit telemetry.** Page views are measured using the platform's self-hosted Umami deployment at `https://stats.mctl.ai`. Umami computes a visitor identifier from the IP address and browser details with a salt that rotates monthly, and stores that identifier with the fields listed above. It does not store the IP address itself. A platform retention job deletes telemetry older than 2 years.
 - **No third-party trackers, pixels, or ad networks.** No commercial analytics (Google Analytics, Meta, etc.) are used, and no data is sold.
 - **Services your browser and this application do reach.** Traffic to the site passes through Cloudflare. Pages load fonts from Google Fonts, so Google receives your IP address when it serves them. A profile image is loaded from GitHub or Google, whichever you signed in with. Sign-in goes through the provider you choose. Database backups go to Cloudflare R2.
-- **No password.** Authentication is GitHub or Google OAuth, or MCTL's
-  ZITADEL sign-in where offered; this application never sees or stores a
-  credential.
+- **Learner sign-in.** GitHub, Google or MCTL's ZITADEL sign-in handles your
+  password. A separately provisioned account for directory review uses a
+  password whose hash Academy stores.
 - **OAuth access and refresh tokens are encrypted at rest** and are never used
   to call the GitHub or Google API again after sign-in completes.
 - **No account IP address or User-Agent persisted by application.** The account system this application runs on

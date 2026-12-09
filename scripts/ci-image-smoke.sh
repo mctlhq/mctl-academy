@@ -60,7 +60,7 @@ a=$(boot 8080); cids+=("$a")
 wait_up 8080
 # /privacy is rendered from client/src/seo/privacyPolicy.mjs: the image has no PRIVACY.md.
 # /support is rendered from client/src/seo/supportPage.mjs.
-for p in /healthz /readyz / /privacy /support /llms.txt; do expect 8080 GET "$p" 200; done
+for p in /healthz /readyz / /privacy /support /terms /llms.txt; do expect 8080 GET "$p" 200; done
 # /llms.txt is built per request (server/llms-txt.mjs), so no file extension
 # gives it a type: the route does, and it must still be plain text on the
 # image's own runtime. The server suite runs on Node and cannot see a
