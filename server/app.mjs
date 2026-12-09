@@ -55,6 +55,7 @@ import {
   loadSessionRuntime,
 } from "./academy/session/runtime.mjs";
 import { withMockAvailability } from "./academy/mock-availability.mjs";
+import { createPracticeFromEnv } from "./academy/session/mcp-practice.mjs";
 import { isPilotAccount, parsePilotAccounts, pilotConfigured } from "./academy/pilot-accounts.mjs";
 
 export const app = new Hono();
@@ -153,6 +154,15 @@ try {
   const dashboard = isDashboardEnabled(process.env);
   const plan = isStudyPlanEnabled(process.env);
   const requestLog = isRequestLogEnabled(process.env);
+  // The practice tools of /mcp/me (issue #746): undefined, and so nothing changes, unless ACADEMY_MCP_SESSION_READ is
+  // on together with what it needs. The session runtime is built later in this file, hence the getter.
+  const practice = createPracticeFromEnv({
+    env: process.env,
+    authPool,
+    mcpAuthConfig,
+    sessionsOn: isSessionsEnabled(process.env),
+    runtime: () => sessionRuntime,
+  });
   let personalMounted = false;
   if (
     mountPersonalMcp(app, {
@@ -171,6 +181,7 @@ try {
       dashboard,
       plan,
       requestLog,
+      ...(practice ? { practice } : {}),
     })
   ) {
     personalMounted = true;
@@ -206,6 +217,9 @@ warnIgnoredAllowlistEntries(process.env);
 // bundle, a manifest mismatch or a catalogue that disagrees with the bank is fatal at boot, like the
 // catalogue above under ACADEMY_MCP. The routes are mounted below, before the /api/* catch-all.
 let sessionService;
+// The runtime of the same boot (service and bank), for the practice tools of /mcp/me (issue #746).
+/** @type {ReturnType<typeof loadSessionRuntime> | undefined} */
+let sessionRuntime;
 // The web mock exam (#710, A7): ACADEMY_MOCK_SESSIONS exactly "on" AND the session routes mounted. It adds no
 // route of its own beyond GET /api/practice-sessions/mock-availability, which exists only then; it is read by
 // GET /api/sign-in-options below, and the client learns it there.
@@ -213,10 +227,11 @@ let webMockSessions = false;
 if (isSessionsEnabled(process.env)) {
   try {
     const mockEnabled = isMockSessionsEnabled(process.env);
-    sessionService = loadSessionRuntime({
+    sessionRuntime = loadSessionRuntime({
       pool: getAppPool(),
       ...(mockEnabled ? { mockEnabled } : {}),
-    }).service;
+    });
+    sessionService = sessionRuntime.service;
     webMockSessions = mockEnabled;
     console.log("[academy-sessions] practice sessions: on");
     if (mockEnabled) console.log("[academy-sessions] mock exam sessions: on");
