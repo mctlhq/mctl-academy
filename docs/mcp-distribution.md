@@ -34,7 +34,7 @@ description. Slugs are permanent on Claude; use `mctl-academy`.
 | Cursor one-click install | link on `/mcp-guide` | none | none; done by this change |
 | Gemini CLI extension gallery | public repo + `gemini-cli-extension` topic | none (daily crawl) | repository topic (owner action) |
 | Claude Connectors Directory | `claude.ai/directory/manage` → MCP connector | automatic scan; Verified is Anthropic's escalation | icon, 3-5 card screenshots |
-| ChatGPT plugin directory | `platform.openai.com/plugins` (ZIP) | manual review | `deploy Terms and challenge, verify publisher and domain, provision reviewer, record video, run cases |
+| ChatGPT plugin directory | `platform.openai.com/plugins` (ZIP) | manual review | Deploy Terms and challenge, verify publisher and domain, provision reviewer, record video, run cases |
 | Cursor / Grok marketplace | `cursor.com/marketplace/publish` or the `grok.com` submit form | manual review | plugin repo; desktop Cursor OAuth on `/mcp/me` unproven |
 | Gemini app (Connected Apps) | Connected Console, preview access by application | Google review | client registration, refresh-token rotation, metadata discovery (below) |
 
