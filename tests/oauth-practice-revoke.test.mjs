@@ -10,8 +10,9 @@ import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 // T5, revoke half (issue #746, tasks.md PR2): `oauth-client.mjs revoke-practice` is a dry run unless `--apply`;
 // applied, it removes only the practice scopes from every consent that holds one, the narrowing trigger revokes that
 // pair's tokens, and it reports counts only. Baseline consents, sessions and attempts stay. Synthetic data.
-// Control: a matcher that finds no row (practiceConsents in server/academy/practice-revoke.mjs) turns the applied-run
-// test red.
+// Controls: a matcher that finds no row (practiceConsents in server/academy/practice-revoke.mjs) turns the dry-run
+// test and the applied-run test red, each on its own. Forcing `complete = true` in scripts/oauth-client.mjs turns the
+// incomplete-run test red. A `remaining` that uses the matcher's narrow predicate turns the unhandled-row test red.
 const db = await createThrowawayDb();
 if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
@@ -28,10 +29,13 @@ after(async () => {
 });
 const opt = { skip: db.skip ?? false };
 const SCRIPT = new URL("../scripts/oauth-client.mjs", import.meta.url).pathname;
-const cli = (args) =>
+const cli = (args, env = {}) =>
   new Promise((resolve) => {
-    execFile(process.execPath, [SCRIPT, ...args], { env: process.env }, (err, stdout, stderr) =>
-      resolve({ code: err ? (err.code ?? 1) : 0, stdout, stderr }),
+    execFile(
+      process.execPath,
+      [SCRIPT, ...args],
+      { env: { ...process.env, ...env } },
+      (err, stdout, stderr) => resolve({ code: err ? (err.code ?? 1) : 0, stdout, stderr }),
     );
   });
 
@@ -103,8 +107,61 @@ const pairCount = (rows, userId, clientId) =>
 const scopesOf = (snap, userId, clientId) =>
   snap.consents.find((r) => r.userId === userId && r.clientId === clientId)?.scopes;
 
+const RECEIPT_KEYS = [
+  "action",
+  "actor",
+  "at",
+  "failed",
+  "failedCodes",
+  "matched",
+  "narrowed",
+  "remaining",
+  "result",
+  "script",
+];
+/** Every mode prints counts only: the fixed key set, and no id or scope anywhere in the line. */
+function assertCountsOnly(stdout, ids) {
+  assert.deepEqual(Object.keys(JSON.parse(stdout)).sort(), RECEIPT_KEYS, "counts only");
+  for (const leak of [...ids, "academy:", "progress.read", "offline_access"]) {
+    assert.equal(stdout.includes(leak), false, `the output names no id or scope (${leak})`);
+  }
+}
+/** Rows the applied run should narrow, counted the way an operator would, independent of the module. */
+async function practiceRowCount() {
+  const { rows } = await authPool.query(
+    `SELECT count(*)::int n FROM "oauthConsent" WHERE scopes ?| $1::text[]`,
+    [PRACTICE],
+  );
+  return rows[0].n;
+}
+
+test("T5 revoke-practice: without --apply it is a dry run that counts and changes nothing", opt, async () => {
+  const learner = await user();
+  await consent(learner, "rp-d", ["academy:progress.read", "offline_access", ...PRACTICE]);
+  await tokens(learner, "rp-d", ["academy:progress.read", "offline_access", "academy:practice.read"]);
+  await learnerData(learner);
+  const expected = await practiceRowCount();
+  assert.ok(expected >= 1);
+  const before = await snapshot();
+
+  const noActor = await cli(["revoke-practice"]);
+  assert.equal(noActor.code, 1);
+  assert.deepEqual(await snapshot(), before, "no actor: nothing written");
+
+  const dry = await cli(["revoke-practice", "--actor=ops-test"]);
+  assert.equal(dry.code, 0, dry.stderr);
+  const dryBody = JSON.parse(dry.stdout);
+  assert.equal(dryBody.result, "dry_run");
+  assert.deepEqual(
+    [dryBody.matched, dryBody.narrowed, dryBody.failed, dryBody.failedCodes, dryBody.remaining],
+    [expected, 0, 0, [], expected],
+  );
+  assertCountsOnly(dry.stdout, [learner, "rp-d"]);
+  assert.deepEqual(await snapshot(), before, "a dry run changes nothing");
+});
+
 test(
-  "T5 revoke-practice: a dry run changes nothing; applied, only the practice scopes go and that pair's tokens with them",
+  "T5 revoke-practice --apply: only the practice scopes go and that pair's tokens with them; a rerun finds none",
   opt,
   async () => {
     const learner = await user();
@@ -115,34 +172,21 @@ test(
     await tokens(other, "rp-b", ["academy:progress.read", "offline_access"]);
     await learnerData(learner);
     await learnerData(other);
+    const expected = await practiceRowCount();
+    assert.ok(expected >= 1);
     const before = await snapshot();
     assert.equal(pairCount(before.access, learner, "rp-a"), 1);
     assert.equal(pairCount(before.refresh, learner, "rp-a"), 1);
-
-    const noActor = await cli(["revoke-practice"]);
-    assert.equal(noActor.code, 1);
-    assert.deepEqual(await snapshot(), before, "no actor: nothing written");
-
-    const dry = await cli(["revoke-practice", "--actor=ops-test"]);
-    assert.equal(dry.code, 0, dry.stderr);
-    const dryBody = JSON.parse(dry.stdout);
-    assert.equal(dryBody.result, "dry_run");
-    assert.deepEqual([dryBody.matched, dryBody.narrowed, dryBody.failed, dryBody.remaining], [1, 0, 0, 1]);
-    assert.deepEqual(await snapshot(), before, "a dry run changes nothing");
 
     const run = await cli(["revoke-practice", "--actor=ops-test", "--apply"]);
     assert.equal(run.code, 0, run.stderr);
     const body = JSON.parse(run.stdout);
     assert.equal(body.result, "done");
-    assert.deepEqual([body.matched, body.narrowed, body.failed, body.remaining], [1, 1, 0, 0]);
     assert.deepEqual(
-      Object.keys(body).sort(),
-      ["action", "actor", "at", "failed", "matched", "narrowed", "remaining", "result", "script"],
-      "counts only",
+      [body.matched, body.narrowed, body.failed, body.failedCodes, body.remaining],
+      [expected, expected, 0, [], 0],
     );
-    for (const leak of [learner, other, "rp-a", "rp-b", "academy:", "progress.read"]) {
-      assert.equal(run.stdout.includes(leak), false, `the output names no id or scope (${leak})`);
-    }
+    assertCountsOnly(run.stdout, [learner, other, "rp-a", "rp-b"]);
 
     const after1 = await snapshot();
     assert.deepEqual(
@@ -173,7 +217,63 @@ test(
       [0, 0, 0, 0, "done"],
       "a rerun finds none",
     );
+    assertCountsOnly(again.stdout, [learner, other, "rp-a", "rp-b"]);
     assert.deepEqual(await snapshot(), after1, "a rerun changes nothing");
+  },
+);
+
+test(
+  "revoke-practice --apply: a row it cannot narrow leaves the run incomplete, exit 3, with the SQLSTATE and no id",
+  opt,
+  async () => {
+    const learner = await user();
+    await consent(learner, "rp-e", ["academy:progress.read", ...PRACTICE]);
+    // Hold the pair lock the command takes, and give the command a lock_timeout: its UPDATE fails with 55P03,
+    // which is not retryable.
+    const holder = await authPool.connect();
+    try {
+      await holder.query("BEGIN");
+      await holder.query("SELECT academy_oauth_lock_pair($1, $2)", [learner, "rp-e"]);
+      const run = await cli(["revoke-practice", "--actor=ops-test", "--apply"], {
+        PGOPTIONS: "-c lock_timeout=300",
+      });
+      assert.equal(run.code, 3, `incomplete exits 3: ${run.stdout} ${run.stderr}`);
+      const body = JSON.parse(run.stdout);
+      assert.equal(body.result, "incomplete");
+      assert.ok(body.failed >= 1, "the locked row failed");
+      assert.ok(body.remaining >= 1, "and still holds a practice scope");
+      assert.deepEqual(body.failedCodes, ["55P03"], "the cause is the SQLSTATE");
+      assertCountsOnly(run.stdout, [learner, "rp-e"]);
+    } finally {
+      await holder.query("ROLLBACK").catch(() => {});
+      holder.release();
+    }
+    // Released, the rerun completes.
+    const rerun = await cli(["revoke-practice", "--actor=ops-test", "--apply"]);
+    assert.equal(rerun.code, 0, rerun.stderr);
+    assert.equal(JSON.parse(rerun.stdout).remaining, 0);
+  },
+);
+
+test(
+  "revoke-practice: a practice-scoped row the matcher cannot handle counts as remaining, never as clean",
+  opt,
+  async () => {
+    // A consent row with no user: the matcher skips it (no pair to lock), so it must keep the run incomplete.
+    await consent(null, "rp-f", ["academy:progress.read", "academy:practice.write"]);
+    try {
+      const run = await cli(["revoke-practice", "--actor=ops-test", "--apply"]);
+      assert.equal(run.code, 3, run.stdout);
+      const body = JSON.parse(run.stdout);
+      assert.equal(body.result, "incomplete");
+      assert.equal(body.failed, 0);
+      assert.equal(body.remaining, 1, "the unhandled row is counted");
+      const dry = JSON.parse((await cli(["revoke-practice", "--actor=ops-test"])).stdout);
+      assert.equal(dry.matched, 0);
+      assert.equal(dry.remaining, 1, "the dry run reports it too");
+    } finally {
+      await authPool.query(`DELETE FROM "oauthConsent" WHERE "clientId" = 'rp-f' AND "userId" IS NULL`);
+    }
   },
 );
 

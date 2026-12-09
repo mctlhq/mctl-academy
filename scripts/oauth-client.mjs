@@ -1,10 +1,12 @@
 // Operator script: create, disable and list public OAuth clients for the personal
-// MCP endpoint, and remove the practice scopes from consents (revoke-practice). Run it inside the application container (DATABASE_URL comes from
-// the environment only). It imports neither server/auth.mjs nor server/app.mjs and
+// MCP endpoint, and remove the practice scopes from consents (revoke-practice).
+// Run it inside the application container (DATABASE_URL comes from the
+// environment only). It imports neither server/auth.mjs nor server/app.mjs and
 // adds no HTTP route. See docs/mcp-oauth-request-fence.md, "OAuth clients".
 //
-// Exit codes: 0 created/unchanged/disabled/list; 1 usage or validation;
-// 2 not_found/conflict/refused_*; 3 incomplete sweep; 4 preflight or database error.
+// Exit codes: 0 created/unchanged/disabled/list, revoke-practice dry_run/done;
+// 1 usage or validation; 2 not_found/conflict/refused_*; 3 incomplete sweep or
+// incomplete revoke-practice; 4 preflight or database error.
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import pg from "pg";
@@ -136,6 +138,7 @@ try {
         matched: r.matched,
         narrowed: r.narrowed,
         failed: r.failed,
+        failedCodes: r.failedCodes,
         remaining: r.remaining,
       });
       code = !apply || complete ? 0 : 3;

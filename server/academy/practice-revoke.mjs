@@ -13,9 +13,11 @@
  * (server/academy/oauth-revoke.mjs) before the consent row, so a concurrent consent write of that pair serialises
  * with it. The UPDATE re-checks the match under the lock, so a row narrowed meanwhile is not counted twice.
  *
- * The result is counts only: no learner id, client id or scope list leaves this module.
+ * The result is counts only, plus the distinct SQLSTATE codes of any failed row: no learner id, client id or scope list
+ * leaves this module.
  */
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import { dbErrorSummary } from "./oauth-client-policy.mjs";
 import { withPoolClient } from "./pool-client.mjs";
 
 const RETRYABLE = new Set(["40P01", "40001"]);
@@ -29,6 +31,19 @@ async function practiceConsents(pool) {
     [MCP_AUTH_INVARIANTS.practiceScopes],
   );
   return rows.map((r) => ({ id: String(r.id), userId: String(r.userId), clientId: String(r.clientId) }));
+}
+
+/**
+ * Every consent row that still holds a practice scope in any form, with no userId or shape filter. The matcher above
+ * narrows only well-formed rows; a row it cannot handle (no user, scopes not an array) still counts here, so it keeps
+ * the run incomplete instead of being reported as clean.
+ */
+async function remainingCount(pool) {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS n FROM "oauthConsent" WHERE scopes ?| $1::text[]`,
+    [MCP_AUTH_INVARIANTS.practiceScopes],
+  );
+  return Number(rows[0].n);
 }
 
 /**
@@ -75,20 +90,37 @@ async function narrowWithRetry(pool, row, retries = 2) {
  * Dry run unless `apply` is true.
  * @param {any} pool
  * @param {{ apply?: boolean }} [options]
- * @returns {Promise<{ matched: number, narrowed: number, failed: number, remaining: number }>}
+ * @returns {Promise<{ matched: number, narrowed: number, failed: number, failedCodes: string[], remaining: number }>}
  */
 export async function revokePracticeScopes(pool, { apply = false } = {}) {
   const rows = await practiceConsents(pool);
-  if (!apply) return { matched: rows.length, narrowed: 0, failed: 0, remaining: rows.length };
+  if (!apply) {
+    return {
+      matched: rows.length,
+      narrowed: 0,
+      failed: 0,
+      failedCodes: [],
+      remaining: await remainingCount(pool),
+    };
+  }
   let narrowed = 0;
   let failed = 0;
+  const failedCodes = new Set();
   for (const row of rows) {
     try {
       if (await narrowWithRetry(pool, row)) narrowed += 1;
-    } catch {
+    } catch (err) {
       failed += 1;
+      // The SQLSTATE only, as the other commands report a database error: no id, no message text.
+      failedCodes.add(String(dbErrorSummary(err).code));
     }
   }
   // A consent granted while this ran is found by the second read; the operator reruns until it says zero.
-  return { matched: rows.length, narrowed, failed, remaining: (await practiceConsents(pool)).length };
+  return {
+    matched: rows.length,
+    narrowed,
+    failed,
+    failedCodes: [...failedCodes].sort(),
+    remaining: await remainingCount(pool),
+  };
 }

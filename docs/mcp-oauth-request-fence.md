@@ -264,7 +264,11 @@ node scripts/oauth-client.mjs revoke-practice --actor <handle> [--apply]
   (`academy_oauth_consent_narrowed`) then revokes that pair's grants and tokens;
   the pair itself is not revoked, and sessions and attempts stay. It is a dry
   run unless `--apply` is given, and prints counts only (`matched`, `narrowed`,
-  `failed`, `remaining`). Repeat the applied run until it reports
+  `failed`, `remaining`) plus `failedCodes`, the distinct SQLSTATE codes of
+  rows it could not narrow (no ids). `remaining` counts every consent row that
+  still holds a practice scope in any form, including a row the command cannot
+  narrow (no user, or scopes not a JSON array), so such a row keeps the run
+  incomplete rather than clean. Repeat the applied run until it reports
   `remaining: 0`; it exits 3 while it does not.
 - **Redirect policy.** One client takes one class of URI, at most eight, each
   exact and normalised (`new URL(u).href === u`), with no query, fragment,
