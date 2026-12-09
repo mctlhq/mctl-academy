@@ -1,5 +1,11 @@
 # Claude Connectors Directory: listing for `/mcp/me`
 
+**Status:** submitted on 2026-12-09 as `mctl-academy`, "In review". Track it at
+`claude.ai/directory/manage/mctl-academy`; the directory team writes to the
+submission's primary contact. The portal had no field for carousel
+screenshots, either in the form or in the listing's Edit tab while in review;
+the PNGs below are kept for when it asks.
+
 Ready-to-paste answers for the submission portal
 (`claude.ai/directory/manage` → Submit new → MCP connector), field by field in
 the portal's order. Requirements and the reasons for each choice are in
