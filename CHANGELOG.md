@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.156](https://github.com/mctlhq/mctl-academy/compare/0.1.155...0.1.156) (2026-12-10)
+
+
+### Features
+
+* link the Glama connector from the MCP guide ([8c69295](https://github.com/mctlhq/mctl-academy/commit/8c69295b3ceb3132af7f053d8abbdfdcedb23d11))
+* link the Glama connector from the MCP guide ([6df5e16](https://github.com/mctlhq/mctl-academy/commit/6df5e16b711099e9990a769925baa1eee4e04938))
+* **mcp:** dynamic client registration for /mcp/me behind ACADEMY_MCP_DCR ([34040d1](https://github.com/mctlhq/mctl-academy/commit/34040d12c207a5de9a43545b3689ad677b1bd8e3))
+
+
+### Bug Fixes
+
+* **mcp:** apply OAuth limits by the parsed path ([ee77bbf](https://github.com/mctlhq/mctl-academy/commit/ee77bbfc10b074299070d6c9a0c53f6746f2bd7e))
+* **mcp:** bound DCR intake and close the sweep race ([09f232e](https://github.com/mctlhq/mctl-academy/commit/09f232ea8ad8b14c62b58d5eae57e683c2333fb5))
+* **mcp:** let Cursor finish consent and show where it goes ([f6e73be](https://github.com/mctlhq/mctl-academy/commit/f6e73beee4e79c2f9ed595f81bbee9749e3c315e))
+* **mcp:** limit DCR to exact callbacks and known fields ([744ca10](https://github.com/mctlhq/mctl-academy/commit/744ca1071dc5cfb26ce54c30a9001354b5d7867f))
+* **privacy:** disclose self-registered app callbacks ([56bde35](https://github.com/mctlhq/mctl-academy/commit/56bde355138e0988cbc03ba62873333233df48cc))
+* **privacy:** state how long app registrations stay ([e46d09f](https://github.com/mctlhq/mctl-academy/commit/e46d09f3a68bf2ca3fffeee8b90b115941529f4c))
+
 ## [0.1.155](https://github.com/mctlhq/mctl-academy/compare/0.1.154...0.1.155) (2026-12-10)
 
 
