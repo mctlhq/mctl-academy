@@ -33,7 +33,12 @@ import {
 } from "../server/academy/session/mcp-tools.mjs";
 import { READ_ONLY } from "../server/academy/mcp-result.mjs";
 import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
-import { SESSION_APP_HTML, SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import {
+  SESSION_APP_HTML,
+  SESSION_APP_URI,
+  registerSessionWidget,
+} from "../server/academy/session/session-widget.mjs";
 import { readPilotConfig } from "../server/academy/pilot-config.mjs";
 import { createSessionService } from "../server/academy/session/service.mjs";
 import { createBearerVerifier, hashBearer } from "../server/academy/bearer.mjs";
@@ -380,7 +385,9 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       await consent(lonely, BASELINE);
       const noConsent = await ERAS[era](tl.app, URL_, tl.grant(lonely));
       const r = await attempt(call(noConsent, "academy_get_session", { courseId: "course-one" }));
-      assert.match(r.thrown ?? "", STEP_UP);
+      assert.match(r.thrown ?? "", STEP_UP, JSON.stringify(r));
+      const consentView = await attempt(noConsent.readResource({ uri: SESSION_APP_URI }));
+      assert.match(consentView.thrown ?? "", STEP_UP, "the view checks the stored consent too");
       // The baseline tool of the same connection is unaffected.
       assert.equal(text(await call(noConsent, "probe", {})), "probe");
     });
@@ -531,7 +538,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.match((await read()).thrown ?? "", STEP_UP, "consent revoked");
       // Unlisting after a consent change is not this adapter's job: the tokens here live in memory, while in the
       // server the revocation triggers of the oauth-revocation migration revoke the pair's tokens on a narrowing or a
-      // deletion, so the next request is a 401 and lists nothing ("T4 (reads): a narrowed consent unlists the tools",
+      // deletion, so the next request is a 401 and lists nothing ("T4 (reads): a narrowed or revoked consent unlists",
       // below, with the real bearer verifier). What this test pins is that the adapter itself refuses the call on the
       // very next request, whatever the token says.
       await consent(pilot, [...BASELINE, READ]);
@@ -600,7 +607,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.equal(res._meta?.["ai.mctl.academy/answerable"], undefined);
     });
 
-    // Control: add the learner id to the timing line.
+    // Controls: add the learner id to the timing line; drop the `invalid_params` line of the step-up (mcp-tools.mjs,
+    // challengeFor), and the schema-invalid call then has none.
     it("T15: one timing line per pilot call, and no pilot log line carries an id, argument, question or token", async () => {
       const pilot = await account();
       const t = setup({ user: pilot });
@@ -618,11 +626,16 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
       await call(c, "academy_get_session", { sessionId: randomUUID() });
       await call(c, "probe", {});
+      // A schema error (R10): refused by the SDK before the handler, still one line.
+      const named = await attempt(
+        call(c, "academy_get_session", { courseId: "course-one", mode: "mock_exam" }),
+      );
+      assert.ok(isSchemaError(named), JSON.stringify(named));
       await attempt(
         call(await ERAS[era](t.app, URL_, narrow), "academy_get_session", { courseId: "course-one" }),
       );
       const lines = t.logs.slice(before);
-      assert.equal(lines.length, 4, lines.join("\n"));
+      assert.equal(lines.length, 5, lines.join("\n"));
       const parsed = lines.map((l) => JSON.parse(l));
       for (const line of parsed) {
         assert.deepEqual(Object.keys(line), ["event", "tool", "outcome", "ms"]);
@@ -636,6 +649,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
           ["academy_get_session", "ok"],
           ["academy_session_results", "ok"],
           ["academy_get_session", "not_found"],
+          ["academy_get_session", "invalid_params"],
           ["academy_get_session", "insufficient_scope"],
         ],
       );
@@ -650,6 +664,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
           stem,
           "Synthetic",
           "q-synth",
+          "mock_exam",
+          "course-one",
         ]) {
           assert.equal(line.includes(secret), false, `a pilot log line carries ${secret}: ${line}`);
         }
@@ -660,44 +676,58 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
 
 // T4's "and unlists the tools" for a consent change, end to end: the real bearer verifier on this database, a token
 // row of the pilot pair, and the oauth-revocation migration's triggers, which revoke the pair's tokens when the consent
-// is narrowed. The adapter's own eligibility does not read the consent, so it is the revoked token that unlists.
-// Control: drop the narrowing UPDATE (the tools then stay listed on the same connection).
-describe("T4 (reads): a narrowed consent unlists the tools on the next request", () => {
-  for (const era of /** @type {const} */ (["legacy", "modern"])) {
-    it(`${era} era: the next tools/list is a 401 and lists nothing`, async () => {
-      const pilot = await account();
-      await consent(pilot, [...BASELINE, READ]);
-      const codeId = await insertGrant(pool, pilot, CHATGPT);
-      const bearer = `syn${randomUUID().replace(/-/g, "")}`;
-      await pool.query(
-        `INSERT INTO "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources,
-           "expiresAt", "createdAt", scopes)
-         VALUES ($1, $2, $3, $4, $5, $6, now() + interval '15 minutes', now(), $7)`,
-        [
-          randomUUID(),
-          hashBearer(bearer),
-          CHATGPT,
+// is narrowed or deleted; a deleted consent also fails the verifier's own consent EXISTS. The adapter's own eligibility
+// does not read the consent, so it is the refused token that unlists. Product-side controls, each run once: let
+// createBearerVerifier cache its verdict per token (all four rows red); drop the triggers academy_oauth_consent_narrowed
+// and academy_oauth_consent_deleted in the throwaway database (the narrowed rows red) and also remove the verifier's
+// consent EXISTS (the revoked rows red too). The tools then stay listed on the same connection.
+describe("T4 (reads): a narrowed or revoked consent unlists the tools on the next request", () => {
+  /** @type {Array<[string, (pilot: string) => Promise<unknown>]>} */
+  const changes = [
+    [
+      "narrowed",
+      (pilot) =>
+        pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
           pilot,
-          codeId,
-          JSON.stringify([URL_]),
-          JSON.stringify([...BASELINE, READ]),
-        ],
-      );
-      const t = setup({ user: pilot, verifier: createBearerVerifier({ pool, resource: URL_ }) });
-      const c = await ERAS[era](t.app, URL_, bearer);
-      assert.deepEqual((await c.listTools()).tools.map((x) => x.name).sort(), [
-        "academy_get_session",
-        "academy_session_results",
-        "probe",
-      ]);
-      await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
-        pilot,
-        JSON.stringify(BASELINE),
-      ]);
-      const listed = await attempt(c.listTools());
-      assert.match(listed.thrown ?? "", /401|invalid_token|unauthorized/i, JSON.stringify(listed));
-      assert.equal(listed.tools, undefined);
-    });
+          JSON.stringify(BASELINE),
+        ]),
+    ],
+    ["revoked", (pilot) => pool.query(`DELETE FROM "oauthConsent" WHERE "userId" = $1`, [pilot])],
+  ];
+  for (const era of /** @type {const} */ (["legacy", "modern"])) {
+    for (const [label, change] of changes) {
+      it(`${era} era, consent ${label}: the next tools/list is a 401 and lists nothing`, async () => {
+        const pilot = await account();
+        await consent(pilot, [...BASELINE, READ]);
+        const codeId = await insertGrant(pool, pilot, CHATGPT);
+        const bearer = `syn${randomUUID().replace(/-/g, "")}`;
+        await pool.query(
+          `INSERT INTO "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources,
+             "expiresAt", "createdAt", scopes)
+           VALUES ($1, $2, $3, $4, $5, $6, now() + interval '15 minutes', now(), $7)`,
+          [
+            randomUUID(),
+            hashBearer(bearer),
+            CHATGPT,
+            pilot,
+            codeId,
+            JSON.stringify([URL_]),
+            JSON.stringify([...BASELINE, READ]),
+          ],
+        );
+        const t = setup({ user: pilot, verifier: createBearerVerifier({ pool, resource: URL_ }) });
+        const c = await ERAS[era](t.app, URL_, bearer);
+        assert.deepEqual((await c.listTools()).tools.map((x) => x.name).sort(), [
+          "academy_get_session",
+          "academy_session_results",
+          "probe",
+        ]);
+        await change(pilot);
+        const listed = await attempt(c.listTools());
+        assert.match(listed.thrown ?? "", /401|invalid_token|unauthorized/i, JSON.stringify(listed));
+        assert.equal(listed.tools, undefined);
+      });
+    }
   }
 });
 
@@ -853,11 +883,21 @@ it("the per-learner limit answers like a limiter", async () => {
   assert.equal(last.structuredContent, undefined);
 });
 
+// The check is required, so no future caller can serve the document unchecked. Control: give `refusal` a default of
+// "no check" in session-widget.mjs (the registration then succeeds).
+test("the view cannot be registered without its per-read check", () => {
+  const server = new McpServer({ name: "probe", version: "0.0.0" });
+  assert.throws(
+    () => registerSessionWidget(/** @type {any} */ (server), /** @type {any} */ (undefined)),
+    TypeError,
+  );
+});
+
 // The view's own per-read check (R18), called directly: the router's 403 answers first in every request above, so this
 // is the only test that reaches the check, which guards a consent that changes between the router's read and the SDK's
 // dispatch. A refusal is an error carrying its own code, so a consent that could not be read is `unavailable`, never a
-// scope verdict. Control: register the view without its check (registerSessionWidget(server)); every refused row then
-// returns the document.
+// scope verdict. Control: make the view skip its check (`const code = null` in session-widget.mjs); every refused row
+// then returns the document.
 test("the view's per-read check: each refusal throws its own code, never the document", async () => {
   const PILOT_ID = "view-pilot";
   let clock = INSIDE;

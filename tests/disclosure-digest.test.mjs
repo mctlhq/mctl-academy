@@ -42,6 +42,8 @@ test("bundle order counts: the same options in id order are another digest", () 
   const sorted = fixture();
   sorted.options.sort((x, y) => (x.id < y.id ? -1 : 1));
   assert.notEqual(disclosureDigest(sorted), PINNED);
+  // The comparison a sorting digest makes equal, so this test is red under the reorder control on its own.
+  assert.notEqual(disclosureDigest(sorted), disclosureDigest(fixture()));
 });
 
 test("every disclosed field counts; the excerpt does not", () => {

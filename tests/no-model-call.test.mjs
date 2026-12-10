@@ -2156,6 +2156,13 @@ function viewCspProblems(label, meta) {
 /** The functions of a view module that section 4 calls. */
 const REGISTRAR = /^register\w*Widget$/;
 
+/**
+ * The arguments after `server` that a registrar requires. The session view's per-read check is required (it throws
+ * without one); this check passes one that lets every read through, so the document itself is what gets read.
+ * @type {Record<string, unknown[]>}
+ */
+const REGISTRAR_ARGS = { registerSessionWidget: [async () => null] };
+
 /** True for `export function`, which the check can call by its name. */
 function isNamedExport(fn) {
   const kinds = (fn.modifiers ?? []).map((modifier) => modifier.kind);
@@ -2254,7 +2261,11 @@ describe("the MCP views", () => {
       const module = await import(pathToFileURL(join(ROOT, moduleFile)).href);
       const register = Object.entries(module)
         .filter(([name, value]) => REGISTRAR.test(name) && typeof value === "function")
-        .map(([, value]) => value);
+        .map(
+          ([name, value]) =>
+            (/** @type {any} */ server) =>
+              value(server, ...(REGISTRAR_ARGS[name] ?? [])),
+        );
       assert.deepEqual(await viewRegistrationProblems(file, html, register, sites), []);
     });
   }

@@ -18,9 +18,9 @@
  *
  * One timing line per pilot tool call, `{"event":"academy_mcp_pilot","tool":…,"outcome":…,"ms":…}`, and nothing else:
  * no learner id, client id, argument, question, answer, receipt or token (R28). It is written by the handler, by the
- * router's step-up (`insufficient_scope`) and when the step-up cannot read the consent (`unavailable`). One gap is
- * accepted: a call whose arguments fail the tool's input schema is refused by the SDK before the handler runs, so it
- * carries no timing line (it reaches no service and reads nothing).
+ * router's step-up (`insufficient_scope`), when the step-up cannot read the consent (`unavailable`), and by the step-up
+ * for a call whose arguments fail the tool's input schema (`invalid_params`): the SDK refuses such a call before the
+ * handler runs, so the step-up checks the same schema object against the same arguments to write its line.
  */
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "../catalog.mjs";
@@ -122,17 +122,26 @@ function sameUri(uri, target) {
   }
 }
 
-/** The pilot targets of one JSON-RPC body (a message or a batch): tool names and whether the view is read. */
+/**
+ * The pilot targets of one JSON-RPC body (a message or a batch): tool names, the names of the calls whose arguments
+ * the SDK will refuse on the tool's input schema, and whether the view is read.
+ */
 function targetsOf(/** @type {any} */ body) {
   const messages = Array.isArray(body) ? body : [body];
-  /** @type {string[]} */
+  /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */
   const tools = [];
+  /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */
+  const invalid = [];
   let view = false;
   for (const m of messages) {
-    if (m?.method === "tools/call" && PILOT_TOOLS.includes(m?.params?.name)) tools.push(m.params.name);
+    if (m?.method === "tools/call" && PILOT_TOOLS.includes(m?.params?.name)) {
+      const name = /** @type {keyof typeof CONTENT_TEMPLATES} */ (m.params.name);
+      tools.push(name);
+      if (!SCHEMAS[name].safeParse(m.params.arguments ?? {}).success) invalid.push(name);
+    }
     if (m?.method === "resources/read" && sameUri(m?.params?.uri, SESSION_APP_URI)) view = true;
   }
-  return { tools, view };
+  return { tools, invalid, view };
 }
 
 /**
@@ -307,7 +316,7 @@ export function createPracticeMcp({
      * @returns {Promise<string[] | null>}
      */
     async challengeFor(authInfo, body, started) {
-      const { tools, view } = targetsOf(body);
+      const { tools, invalid, view } = targetsOf(body);
       if ((tools.length === 0 && !view) || !eligible(authInfo)) return null;
       /** @type {Awaited<ReturnType<typeof scopesOf>>} */
       let read;
@@ -319,7 +328,11 @@ export function createPracticeMcp({
         throw err;
       }
       const { consented, covered } = read;
-      if (covered) return null;
+      if (covered) {
+        // The SDK refuses these on their input schema before any handler runs; this is their one timing line (R28).
+        for (const tool of invalid) timing(tool, "invalid_params", started);
+        return null;
+      }
       for (const tool of tools) timing(tool, "insufficient_scope", started);
       return [...new Set([...MCP_AUTH_INVARIANTS.scopes, ...consented, ...READ_REQUIRED_SCOPES])];
     },
