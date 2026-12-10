@@ -13,7 +13,7 @@ The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
 listing copy and the five positive and three negative review cases. The
 [MCP configuration](chatgpt-plugin-directory/.mcp.json) uses OAuth CIMD with
 the authorization and token endpoints advertised by Academy. The portal accepted
-the Productivity category and the verified MCTL business publisher. There is
+the Education & Research category and the verified MCTL business publisher. There is
 no country allowlist in the draft.
 
 The package reuses the Academy icon at `client/public/icons/icon-512.png`.
@@ -29,7 +29,7 @@ cp client/public/icons/icon-512.png "$bundle_dir/assets/academy.png"
 printf '%s\n' "$bundle_dir/mctl-academy.zip"
 ```
 
-The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4)
+The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152)
 into Review details. It contains the eight ChatGPT cases captured on Academy
 0.1.149 using the synthetic reviewer account.
 
