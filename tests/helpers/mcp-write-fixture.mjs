@@ -48,7 +48,7 @@ export async function account(pool, id = randomUUID()) {
 }
 
 /**
- * One consent row of the pair.
+ * One consent row of the pair. The client is stored as a CIMD-discovered one, the only kind the pilot has.
  * @param {import("pg").Pool} pool
  * @param {string} userId
  * @param {readonly string[]} [scopes]
@@ -56,8 +56,8 @@ export async function account(pool, id = randomUUID()) {
 export async function consent(pool, userId, scopes = ALL, clientId = CHATGPT) {
   await pool.query(
     `INSERT INTO "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent", "requirePKCE",
-       scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")
-     VALUES ($1, $1, '["http://127.0.0.1:9/cb"]', 'none', false, true, '[]', '[]', '[]', now(), now())
+       scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt", "clientDiscoveryId")
+     VALUES ($1, $1, '["http://127.0.0.1:9/cb"]', 'none', false, true, '[]', '[]', '[]', now(), now(), 'cimd')
      ON CONFLICT DO NOTHING`,
     [clientId],
   );
@@ -108,7 +108,10 @@ export async function issue(pool, userId, { scopes = ALL, clientId = CHATGPT, fo
  * @param {"all" | string[]} [o.permit] the listed question ids
  * @param {any} [o.bank]
  * @param {boolean} [o.mock] the mock policy on
+ * @param {boolean} [o.cimd] ACADEMY_MCP_CIMD as the practice tools are built with it. The bearer verifier always accepts
+ *   a discovered client, so that `false` shows what the write transaction itself decides
  * @param {(real: any) => any} [o.wrapVerifier]
+ * @param {(real: any) => any} [o.wrapPractice] what the router gets in place of the practice tools
  */
 export function createWorld({
   pool,
@@ -119,7 +122,9 @@ export function createWorld({
   permit = "all",
   bank = syntheticBank(),
   mock = false,
+  cimd = true,
   wrapVerifier = (real) => real,
+  wrapPractice = (real) => real,
 }) {
   const clock = { date: at };
   const now = () => new Date(clock.date.getTime());
@@ -137,7 +142,7 @@ export function createWorld({
       entries.set(entry.id, disclosureDigest(entry.question));
   }
   const allowlist = { state: /** @type {const} */ ("loaded"), course: COURSE, entries };
-  const config = { publicBaseUrl: BASE, resource: ENDPOINT, practice: true };
+  const config = { publicBaseUrl: BASE, resource: ENDPOINT, practice: true, ...(cimd ? { cimd } : {}) };
   /** @type {string[]} */
   const logs = [];
   const practice = createPracticeFromEnv({
@@ -155,10 +160,10 @@ export function createWorld({
   app.route(
     "/mcp/me",
     createPersonalMcpRouter({
-      verifier: wrapVerifier(createBearerVerifier({ pool, resource: ENDPOINT })),
+      verifier: wrapVerifier(createBearerVerifier({ pool, resource: ENDPOINT, allowDiscovered: true })),
       config: /** @type {any} */ (config),
       limits: { ipMax: Number.MAX_SAFE_INTEGER, tokenMax: Number.MAX_SAFE_INTEGER },
-      ...(practice ? { practice } : {}),
+      ...(practice ? { practice: wrapPractice(practice) } : {}),
     }),
   );
   return { app, practice, service, bank, allowlist, clock, logs };
@@ -177,4 +182,26 @@ export function interposedPool(/** @type {import("pg").Pool} */ pool) {
     },
   };
   return p;
+}
+
+/**
+ * `client` as the session service borrows it, running `before` once, right before the first statement that contains
+ * `text`. The service's transaction is open then and waits for no lock, so `before` may take its time: no lock_timeout
+ * runs. It must not touch a row that the transaction holds.
+ * @param {any} client a lent pg client
+ * @param {string} text
+ * @param {() => Promise<unknown>} before
+ */
+export function pausedAt(client, text, before) {
+  let ran = false;
+  return {
+    query: async (/** @type {any} */ t, /** @type {any} */ v) => {
+      if (!ran && String(t?.text ?? t).includes(text)) {
+        ran = true;
+        await before();
+      }
+      return client.query(t, v);
+    },
+    release: (/** @type {any} */ e) => client.release(e),
+  };
 }

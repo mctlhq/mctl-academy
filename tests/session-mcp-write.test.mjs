@@ -11,10 +11,12 @@ import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { hashBearer, tokenRowIsLive } from "../server/academy/bearer.mjs";
 import { clearLearnerHistory } from "../server/academy/session/erasure.mjs";
 import {
   ANSWERABLE_KEY,
   COURSE_KEY,
+  LEARNER_LIMIT,
   PILOT_TOOLS,
   RECEIPT_KEY,
   WRITE_TOOLS,
@@ -42,6 +44,7 @@ import {
   createWorld,
   interposedPool,
   issue,
+  pausedAt,
 } from "./helpers/mcp-write-fixture.mjs";
 import { ERAS, appFetch } from "./session-app/eras.mjs";
 import { cleanSyntheticBanks } from "./session-app/synthetic-bank.mjs";
@@ -172,6 +175,8 @@ async function rawCall(app, bearer, name, args) {
 
 for (const era of ERA_NAMES) {
   describe(`practice writes, ${era} era`, () => {
+    // Controls: hardcode `allowDiscovered: false` in mcp-practice.mjs (the client is a discovered one, so no write then
+    // passes the token re-read); drop `replayed` from the shape of the submit (mcp-write-tools.mjs).
     it("start, submit, replay, skip and finish: one whole session through the card's tools", async () => {
       const p = await pilotWith({ era });
       const started = await call(p.client, START, startArgs());
@@ -354,7 +359,9 @@ for (const era of ERA_NAMES) {
       assert.equal(typeof passed._meta[RECEIPT_KEY], "string");
     });
 
-    // Controls: drop the digest comparison (isPermittedEntry); keep `excerpt` in projectFeedbackForMcp.
+    // Controls: drop the digest comparison (isPermittedEntry); keep `excerpt` in projectFeedbackForMcp; check the
+    // receipt before the content gate (the submit of mcp-write-tools.mjs): a submit without a genuine receipt is then
+    // stale_item, with a snapshot that carries the refused item.
     it("T11 (writes): unlisted or changed items are never drawn, resumed or answered; no excerpt, no early key", async () => {
       // The web session of the course holds an item that is not listed: an MCP start would resume it.
       const p = await pilotWith({ era });
@@ -363,7 +370,16 @@ for (const era of ERA_NAMES) {
       const id = { sessionId: snapshot.sessionId, expectedSessionVersion: snapshot.sessionVersion };
       const digest = /** @type {string} */ (p.allowlist.entries.get(item.questionId));
       const minter = createViewReceipts({ secret: RECEIPT_SECRET, now: () => p.clock.date });
-      const submit = () =>
+      const genuine = () =>
+        minter.mint({
+          userId: p.user,
+          clientId: CHATGPT,
+          sessionId: snapshot.sessionId,
+          sessionVersion: snapshot.sessionVersion,
+          position: item.position,
+          questionRevision: item.questionRevision,
+        });
+      const submit = (/** @type {{ viewReceipt?: string }} */ receipt = { viewReceipt: genuine() }) =>
         call(p.client, SUBMIT, {
           ...id,
           questionId: item.questionId,
@@ -371,14 +387,7 @@ for (const era of ERA_NAMES) {
           action: "answer",
           optionId: "a",
           idempotencyKey: randomUUID(),
-          viewReceipt: minter.mint({
-            userId: p.user,
-            clientId: CHATGPT,
-            sessionId: snapshot.sessionId,
-            sessionVersion: snapshot.sessionVersion,
-            position: item.position,
-            questionRevision: item.questionRevision,
-          }),
+          ...receipt,
         });
       for (const [label, spoil] of /** @type {Array<[string, () => unknown]>} */ ([
         ["unlisted", () => p.allowlist.entries.delete(item.questionId)],
@@ -387,11 +396,17 @@ for (const era of ERA_NAMES) {
         spoil();
         for (const [tool, run] of /** @type {Array<[string, () => Promise<any>]>} */ ([
           ["resume", () => call(p.client, START, startArgs())],
-          ["submit", submit],
+          ["submit", () => submit()],
+          ["submit without a receipt", () => submit({})],
+          [
+            "submit with a forged receipt",
+            () => submit({ viewReceipt: `${genuine().split(".")[0]}.${"A".repeat(43)}` }),
+          ],
           ["finish", () => call(p.client, FINISH, id)],
         ])) {
           const r = await refusesWithoutWriting(p.user, run, "content_not_permitted", `${label}, ${tool}`);
           assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } });
+          assert.equal(r._meta?.[RECEIPT_KEY], undefined, `${label}, ${tool}: no receipt`);
           assert.equal(JSON.stringify(r).includes("Synthetic"), false, `${label}, ${tool}: no bank text`);
         }
         p.allowlist.entries.set(item.questionId, digest);
@@ -672,6 +687,78 @@ describe("the step-up for practice.write", () => {
   });
 });
 
+describe("what the handler of a write checks itself, after the router has let the request through", () => {
+  /** A pilot with a started session, and `between`: run once after the router's decision, before the handler. */
+  const decided = async () => {
+    /** @type {{ afterChallenge?: () => Promise<unknown>, atRegister?: () => void }} */
+    const between = {};
+    const p = await pilotWith({
+      wrapPractice: (/** @type {any} */ real) => ({
+        ...real,
+        challengeFor: async (/** @type {any[]} */ ...args) => {
+          const stepUp = await real.challengeFor(...args);
+          const run = between.afterChallenge;
+          between.afterChallenge = undefined;
+          await run?.();
+          return stepUp;
+        },
+        // The router's last use of the practice tools, after it chose the write builder.
+        register: (/** @type {any[]} */ ...args) => {
+          real.register(...args);
+          between.atRegister?.();
+        },
+      }),
+    });
+    const started = await call(p.client, START, startArgs());
+    return { p, between, submit: () => call(p.client, SUBMIT, submitArgs(started)) };
+  };
+
+  // Control: judge a write by the read phase (`eligible` instead of `open` in guard, mcp-tools.mjs).
+  it("the write phase: W is no longer reached when the handler runs, so not_available", async () => {
+    const { p, between, submit } = await decided();
+    between.atRegister = () => {
+      p.clock.date = new Date("2026-12-14T23:59:59.999Z");
+    };
+    await refusesWithoutWriting(p.user, submit, "not_available");
+  });
+
+  // Control: judge a write by the read scopes (guard): the transaction then answers invalid_token instead.
+  it("practice.write: a consent narrowed after the step-up decision is insufficient_scope", async () => {
+    const { p, between, submit } = await decided();
+    between.afterChallenge = () =>
+      pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
+        p.user,
+        JSON.stringify(READ_SCOPES),
+      ]);
+    await refusesWithoutWriting(p.user, submit, "insufficient_scope");
+  });
+
+  // Control: do not count the write tools against the per-learner limit (guard).
+  it("R29: writes count against the per-learner limit, and the one over it is busy and writes nothing", async () => {
+    const p = await pilotWith();
+    const started = await call(p.client, START, startArgs());
+    const args = submitArgs(started);
+    // One call is spent on the start; replays of one recorded submit use up the others.
+    for (let n = 1; n < LEARNER_LIMIT.max; n += 1)
+      assert.notEqual((await call(p.client, SUBMIT, args)).isError, true, `call ${n + 1}`);
+    const earlier = await dumpAll(pool, p.user);
+    const end = { sessionId: args.sessionId, expectedSessionVersion: args.expectedSessionVersion + 1 };
+    for (const [tool, over] of /** @type {Array<[string, any]>} */ ([
+      [START, startArgs()],
+      [SUBMIT, args],
+      [FINISH, end],
+    ])) {
+      const r = await call(p.client, tool, over);
+      assert.equal(r.isError, true, tool);
+      assert.match(text(r), /^429 /, tool);
+      assert.equal(r.structuredContent, undefined, tool);
+    }
+    assert.deepEqual(await dumpAll(pool, p.user), earlier, "nothing is written");
+    p.clock.date = new Date(OPEN.getTime() + LEARNER_LIMIT.windowMs);
+    assert.notEqual((await call(p.client, FINISH, end)).isError, true, "the next window");
+  });
+});
+
 describe("T2 (writes): the values that turn the write phase off, and what the boot says", () => {
   // Control: any value of the flag turns it on (mcp-practice.mjs).
   it("WRITE not exactly on, W missing, malformed or out of range, READ off, no secret", async () => {
@@ -752,12 +839,22 @@ describe("T8: the consent lock and the token re-read inside the write transactio
     }
   });
 
-  // Control: no consent lock (the token re-read alone): the write is then not seen waiting, and records the answer.
+  // Controls: no consent lock (the token re-read alone): the write is then not seen waiting, and records the answer.
+  // Read the token before the consent lock: the narrowing that keeps the required scopes then records the answer, since
+  // the lock still succeeds and only a read after it sees that the pair's tokens are gone.
   it("a write waits for a revocation, narrowing or deletion in flight, then records nothing; no deadlock", async () => {
     const { waitForLockWait } = lockTools(pool);
     for (const [label, change] of /** @type {Array<[string, (c: any, u: string) => Promise<unknown>]>} */ ([
       ["revoked", revokeAs],
       ["narrowed to read only", (c, u) => c.query(narrow, [u])],
+      [
+        "narrowed to the required scopes",
+        (c, u) =>
+          c.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
+            u,
+            JSON.stringify(WRITE_REQUIRED_SCOPES),
+          ]),
+      ],
       ["deleted", (c, u) => c.query(remove, [u])],
     ])) {
       const p = await pilotWith();
@@ -844,7 +941,30 @@ describe("T8: the consent lock and the token re-read inside the write transactio
     assert.deepEqual(asked, [[p.user, CHATGPT, JSON.stringify(fixed)]]);
   });
 
-  // Control: skip the token re-read (createWriteAuthorizer).
+  // Controls: `allowDiscovered: true` in mcp-practice.mjs: the writes are then recorded. `allowDiscovered: false`
+  // there: the first world's writes are then refused.
+  it("a discovered client writes while CIMD is on; with CIMD off the re-read refuses a token the bearer check let in", async () => {
+    const on = await pilotWith();
+    const { rows } = await pool.query(`SELECT "clientDiscoveryId" AS d FROM "oauthClient"`);
+    assert.deepEqual(rows, [{ d: "cimd" }], "the pilot's client is a discovered one");
+    for (const n of [0, 1, 2]) {
+      const started = await call(on.client, START, startArgs());
+      const [tool, run] = writesOf(on, started)[n];
+      const r = await run();
+      assert.notEqual(r.isError, true, `${tool}: ${text(r)}`);
+    }
+    const off = await pilotWith({ cimd: false });
+    const { snapshot } = await off.service.start(off.user, startArgs());
+    const got = await call(off.client, GET, { courseId: COURSE });
+    assert.equal(got.structuredContent.snapshot.sessionId, snapshot.sessionId, "the bearer check accepts it");
+    for (const [tool, run] of writesOf(off, got)) {
+      const r = await refusesWithoutWriting(off.user, run, "invalid_token", `CIMD off, ${tool}`);
+      assert.deepEqual(r.structuredContent, { error: { code: "invalid_token" } });
+    }
+  });
+
+  // Controls: skip the token re-read (createWriteAuthorizer); for the narrowed row, drop the scope comparison of
+  // tokenRowIsLive (bearer.mjs).
   it("a token row that ended after the bearer check, the consent intact, is invalid_token", async () => {
     for (const [label, sql] of [
       ["revoked", `UPDATE "oauthAccessToken" SET revoked = now() WHERE "userId" = $1`],
@@ -853,6 +973,10 @@ describe("T8: the consent lock and the token re-read inside the write transactio
         `UPDATE "oauthAccessToken" SET "expiresAt" = now() - interval '1 second' WHERE "userId" = $1`,
       ],
       ["deleted", `DELETE FROM "oauthAccessToken" WHERE "userId" = $1`],
+      [
+        "without practice.write",
+        `UPDATE "oauthAccessToken" SET scopes = '${JSON.stringify(READ_SCOPES)}' WHERE "userId" = $1`,
+      ],
     ]) {
       const between = interposedPool(servicePool);
       const p = await pilotWith({ servicePool: between });
@@ -865,6 +989,97 @@ describe("T8: the consent lock and the token re-read inside the write transactio
     }
   });
 
+  // Control: now() instead of clock_timestamp() in RECHECK_SQL (bearer.mjs): it stands still at the BEGIN of the write.
+  it("a token or a sign-in session that expires while the write waits for its locks is invalid_token", async () => {
+    for (const [label, expire] of [
+      ["the token", `UPDATE "oauthAccessToken" SET "expiresAt" = clock_timestamp() WHERE "userId" = $1`],
+      ["its session", `UPDATE "session" SET "expiresAt" = clock_timestamp() WHERE "userId" = $1`],
+    ]) {
+      /** @type {(() => Promise<unknown>) | null} */
+      let atLock = null;
+      const p = await pilotWith({
+        servicePool: {
+          connect: async () => {
+            const c = await servicePool.connect();
+            const run = atLock;
+            atLock = null;
+            return run ? pausedAt(c, "academy_oauth_lock_consent", run) : c;
+          },
+        },
+      });
+      const sid = randomUUID();
+      await pool.query(
+        `INSERT INTO "session" (id, "expiresAt", token, "createdAt", "updatedAt", "userId")
+         VALUES ($1, now() + interval '1 hour', $1, now(), now(), $2)`,
+        [sid, p.user],
+      );
+      await pool.query(`UPDATE "oauthAccessToken" SET "sessionId" = $2 WHERE "userId" = $1`, [p.user, sid]);
+      const started = await call(p.client, START, startArgs());
+      assert.notEqual(started.isError, true, text(started));
+      atLock = () => pool.query(expire, [p.user]);
+      const submit = () => call(p.client, SUBMIT, submitArgs(started));
+      await refusesWithoutWriting(p.user, submit, "invalid_token", label);
+      assert.equal(atLock, null, label);
+    }
+  });
+
+  // Control: drop any one of the comparisons of tokenRowIsLive (bearer.mjs).
+  it("tokenRowIsLive: the row must be of this user and this client and hold every scope asked for", async () => {
+    const user = await account(pool);
+    await consent(pool, user);
+    const bearer = await issue(pool, user, { scopes: READ_SCOPES });
+    const { rows } = await pool.query(`SELECT id FROM "oauthAccessToken" WHERE token = $1`, [
+      hashBearer(bearer),
+    ]);
+    const who = {
+      rowId: rows[0].id,
+      userId: user,
+      clientId: CHATGPT,
+      scopes: READ_SCOPES,
+      resource: ENDPOINT,
+      allowDiscovered: true,
+    };
+    const live = (/** @type {any} */ over = {}) =>
+      tokenRowIsLive(/** @type {any} */ (pool), { ...who, ...over });
+    assert.equal(await live(), true);
+    for (const [label, over] of /** @type {Array<[string, any]>} */ ([
+      ["another row id", { rowId: randomUUID() }],
+      ["another user", { userId: randomUUID() }],
+      ["another client", { clientId: "https://claude.ai/oauth/x-client-metadata" }],
+      ["a scope the token lacks", { scopes: WRITE_REQUIRED_SCOPES }],
+      ["another resource", { resource: `${BASE}/mcp` }],
+      ["discovered clients not allowed", { allowDiscovered: undefined }],
+    ])) {
+      assert.equal(await live(over), false, label);
+    }
+  });
+
+  // Control: skip lockUserRow in the write transactions (service.mjs): the write then answers invalid_token.
+  it("an account deletion in flight: the write waits for it, then not_found; nothing is left, no deadlock", async () => {
+    const { waitForLockWait } = lockTools(pool);
+    for (const n of [0, 1, 2]) {
+      const p = await pilotWith();
+      const started = await call(p.client, START, startArgs());
+      const [tool, run] = writesOf(p, started)[n];
+      const deleting = await lockTools(pool).hold(`DELETE FROM "user" WHERE id = $1`, [p.user]);
+      let how = /** @type {"COMMIT" | "ROLLBACK"} */ ("ROLLBACK");
+      let pending;
+      try {
+        pending = settle(run());
+        assert.match(await waitForLockWait(SERVICE_APP), /"user"/, tool);
+        how = "COMMIT";
+      } finally {
+        await deleting.release(how);
+      }
+      const { value, error } = await pending;
+      assert.equal(error, undefined, tool);
+      assert.deepEqual(value.structuredContent, { error: { code: "not_found" } }, tool);
+      for (const [table, rows] of Object.entries(await dumpAll(pool, p.user)))
+        assert.deepEqual(rows, [], `${tool}: ${table}`);
+    }
+  });
+
+  // Control: skip tryLearnerLock in submit (service.mjs): the submit then waits for the session row and times out.
   it("a clear-history in flight makes the write session_busy; afterwards there is nothing to write to", async () => {
     const p = await pilotWith();
     const started = await call(p.client, START, startArgs());
@@ -903,6 +1118,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
 });
 
 // The projection names its fields: one the service may add later does not reach a host by itself.
+// Control: spread `f` into the result (projectFeedbackForMcp).
 test("projectFeedbackForMcp passes the named fields only", () => {
   const out = projectFeedbackForMcp({
     position: 0,
@@ -921,6 +1137,25 @@ test("projectFeedbackForMcp passes the named fields only", () => {
   });
 });
 
+// design.md fixes the lifetime, the key derivation and the format. The literal was computed apart from this code:
+// HKDF-SHA-256 (RFC 5869) and HMAC-SHA-256 by Python's hmac, over the sorted-key JSON of the fields below.
+// Controls: another lifetime; another HKDF info, or a salt; another field order or name in the MAC.
+test("a receipt lives 15 minutes and has exactly the documented form", () => {
+  assert.equal(RECEIPT_TTL_MS, 900_000);
+  const receipts = createViewReceipts({ secret: "literal-secret", now: () => OPEN });
+  const receipt = receipts.mint({
+    userId: "user-1",
+    clientId: CHATGPT,
+    sessionId: "11111111-1111-4111-8111-111111111111",
+    sessionVersion: 3,
+    position: 2,
+    questionRevision: "ab".repeat(32),
+  });
+  assert.equal(receipt, "mxvowdk0._YipYj5fOLvspvCwJ6CxNghxCqQPIjsakd0uvFmrNgM");
+  assert.ok(receipt.length <= 256, "the input schema takes it");
+});
+
+// Control: drop the check of the secret (createViewReceipts): an empty one then keys the receipts.
 test("a receipt needs a secret", () => {
   for (const secret of [undefined, ""])
     assert.throws(() => createViewReceipts({ secret: /** @type {any} */ (secret) }), TypeError);

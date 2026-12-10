@@ -18,7 +18,7 @@ import { PILOT_COURSE, disclosureDigest } from "../shared/mcp-pilot-allowlist.mj
 import { bootPilotAllowlist } from "../server/academy/session/content-gate.mjs";
 import { FIXTURE_CATALOG, writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
-import { lockTools, settle } from "./helpers/session-locks.mjs";
+import { settle } from "./helpers/session-locks.mjs";
 import { syntheticBundle } from "./session-app/synthetic-bank.mjs";
 import { ERAS } from "./session-app/eras.mjs";
 
@@ -40,6 +40,7 @@ writeFileSync(
 Object.assign(process.env, {
   ACADEMY_MCP: "on",
   ACADEMY_MCP_AUTH: "on",
+  ACADEMY_MCP_CIMD: "on",
   ACADEMY_PRACTICE_SCOPES: "on",
   ACADEMY_SESSIONS: "on",
   ACADEMY_MCP_SESSION_READ: "on",
@@ -58,7 +59,17 @@ const { initDb, getAppPool } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
-const { ALL, CHATGPT, ENDPOINT, account, consent, issue } = await import("./helpers/mcp-write-fixture.mjs");
+const { ALL, CHATGPT, ENDPOINT, account, consent, issue, pausedAt } =
+  await import("./helpers/mcp-write-fixture.mjs");
+const { cimdTransport } = await import("../server/academy/cimd.mjs");
+// The provider may read the client's metadata document again: it gets a made-up one, and nothing leaves the process.
+cimdTransport.fetch = async (/** @type {any} */ input) =>
+  Response.json({
+    client_id: String(input),
+    client_name: "Synthetic client",
+    redirect_uris: ["http://127.0.0.1:9/cb"],
+    token_endpoint_auth_method: "none",
+  });
 
 /** The test's own connections: the application's pools are left to the application. */
 const probe = db.skip ? undefined : new pg.Pool({ connectionString: db.url, max: 3 });
@@ -89,7 +100,8 @@ const submitArgs = (/** @type {any} */ r) => {
   };
 };
 
-// Control for the whole file: ACADEMY_MCP_SESSION_WRITE unset; no write tool is then listed.
+// Controls for the whole file: ACADEMY_MCP_SESSION_WRITE unset: no write tool is then listed. `allowDiscovered: false`
+// in mcp-practice.mjs: the start is then invalid_token, since the client is a CIMD-discovered one, as the pilot's is.
 test(
   "the application serves the write tools to the pilot pair, and a token revoked mid-write records nothing",
   opt,
@@ -113,37 +125,37 @@ test(
     assert.notEqual(first.isError, true, JSON.stringify(first));
     assert.equal(first.structuredContent.replayed, false);
 
-    // The submit passes its bearer check and then waits for the learner's account row, which this test holds. While it
-    // waits, the client revokes the access token through the provider; then the row is let go.
+    // The submit is inside its transaction, past its bearer check, when the client revokes the access token through the
+    // provider. The pause is in the service's connection and not behind a held lock, so no lock_timeout runs while the
+    // provider answers.
     // Control: skip the token re-read (createWriteAuthorizer in mcp-write-tools.mjs); the answer is then recorded.
-    const held = await lockTools(pool).hold(`SELECT 1 FROM "user" WHERE id = $1 FOR UPDATE`, [PILOT]);
-    let pending;
-    try {
-      pending = settle(call(client, "academy_submit_answer", submitArgs(first)));
-      let waiting = false;
-      for (let n = 0; n < 90 && !waiting; n += 1) {
-        const { rows } = await pool.query(
-          `SELECT 1 FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%"user"%'`,
-        );
-        waiting = rows.length > 0;
-        if (!waiting) await new Promise((r) => setTimeout(r, 10));
-      }
-      assert.ok(waiting, "the submit is inside its transaction");
-      const revoked = await app.request("/api/auth/oauth2/revoke", {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          "cf-connecting-ip": "203.0.113.77",
-        },
-        body: new URLSearchParams({ token: bearer, client_id: CHATGPT, token_type_hint: "access_token" }),
+    const appPool = /** @type {any} */ (getAppPool());
+    const connect = appPool.connect;
+    let revocations = 0;
+    appPool.connect = async (/** @type {any[]} */ ...args) => {
+      const lent = await connect.apply(appPool, args);
+      // pool.query() borrows with a callback; the service's transactions do not.
+      if (args.length > 0) return lent;
+      return pausedAt(lent, "academy_oauth_lock_consent", async () => {
+        revocations += 1;
+        const revoked = await app.request("/api/auth/oauth2/revoke", {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            "cf-connecting-ip": "203.0.113.77",
+          },
+          body: new URLSearchParams({ token: bearer, client_id: CHATGPT, token_type_hint: "access_token" }),
+        });
+        assert.equal(revoked.status, 200, await revoked.text());
       });
-      assert.equal(revoked.status, 200, await revoked.text());
+    };
+    let value;
+    try {
+      value = await call(client, "academy_submit_answer", submitArgs(first));
     } finally {
-      await held.release();
+      appPool.connect = connect;
     }
-    const { value, error } = await pending;
-    assert.equal(error, undefined);
+    assert.equal(revocations, 1, "revoked inside the write transaction");
     assert.deepEqual(value.structuredContent, { error: { code: "invalid_token" } });
 
     const { rows: attempts } = await pool.query(
