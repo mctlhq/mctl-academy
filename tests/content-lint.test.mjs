@@ -889,6 +889,37 @@ test("MCP pilot list: a stale digest fails the lint", () => {
   assert.match(output, /q-abcdef123456: stale disclosure digest/);
 });
 
+// Each row passes the lint without the list, and its digest is current, so the list is the only thing that can fail it.
+// Control: drop the checkBundleEligibility call of the list check (validate-content.mjs); every row then passes.
+test("MCP pilot list: a listed question the bundle withholds fails the lint", () => {
+  const drifted = source({ status: "drifted" });
+  /** @type {Array<[string, any, any, RegExp]>} */
+  const cases = [
+    ["needs_review", question({ status: "needs_review" }), source(), /status is needs_review, not published/],
+    ["retired", question({ status: "retired" }), source(), /status is retired, not published/],
+    [
+      "quarantined for drift",
+      question({ status: "needs_review" }),
+      drifted,
+      /source src-docs-agents is drifted/,
+    ],
+  ];
+  for (const [label, q, src, reason] of cases) {
+    const fixture = { questions: [q], sources: [src] };
+    const without = lint(fixture);
+    assert.equal(without.ok, true, `${label}, not listed: ${without.output}`);
+    const { ok, output } = lint({
+      ...fixture,
+      allowlist: pilotList([{ id: q.id, disclosure: fixtureDigest(q, src) }]),
+    });
+    assert.equal(ok, false, label);
+    const errors = output.split("\n").filter((l) => l.startsWith("error "));
+    assert.equal(errors.length, 1, `${label}: ${output}`);
+    assert.match(errors[0], /mcp-pilot-allowlist\.yaml: q-abcdef123456: listed but withheld from the bundle/);
+    assert.match(errors[0], reason, label);
+  }
+});
+
 test("MCP pilot list: every malformed form fails the lint", () => {
   const good = { id: "q-abcdef123456", disclosure: fixtureDigest() };
   const thirtyOne = Array.from({ length: 31 }, (_, i) => ({
