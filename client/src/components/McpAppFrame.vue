@@ -159,7 +159,6 @@ onUnmounted(() => {
       :src="FRAME_SRC"
       sandbox="allow-scripts"
       referrerpolicy="no-referrer"
-      loading="lazy"
       title="MCTL Academy app: practice courses"
       :style="{ height: `${height}px` }"
       :hidden="state === 'unconnected'"
@@ -167,7 +166,9 @@ onUnmounted(() => {
     />
     <!-- An empty frame is never left on the page: a browser that blocks embedded
          frames (some privacy extensions and in-app browsers do) gets this instead.
-         The frame stays mounted, so a late handshake still brings it back. -->
+         The frame stays mounted and loads eagerly: a lazy frame hidden by this
+         fallback would never come into view, so never load, and a late
+         handshake could not bring it back. -->
     <div
       v-if="state === 'unconnected'"
       class="app-frame-fallback"
@@ -176,8 +177,8 @@ onUnmounted(() => {
     >
       <p class="app-frame-fallback-title">The app could not load in this browser.</p>
       <p>
-        Your browser or an extension may block embedded frames. The same courses are listed above, and ChatGPT
-        or Claude show this app when you ask them about the courses.
+        Your browser or an extension may block embedded frames. The same courses are listed on this page, and
+        ChatGPT or Claude show this app when you ask them about the courses.
       </p>
       <RouterLink to="/mcp-guide">Connect your assistant&nbsp;<span aria-hidden="true">→</span></RouterLink>
     </div>

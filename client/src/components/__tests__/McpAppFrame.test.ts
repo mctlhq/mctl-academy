@@ -116,6 +116,21 @@ describe("McpAppFrame", () => {
     w.unmount();
   });
 
+  it("loads eagerly, so a handshake after the fallback still brings the app back", async () => {
+    vi.useFakeTimers();
+    const { w, fromFrame } = mountFrame(undefined, 50);
+    // A lazy frame hidden by the fallback would never load and never answer.
+    expect(w.get("iframe").attributes("loading")).toBeUndefined();
+    vi.advanceTimersByTime(60);
+    await flushPromises();
+    expect(w.find("[data-testid=mcp-app-fallback]").exists()).toBe(true);
+    fromFrame({ jsonrpc: "2.0", method: "ui/notifications/initialized" });
+    await flushPromises();
+    expect(w.find("[data-testid=mcp-app-fallback]").exists()).toBe(false);
+    expect(w.get("iframe").attributes("hidden")).toBeUndefined();
+    w.unmount();
+  });
+
   it("follows the view's height within bounds", async () => {
     const { iframe, fromFrame, w } = mountFrame();
     fromFrame({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: 512.2 } });
