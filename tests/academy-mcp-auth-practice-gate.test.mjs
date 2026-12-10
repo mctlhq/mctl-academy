@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { bootLoadedAllowlistFixture } from "./helpers/pilot-allowlist-fixture.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import {
   allowsPracticeScopes,
@@ -14,6 +15,11 @@ import {
 import { readPilotConfig, DAY } from "../server/academy/pilot-config.mjs";
 import { REVIEWER_EMAIL, REVIEWER_ID } from "../server/academy/reviewer.mjs";
 import { hashPassword } from "better-auth/crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
+import { PILOT_COURSE } from "../shared/mcp-pilot-allowlist.mjs";
 
 // T5 (issue #746, Amendment 3 of A4): no practice scope at any of the four hook points (authorize, consent and
 // continue, code exchange, refresh) for another user, another client, or the pilot pair outside its phase. Such a
@@ -87,6 +93,9 @@ globalThis.fetch = /** @type {typeof fetch} */ (
   }
 );
 
+// The read phase needs the question list `loaded` (R26): boot this process on a fixture list before server/auth.mjs
+// builds the scope gate.
+bootLoadedAllowlistFixture();
 const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 // The boot lines of the latched gate (R7), captured while server/auth.mjs builds it.
@@ -1263,5 +1272,67 @@ test("the server's wiring: flags not exactly `on`, or READ without its mounts, g
     const env = { ...process.env, [name]: value };
     if (value === undefined) delete env[name];
     assert.equal(judge(env, scope), false, `${name}=${JSON.stringify(value)}`);
+  }
+});
+
+// R26 rows of T2 at the scope gate: the read phase needs the question list `loaded`, so with the list missing or
+// invalid the pilot pair inside the window is refused `academy:practice.read` at authorize (invalid_scope), exactly
+// as the server builds the gate (readPracticeScopeConfig with the boot list's state). Control: a gate that ignores
+// the list state (practiceFlagsFromEnv without its `listState` condition); the missing and invalid rows then let the
+// pilot pair through.
+test("R26: with the question list missing or invalid, authorize gives the pilot pair no practice scope", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "academy-gate-list-"));
+  try {
+    const listFile = (/** @type {string | null} */ text) => {
+      const file = join(dir, `${randomUUID()}.yaml`);
+      if (text !== null) writeFileSync(file, text);
+      return file;
+    };
+    const entry = `  - id: q-000000000000\n    disclosure: sha256:${"0".repeat(64)}\n`;
+    /** @type {[string, string | null, "missing" | "invalid" | "loaded"][]} */
+    const rows = [
+      [
+        "one entry (the control row)",
+        `schema_version: 1\ncourse: ${PILOT_COURSE}\nquestions:\n${entry}`,
+        "loaded",
+      ],
+      ["no file", null, "missing"],
+      ["no entries", `schema_version: 1\ncourse: ${PILOT_COURSE}\nquestions: []\n`, "invalid"],
+      ["another course", `schema_version: 1\ncourse: physical-ai\nquestions:\n${entry}`, "invalid"],
+      ["unparsable", "schema_version: [1\n", "invalid"],
+    ];
+    for (const [label, text, state] of rows) {
+      const list = loadPilotAllowlist(listFile(text));
+      assert.equal(list.state, state, label);
+      const config = readPracticeScopeConfig(process.env, () => {}, list);
+      const hook = practiceScopePlugin({
+        ...config,
+        getUser: async () => ({ id: PILOT_ID }),
+        getIssuer: () => "http://localhost:8080/api/auth",
+        now: () => new Date(READ_PHASE),
+      }).hooks.before[0];
+      const ctx = {
+        path: "/oauth2/authorize",
+        method: "GET",
+        query: {
+          client_id: CHATGPT,
+          redirect_uri: "http://127.0.0.1:9/cb",
+          scope: "academy:progress.read academy:practice.read",
+          state: "st",
+        },
+        headers: new Headers({ accept: "application/json" }),
+        context: { options: { plugins: [] }, adapter: { findOne: async () => PRACTICE_CLIENT } },
+      };
+      const result = /** @type {any} */ (await hook.handler(ctx));
+      if (state === "loaded") {
+        assert.equal(result, undefined, `${label}: the pilot pair goes on`);
+      } else {
+        assert.equal(result?.redirect, true, label);
+        assert.equal(new URL(result.url).searchParams.get("error"), "invalid_scope", label);
+        assert.deepEqual(config.flags, { read: false, write: false }, label);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

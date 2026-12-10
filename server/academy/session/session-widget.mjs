@@ -23,11 +23,13 @@ export const SESSION_APP_HTML = readFileSync(new URL("./session-widget.html", im
 
 /**
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
- * @param {(extra: any) => Promise<boolean>} [allowed] the per-read check of the practice tools (eligibility, window
- *   and effective scopes, R18); a read it refuses is an error, never the document. mcp-tools.mjs always passes it;
- *   only the document checks of tests/no-model-call.test.mjs register the view without it.
+ * @param {(extra: any) => Promise<string | null>} [refusal] the per-read check of the practice tools (eligibility,
+ *   window and effective scopes, R18): null lets the read through, a code refuses it. A refused read is an error that
+ *   carries that code (`not_available`, `unavailable`, `insufficient_scope`, `unauthorized`), never the document, so a
+ *   consent that could not be read is never reported as a missing scope. mcp-tools.mjs always passes it; only the
+ *   document checks of tests/no-model-call.test.mjs register the view without it.
  */
-export function registerSessionWidget(server, allowed) {
+export function registerSessionWidget(server, refusal) {
   server.registerResource(
     "academy-session-view",
     SESSION_APP_URI,
@@ -38,7 +40,8 @@ export function registerSessionWidget(server, allowed) {
       _meta: SESSION_UI_META,
     },
     async (/** @type {any} */ _uri, /** @type {any} */ extra) => {
-      if (allowed !== undefined && !(await allowed(extra))) throw new Error("insufficient_scope");
+      const code = refusal === undefined ? null : await refusal(extra);
+      if (code !== null) throw new Error(code);
       return {
         contents: [
           {

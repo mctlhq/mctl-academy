@@ -29,10 +29,12 @@ import {
   COURSE_KEY,
   LEARNER_LIMIT,
   PILOT_TOOLS,
+  createPracticeMcp,
 } from "../server/academy/session/mcp-tools.mjs";
 import { READ_ONLY } from "../server/academy/mcp-result.mjs";
 import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
-import { SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
+import { SESSION_APP_HTML, SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
+import { readPilotConfig } from "../server/academy/pilot-config.mjs";
 import { createSessionService } from "../server/academy/session/service.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
@@ -513,6 +515,10 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       // Revoked: the row is gone.
       await pool.query(`DELETE FROM "oauthConsent" WHERE "userId" = $1`, [pilot]);
       assert.match((await read()).thrown ?? "", STEP_UP, "consent revoked");
+      // Unlisting after a consent change is not this adapter's job: the tokens here live in memory, while in the
+      // server the revocation triggers of the oauth-revocation migration revoke the pair's tokens on a narrowing or a
+      // deletion, so the next request is a 401 and lists nothing (tests/oauth-revocation-*.test.mjs). What this test
+      // pins is that the adapter itself refuses the call on the very next request, whatever the token says.
       await consent(pilot, [...BASELINE, READ]);
       assert.notEqual((await read()).isError, true, "consent given again");
 
@@ -674,9 +680,13 @@ describe("the router's step-up and the consent read", () => {
     // Consented to something beyond the baseline, but not to practice.read.
     await consent(pilot, [...BASELINE, "academy:practice.write"]);
     const token = t.grant(pilot, { scopes: BASELINE });
+    // A variant spelling of the view's URI reaches the same resource in the SDK (it resolves `new URL(uri)`), so it
+    // meets the same step-up. Control: compare the raw `params.uri` with SESSION_APP_URI.
     for (const message of [
       { method: "tools/call", params: { name: "academy_get_session", arguments: {} } },
       { method: "resources/read", params: { uri: SESSION_APP_URI } },
+      { method: "resources/read", params: { uri: SESSION_APP_URI.replace("ui:", "UI:") } },
+      { method: "resources/read", params: { uri: ` ${SESSION_APP_URI}` } },
     ]) {
       const r = await rawPost(t.app, token, message);
       assert.equal(r.status, 403, message.method);
@@ -712,6 +722,14 @@ describe("the router's step-up and the consent read", () => {
     assert.equal(r.status, 503);
     assert.equal(r.www, null);
     assert.equal(r.body.includes("db down"), false);
+    // The refused call still has its one timing line (R28), as `unavailable`, and nothing else of it is logged.
+    // Control: no timing line on the step-up's failed consent read.
+    const timings = t.logs.filter((l) => l.includes('"event":"academy_mcp_pilot"')).map((l) => JSON.parse(l));
+    assert.deepEqual(
+      timings.map(({ tool, outcome }) => ({ tool, outcome })),
+      [{ tool: "academy_get_session", outcome: "unavailable" }],
+    );
+    assert.equal(typeof timings[0].ms, "number");
   });
 });
 
@@ -729,4 +747,62 @@ it("the per-learner limit answers like a limiter", async () => {
   assert.equal(last.isError, true);
   assert.match(text(last), /429/);
   assert.equal(last.structuredContent, undefined);
+});
+
+// The view's own per-read check (R18), called directly: the router's 403 answers first in every request above, so this
+// is the only test that reaches the check, which guards a consent that changes between the router's read and the SDK's
+// dispatch. A refusal is an error carrying its own code, so a consent that could not be read is `unavailable`, never a
+// scope verdict. Control: register the view without its check (registerSessionWidget(server)); every refused row then
+// returns the document.
+test("the view's per-read check: each refusal throws its own code, never the document", async () => {
+  const PILOT_ID = "view-pilot";
+  let clock = INSIDE;
+  /** @type {() => Promise<string[]>} */
+  let consented = async () => [...BASELINE, READ];
+  const practice = createPracticeMcp({
+    runtime: () => ({ service: {}, bank: { getCourse: () => undefined } }),
+    pilot: readPilotConfig(PILOT_ENV(PILOT_ID)),
+    allowlist: { state: "loaded", course: "course-one", entries: new Map([["q-000000000000", "sha256:x"]]) },
+    consentedScopes: () => consented(),
+    gate: () => {},
+    log: () => {},
+    now: () => clock,
+  });
+  /** @type {any} */
+  let read;
+  practice.register(
+    /** @type {any} */ ({
+      registerTool: () => {},
+      registerResource: (
+        /** @type {string} */ _n,
+        /** @type {string} */ _u,
+        /** @type {any} */ _m,
+        /** @type {any} */ cb,
+      ) => {
+        read = cb;
+      },
+    }),
+  );
+  const extra = (/** @type {string[]} */ scopes, userId = PILOT_ID) => ({
+    authInfo: { token: "x", clientId: CHATGPT, scopes, extra: { userId } },
+  });
+  const outcome = async (/** @type {any} */ e) => {
+    try {
+      const r = await read(new URL(SESSION_APP_URI), e);
+      return r.contents[0].text === SESSION_APP_HTML ? "document" : "other";
+    } catch (err) {
+      return String(/** @type {any} */ (err).message);
+    }
+  };
+  assert.equal(await outcome(extra([...BASELINE, READ])), "document", "the control row");
+  assert.equal(await outcome(extra(BASELINE)), "insufficient_scope", "the token lacks practice.read");
+  consented = async () => BASELINE;
+  assert.equal(await outcome(extra([...BASELINE, READ])), "insufficient_scope", "the consent was narrowed");
+  consented = async () => Promise.reject(new Error("db down"));
+  assert.equal(await outcome(extra([...BASELINE, READ])), "unavailable", "the consent read failed");
+  consented = async () => [...BASELINE, READ];
+  assert.equal(await outcome(extra([...BASELINE, READ], "someone-else")), "not_available", "another account");
+  clock = new Date("2027-01-08T00:00:00.000Z");
+  assert.equal(await outcome(extra([...BASELINE, READ])), "not_available", "the window ended");
+  assert.equal(await outcome({}), "unauthorized", "no verified identity");
 });

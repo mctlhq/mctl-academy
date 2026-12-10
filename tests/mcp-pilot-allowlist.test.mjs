@@ -2,7 +2,10 @@
  * The MCP pilot's question list at boot (issue #746, R26 rows of T2): content/mcp-pilot-allowlist.yaml is read once
  * into `missing` (ENOENT only), `invalid` (every other failure) or `loaded` (1 to 30 well-formed entries of the pilot
  * course); the boot line names the state and nothing else; and only `loaded` lets anyone be eligible. Each row is
- * otherwise the valid pilot, so a row cannot pass by being off for another reason. No database.
+ * otherwise the valid pilot, so a row cannot pass by being off for another reason. Only the boot test, which starts the
+ * server in its own process, needs a database.
+ *
+ * Each row also checks the OAuth scope gate's read phase, which needs the same `loaded` state.
  *
  * Control: a loader that falls back to an empty list that is on (`loaded` with no entries) on any failure; every
  * failure row then reads `loaded` and the pilot pair becomes eligible.
@@ -12,9 +15,21 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { ALLOWLIST_FILE, loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
+import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 import { createPracticeFromEnv, SESSION_READ_FLAG } from "../server/academy/session/mcp-practice.mjs";
 import { PILOT_COURSE } from "../shared/mcp-pilot-allowlist.mjs";
+import { practiceFlagsFromEnv } from "../server/academy/practice-gate.mjs";
+
+/** Every switch of the read phase exactly `on`: only the list state can keep the scope gate's read phase off. */
+const GATE_ON = {
+  ACADEMY_MCP_AUTH: "on",
+  ACADEMY_PRACTICE_SCOPES: "on",
+  ACADEMY_SESSIONS: "on",
+  ACADEMY_MCP_SESSION_READ: "on",
+};
 
 const dir = mkdtempSync(join(tmpdir(), "academy-allowlist-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -109,6 +124,9 @@ for (const [label, content, expected] of ROWS) {
     assert.equal(b.state, expected, label);
     assert.ok(b.lines.includes(`[boot] allowlist: ${expected}`), b.lines.join("\n"));
     assert.equal(await b.eligible, expected === "loaded", `${label}: eligibility`);
+    // The OAuth scope gate reads the same state: no practice scope unless the list is loaded.
+    const flags = practiceFlagsFromEnv(GATE_ON, b.state);
+    assert.equal(flags.read, expected === "loaded", `${label}: the scope gate's read phase`);
     for (const line of b.lines) assert.equal(line.includes("q-0000"), false, "no id in a boot line");
   });
 }
@@ -161,8 +179,66 @@ test("the boot: without its requirements the flag is ignored and nothing is read
   assert.equal(
     warns.some((w) => w.includes("allowlist")),
     false,
-    "the list is not read with the flag off",
+    "the adapter reads no list of its own with the flag off: the boot's one load is the server's (next test)",
   );
+});
+
+// The boot itself, in its own process (server/app.mjs): the list is read and its state logged once at every boot, whatever the flags
+// say (rollout step 2 checks the line before READ is on), and the scope gate's read phase follows that same state.
+// The repository's own list decides the expected state, so the test holds before and after PR6 adds it. Controls:
+// logging the list only with ACADEMY_MCP_SESSION_READ on (the READ-off rows lose their line), and a gate that ignores
+// the list state (the READ-on row's read flag becomes true while the list is not loaded).
+test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the gate's read phase follows it", async (t) => {
+  const db = await createThrowawayDb();
+  if (db.skip) return t.skip(db.skip);
+  t.after(() => db.drop());
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const state = loadPilotAllowlist(ALLOWLIST_FILE).state;
+  const PHASE = {
+    ACADEMY_MCP: "on",
+    ACADEMY_MCP_AUTH: "on",
+    ACADEMY_PRACTICE_SCOPES: "on",
+    ACADEMY_SESSIONS: "on",
+    PUBLIC_BASE_URL: "http://localhost:8080",
+    BETTER_AUTH_URL: "http://localhost:8080",
+  };
+  /** @type {Array<[string, Record<string, string | undefined>, { read: boolean } | null]>} */
+  const rows = [
+    ["every flag unset", {}, null],
+    ["the latch on, READ off", { ...PHASE, ACADEMY_MCP_SESSION_READ: undefined }, { read: false }],
+    ["READ on", { ...PHASE, ACADEMY_MCP_SESSION_READ: "on" }, { read: state === "loaded" }],
+  ];
+  const FLAGS = [
+    "ACADEMY_MCP",
+    "ACADEMY_MCP_AUTH",
+    "ACADEMY_PRACTICE_SCOPES",
+    "ACADEMY_SESSIONS",
+    "ACADEMY_MCP_SESSION_READ",
+    "ACADEMY_MCP_SESSION_WRITE",
+  ];
+  for (const [label, extra, gate] of rows) {
+    const env = {
+      ...process.env,
+      DATABASE_URL: db.url,
+      BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "ci-test-secret-not-used-in-production",
+      ...extra,
+    };
+    for (const name of FLAGS) if (!(name in extra) || extra[name] === undefined) delete env[name];
+    const r = spawnSync(
+      process.execPath,
+      ["--import", "./tests/helpers/client-dist-fixture.mjs", "tests/helpers/print-auth-boot.mjs"],
+      { cwd: repoRoot, env, encoding: "utf8", timeout: 60_000 },
+    );
+    assert.equal(r.status, 0, `${label}: ${r.stderr}`);
+    const out = `${r.stdout}\n${r.stderr}`;
+    const lines = out.split("\n").filter((l) => l.startsWith("[boot] allowlist:"));
+    assert.deepEqual(lines, [`[boot] allowlist: ${state}`], `${label}: exactly one list line`);
+    const marked = r.stdout.split("\n").find((l) => l.startsWith("GATE "));
+    assert.ok(marked, r.stdout);
+    const flags = JSON.parse(marked.slice("GATE ".length));
+    if (gate === null) assert.equal(flags, null, label);
+    else assert.equal(flags.read, gate.read, label);
+  }
 });
 
 test("a pilot value out of range is the same as none, with the list loaded", async () => {

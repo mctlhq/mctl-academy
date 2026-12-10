@@ -16,7 +16,8 @@
  *             zero entries or more than 30
  *   loaded    1 to 30 well-formed entries of the pilot course
  *
- * Only `loaded` permits anything, and only `loaded` lets the read phase begin (mcp-practice.mjs). There is no
+ * Only `loaded` permits anything, and only `loaded` lets the read phase begin: the MCP tools (mcp-practice.mjs) and
+ * `academy:practice.read` at the OAuth scope gate (practice-gate.mjs practiceFlagsFromEnv) both need it. There is no
  * fallback: a list that is not `loaded` is never read as an empty list that is on.
  */
 import { readFileSync } from "node:fs";
@@ -72,6 +73,27 @@ export function loadPilotAllowlist(file = ALLOWLIST_FILE, { course = PILOT_COURS
 
 /** The boot line of the list: its state, never its content. @param {Allowlist} list */
 export const allowlistBootLine = (list) => `[boot] allowlist: ${list.state}`;
+
+/** @type {Allowlist | undefined} */
+let bootList;
+
+/**
+ * The list of this process, read once at boot whatever the flags say (design.md: "the server loads the file at boot as
+ * missing/invalid/loaded"). One load serves both readers of the read phase: the OAuth scope gate (server/auth.mjs,
+ * which refuses `academy:practice.read` unless the list is `loaded`) and the MCP adapter (mcp-practice.mjs). Reading it
+ * is pure: it changes no response. The server's boot (server/app.mjs) writes its line, allowlistBootLine, once; this
+ * function writes nothing, so a script that only imports server/auth.mjs prints nothing extra.
+ *
+ * The first call decides; later calls return the same list without reading again. The argument exists so a test can
+ * boot the server on a fixture list by calling this before it imports server/auth.mjs; production passes none.
+ *
+ * @param {{ file?: URL | string }} [options]
+ * @returns {Allowlist}
+ */
+export function bootPilotAllowlist({ file = ALLOWLIST_FILE } = {}) {
+  bootList ??= loadPilotAllowlist(file);
+  return bootList;
+}
 
 /**
  * The one per-question rule of the content gate, shared by the gate (items of a stored or planned session) and the

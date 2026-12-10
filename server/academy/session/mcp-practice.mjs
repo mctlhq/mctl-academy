@@ -11,9 +11,23 @@
  *
  * Who gets the tools, and when, is the pilot pair of ../pilot-config.mjs, evaluated on every request from the clock,
  * and only while content/mcp-pilot-allowlist.yaml is `loaded` (content-gate.mjs). The state of each pilot value is
- * logged at boot by server/auth.mjs, with the latch; the state of the list is logged here, once.
+ * logged at boot by server/auth.mjs, with the latch; the list is read once per boot, whatever the flags say, by
+ * content-gate.mjs bootPilotAllowlist (server/auth.mjs is its first caller), its state is logged by server/app.mjs, and
+ * that one load is what the tools use.
  */
-import { allowlistBootLine, createContentGate, loadPilotAllowlist } from "./content-gate.mjs";
+import {
+  allowlistBootLine,
+  bootPilotAllowlist,
+  createContentGate,
+  loadPilotAllowlist,
+} from "./content-gate.mjs";
+
+/** @param {URL | string} file @param {(line: string) => void} log */
+function readTestList(file, log) {
+  const list = loadPilotAllowlist(file);
+  log(allowlistBootLine(list));
+  return list;
+}
 import { createPracticeMcp } from "./mcp-tools.mjs";
 import { readPilotConfig } from "../pilot-config.mjs";
 
@@ -27,7 +41,7 @@ export const SESSION_READ_FLAG = "ACADEMY_MCP_SESSION_READ";
  * @param {boolean} deps.sessionsOn ACADEMY_SESSIONS is on, so the runtime will exist
  * @param {() => { service: any, bank: any } | undefined} deps.runtime
  * @param {import("./content-gate.mjs").Allowlist} [deps.allowlist] a test seam: the list as loaded
- * @param {URL | string} [deps.allowlistFile] a test seam: where the list is read from
+ * @param {URL | string} [deps.allowlistFile] a test seam: read the list from here instead of using the boot list
  * @param {() => Date} [deps.now]
  * @param {(line: string) => void} [deps.warn]
  * @param {(line: string) => void} [deps.log] boot lines and the pilot timing line
@@ -60,8 +74,10 @@ export function createPracticeFromEnv({
   if (!pilot.valid) {
     warn(`[boot] ${SESSION_READ_FLAG} is on but a pilot value is missing or invalid: no one gets the tools`);
   }
-  const list = allowlist ?? loadPilotAllowlist(allowlistFile);
-  log(allowlistBootLine(list));
+  // The boot list (logged by server/app.mjs) unless a test hands in a list or a file of its own; a test file is logged
+  // here as the boot would log it.
+  const list =
+    allowlist ?? (allowlistFile !== undefined ? readTestList(allowlistFile, log) : bootPilotAllowlist());
   if (list.state !== "loaded") {
     warn(`[boot] ${SESSION_READ_FLAG} is on but the question list is ${list.state}: no one gets the tools`);
   }

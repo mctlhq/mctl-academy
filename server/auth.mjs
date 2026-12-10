@@ -25,6 +25,7 @@ import {
   practiceScopePlugin,
 } from "./academy/practice-gate.mjs";
 import { pilotBootLines, readPilotConfig } from "./academy/pilot-config.mjs";
+import { bootPilotAllowlist } from "./academy/session/content-gate.mjs";
 import { logFenceOutcome } from "./academy/runtime-report.mjs";
 import {
   readMcpAuthConfig,
@@ -226,7 +227,17 @@ async function captureOauthStamp() {
  * consent, continue and token keeps a practice scope out of the grants and tokens of any account or client that is
  * not the pilot's, and fills a missing `scope` with the baseline. See server/academy/practice-gate.mjs.
  */
-const practiceScope = mcpAuth.config?.practice ? readPracticeScopeConfig(process.env) : null;
+/**
+ * The MCP pilot's question list, read once at every boot whatever the flags say (R26); server/app.mjs logs its state.
+ * The same load serves the MCP adapter (app.mjs); here it decides whether the read phase, and so
+ * `academy:practice.read`, can be in effect.
+ */
+export const pilotAllowlist = bootPilotAllowlist();
+const practiceScope = mcpAuth.config?.practice
+  ? readPracticeScopeConfig(process.env, undefined, pilotAllowlist)
+  : null;
+/** The flags the scope gate was built with, or null without the latch: what a boot test reads. */
+export const practiceScopeFlags = practiceScope ? { ...practiceScope.flags } : null;
 
 export const reviewerLoginEnabled = Boolean(mcpAuth.config) && process.env.ACADEMY_REVIEWER_LOGIN === "on";
 
@@ -467,13 +478,21 @@ export const auth = betterAuth({
  * boot's output unchanged is a choice made here, not a property that a test enforces. Rollout step 3 sets the values
  * and the latch together, so the activation check reads these lines on that boot.
  *
+ * The read phase also needs the question list `loaded` (practiceFlagsFromEnv): `list` is the boot list unless a test
+ * passes one of its own.
+ *
  * @param {Record<string, string | undefined>} env
  * @param {(line: string) => void} [warn]
+ * @param {import("./academy/session/content-gate.mjs").Allowlist} [list]
  */
-export function readPracticeScopeConfig(env, warn = (line) => console.warn(line)) {
+export function readPracticeScopeConfig(
+  env,
+  warn = (line) => console.warn(line),
+  list = bootPilotAllowlist(),
+) {
   const pilot = readPilotConfig(env);
   for (const line of pilotBootLines(pilot)) warn(line);
-  return { pilot, flags: practiceFlagsFromEnv(env), fallback: practiceFallbackFromEnv(env) };
+  return { pilot, flags: practiceFlagsFromEnv(env, list?.state), fallback: practiceFallbackFromEnv(env) };
 }
 
 /**

@@ -17,7 +17,10 @@
  * from the verified token, and the service is called on the `mcp` channel, so a mock exam is refused (D2, A7-D3).
  *
  * One timing line per pilot tool call, `{"event":"academy_mcp_pilot","tool":…,"outcome":…,"ms":…}`, and nothing else:
- * no learner id, client id, argument, question, answer, receipt or token (R28).
+ * no learner id, client id, argument, question, answer, receipt or token (R28). It is written by the handler, by the
+ * router's step-up (`insufficient_scope`) and when the step-up cannot read the consent (`unavailable`). One gap is
+ * accepted: a call whose arguments fail the tool's input schema is refused by the SDK before the handler runs, so it
+ * carries no timing line (it reaches no service and reads nothing).
  */
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "../catalog.mjs";
@@ -105,6 +108,20 @@ export function trimResults(r) {
   };
 }
 
+/**
+ * Whether `uri` names `target` as the SDK resolves a resources/read: it looks the URI up after `new URL(uri)`, so a
+ * variant spelling (`UI://…`, surrounding whitespace) reaches the same resource and must meet the same step-up.
+ * @param {unknown} uri @param {string} target
+ */
+function sameUri(uri, target) {
+  if (typeof uri !== "string") return false;
+  try {
+    return new URL(uri).toString() === target;
+  } catch {
+    return false;
+  }
+}
+
 /** The pilot targets of one JSON-RPC body (a message or a batch): tool names and whether the view is read. */
 function targetsOf(/** @type {any} */ body) {
   const messages = Array.isArray(body) ? body : [body];
@@ -113,7 +130,7 @@ function targetsOf(/** @type {any} */ body) {
   let view = false;
   for (const m of messages) {
     if (m?.method === "tools/call" && PILOT_TOOLS.includes(m?.params?.name)) tools.push(m.params.name);
-    if (m?.method === "resources/read" && m?.params?.uri === SESSION_APP_URI) view = true;
+    if (m?.method === "resources/read" && sameUri(m?.params?.uri, SESSION_APP_URI)) view = true;
   }
   return { tools, view };
 }
@@ -288,7 +305,16 @@ export function createPracticeMcp({
     async challengeFor(authInfo, body, started) {
       const { tools, view } = targetsOf(body);
       if ((tools.length === 0 && !view) || !eligible(authInfo)) return null;
-      const { consented, effective } = await scopesOf(authInfo);
+      /** @type {Awaited<ReturnType<typeof scopesOf>>} */
+      let read;
+      try {
+        read = await scopesOf(authInfo);
+      } catch (err) {
+        // The router answers 503; the calls it refuses still get their timing line (R28).
+        for (const tool of tools) timing(tool, "unavailable", started);
+        throw err;
+      }
+      const { consented, effective } = read;
       if (covers(effective)) return null;
       for (const tool of tools) timing(tool, "insufficient_scope", started);
       return [...new Set([...MCP_AUTH_INVARIANTS.scopes, ...consented, ...READ_REQUIRED_SCOPES])];
@@ -297,10 +323,10 @@ export function createPracticeMcp({
     register(server) {
       // The view is read through the same per-call check as the tools (R18): a read it refuses is an error, never
       // the document. The router has already answered a missing scope with the 403 challenge.
-      registerSessionWidget(
-        server,
-        async (/** @type {any} */ extra) => !("fail" in (await guard(extra, { limit: false }))),
-      );
+      registerSessionWidget(server, async (/** @type {any} */ extra) => {
+        const g = await guard(extra, { limit: false });
+        return "fail" in g ? String(g.fail.structuredContent?.error?.code ?? "unavailable") : null;
+      });
       server.registerTool(
         "academy_get_session",
         {

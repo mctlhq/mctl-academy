@@ -315,6 +315,43 @@ describe("T1: production code cannot reach the harness", () => {
     const tools = readFileSync(join(ROOT, "server/academy/session/mcp-tools.mjs"), "utf8");
     const registered = [...tools.matchAll(/registerTool\(\s*"([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(registered, READ_TOOLS, "the probe sees each registration");
+    // A registration whose name is not a double-quoted literal would slip past the scan above: none may exist.
+    for (const rel of READ_PHASE_FILES) {
+      if (rel === VIEW_DOCUMENT) continue;
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      for (const m of text.matchAll(/registerTool\(\s*(\S)/g)) {
+        assert.equal(m[1], '"', `${rel}: every registerTool( names its tool as a string literal`);
+      }
+    }
+  });
+
+  // The same rule at run time, whatever the source spells: what the read phase registers on a server is exactly the
+  // two read tools and the view. Control: register one more tool (a write tool) in createPracticeMcp().register.
+  test("at run time the read phase registers exactly the two read tools and the view", async () => {
+    const { createPracticeMcp } = await import("../server/academy/session/mcp-tools.mjs");
+    const { SESSION_APP_URI } = await import("../server/academy/session/session-widget.mjs");
+    const practice = createPracticeMcp({
+      runtime: () => undefined,
+      pilot: /** @type {any} */ ({ isPilotPair: () => false }),
+      allowlist: { state: "missing", course: "x", entries: new Map() },
+      consentedScopes: async () => [],
+      gate: () => {},
+      log: () => {},
+    });
+    /** @type {string[]} */
+    const tools = [];
+    /** @type {string[]} */
+    const resources = [];
+    practice.register(
+      /** @type {any} */ ({
+        registerTool: (/** @type {string} */ name) => tools.push(name),
+        registerResource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+        tool: (/** @type {string} */ name) => tools.push(name),
+        resource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+      }),
+    );
+    assert.deepEqual(tools, READ_TOOLS);
+    assert.deepEqual(resources, [SESSION_APP_URI]);
   });
 
   test("the read tools and the view are named only by the read-phase files", () => {

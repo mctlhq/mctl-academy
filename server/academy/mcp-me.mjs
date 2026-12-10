@@ -58,6 +58,9 @@ import {
   registerStudyPlanCompactWidget,
 } from "./dashboard-plan-compact-widget.mjs";
 
+/** RFC 6749 section 3.3: scope-token = 1*( %x21 / %x23-5B / %x5D-7E ). */
+const SCOPE_TOKEN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
+
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
  * request carried no credentials. `scope` names offline_access too, because
@@ -67,10 +70,12 @@ import {
  * @param {{ publicBaseUrl: string }} config
  * @param {"invalid_token" | "insufficient_scope"} [error]
  * @param {readonly string[]} [scopes] the scope list of an `insufficient_scope` challenge; the baseline when absent.
- *   Only the practice pilot's step-up passes one (server/academy/session/mcp-tools.mjs, `challengeFor`).
+ *   Only the practice pilot's step-up passes one (server/academy/session/mcp-tools.mjs, `challengeFor`), and part of
+ *   it is read from the stored consent, so only RFC 6749 scope-tokens are kept: a quote, a backslash, a space or a
+ *   control character would break the quoted header parameter.
  */
 export function challenge(config, error, scopes = MCP_AUTH_INVARIANTS.scopes) {
-  const scope = scopes.join(" ");
+  const scope = scopes.filter((s) => typeof s === "string" && SCOPE_TOKEN.test(s)).join(" ");
   const resourceMetadata = `${config.publicBaseUrl}${MCP_AUTH_INVARIANTS.prmPath}`;
   if (error === "insufficient_scope") {
     return `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${resourceMetadata}"`;

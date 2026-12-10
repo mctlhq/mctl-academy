@@ -14,6 +14,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
 import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
+import { bundleOptionsAndSources } from "../scripts/lib/content-model.mjs";
+import { loadQuestionBank } from "../server/academy/session/question-bank.mjs";
+import { isPermittedEntry, loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const LINT = join(ROOT, "scripts", "validate-content.mjs");
@@ -104,7 +107,8 @@ const question = (over = {}) => ({
  * Runs the lint against a fixture tree. Returns { ok, output }.
  *
  * @param {{ sources?: any[], questions?: any[], receipts?: any[],
- *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any }} fixture
+ *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any,
+ *           inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
  */
 function lint({
   sources = [source()],
@@ -114,6 +118,7 @@ function lint({
   manifest,
   courseDef = COURSE_DEF,
   allowlist,
+  inspect,
 }) {
   const dir = mkdtempSync(join(tmpdir(), "academy-lint-"));
   try {
@@ -151,7 +156,10 @@ function lint({
       env: { ...process.env, ACADEMY_CONTENT_DIR: dir, ACADEMY_REVIEW_DIR: join(dir, "reviews") },
       encoding: "utf8",
     });
-    return { ok: run.status === 0, output: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+    const result = { ok: run.status === 0, output: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+    // A test may look at the tree the lint accepted before it is removed (the lint-server digest parity test).
+    if (inspect) inspect(dir, result);
+    return result;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -891,4 +899,55 @@ test("MCP pilot list: every malformed form fails the lint", () => {
     assert.equal(ok, false, label);
     assert.match(output, message, label);
   }
+});
+
+// One function for the lint and the server, checked end to end: the digest the lint accepts for a question (computed
+// over the YAML question through bundleOptionsAndSources) is the digest the server recomputes over the question its
+// bank loads from the bundle the real builder writes, so the listed question is permitted. The options are out of id
+// order on purpose. Control: sort the options by id in the bank (question-bank.mjs) or in bundleOptionsAndSources;
+// the server then refuses the listed question (or the lint rejects the list), with no other test turning red.
+test("MCP pilot list: the lint-accepted digest permits the question in the server's bank", () => {
+  const q = question();
+  q.options = [q.options[1], q.options[0], q.options[3], q.options[2]];
+  const src = source();
+  const digest = disclosureDigest({
+    id: q.id,
+    stem: q.stem,
+    ...bundleOptionsAndSources(q, new Map([[src.id, src]])),
+  });
+  let checked = false;
+  const { ok, output } = lint({
+    questions: [q],
+    sources: [src],
+    allowlist: pilotList([{ id: q.id, disclosure: digest }]),
+    inspect: (dir, result) => {
+      if (!result.ok) return;
+      const out = mkdtempSync(join(tmpdir(), "academy-parity-"));
+      try {
+        const build = spawnSync("node", [join(ROOT, "scripts", "build-content-bundle.mjs")], {
+          env: {
+            ...process.env,
+            ACADEMY_CONTENT_DIR: dir,
+            ACADEMY_REVIEW_DIR: join(dir, "reviews"),
+            ACADEMY_BUNDLE_OUT: join(out, "web", "content-bundle.json"),
+            ACADEMY_CATALOG_OUT: join(out, "web", "course-catalog.json"),
+            ACADEMY_SERVER_GENERATED_DIR: join(out, "generated"),
+          },
+          encoding: "utf8",
+        });
+        assert.equal(build.status, 0, `${build.stdout}${build.stderr}`);
+        const bank = loadQuestionBank({ dir: join(out, "generated"), secret: "parity-test-secret" });
+        const entry = bank.getQuestion(q.id);
+        assert.ok(entry, "the fixture question is in the bundle");
+        const list = loadPilotAllowlist(join(dir, "mcp-pilot-allowlist.yaml"));
+        assert.equal(list.state, "loaded");
+        assert.equal(isPermittedEntry(list, entry), true, "the server permits what the lint accepted");
+        checked = true;
+      } finally {
+        rmSync(out, { recursive: true, force: true });
+      }
+    },
+  });
+  assert.equal(ok, true, output);
+  assert.equal(checked, true, "the server side ran");
 });
