@@ -14,7 +14,13 @@ id is typed and no operator registers anything. Off by default.
     public clients, PKCE only;
   - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
     ChatGPT uses this stable URL because the server returns `iss` on
-    authorization responses (RFC 9207). Its per-callback form is not accepted;
+    authorization responses (RFC 9207);
+  - The OpenAI Platform directory scanner uses the one callback-specific
+    document named by `OPENAI_REVIEW_CLIENT_ID` in `server/academy/mcp-auth.mjs`.
+    When the scanner omits OAuth parameters, its connection defaults to
+    Academy's personal MCP resource and read-only progress scope with refresh
+    access. An explicitly different resource is rejected; the provider still
+    requires consent, PKCE, the registered redirect, and client authentication;
   - `https://grok.com/oauth/mcp-client.json` (Grok on grok.com and
     console.x.ai): a public client, PKCE only;
   - `https://cursor.com/oauth/mcp-client.json` (Cursor agents and bot, callbacks

@@ -11,6 +11,12 @@ export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
 /** Second switch, only meaningful with ACADEMY_MCP_AUTH=on: let trusted clients register by CIMD. */
 export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
+
+// OpenAI Platform review uses its own CIMD document and callback. The normal
+// ChatGPT connection continues to use the stable document.
+export const OPENAI_REVIEW_CLIENT_ID = "https://chatgpt.com/oauth/t9G_22qaMzvR/client.json";
+export const OPENAI_REVIEW_REDIRECT_URI = "https://chatgpt.com/connector/oauth/t9G_22qaMzvR";
+
 /**
  * Third switch, only meaningful with ACADEMY_MCP_AUTH=on (issue #746, the "scope latch" of the A4 design): the
  * provider accepts the practice scopes. Nothing is advertised (metadata, PRM and the 401 challenge keep the baseline)

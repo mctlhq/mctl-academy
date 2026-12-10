@@ -51,6 +51,11 @@ const CHATGPT = {
   token_endpoint_auth_signing_alg: "RS256",
   jwks_uri: "https://chatgpt.com/oauth/jwks.json",
 };
+const OPENAI_REVIEW = {
+  ...CHATGPT,
+  client_id: "https://chatgpt.com/oauth/t9G_22qaMzvR/client.json",
+  redirect_uris: ["https://chatgpt.com/connector/oauth/t9G_22qaMzvR"],
+};
 const GROK = {
   client_id: "https://grok.com/oauth/mcp-client.json",
   client_name: "Grok",
@@ -140,7 +145,7 @@ const vendorKey = rsa();
 const JWKS = {
   keys: [{ ...vendorKey.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }],
 };
-const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT, ...PUBLIC_VENDORS].map((d) => [d.client_id, d]));
+const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT, OPENAI_REVIEW, ...PUBLIC_VENDORS].map((d) => [d.client_id, d]));
 documents.set(CHATGPT.jwks_uri, /** @type {any} */ (JWKS));
 /** @type {string[]} */
 const fetched = [];
@@ -208,7 +213,7 @@ test("only trusted vendor metadata URLs are accepted", () => {
   const head = "https://claude.ai/oauth/";
   const tail = "-client-metadata";
   const ofLength = (n) => head + "a".repeat(n - head.length - tail.length) + tail;
-  for (const ok of [CLAUDE, CLAUDE_CODE, CHATGPT, ...PUBLIC_VENDORS].map((d) => d.client_id)) {
+  for (const ok of [CLAUDE, CLAUDE_CODE, CHATGPT, OPENAI_REVIEW, ...PUBLIC_VENDORS].map((d) => d.client_id)) {
     assert.equal(isTrustedClientIdUrl(ok), true, ok);
   }
   for (const bad of [
@@ -423,6 +428,54 @@ function assertion(claims = {}, key = vendorKey.privateKey) {
   return `${body}.${createSign("RSA-SHA256").update(body).sign(key).toString("base64url")}`;
 }
 const signed = (jwt) => ({ client_assertion_type: ASSERTION_TYPE, client_assertion: jwt });
+
+test("OpenAI review defaults to the Academy resource and read-only scope", opt, async () => {
+  const user = await authedUser({ githubLogin: "cimd-openai-review" });
+  const clientId = OPENAI_REVIEW.client_id;
+  const redirectUri = OPENAI_REVIEW.redirect_uris[0];
+  const { verifier, challenge } = pkce();
+  const authorize = {
+    redirect_uri: redirectUri,
+    scope: undefined,
+    resource: undefined,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  };
+  for (const options of [
+    { redirect_uri: CHATGPT.redirect_uris[0] },
+    { resource: "https://example.org/mcp" },
+  ]) {
+    const denied = await flow.authorize(user.cookie, clientId, { ...authorize, ...options });
+    assert.equal(denied.json.error, "invalid_target");
+  }
+
+  const consent = await flow.authorizeWithConsent(user.cookie, clientId, authorize);
+  const code = consent.params.get("code");
+  assert.ok(code);
+  const exchange = {
+    grant_type: "authorization_code",
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    code,
+    code_verifier: verifier,
+  };
+  const wrongResource = await flow.token({ ...exchange, resource: "https://example.org/mcp" });
+  assert.equal(wrongResource.json.error, "invalid_target");
+  const sign = () => signed(assertion({ iss: clientId, sub: clientId }));
+  const token = await flow.token({ ...exchange, ...sign() });
+  assert.equal(token.status, 200, JSON.stringify(token.json));
+  assert.equal(token.json.scope, OFFLINE_SCOPE);
+  assert.equal((await tools(token.json.access_token)).status, 200);
+
+  const refreshed = await flow.token({
+    grant_type: "refresh_token",
+    client_id: clientId,
+    refresh_token: token.json.refresh_token,
+    ...sign(),
+  });
+  assert.equal(refreshed.status, 200, JSON.stringify(refreshed.json));
+  assert.equal((await tools(refreshed.json.access_token)).status, 200);
+});
 
 test("ChatGPT connects with private_key_jwt; a bad assertion gets nothing", opt, async () => {
   const u = await authedUser({ githubLogin: "cimd-chatgpt" });

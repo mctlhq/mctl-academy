@@ -16,6 +16,7 @@
  * re-run pass through this hook, it reads the same query the provider uses.
  */
 import { createAuthMiddleware, APIError } from "better-auth/api";
+import { MCP_AUTH_INVARIANTS, OPENAI_REVIEW_CLIENT_ID, OPENAI_REVIEW_REDIRECT_URI } from "./mcp-auth.mjs";
 
 export const RESOURCE_GUARDED_PATHS = Object.freeze(["/oauth2/authorize", "/oauth2/token"]);
 export const RESOURCE_PLUGIN_ID = "academy-mcp-resource";
@@ -35,14 +36,16 @@ function asList(value) {
  * value checked is the value used. A form body collapses a repeated key to its
  * last value in the parsed body, so the raw token-endpoint form is read too.
  */
-async function requestedResources(ctx) {
-  const settings = ctx.authorizeSettings ?? { isAuthorize: true };
+function authorizationParameterField(ctx) {
   const method = (ctx.request?.method ?? ctx.method ?? "GET").toUpperCase();
-  const fromBody =
-    ctx.path === "/oauth2/token" ||
-    (ctx.path === "/oauth2/authorize" && method === "POST" && settings.isAuthorize === true);
-  const values = asList(fromBody ? ctx.body?.resource : ctx.query?.resource);
-  if (fromBody && ctx.request) {
+  const settings = ctx.authorizeSettings ?? { isAuthorize: true };
+  const externalPost = method === "POST" && settings.isAuthorize === true;
+  return ctx.path === "/oauth2/token" || externalPost ? "body" : "query";
+}
+
+async function requestedResources(ctx, field) {
+  const values = asList(ctx[field]?.resource);
+  if (field === "body" && ctx.request) {
     const type = ctx.request.headers?.get("content-type")?.toLowerCase() ?? "";
     if (type.includes("application/x-www-form-urlencoded")) {
       try {
@@ -56,7 +59,7 @@ async function requestedResources(ctx) {
   return values;
 }
 
-/** @param {{ resource: string }} config */
+/** @param {{ resource: string, cimd?: boolean }} config */
 export function academyMcpResourcePlugin(config) {
   return {
     id: RESOURCE_PLUGIN_ID,
@@ -65,12 +68,35 @@ export function academyMcpResourcePlugin(config) {
         {
           matcher: (ctx) => RESOURCE_GUARDED_PATHS.includes(ctx.path),
           handler: createAuthMiddleware(async (ctx) => {
-            const values = await requestedResources(ctx);
-            if (values.length === 0 || values.some((v) => v !== config.resource)) {
+            const field = authorizationParameterField(ctx);
+            const values = await requestedResources(ctx, field);
+            const isToken = ctx.path === "/oauth2/token";
+            const params = ctx[field];
+            const reviewClient =
+              config.cimd === true &&
+              params?.client_id === OPENAI_REVIEW_CLIENT_ID &&
+              (params.redirect_uri === OPENAI_REVIEW_REDIRECT_URI ||
+                (isToken && params.grant_type === "refresh_token" && params.redirect_uri === undefined));
+
+            if ((!reviewClient && values.length === 0) || values.some((v) => v !== config.resource)) {
               throw new APIError("BAD_REQUEST", {
                 error: "invalid_target",
                 error_description: "resource must be the Academy personal MCP resource",
               });
+            }
+
+            if (reviewClient && (values.length === 0 || (!isToken && params.scope === undefined))) {
+              return {
+                context: {
+                  [field]: {
+                    ...params,
+                    resource: params.resource ?? config.resource,
+                    ...(!isToken && params.scope === undefined
+                      ? { scope: MCP_AUTH_INVARIANTS.scopes.join(" ") }
+                      : {}),
+                  },
+                },
+              };
             }
           }),
         },
