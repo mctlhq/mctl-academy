@@ -17,6 +17,9 @@ export const MCP_URL = `${SITE_ORIGIN}/mcp`;
 export const MCP_STATUS_PATH = "/api/mcp-status";
 export const MCP_ME_URL = `${SITE_ORIGIN}/mcp/me`;
 
+/** The public server's page in Glama's connector directory. */
+export const MCP_GLAMA_URL = "https://glama.ai/mcp/connectors/io.github.mctlhq/mctl-academy-catalog";
+
 export const MCP_GUIDE_DESCRIPTION =
   "Connect MCTL Academy to an AI assistant over MCP: the course catalog with no sign-in, or your own progress after you sign in and approve the app.";
 

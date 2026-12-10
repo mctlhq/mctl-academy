@@ -15,6 +15,7 @@ import {
 } from "../../seo/mcpCapabilities.mjs";
 import {
   CURSOR_INSTALL_LINK,
+  MCP_GLAMA_URL,
   MCP_GUIDE_CAPABILITIES,
   MCP_HOSTS,
   MCP_ME_URL,
@@ -206,6 +207,13 @@ describe("McpGuideView", () => {
     // Cursor's one-click link, and only Cursor's: the other hosts have no such link.
     expect(w.get("[data-host=cursor] .mcp-install a").attributes("href")).toBe(CURSOR_INSTALL_LINK);
     expect(w.findAll(".mcp-install")).toHaveLength(1);
+  });
+  it("links the public server's page in the Glama directory", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true }));
+    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    await flushPromises();
+    const glama = w.findAll("a").find((a) => a.text() === "Glama directory");
+    expect(glama?.attributes("href")).toBe(MCP_GLAMA_URL);
   });
   it("links Privacy to the site's own /privacy page, with a link the router does not take over", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true }));

@@ -14,6 +14,7 @@ export const MCP_GUIDE_DESCRIPTION: string;
 export function mcpGuideHeadMeta(): { title: string; description: string; canonicalUrl: string };
 export const MCP_TOOLS: readonly { name: string; args: string; returns: string }[];
 export const MCP_ME_URL: string;
+export const MCP_GLAMA_URL: string;
 export const MCP_PERSONAL_TOOL: { name: string; args: string; returns: string };
 export const MCP_PERSONAL_HOSTS: readonly {
   id: string;
