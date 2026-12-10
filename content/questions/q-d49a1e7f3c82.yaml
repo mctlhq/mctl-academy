@@ -30,13 +30,13 @@ options:
 evidence:
   - source_id: src-recovery-chat
     excerpt: If omitted or set to null, defaults to 8192 tokens.
-    source_sha256: c7270ce51f13b4a2b5d637e93e180d4893da85795f77815e3643b63b72e6d253
+    source_sha256: 3239efbcd5e81d8bff380f5634ac1195c29794ae00a88baf7bb93bce1c2b4ace
     locator: ChatCompletionRequest > max_tokens
 authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 02dbbff8a84b3b1edee365c41e888cb1d3b9667cf32db5a45db8b578aa6109e2
+  by: agent:drift-reviewer-b
+  at: 2026-12-07T19:07:15Z
+  content_sha256: 0b0a1b0def982f506a0f90aa8231eb0eef548b40192729a12897f3e8f5043a40

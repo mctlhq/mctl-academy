@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { loadCourses, loadSources, loadYamlDir } from "./lib/content-model.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 /** Warn levels from the quality specification, calibrated on the 2026-11-14 corpus. */
 export const THRESHOLDS = {
@@ -719,7 +720,7 @@ function main(argv) {
   console.log(`\nEvidence policy: ${join(contentDir, "..", "CONTENT-POLICY.md")}`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

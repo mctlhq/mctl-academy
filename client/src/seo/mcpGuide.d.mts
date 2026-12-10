@@ -22,11 +22,14 @@ export const MCP_PERSONAL_HOSTS: readonly {
 }[];
 export const MCP_PERSONAL_FACTS: readonly string[];
 export const MCP_NEVER: readonly string[];
+export const MCP_SERVER_KEY: string;
+export const CURSOR_INSTALL_LINK: string;
 export const MCP_HOSTS: readonly {
   id: string;
   name: string;
   steps: readonly string[];
   snippet?: string;
+  installLink?: Readonly<{ href: string; text: string; note: string }>;
 }[];
 export const MCP_SDK_EVIDENCE: string;
 export const MCP_SAMPLE_CALL: string;

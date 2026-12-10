@@ -32,12 +32,12 @@ evidence:
     source_sha256: 0d25ddec63101f1d028e628e937c43cf756546b3339c6cfbaf6b6e7886df9a97
   - source_id: src-recovery-models
     excerpt: "context_length: type: integer title: Context Length"
-    source_sha256: c47d7ea29a9288f0ec338b73258db1555af3dbba94db68ae1c3ca6923ac4702b
+    source_sha256: 11e3eb03d546124c15342b8dbd6b30e455895a421e80f6b41f00fb7912859d86
 authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:52:37Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: fa68e5fbdee03421a3e925b0722047ce18220bc0fbf09acdd82bc5e2e9f3f64f
+  by: agent:drift-reviewer-b
+  at: 2026-12-07T19:07:15Z
+  content_sha256: 33fbf1e9f83fbd1b04383516722067724633a1a4467234376e88717f2b125a6f

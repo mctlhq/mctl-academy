@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-3p-integrations-compatibility
 url: https://docs.nebius.com/3p-integrations/compatibility.md
 title: Software compatibility and supported runtimes in Nebius AI Cloud
-retrieved_at: 2026-11-30T19:37:29Z
-sha256: 54ab2bf31a127a3ceaf96907680d2991c408461743eaec13df5466ebea9a867e
+retrieved_at: 2026-12-07T18:53:21Z
+sha256: c331c2bcc1af250cef3ca4b28c3125dda4b7305c6e1ce489999e57f5760164de
 objectives:
   - domain-3/ie-serving-patterns
   - domain-1/sa-training-stack
 snapshot:
   bucket: academy-source-snapshots
-  key: 54ab2bf31a127a3ceaf96907680d2991c408461743eaec13df5466ebea9a867e
+  key: c331c2bcc1af250cef3ca4b28c3125dda4b7305c6e1ce489999e57f5760164de
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-1/sa-training-stack
 versions:
   - 186fbd90a1a1b789edaf478309ea60c942679836ee21589983a4d1c4d887c837
+  - 54ab2bf31a127a3ceaf96907680d2991c408461743eaec13df5466ebea9a867e

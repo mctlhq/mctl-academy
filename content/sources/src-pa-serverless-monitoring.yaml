@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 08d334adbb6925652e53a9c5c3c0f6bfc56bf4704629af866f8baab47125bd16
-status: current
+status: deprecated
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-slo-tuning

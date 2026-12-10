@@ -36,6 +36,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 export const POLICY_SOURCE = fileURLToPath(new URL("../PRIVACY.md", import.meta.url));
 export const POLICY_MODULE = fileURLToPath(new URL("../client/src/seo/privacyPolicy.mjs", import.meta.url));
@@ -278,7 +279,7 @@ export function generatePolicyModule(sourcePath = POLICY_SOURCE) {
   return renderPolicyModule(parsePolicyMarkdown(readFileSync(sourcePath, "utf8")));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   const generated = generatePolicyModule();
   if (process.argv.includes("--check")) {
     // A module that cannot be read is stale too, not "nothing to compare".

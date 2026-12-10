@@ -14,6 +14,7 @@ import {
   type McpStage,
 } from "../../seo/mcpCapabilities.mjs";
 import {
+  CURSOR_INSTALL_LINK,
   MCP_GUIDE_CAPABILITIES,
   MCP_HOSTS,
   MCP_ME_URL,
@@ -159,7 +160,9 @@ describe("McpConnect", () => {
     const w = mount(McpConnect, { global: { plugins: [router] } });
     await flushPromises();
     expect(w.get("[data-testid=mcp-url]").text()).toBe(MCP_URL);
-    expect(w.get("[role=status]").text()).toMatch(/Not enabled yet/);
+    expect(w.get("[data-testid=mcp-me-url]").text()).toBe(MCP_ME_URL);
+    expect(w.get("[data-testid=mcp-state-public]").text()).toMatch(/Not enabled yet/);
+    expect(w.get("[data-testid=mcp-state-personal]").text()).toMatch(/Not enabled yet/);
     expect(mcpAvailability.value).toBe("off");
   });
   it("lists exactly the documented tools", async () => {
@@ -200,6 +203,9 @@ describe("McpGuideView", () => {
     }
     expect(w.text()).not.toMatch(/\bapi key\b.*required|sign in to use/i);
     expect(w.get("[data-host=cursor] pre").text()).toContain(MCP_URL);
+    // Cursor's one-click link, and only Cursor's: the other hosts have no such link.
+    expect(w.get("[data-host=cursor] .mcp-install a").attributes("href")).toBe(CURSOR_INSTALL_LINK);
+    expect(w.findAll(".mcp-install")).toHaveLength(1);
   });
   it("links Privacy to the site's own /privacy page, with a link the router does not take over", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true }));

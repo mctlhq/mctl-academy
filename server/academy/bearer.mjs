@@ -53,7 +53,16 @@ export function hashBearer(token) {
   return createHash("sha256").update(token).digest("base64url");
 }
 
-const VERIFY_SQL = `
+/**
+ * The one statement that says a token is live: the client enabled, the account there, the token and its refresh token
+ * not revoked, not expired, its session not ended, issued for this resource alone, and the pair's consent holding the
+ * required scope.
+ *
+ * @param {string} column the column of the token row that $1 names; a constant of this module
+ * @param {"now()" | "clock_timestamp()"} instant the time the expiries are compared with. now() is the start of the
+ *   transaction, so a read inside a longer one names the clock
+ */
+const liveTokenSql = (column, instant) => `
 SELECT t.id, t."userId", t."clientId", t.scopes
 FROM "oauthAccessToken" t
 JOIN "oauthClient" c ON c."clientId" = t."clientId" AND c.disabled IS NOT TRUE
@@ -62,18 +71,52 @@ JOIN "oauthClient" c ON c."clientId" = t."clientId" AND c.disabled IS NOT TRUE
 JOIN "user" u ON u.id = t."userId"
 LEFT JOIN "oauthRefreshToken" r ON r.id = t."refreshId"
 LEFT JOIN "session" s ON s.id = t."sessionId"
-WHERE t.token = $1
+WHERE ${column} = $1
   AND t.revoked IS NULL
-  AND t."expiresAt" > now()
+  AND t."expiresAt" > ${instant}
   AND t.confirmation IS NULL
   AND t.resources = jsonb_build_array($2::text)
   AND (t."refreshId" IS NULL OR r.revoked IS NULL)
-  AND (t."sessionId" IS NULL OR s."expiresAt" > now())
+  AND (t."sessionId" IS NULL OR s."expiresAt" > ${instant})
   AND EXISTS (
     SELECT 1 FROM "oauthConsent" k
     WHERE k."clientId" = t."clientId" AND k."userId" = t."userId"
       AND k.scopes ? $3::text
   )`;
+const VERIFY_SQL = liveTokenSql("t.token", "now()");
+const RECHECK_SQL = liveTokenSql("t.id", "clock_timestamp()");
+
+/**
+ * Reads the token row of an already verified request again, inside the caller's write transaction (issue #746, R19),
+ * by the rules of the bearer check itself: a token revoked, expired or cut off since then, also while that transaction
+ * waited for its locks, is not live. False is the
+ * database's answer that this account and client have no such live row; a read that fails throws.
+ *
+ * @param {{ query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> }} tx
+ * @param {{ rowId: string, userId: string, clientId: string, scopes: readonly string[], resource: string,
+ *   allowDiscovered?: boolean, allowDynamic?: boolean }} who `scopes`: what the token itself must carry
+ * @returns {Promise<boolean>}
+ */
+export async function tokenRowIsLive(
+  tx,
+  { rowId, userId, clientId, scopes, resource, allowDiscovered = false, allowDynamic = false },
+) {
+  const { rows } = await tx.query(RECHECK_SQL, [
+    rowId,
+    resource,
+    MCP_AUTH_INVARIANTS.requiredScope,
+    allowDiscovered,
+    allowDynamic,
+  ]);
+  if (rows.length !== 1) return false;
+  const [row] = rows;
+  return (
+    row.userId === userId &&
+    row.clientId === clientId &&
+    Array.isArray(row.scopes) &&
+    scopes.every((scope) => row.scopes.includes(scope))
+  );
+}
 
 /**
  * `allowDiscovered`: whether tokens of a CIMD-discovered client are accepted.

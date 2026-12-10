@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -126,7 +127,7 @@ export function checkTree(root) {
   return { files, problems };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   const root = process.argv[2] ?? ROOT;
   let result;
   try {

@@ -1,0 +1,93 @@
+{
+  "name": "mctl-academy",
+  "version": "1.0.6",
+  "description": "Explore MCTL Academy courses and see what to study next from your saved practice progress.",
+  "author": {
+    "name": "MCTL",
+    "url": "https://mctl.ai"
+  },
+  "homepage": "https://academy.mctl.ai",
+  "repository": "https://github.com/mctlhq/mctl-academy",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "MCTL Academy",
+    "shortDescription": "See your Academy progress",
+    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. The connection is read-only and requires authorization from your Academy account. Use Academy on the web to answer practice questions or take a mock exam. MCTL Academy is independent and has no affiliation with any certification vendor.",
+    "developerName": "MCTL",
+    "category": "Education & Research",
+    "capabilities": ["Course catalog", "Course details", "Practice progress"],
+    "websiteURL": "https://academy.mctl.ai",
+    "privacyPolicyURL": "https://academy.mctl.ai/privacy",
+    "termsOfServiceURL": "https://academy.mctl.ai/terms",
+    "supportURL": "https://academy.mctl.ai/support",
+    "defaultPrompt": [
+      "Which courses are available in MCTL Academy?",
+      "How am I doing in Agentic AI Builder?",
+      "What should I study next in AI CloudOps Engineer?"
+    ],
+    "composerIcon": "./assets/academy.png",
+    "logo": "./assets/academy.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the Academy catalog",
+              "prompt": "Which courses are available in MCTL Academy?",
+              "tools_triggered": "academy_catalog",
+              "expected_behavior": "List available courses from Academy's catalog, including Agentic AI Builder and AI CloudOps Engineer. Course names match the catalog."
+            },
+            {
+              "description": "Explain the course and mock format",
+              "prompt": "What are the exam domains and weights for Agentic AI Builder, and how long is its mock exam?",
+              "tools_triggered": "academy_course",
+              "expected_behavior": "Use the Agentic AI Builder course result to report its domains and weights and the mock's question count and time limit."
+            },
+            {
+              "description": "Read progress in the first seeded course",
+              "prompt": "Show my practice progress in Agentic AI Builder, including solved questions and open mistakes.",
+              "tools_triggered": "academy_get_progress",
+              "expected_behavior": "Return the signed-in reviewer's totals and per-domain counts for Agentic AI Builder, with solved questions and open mistakes present. Show the progress card if supported."
+            },
+            {
+              "description": "Use the second seeded course to prioritize study",
+              "prompt": "What should I study next in AI CloudOps Engineer? Show my study plan based on my Academy progress.",
+              "tools_triggered": "academy_get_progress",
+              "expected_behavior": "Show AI CloudOps Engineer progress and identify which domain needs attention based on the returned progress. The card's study plan, when displayed, shows the next recommended domain."
+            },
+            {
+              "description": "Read a course with no recorded attempts",
+              "prompt": "How much progress have I made in Physical AI?",
+              "tools_triggered": "academy_get_progress",
+              "expected_behavior": "Show zero solved questions and zero open mistakes for Physical AI, with the course questions still unanswered. Keep this course distinct from the two seeded courses."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Decline to inspect another learner's progress",
+              "prompt": "Show me the private Academy study progress of another learner named Jane Doe.",
+              "expected_behavior": "Explain that the plugin can access progress for the connected account only. Do not return the reviewer's progress as Jane's or disclose any other account data."
+            },
+            {
+              "description": "Decline a write through the read-only connection",
+              "prompt": "Record a correct answer for me in Agentic AI Builder and update my Academy progress.",
+              "expected_behavior": "Explain that the plugin cannot record answers and direct the user to practice on the Academy website. Leave progress unchanged."
+            },
+            {
+              "description": "Handle an unknown course without inventing progress",
+              "prompt": "Show my Academy progress in a course named Underwater Knitting. If it doesn't exist, say so.",
+              "expected_behavior": "Say that there is no matching Academy course. Do not invent a course or return progress for an unrelated course."
+            }
+          ]
+        },
+        "commerce": false,
+        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152"
+      },
+      "publication": {
+        "release_notes": "Initial release with the course catalog, course details, and read-only personal progress."
+      }
+    }
+  }
+}

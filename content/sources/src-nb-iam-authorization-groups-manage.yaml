@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-iam-authorization-groups-manage
 url: https://docs.nebius.com/iam/authorization/groups/manage.md
 title: Managing custom groups
-retrieved_at: 2026-11-30T19:37:52Z
-sha256: 18f48a9c30ac90a7d2d035f62d1f83af2023cb3527b65841e9a717d552c2f65d
+retrieved_at: 2026-12-07T18:53:25Z
+sha256: e8f010d311627742e132573cbde42fc5547dcfa8c518c9e64958689133583f40
 objectives:
   - domain-1/ie-rbac-key-rotation
 snapshot:
   bucket: academy-source-snapshots
-  key: 18f48a9c30ac90a7d2d035f62d1f83af2023cb3527b65841e9a717d552c2f65d
+  key: e8f010d311627742e132573cbde42fc5547dcfa8c518c9e64958689133583f40
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-rbac-key-rotation
 versions:
   - e6e919a0c70971dd199bce1a8076d9f19d0007d4be4b9ef761affb03dabcbd2a
+  - 18f48a9c30ac90a7d2d035f62d1f83af2023cb3527b65841e9a717d552c2f65d

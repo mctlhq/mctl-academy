@@ -13,10 +13,14 @@
  * (server/academy/mcp.mjs) and `academy_get_progress`
  * (server/academy/progress-tool.mjs), plus the static view resource of the
  * latter (server/academy/progress-widget.mjs) and, with
- * ACADEMY_MCP_DASHBOARD=on, the dashboard view it then links
- * (server/academy/dashboard-widget.mjs), with ACADEMY_MCP_STUDY_PLAN=on as
- * well the version of that view with the study plan
- * (server/academy/dashboard-plan-widget.mjs); `registerTools` is a test
+ * ACADEMY_MCP_DASHBOARD=on, the dashboard views: 1.0.0
+ * (server/academy/dashboard-widget.mjs), kept for hosts that cached it, and
+ * 1.0.1 (server/academy/dashboard-fallback-widget.mjs), kept likewise, and
+ * 1.0.2, the one it then links (server/academy/dashboard-compact-widget.mjs);
+ * with ACADEMY_MCP_STUDY_PLAN=on as
+ * well the versions of that view with the study plan: 1.1.0
+ * (server/academy/dashboard-plan-widget.mjs), kept for hosts that cached it,
+ * and 1.1.1, the one it then links (server/academy/dashboard-plan-compact-widget.mjs); `registerTools` is a test
  * override that replaces all of it. Everything here needs the bearer, the
  * catalogue tools too.
  *
@@ -24,7 +28,12 @@
  * above runs before the era is looked at, and both SDKs receive the same
  * stripped request and the same `authInfo`.
  *
- * Logging is apiErrorLog (method, path, status, error code) only.
+ * Logging is apiErrorLog (method, path, status, error code) for every refusal,
+ * and, only with ACADEMY_MCP_REQUEST_LOG=on, one `mcp_request` line per
+ * JSON-RPC message that passed every check
+ * (server/academy/mcp-request-log.mjs): the client as a trusted CIMD URL or
+ * `registered`, method, tool or view name and outcome, never a user id, token
+ * or argument.
  */
 import { Hono } from "hono";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -37,10 +46,20 @@ import { createModernMcp, isModernRequest } from "./mcp-protocol.mjs";
 import { extractBearer, bodyCarriesToken } from "./bearer.mjs";
 import { MCP_AUTH_INVARIANTS, MCP_ME_PATH } from "./mcp-auth.mjs";
 import { registerCatalogTools } from "./mcp.mjs";
+import { clientLabel, withMcpRequestLog } from "./mcp-request-log.mjs";
 import { registerProgressTool, createIndexWarnThrottle } from "./progress-tool.mjs";
 import { registerProgressWidget } from "./progress-widget.mjs";
 import { registerDashboardWidget } from "./dashboard-widget.mjs";
+import { readDashboardFallbackView, registerDashboardFallbackWidget } from "./dashboard-fallback-widget.mjs";
+import { readDashboardCompactView, registerDashboardCompactWidget } from "./dashboard-compact-widget.mjs";
 import { readStudyPlanView, registerStudyPlanWidget } from "./dashboard-plan-widget.mjs";
+import {
+  readStudyPlanCompactView,
+  registerStudyPlanCompactWidget,
+} from "./dashboard-plan-compact-widget.mjs";
+
+/** RFC 6749 section 3.3: scope-token = 1*( %x21 / %x23-5B / %x5D-7E ). */
+const SCOPE_TOKEN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
 
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
@@ -50,9 +69,13 @@ import { readStudyPlanView, registerStudyPlanWidget } from "./dashboard-plan-wid
  *
  * @param {{ publicBaseUrl: string }} config
  * @param {"invalid_token" | "insufficient_scope"} [error]
+ * @param {readonly string[]} [scopes] the scope list of an `insufficient_scope` challenge; the baseline when absent.
+ *   Only the practice pilot's step-up passes one (server/academy/session/mcp-tools.mjs, `challengeFor`), and part of
+ *   it is read from the stored consent, so only RFC 6749 scope-tokens are kept: a quote, a backslash, a space or a
+ *   control character would break the quoted header parameter.
  */
-export function challenge(config, error) {
-  const scope = MCP_AUTH_INVARIANTS.scopes.join(" ");
+export function challenge(config, error, scopes = MCP_AUTH_INVARIANTS.scopes) {
+  const scope = scopes.filter((s) => typeof s === "string" && SCOPE_TOKEN.test(s)).join(" ");
   const resourceMetadata = `${config.publicBaseUrl}${MCP_AUTH_INVARIANTS.prmPath}`;
   if (error === "insufficient_scope") {
     return `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${resourceMetadata}"`;
@@ -94,18 +117,43 @@ function stripped(request) {
  * @param {(server: McpServer) => void} [deps.registerTools] test seam; unset in production
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {() => string | undefined} [deps.expectedOrigin]
+ * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
+ * @param {{ resolve: (authInfo: any) => Promise<boolean>, writes: (authInfo: any) => boolean,
+ *   register: (server: McpServer, options: { writes: boolean }) => void,
+ *   challengeFor: (authInfo: any, body: any, started: number) => Promise<string[] | null> }} [deps.practice]
+ *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
+ *   request is served by a server built exactly as it was without this dependency. For a request that does get them,
+ *   `writes` says whether the write tools are among them (the write phase is in effect), and `challengeFor` decides
+ *   the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK sees the request.
  */
-export function createPersonalMcpRouter({ verifier, config, registerTools, limits = {}, expectedOrigin }) {
-  /** @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server */
-  const buildServer = (Server) => {
+export function createPersonalMcpRouter({
+  verifier,
+  config,
+  registerTools,
+  limits = {},
+  expectedOrigin,
+  requestLog = false,
+  practice,
+}) {
+  /**
+   * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server
+   * @param {"none" | "read" | "write"} tools the practice tools it has: none, the read tools, or read and write
+   */
+  const buildServer = (Server, tools) => {
     const server = new Server(
       { name: "mctl-academy-personal", version: "0.1.0" },
       { capabilities: { tools: {} } },
     );
     registerTools?.(server);
+    if (tools !== "none") practice?.register(server, { writes: tools === "write" });
     return server;
   };
-  const modern = createModernMcp(buildServer);
+  // Three builders, made once here and picked per request after the bearer check.
+  const modern = {
+    none: createModernMcp((Server) => buildServer(Server, "none")),
+    read: createModernMcp((Server) => buildServer(Server, "read")),
+    write: createModernMcp((Server) => buildServer(Server, "write")),
+  };
 
   const inv = MCP_AUTH_INVARIANTS;
   /** @type {Hono<{ Variables: { mcpTokenRowId: string } }>} */
@@ -123,6 +171,7 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
   router.use("*", apiErrorLog());
 
   router.all("*", async (c) => {
+    const started = performance.now();
     if (c.req.method !== "POST") return reject(c, 405, "method_not_allowed", { Allow: "POST" });
 
     // The resource authenticates with a bearer only; a cookie is refused.
@@ -182,27 +231,59 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
     });
     if (!passed) return tokenVerdict;
 
+    // Decided once per request, after the token is known and before any server is built.
+    const withPractice =
+      practice !== undefined && (await practice.resolve(result.authInfo).catch(() => false));
+    if (withPractice) {
+      /** @type {string[] | null} */
+      let stepUp;
+      try {
+        stepUp = await practice.challengeFor(result.authInfo, body, started);
+      } catch {
+        // The consent could not be read: a failure, never a challenge and never a pass.
+        return reject(c, 503, "temporarily_unavailable");
+      }
+      if (stepUp !== null) {
+        return reject(c, 403, "insufficient_scope", {
+          "WWW-Authenticate": challenge(config, "insufficient_scope", stepUp),
+        });
+      }
+    }
+
+    /** @type {"none" | "read" | "write"} */
+    const tools = !withPractice ? "none" : practice.writes(result.authInfo) ? "write" : "read";
+    // A write reads the token row again in its own transaction (R19): the row's id, never the token, goes with the
+    // identity of a request that gets the practice tools, and of no other.
+    const authInfo = withPractice
+      ? { ...result.authInfo, extra: { ...result.authInfo.extra, tokenRowId: result.rowId } }
+      : result.authInfo;
+
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.
     const forwarded = stripped(c.req.raw);
-    if (await isModernRequest(forwarded, body)) {
-      return modern(forwarded, { parsedBody: body, authInfo: result.authInfo });
-    }
+    const handle = async () => {
+      if (await isModernRequest(forwarded, body)) {
+        return modern[tools](forwarded, { parsedBody: body, authInfo });
+      }
 
-    const server = buildServer(McpServer);
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      enableJsonResponse: true,
-      maxRequestBodySize: MAX_BODY_BYTES,
-    });
-    await server.connect(transport);
-    try {
-      return await transport.handleRequest(forwarded, {
-        parsedBody: body,
-        authInfo: result.authInfo,
+      const server = buildServer(McpServer, tools);
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        enableJsonResponse: true,
+        maxRequestBodySize: MAX_BODY_BYTES,
       });
-    } finally {
-      await transport.close();
-    }
+      await server.connect(transport);
+      try {
+        return await transport.handleRequest(forwarded, {
+          parsedBody: body,
+          authInfo,
+        });
+      } finally {
+        await transport.close();
+      }
+    };
+    if (!requestLog) return handle();
+    const client = clientLabel(result.authInfo.clientId);
+    return withMcpRequestLog({ endpoint: MCP_ME_PATH, client, body, started }, handle);
   });
 
   return router;
@@ -227,6 +308,8 @@ export function createPersonalMcpRouter({ verifier, config, registerTools, limit
  * @param {boolean} [deps.plan] with `dashboard`, serve and link the view with the study plan and send
  *   the plan (ACADEMY_MCP_STUDY_PLAN); nothing without it
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
+ * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
+ * @param {Parameters<typeof createPersonalMcpRouter>[0]["practice"]} [deps.practice] the practice session tools
  * @returns {boolean} whether anything was mounted
  */
 export function mountPersonalMcp(app, deps) {
@@ -238,14 +321,20 @@ export function mountPersonalMcp(app, deps) {
   }
   // One throttle for the life of the mount: registerTools runs once per request.
   const indexWarnThrottle = createIndexWarnThrottle(deps.now);
+  const fallbackView = deps.dashboard ? readDashboardFallbackView() : undefined;
+  const compactView = deps.dashboard ? readDashboardCompactView() : undefined;
   const planView = deps.dashboard && deps.plan ? readStudyPlanView() : undefined;
+  const planCompactView = deps.dashboard && deps.plan ? readStudyPlanCompactView() : undefined;
   const registerTools =
     deps.registerTools ??
     ((server) => {
       registerCatalogTools(server, catalog);
       registerProgressWidget(server);
       if (deps.dashboard) registerDashboardWidget(server);
+      if (fallbackView !== undefined) registerDashboardFallbackWidget(server, fallbackView);
+      if (compactView !== undefined) registerDashboardCompactWidget(server, compactView);
       if (planView !== undefined) registerStudyPlanWidget(server, planView);
+      if (planCompactView !== undefined) registerStudyPlanCompactWidget(server, planCompactView);
       registerProgressTool(server, {
         catalog,
         getUserLatestAttemptsIn,
@@ -264,6 +353,16 @@ export function mountPersonalMcp(app, deps) {
     return json(c, protectedResourceMetadata({ config, issuer }));
   });
   app.get(MCP_AUTH_INVARIANTS.asMetadataPath, async (c) => json(c, await asServerMetadata()));
-  app.route(MCP_ME_PATH, createPersonalMcpRouter({ verifier, config, registerTools, limits: deps.limits }));
+  app.route(
+    MCP_ME_PATH,
+    createPersonalMcpRouter({
+      verifier,
+      config,
+      registerTools,
+      limits: deps.limits,
+      requestLog: deps.requestLog === true,
+      ...(deps.practice ? { practice: deps.practice } : {}),
+    }),
+  );
   return true;
 }

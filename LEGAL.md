@@ -84,6 +84,22 @@ scope entirely, which left domain weights with no written origin.
 The clean-room authoring rules that follow from the maintainer having sat the
 exam are in `CONTENT-POLICY.md`, which is the binding document for contributors.
 
+## Permission for the MCP practice pilot (D3-P)
+
+`content/` is not openly licensed (`content/LICENSE`). As its rights holder, the
+owner has given one narrow written permission, D3-P, for the practice pilot over
+MCP (issue #746): Academy may send the text of the questions listed in
+`content/mcp-pilot-allowlist.yaml` to the AI hosts of that pilot, for the owner's
+own account only and for a limited time.
+
+- It covers the stem and options of the current question; after the answer, the
+  correct option, the explanations, and the source titles and links; and the
+  stems on the results page. Source excerpts are never sent.
+- Each entry is bound to the text that was approved. If one of these fields
+  changes, the permission for that question ends, and listing it again needs a
+  new permission.
+- It gives no rights to anyone else, and every other question stays outside it.
+
 ## Permission request
 
 A positioning and permission request to Nebius Academy has not been sent yet.

@@ -195,6 +195,32 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
+            "text": "Directory reviewer account only: a synthetic email and display name, a password hash, and sample attempts"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "To let directory reviewers test a separate Academy account"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Provisioned by the Academy operator"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Until reviewer account deletion"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
             "text": "Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled)"
           }
         ],
@@ -227,7 +253,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "So the app you allowed can read your progress, and so you can disconnect it"
+            "text": "So the app you allowed can read your progress and, with practice access, read your practice sessions and, if you also allowed it, record answers in them, and so you can disconnect it"
           }
         ],
         [
@@ -266,6 +292,84 @@ export const PRIVACY_POLICY = [
           {
             "kind": "text",
             "text": "Until account deletion"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
+            "text": "Practice sessions, where the server-side session feature is enabled: the course, the optional domain and the filter you chose; the ordered list of questions of the session with the order of the options shown; for each question the option you selected, whether it was correct, and when you answered or skipped it; whether you answered on the website or in a connected app (and which app); and a receipt of each start, so that a repeated request is answered the same way"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "So a session can be resumed on another device and a repeated request does not count twice"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Your use of the app"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "A session expires after 30 days without an answer or a skip. The server deletes a finished or expired session 90 days after it finished or expired; it does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline."
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
+            "text": "Mock exams, where the mock exam feature is enabled: the course; the questions drawn for you grouped by domain, with the order of the options shown; for each question the option you selected (you can change or clear it until the end), when you last changed that selection and that you made it on the website, whether you flagged it, and whether the option you selected was correct (stored when you answer, and shown to you only once the exam is finished); the deadline of the exam; and a receipt of each action, so that a repeated request is answered the same way"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "So you can take a timed practice exam, resume it on another device, and see your result by domain"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Your use of the app"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "The exam ends when you end it, when you start a new one for the same course, or at its deadline. When it ends, your answers are recorded as attempts, and so are the questions you left unanswered if you answered at least one (an exam ended with no answer records no attempt), except an unanswered question that was withdrawn from the course in the meantime. An exam that was never finished is deleted without being finished, and without recording any attempt, 90 days after its deadline; the server does this opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. A finished exam is deleted 90 days after it finished, by the same opportunistic deletion."
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
+            "text": "A daily counter row for practice sessions, where the feature is enabled: your account, the UTC day, the channel (website or connected app), and two counts (sessions started and questions served)"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "To enforce a daily limit per learner"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Your use of the app"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Deleted with your account. Otherwise it becomes eligible for deletion once it is older than two days and is deleted opportunistically when any learner starts a session, so there is no guaranteed deletion deadline. Clearing your history does not remove it"
           }
         ]
       ],
@@ -420,11 +524,11 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "strong",
-          "text": "No password."
+          "text": "Learner sign-in."
         },
         {
           "kind": "text",
-          "text": " Authentication is GitHub or Google OAuth, or MCTL's ZITADEL sign-in where offered; this application never sees or stores a credential."
+          "text": " GitHub, Google or MCTL's ZITADEL sign-in handles your password. A separately provisioned account for directory review uses a password whose hash Academy stores."
         }
       ],
       [
@@ -518,13 +622,13 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
+          "text": "Of your progress, it can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "It cannot read your answers, the questions, your e-mail address, your name or any account id."
+          "text": "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id."
         }
       ],
       [
@@ -552,7 +656,92 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
+        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer (except with practice access) or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
+      }
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "content": [
+      {
+        "kind": "text",
+        "text": "Practice access (limited trial)"
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:"
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "items": [
+      [
+        {
+          "kind": "text",
+          "text": "It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Answers recorded through an app cannot be removed separately. They stay until you clear your history or delete your account; backups keep them for about 14 days more. Disconnecting the app does not remove them."
+        }
+      ]
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "content": [
+      {
+        "kind": "text",
+        "text": "Practice sessions and clearing your history"
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you and, with practice access, to the app you allowed. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "A mock exam is stored the same way. While it runs, the server does not tell you which of your answers are correct; that is shown once the exam is finished. A mock exam that was never finished is deleted 90 days after its deadline, without being finished and without recording any attempt; there is no guaranteed deadline for that deletion either."
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "\"Clear history\" in the application deletes your attempts and your practice sessions together, in one step. If the step cannot complete, for example because another request of yours holds the data, it answers \"temporarily unavailable\" and deletes nothing, and you can try again."
       }
     ]
   },
@@ -606,7 +795,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Account deletion is available in the application and takes effect immediately. It removes your user record, every attempt and answer, any reports, any question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep that data until they expire, after about 14 days."
+        "text": "Account deletion is available in the application and takes effect immediately. It removes your user record, every attempt and answer, every practice session and mock exam with its answers and receipts, your daily session counter rows, any reports, any question votes, and every connected app's access, stored in the Academy database, by cascade. Database backups keep that data until they expire, after about 14 days."
       }
     ]
   },
@@ -662,7 +851,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you."
+        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you and, within the limits described under Connected apps (MCP), to an app you allowed."
       }
     ]
   },

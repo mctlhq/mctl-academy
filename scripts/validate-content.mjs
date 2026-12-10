@@ -30,7 +30,9 @@ import {
   loadReviewReceipts,
   receiptProblems,
   UNUSABLE_SOURCE_STATUSES,
+  bundleOptionsAndSources,
 } from "./lib/content-model.mjs";
+import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 // Overridable so the test suite can point the linter at fixture trees and
@@ -471,6 +473,67 @@ for (const { file, data } of questions) {
   }
 }
 
+// The MCP pilot's question list (issue #746, D3-P). Optional: no file is no
+// permission. When present it must be well formed (shared/mcp-pilot-allowlist.mjs,
+// the rule the server loads it by, except that zero entries is accepted here),
+// name questions of the pilot course that the bundle ships (the one
+// eligibility rule of content-model.mjs), and carry each question's current
+// disclosure digest. A stale digest or a withdrawn question fails the lint, so
+// the PR that edits or withdraws a listed question has to unlist it; listing it
+// again is a new permission.
+{
+  const file = "content/mcp-pilot-allowlist.yaml";
+  let text = null;
+  try {
+    text = readFileSync(join(CONTENT, "mcp-pilot-allowlist.yaml"), "utf8");
+  } catch (e) {
+    if (e?.code !== "ENOENT") err(file, `cannot be read: ${e.message}`);
+  }
+  if (text !== null) {
+    let doc;
+    let parsed = false;
+    try {
+      doc = parseYaml(text, { uniqueKeys: true });
+      parsed = true;
+    } catch (e) {
+      err(file, `is not valid YAML: ${e.message}`);
+    }
+    if (parsed) {
+      const { problems, entries } = checkAllowlist(doc, { course: PILOT_COURSE });
+      for (const problem of problems) err(file, problem);
+      const byId = new Map(questions.map(({ data }) => [data?.id, data]));
+      for (const [id, listed] of entries) {
+        const q = byId.get(id);
+        if (!q || q.course_id !== PILOT_COURSE) {
+          err(file, `${id} is not a question of ${PILOT_COURSE}`);
+          continue;
+        }
+        const { eligible, reasons } = checkBundleEligibility(q, sourcesById, reviewReceipts);
+        if (!eligible) {
+          err(
+            file,
+            `${id}: listed but withheld from the bundle (unlist it, and list it again only with a new permission): ${reasons.join("; ")}`,
+          );
+          continue;
+        }
+        let current;
+        try {
+          current = disclosureDigest({ id: q.id, stem: q.stem, ...bundleOptionsAndSources(q, sourcesById) });
+        } catch (e) {
+          err(file, `${id}: its disclosure digest cannot be computed: ${e.message}`);
+          continue;
+        }
+        if (current !== listed) {
+          err(
+            file,
+            `${id}: stale disclosure digest (the question changed since it was listed; unlist it, and list it again only with a new permission)`,
+          );
+        }
+      }
+    }
+  }
+}
+
 // A course with nothing publishable is legitimate — it is how a course is
 // added before its content exists — but it ships to learners as "Coming soon"
 // and cannot be selected, which is worth saying out loud rather than leaving
@@ -508,6 +571,29 @@ if (questions.length >= 12) {
         "content/questions",
         `${Math.round(share * 100)}% of correct answers are in position "${id}" ` +
           `(${count} of ${questions.length}) — vary the placement`,
+      );
+    }
+  }
+}
+
+// The same bias per course. The bank-wide share can look acceptable while one
+// course keeps nearly every key in one position, which an export or any host
+// that renders stored order would give away. A warning, not an error: courses
+// already published are skewed, and reordering their options changes
+// content_sha256, so it goes through review (#749).
+for (const [courseId] of courses) {
+  const keys = questions
+    .filter(({ data }) => data?.course_id === courseId && data.status === "published")
+    .map(({ data }) => data.options?.find((o) => o.correct)?.id)
+    .filter(Boolean);
+  if (keys.length < 12) continue;
+  for (const id of new Set(keys)) {
+    const count = keys.filter((k) => k === id).length;
+    if (count / keys.length > 0.5) {
+      warn(
+        `content/courses/${courseId}.yaml`,
+        `${count} of ${keys.length} published correct answers are in position "${id}" — ` +
+          "vary the placement of new questions",
       );
     }
   }

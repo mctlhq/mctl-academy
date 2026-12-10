@@ -36,16 +36,16 @@ evidence:
   - source_id: src-co-iam-federations
     excerpt: you can create, activate, deactivate and delete federations, change
       their settings, and upload or delete attached certificates.
-    source_sha256: 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f
+    source_sha256: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
   - source_id: src-co-iam-federations
     excerpt: A federation cannot function correctly without at least one valid
       certificate.
-    source_sha256: 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f
+    source_sha256: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
 authored:
   by: agent:glm-author
   at: 2026-09-13T05:17:47Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 0eefa6ad7c61d74562a13d3f9c514691316062215612ab4e966363a450190715
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 8fba393d76e0f3b7d8a11f34bb44338ce334e51b404dd406f324050ca76df13b

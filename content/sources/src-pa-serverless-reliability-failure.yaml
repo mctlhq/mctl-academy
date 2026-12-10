@@ -1,0 +1,16 @@
+schema_version: 1
+id: src-pa-serverless-reliability-failure
+url: https://docs.nebius.com/serverless/reliability/failure.md
+title: Debugging failed Devlabs, jobs, and endpoints
+retrieved_at: 2026-12-07T21:53:55Z
+sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+objectives:
+  - domain-4/observability-tracing
+  - domain-2/ie-checkpoint-restart
+snapshot:
+  bucket: academy-source-snapshots
+  key: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+status: current
+coverage:
+  - course_id: ai-infrastructure-engineer
+    objective: domain-2/ie-checkpoint-restart

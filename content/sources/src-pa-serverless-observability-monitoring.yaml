@@ -1,0 +1,17 @@
+schema_version: 1
+id: src-pa-serverless-observability-monitoring
+url: https://docs.nebius.com/serverless/observability/monitoring.md
+title: Metrics for endpoints and jobs
+retrieved_at: 2026-12-07T21:53:57Z
+sha256: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
+objectives:
+  - domain-3/inference-capacity
+  - domain-4/observability-tracing
+  - domain-3/ie-inference-slo-tuning
+snapshot:
+  bucket: academy-source-snapshots
+  key: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
+status: current
+coverage:
+  - course_id: ai-infrastructure-engineer
+    objective: domain-3/ie-inference-slo-tuning

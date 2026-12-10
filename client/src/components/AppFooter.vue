@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MFooter } from "@mctlhq/ui";
-import { PRIVACY_PATH, SUPPORT_PATH } from "../seo/spaRoutes.mjs";
+import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
 
 // Track E1 (production plan): surface the privacy policy in the UI —
 // PRIVACY.md previously had zero references anywhere in client/src. Privacy
@@ -11,6 +11,7 @@ const links = [
   { label: "Docs", href: "https://docs.mctl.ai" },
   { label: "Telegram MCP", href: "https://tg.mctl.ai" },
   { label: "Privacy", href: PRIVACY_PATH },
+  { label: "Terms", href: TERMS_PATH },
   { label: "Support", href: SUPPORT_PATH },
   { label: "Legal", href: "https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md" },
   { label: "GitHub", href: "https://github.com/mctlhq/mctl-academy" },
@@ -18,12 +19,14 @@ const links = [
 </script>
 
 <template>
+  <!-- The disclaimer closes the footer, under the copyright line and on the
+       same surface, instead of floating above the footer's top border. -->
   <div class="app-footer-safe">
+    <MFooter :links="links" copyright="mctl Academy" />
     <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
       mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
       vendor.
     </p>
-    <MFooter :links="links" copyright="mctl Academy" />
   </div>
 </template>
 
@@ -32,15 +35,23 @@ const links = [
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+  /* The footer's own surface, so the disclaimer below it reads as part of it. */
+  background: color-mix(in srgb, var(--surface-elevated) 85%, transparent);
+}
+
+/* The disclaimer takes over the footer's bottom spacing. */
+.app-footer-safe :deep(.m-footer) {
+  padding-block-end: 20px;
 }
 
 .app-footer-disclaimer {
-  max-width: 72ch;
+  max-width: 100ch;
   margin: 0 auto;
-  padding: 0.75rem 1rem 0;
+  padding: 0 1rem 48px;
   color: var(--surface-fg-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
   text-align: center;
+  text-wrap: balance;
 }
 </style>

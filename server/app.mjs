@@ -10,10 +10,13 @@ import {
   mcpAuthConfig,
   asServerMetadata,
   zitadelSignIn,
+  reviewerLoginEnabled,
+  pilotAllowlist,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
 import { accountRouter } from "./routes/account.mjs";
+import { createPracticeSessionsRouter } from "./routes/practice-sessions.mjs";
 import { createConnectionsRouter } from "./routes/account-connections.mjs";
 import { votesRouter } from "./routes/votes.mjs";
 import {
@@ -24,6 +27,7 @@ import {
   getAdminStats,
   getUserLatestAttemptsIn,
   getAttemptsIndexState,
+  getAppPool,
 } from "./db.mjs";
 import { createAttemptsIndexGuard } from "./academy/attempts-index.mjs";
 import { isKnownQuestionId } from "./questions.mjs";
@@ -40,11 +44,23 @@ import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
+import { mountAppFrame } from "./academy/app-frame.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
 import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widget.mjs";
+import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
+import {
+  MOCK_SESSIONS_FLAG,
+  isMockSessionsEnabled,
+  isSessionsEnabled,
+  loadSessionRuntime,
+} from "./academy/session/runtime.mjs";
+import { withMockAvailability } from "./academy/mock-availability.mjs";
+import { createPracticeFromEnv } from "./academy/session/mcp-practice.mjs";
+import { allowlistBootLine } from "./academy/session/content-gate.mjs";
+import { WEB_USERS_VAR, bootLine, parseWebPracticeUsers } from "./academy/pilot-config.mjs";
 
 export const app = new Hono();
 
@@ -116,19 +132,53 @@ try {
 let catalogMcpMounted = false;
 // The one mount state, read by GET /api/mcp-status and by /llms.txt, so the
 // file cannot name an endpoint the status reports as off.
-const mcpMountState = () => ({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
+// showcase: the home page's first-party frame of the catalogue view (issue #817).
+let appShowcaseMounted = false;
+const mcpMountState = () => ({
+  catalog: catalogMcpMounted,
+  personal: Boolean(mcpAuthConfig),
+  showcase: appShowcaseMounted,
+});
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
 // fallback below so /mcp never reaches it.
 try {
   // Loaded once and shared by both transports; nothing is loaded with the flag off.
-  const academyCatalog = process.env.ACADEMY_MCP === "on" ? loadAcademyCatalog() : undefined;
+  // With ACADEMY_MCP_MOCK_AVAILABILITY exactly "on" (A7-D6) every course also carries the counts of its mock
+  // (server/academy/mock-availability.mjs); an unreadable mock block is fatal here, like any catalogue fault.
+  // With the flag off the catalogue is the one of main, untouched.
+  const mockAvailabilityTool = process.env.ACADEMY_MCP_MOCK_AVAILABILITY === "on";
+  if (mockAvailabilityTool && process.env.ACADEMY_MCP !== "on") {
+    console.warn("[boot] ACADEMY_MCP_MOCK_AVAILABILITY=on ignored: ACADEMY_MCP is not on");
+  }
+  const academyCatalog =
+    process.env.ACADEMY_MCP === "on"
+      ? mockAvailabilityTool
+        ? withMockAvailability(loadAcademyCatalog())
+        : loadAcademyCatalog()
+      : undefined;
   // Personal /mcp/me first, so it is matched before the anonymous /mcp router
   // (whose catch-all would otherwise take it). Mounts nothing with the
   // ACADEMY_MCP_AUTH flag off.
   const dashboard = isDashboardEnabled(process.env);
   const plan = isStudyPlanEnabled(process.env);
+  const requestLog = isRequestLogEnabled(process.env);
+  // The MCP pilot's question list (issue #746, R26): its state, read once at boot by server/auth.mjs, on every boot
+  // whatever the flags say, so rollout step 2 can check it before ACADEMY_MCP_SESSION_READ is on.
+  console.log(allowlistBootLine(pilotAllowlist));
+  // The practice tools of /mcp/me (issue #746): undefined, and so nothing changes, unless ACADEMY_MCP_SESSION_READ is
+  // on together with what it needs. The session runtime is built later in this file, hence the getter.
+  const practice = createPracticeFromEnv({
+    env: process.env,
+    authPool,
+    mcpAuthConfig,
+    sessionsOn: isSessionsEnabled(process.env),
+    runtime: () => sessionRuntime,
+    // The one boot load of the question list, the same one the OAuth scope gate reads (server/auth.mjs).
+    allowlist: pilotAllowlist,
+  });
+  let personalMounted = false;
   if (
     mountPersonalMcp(app, {
       config: mcpAuthConfig,
@@ -146,8 +196,11 @@ try {
       attemptsIndexState: createAttemptsIndexGuard({ read: getAttemptsIndexState }),
       dashboard,
       plan,
+      requestLog,
+      ...(practice ? { practice } : {}),
     })
   ) {
+    personalMounted = true;
     // The only evidence of the flag in a deployed pod: /mcp/me needs a token.
     if (dashboard) console.log("[mcp] dashboard view: on");
     // The plan is part of the dashboard card: without it, one warning and a boot.
@@ -176,12 +229,60 @@ try {
     if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted");
   }
   catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
+  // After /mcp, whose flags it requires; a showcase flag without them is fatal like a view without its endpoint.
+  appShowcaseMounted = mountAppFrame(app);
+  if (appShowcaseMounted) console.log("[mcp] web app showcase: on");
+  // Diagnostic only, off by default: the boot line is the evidence of it in a pod.
+  if (requestLog && (personalMounted || catalogMcpMounted)) console.log("[mcp] request log: on");
+  else if (requestLog) console.warn(`[boot] ${REQUEST_LOG_FLAG}=on ignored: no MCP endpoint is mounted`);
 } catch (err) {
   console.error("[boot] Fatal:", err.message);
   process.exit(1);
 }
 // Not fatal (see the function): only makes an allowlist typo visible.
 warnIgnoredAllowlistEntries(process.env);
+
+// Practice sessions (issue #707): off unless ACADEMY_SESSIONS is exactly "on". With it off nothing is read
+// and no route is mounted. With it on, the question bank is loaded here, once, and a missing or corrupt
+// bundle, a manifest mismatch or a catalogue that disagrees with the bank is fatal at boot, like the
+// catalogue above under ACADEMY_MCP. The routes are mounted below, before the /api/* catch-all.
+let sessionService;
+// The runtime of the same boot (service and bank), for the practice tools of /mcp/me (issue #746).
+/** @type {ReturnType<typeof loadSessionRuntime> | undefined} */
+let sessionRuntime;
+// The web mock exam (#710, A7): ACADEMY_MOCK_SESSIONS exactly "on" AND the session routes mounted. It adds no
+// route of its own beyond GET /api/practice-sessions/mock-availability, which exists only then; it is read by
+// GET /api/sign-in-options below, and the client learns it there.
+let webMockSessions = false;
+if (isSessionsEnabled(process.env)) {
+  try {
+    const mockEnabled = isMockSessionsEnabled(process.env);
+    sessionRuntime = loadSessionRuntime({
+      pool: getAppPool(),
+      ...(mockEnabled ? { mockEnabled } : {}),
+    });
+    sessionService = sessionRuntime.service;
+    webMockSessions = mockEnabled;
+    console.log("[academy-sessions] practice sessions: on");
+    if (mockEnabled) console.log("[academy-sessions] mock exam sessions: on");
+  } catch (err) {
+    console.error("[boot] Fatal:", err.message);
+    process.exit(1);
+  }
+}
+
+if (isMockSessionsEnabled(process.env) && !webMockSessions) {
+  console.warn(`[boot] ${MOCK_SESSIONS_FLAG}=on ignored: ACADEMY_SESSIONS is not on`);
+}
+
+// The web practice switch (#709): exactly "on", and only meaningful with the session routes mounted. It adds
+// no route; it is read by GET /api/sign-in-options below, and the client learns it there.
+const webPracticeSessions =
+  process.env.ACADEMY_WEB_PRACTICE_SESSIONS === "on" && sessionService !== undefined;
+if (process.env.ACADEMY_WEB_PRACTICE_SESSIONS === "on") {
+  if (webPracticeSessions) console.log("[academy-sessions] web practice sessions: on");
+  else console.warn("[boot] ACADEMY_WEB_PRACTICE_SESSIONS=on ignored: ACADEMY_SESSIONS is not on");
+}
 
 // better-auth owns /api/auth/* wholesale — origin validation, CSRF/Fetch
 // Metadata checks and secure production cookies are its concern, not a
@@ -199,15 +300,73 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * With ACADEMY_STUDY_PLAN_WEB exactly "on" the body gains `studyPlan: true`
  * and is not cached, so switching the flag off takes the list away on the
  * next view. Otherwise neither the field nor the header is added.
+ *
+ * The web practice session switch (#709, A6) is carried the same way: the body
+ * gains `webPracticeSessions: true` only when ACADEMY_WEB_PRACTICE_SESSIONS is
+ * exactly "on" AND the session routes are mounted (ACADEMY_SESSIONS is on), so
+ * the client is never told to use routes that do not exist. The field is
+ * `true` or absent; the client reads a failed request or a body it cannot read
+ * as an error, never as "off". With the flag off the answer is byte-identical
+ * to the one before the flag existed.
+ *
+ * The web mock exam (#710, A7) is carried the same way, as `webMockSessions: true`:
+ * only when ACADEMY_MOCK_SESSIONS is exactly "on" AND the session routes are
+ * mounted. Absent otherwise, and then the answer is byte-identical to main's.
  */
 const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
-app.get("/api/sign-in-options", (c) => {
+// The per-account web practice switch (issue #746, R27): ACADEMY_WEB_PRACTICE_SESSIONS_USERS lists Academy user ids,
+// parsed fail-closed by server/academy/pilot-config.mjs (the whole list or no one; no wildcard, no login matching). It
+// is read only with the session routes mounted and the global switch off. Missing, invalid or without sessions it does
+// nothing: no session read, no header, the baseline bytes.
+const webPracticeUsers = parseWebPracticeUsers(process.env[WEB_USERS_VAR]);
+const webPracticePilotOn =
+  !webPracticeSessions && sessionService !== undefined && webPracticeUsers.state === "ok";
+if (!webPracticeSessions && sessionService !== undefined) {
+  const line = bootLine(WEB_USERS_VAR, webPracticeUsers.state);
+  if (webPracticeUsers.state === "invalid") console.warn(line);
+  else console.log(line);
+} else if (process.env[WEB_USERS_VAR] !== undefined) {
+  console.warn(
+    webPracticeSessions
+      ? `[boot] ${WEB_USERS_VAR} ignored: the global switch is on`
+      : `[boot] ${WEB_USERS_VAR} ignored: ACADEMY_SESSIONS is not on`,
+  );
+}
+/** The fixed answer when the switch is on and the session lookup fails: never the baseline body (R27). */
+const SIGN_IN_OPTIONS_UNAVAILABLE = { error: "temporarily_unavailable" };
+app.get("/api/sign-in-options", async (c) => {
   const options = mcpAuthConfig
-    ? { zitadel: zitadelSignIn(), connectedApps: true }
+    ? {
+        zitadel: zitadelSignIn(),
+        connectedApps: true,
+        ...(reviewerLoginEnabled ? { reviewerLogin: true } : {}),
+      }
     : { zitadel: zitadelSignIn() };
-  if (!studyPlanWeb) return c.json(options);
+  // The answer depends on who asks only while the switch is on; the session read is for that case alone. A lookup
+  // that throws is not "signed out": answering the baseline would tell a listed user the switch is off.
+  let pilotPractice = false;
+  if (webPracticePilotOn) {
+    let session;
+    try {
+      session = await auth.api.getSession({ headers: c.req.raw.headers });
+    } catch {
+      c.header("Cache-Control", "no-store");
+      return c.json(SIGN_IN_OPTIONS_UNAVAILABLE, 503);
+    }
+    const id = session?.user?.id;
+    pilotPractice = typeof id === "string" && webPracticeUsers.users.has(id);
+  }
+  // A non-listed answer equals the baseline, headers included (R27): no-store is added for the listed user only.
+  // The reviewer-login option is the same for every caller, so it keeps its own no-store independently.
+  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !pilotPractice && !reviewerLoginEnabled)
+    return c.json(options);
   c.header("Cache-Control", "no-store");
-  return c.json({ ...options, studyPlan: true });
+  return c.json({
+    ...options,
+    ...(studyPlanWeb ? { studyPlan: true } : {}),
+    ...(webPracticeSessions || pilotPractice ? { webPracticeSessions: true } : {}),
+    ...(webMockSessions ? { webMockSessions: true } : {}),
+  });
 });
 
 /**
@@ -225,6 +384,18 @@ app.get("/api/mcp-status", (c) => {
 
 // Mount attempt sync router (issue #57)
 app.route("/api/attempts", attemptsRouter);
+
+// The five practice-session routes, only with ACADEMY_SESSIONS=on (see above). The web session is read as
+// /api/attempts reads it.
+if (sessionService) {
+  app.route(
+    "/api/practice-sessions",
+    createPracticeSessionsRouter({
+      service: sessionService,
+      getUser: async (headers) => (await auth.api.getSession({ headers }))?.user ?? null,
+    }),
+  );
+}
 
 // Per-question +1/-1 voting for signed-in learners (fully auth-gated, like
 // attempts — see server/routes/votes.mjs).
@@ -440,6 +611,17 @@ app.get(LLMS_TXT_PATH, (c) =>
     "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
   }),
 );
+
+// OpenAI checks this origin directly. Keep the exact configured bytes and
+// avoid caching an old challenge or a 404 while the domain is being verified.
+app.get("/.well-known/openai-apps-challenge", (c) => {
+  const token = process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+  return c.text(token || "Not Found", token ? 200 : 404, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+  });
+});
 
 // Static frontend assets from client/dist, then index.html for everything
 // else -- 200 for the router's pages and catalog courses (with the course's

@@ -32,7 +32,7 @@ Registration is unauthenticated, so the server fixes everything a client gets
 
 The client is linked to the one resource, `/mcp/me`. Its id is `dcr_` followed
 by 32 random base64url characters. Operator ids cannot contain `_`, and CIMD
-ids are URLs, so this id names the class. Migration `1755900000000` holds the
+ids are URLs, so this id names the class. Migration `1756100000000` holds the
 class to a public client with no discovery, keys, owner or consent skip.
 
 ## Redirect allowlist

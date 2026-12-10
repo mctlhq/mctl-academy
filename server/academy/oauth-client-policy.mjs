@@ -4,7 +4,11 @@
  * come from MCP_AUTH_INVARIANTS, never from an argument or a new literal.
  */
 import { createHash } from "node:crypto";
-import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import {
+  MCP_AUTH_INVARIANTS,
+  OPENAI_REVIEW_PUBLIC_CLIENT_ID,
+  OPENAI_REVIEW_REDIRECT_URI,
+} from "./mcp-auth.mjs";
 
 export const CLIENT_ID_RE = /^[a-z0-9][a-z0-9-]{2,62}$/;
 /**
@@ -102,9 +106,13 @@ export function validateCreateSpec(spec, { resource }) {
     return { problem: `at most ${MAX_REDIRECT_URIS} redirect URIs are allowed` };
   }
   if (new Set(redirectUris).size !== redirectUris.length) return { problem: "duplicate redirect URI" };
+  const isReviewClient = clientId === OPENAI_REVIEW_PUBLIC_CLIENT_ID;
+  if (isReviewClient && (redirectUris.length !== 1 || redirectUris[0] !== OPENAI_REVIEW_REDIRECT_URI)) {
+    return { problem: "the OpenAI Platform review client must use its exact callback URI" };
+  }
   const classes = new Set();
   for (const u of redirectUris) {
-    const c = classifyRedirectUri(u);
+    const c = isReviewClient ? "https" : classifyRedirectUri(u);
     if (typeof c === "object") return { problem: c.problem };
     classes.add(c);
   }

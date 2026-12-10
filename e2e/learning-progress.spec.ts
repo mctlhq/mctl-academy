@@ -208,6 +208,9 @@ test("a signed-in learner's mock in progress survives a reload without the guest
     });
   });
   await page.route("**/api/attempts**", (route) => route.fulfill({ json: { attempts: [] } }));
+  // A signed-in learner's mock screen now reads the capability of the server (issue #710, A7): this server has
+  // the web mock sessions off (no `webMockSessions` in the options), so the screen is the one under test here.
+  await page.route("**/api/sign-in-options", (route) => route.fulfill({ json: { zitadel: null } }));
   await page.addInitScript((id) => localStorage.setItem("mctl_academy_course_id", id), mockCourse!.id);
 
   await page.goto("/mock");

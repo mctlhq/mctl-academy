@@ -8,12 +8,12 @@ quoted in YAML (`"on"`); anything else is off. `ACADEMY_MCP_APPS=on` without
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/app/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Resource | `ui://academy/app/1.1.0` linked by both tools, `1.0.0` still served; `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
 | Source | `server/academy/catalog-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
 | Linked tools | `academy_catalog`, `academy_course` on anonymous `/mcp` only |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
 | Spec revision of the bridge | MCP Apps (SEP-1865) `2026-01-26` |
-| Size | 15.8 KB raw, 4.7 KB gzip; test budget 32 KiB / 10 KiB |
+| Size | 16.3 KB raw, 4.8 KB gzip -9 (1 KB = 1,000 B); test budget 32 KiB / 10 KiB |
 | Protocol eras | 2025-11-25 and older (v1 SDK), 2026-07-28 (v2 SDK) |
 
 No extension capability and no client capability negotiation. In the legacy era
@@ -144,11 +144,90 @@ request from the iframe; a mutated view that fetches turned the CSP check red.
 The harness is not part of the repository. Not covered: the double-iframe proxy
 of web hosts, any commercial host, and the two timeouts (unit-tested only).
 
+## Catalogue version 1.1.0: the MCTL palette
+
+`ui://academy/app/1.1.0` (`server/academy/catalog-branded-widget.html`, SHA-256
+pinned in `tests/academy-mcp-apps.test.mjs`) is linked by `academy_catalog` and
+`academy_course` instead of `1.0.0`; `1.0.0` stays served unchanged for hosts
+that cached the earlier tool list. It sends the same messages and requests as
+`1.0.0` and draws the same nodes, restyled: the MCTL palette as the fallback,
+the host's standard style variables (`--color-text-*`, `--color-background-*`,
+`--color-border-primary`, `--border-radius-*`, `--font-*`) taking precedence,
+a bar for each domain's weight and the primary actions in the card's own
+accent. For a host that shows the card at a fixed height it keeps a thin
+scrollbar in view and a "Scroll for more" fade at the bottom until the end is
+reached, since overlay scrollbars hide that the card is cut off. The site's home page frames this version (`/app-frame/catalog/1.1.0`)
+and hands it the page's palette, but no font: web fonts do not load under the
+frame's `default-src 'none'`. A link to the page the frame is on (Open
+Academy on the home page) scrolls to the course list instead of a no-op push.
+
+Reference host: `NOT_RUN`. CI runs every case of
+`client/src/__tests__/catalogWidget.test.ts` against both versions. ChatGPT and
+Claude have not been observed with this version; as with the dashboard, a
+connector may keep rendering `1.0.0` until its tool list is refreshed.
+
+## Dashboard version 1.0.1: hosts that do not answer
+
+`ui://academy/dashboard/1.0.1` (SHA-256 `65cadfc3...a5c2cf`), linked instead of
+`1.0.0` with `ACADEMY_MCP_DASHBOARD` on and the study plan off; `1.0.0` stays
+served unchanged. It gives up on `ui/open-link` after 3 s and shows the address
+as selectable text, and on `tools/call` after 10 s and asks the learner to ask
+the assistant; see
+[`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#version-101-hosts-that-do-not-answer).
+Reference host: `NOT_RUN`. CI covers it with a simulated host
+(`client/src/__tests__/dashboardFallbackWidget.test.ts`): for a host that
+answers, the same card and the same requests as `1.0.0`; for one that declares
+the capabilities and never answers, the fallbacks.
+
+## Dashboard version 1.0.2: hosts that cut the card off
+
+`ui://academy/dashboard/1.0.2` (SHA-256 `d19efea9...21f9dc78`), linked instead of
+`1.0.1` with `ACADEMY_MCP_DASHBOARD` on and the study plan off; `1.0.0` and
+`1.0.1` stay served unchanged. On a course it puts the row of actions right
+under the headline, for a host that shows the card at a fixed height and cuts
+off its end (Grok on Android); see
+[`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#version-102-hosts-that-cut-the-card-off).
+Reference host: `NOT_RUN`. CI: the same requests and the same nodes as `1.0.1`
+in every scenario, and the order of a course screen
+(`client/src/__tests__/dashboardFallbackWidget.test.ts`).
+
+### Observed on commercial hosts: Android, 2026-12-06
+
+This is a manual observation on production, not a reference-host run: no schema
+validation, no CSP check, no harness. Same learner account on all three hosts,
+course `agentic-ai-builder`, release 0.1.139 with the study plan off, so the
+tool linked `1.0.2`.
+
+| Host (Android app) | Card | Refresh | Open progress in Academy |
+| --- | --- | --- | --- |
+| ChatGPT | rendered, actions under the headline | card shows Loading, then the same figures, no new assistant message | host asks "Check this link is safe", then opens `https://academy.mctl.ai/dashboard?course=agentic-ai-builder` |
+| Claude | rendered, actions under the headline | as ChatGPT | host asks "Open this website?", then opens the same page |
+| Grok | rendered; the title is the slug `agentic-ai-builder` because the host drops `_meta` | as ChatGPT | opens the same page in the browser without a prompt |
+
+All three cards and the opened page showed the same figures: 73 %, 66 of 90
+solved, 3 open mistakes, 96 % accuracy on latest attempts. The server log shows
+`resources/read` of `ui://academy/dashboard/1.0.2` from each of the three hosts.
+
+ChatGPT and Grok had cached the earlier tool list and template URI and kept
+rendering the older view until the connector was refreshed by hand: ChatGPT
+"Refresh tools" in the app settings, Grok "Reauthenticate" in its connected
+apps. A new view version therefore reaches these hosts only after that step.
+Claude was reconnected too, because its connector was signed in to a different
+Academy account and showed that account's 0 %.
+
+Not observed: All courses, Review mistakes, the study-plan view `1.1.1`,
+refusal and timeout paths, iOS, desktop and web clients.
+
 ## Reference host validation: dashboard with study plan (issue #712)
 
 `ui://academy/dashboard/1.1.0` (SHA-256 `89c2af95...2d6e6a`), behind
 `ACADEMY_MCP_STUDY_PLAN` together with `ACADEMY_MCP_DASHBOARD`; see
 [`mcp-personal-dashboard.md`](mcp-personal-dashboard.md#study-plan-on-the-card-issue-712).
+
+`ui://academy/dashboard/1.1.1` (SHA-256 `87aee012...169fe2b`) is the one the tool
+links: `1.0.2` with the plan section. CI checks that without a plan it renders
+and sends what `1.0.2` does, that the `1.0.1` timeout cases and the plan cases
+hold for it, and that the actions of a course come first.
 
 Reference host: `NOT_RUN`. The harness of the runs above is not part of the
 repository and was not run for this version, and no commercial host was

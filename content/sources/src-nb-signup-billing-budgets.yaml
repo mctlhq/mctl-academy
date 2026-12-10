@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-signup-billing-budgets
 url: https://docs.nebius.com/signup-billing/budgets.md
 title: Budgets in Nebius AI Cloud
-retrieved_at: 2026-11-30T19:38:18Z
-sha256: d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0
+retrieved_at: 2026-12-07T18:47:02Z
+sha256: c118cca6cae3280c50dadceb0544cf3c46ac0c5b312a3b759c7087f7ba8bf9e5
 objectives:
   - domain-1/ie-billing-quotas
   - domain-3/sa-finops
 snapshot:
   bucket: academy-source-snapshots
-  key: d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0
+  key: c118cca6cae3280c50dadceb0544cf3c46ac0c5b312a3b759c7087f7ba8bf9e5
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-3/sa-finops
 versions:
   - 613fa38d227f942203b3babf11856de2f87349d257f4b98cd80065ddb3f88586
+  - d393751d2b2b30f92da29dea1182ac5516d87e2a42874203646b8549c3d43ea0

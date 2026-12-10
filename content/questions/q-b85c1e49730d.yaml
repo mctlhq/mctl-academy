@@ -29,15 +29,15 @@ options:
     explanation: "The documentation says the VM is deleted automatically to avoid
       costs, not left running indefinitely."
 evidence:
-  - source_id: src-pa-serverless-failure
+  - source_id: src-pa-serverless-reliability-failure
     excerpt: "Serverless AI deletes the underlying virtual machine (VM) and boot
       disk to avoid costs."
-    source_sha256: 394c6ac6fd3423129c23b7bfa8435548565eb9de97a2498cd460d602d4b2090b
+    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 597d4cc13357cc3f8624d6ece358a23923b617bc6ecebb455a485858e97451c2
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: 54f632ce53eec2992fd0e72a5534366e3f9d8da6dc81c0fc0d300ea9501565f3

@@ -38,7 +38,7 @@ options:
       not make the container disk itself persistent."
 evidence:
   - source_id: src-pa-serverless-overview
-    source_sha256: a1873f3e67935699ee267fa84c7679f838fb948f7e3c2a98254f8f95e0b63deb
+    source_sha256: 45b88664ea0d402123f47623c762c17b88dee807b42350131609fb20e704fd06
     excerpt: "Data on the container disk is removed when you stop or delete the
       endpoint"
     locator: "Devlabs, endpoints, and jobs (comparison table, Storage row)"
@@ -47,6 +47,6 @@ authored:
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 5e55a536a69fc9e9b45ee049a0c3afd70beda8d7750360a32cac1d09c24042b0
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: b5a5639809c90a56fa2440f5b07b6e485dc9bc7a28a1faf5d7ffd040a109c79f

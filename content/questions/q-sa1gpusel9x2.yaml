@@ -40,7 +40,7 @@ options:
       for GPU platforms."
 evidence:
   - source_id: src-nb-compute-virtual-machines-capacity-advisor
-    source_sha256: 26a669d51fac2f6f6fc05d21cc1ad3607237189918e2b71f35732bf6a61a6933
+    source_sha256: 57f22f65ce4de8ae408de048fe5ca4db2a90ffaa46df58a097aa92c7fa4c10d3
     excerpt: "Data about computing resource availability of VMs without GPUs isn't
       provided."
     locator: "Capacity advisor for GPU availability in Nebius AI Cloud, Scope"
@@ -49,6 +49,6 @@ authored:
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 70df1f41237cc11c0c6223d25c94bd4f8c06edb624508c4a0996f45186cb16e7
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: e9f9956277979f7944ac08ee529df8bc95e1f587189049f8d473db9ed5f3b1e8

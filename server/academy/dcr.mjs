@@ -9,7 +9,7 @@
  * A dynamic client is recognised by its id alone: `generateClientId` gives it
  * the `dcr_` prefix, which neither an operator id (`CLIENT_ID_RE`, no
  * underscore) nor a CIMD id (an https URL) can carry, and migration
- * 1755900000000 holds that class to a public client without discovery. With the
+ * 1756100000000 holds that class to a public client without discovery. With the
  * flag off the bearer check refuses its tokens and the guard below refuses it at
  * authorize, token and revoke, so turning the flag off cuts such clients off at
  * once, as for CIMD.

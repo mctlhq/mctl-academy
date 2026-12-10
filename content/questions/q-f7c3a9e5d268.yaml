@@ -28,15 +28,15 @@ options:
     explanation: "Wrong. No restart requirement for usage data to appear is
       documented; the only documented delay is the 5-10 minutes after creation."
 evidence:
-  - source_id: src-pa-serverless-monitoring
+  - source_id: src-pa-serverless-observability-monitoring
     excerpt: "Usage data for endpoints and jobs becomes available 5–10 minutes after
       a resource is created."
-    source_sha256: 08d334adbb6925652e53a9c5c3c0f6bfc56bf4704629af866f8baab47125bd16
+    source_sha256: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 4e313ed4f09d955b3616806826b7b5031bb1e7320cf4bf501da6f933ff7f0160
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: ca47b4cb626f0b20364921e7a063f970afec4abf14b48b3c2fad60914e2caf8b

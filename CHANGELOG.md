@@ -1,5 +1,271 @@
 # Changelog
 
+## [0.1.154](https://github.com/mctlhq/mctl-academy/compare/0.1.153...0.1.154) (2026-12-10)
+
+
+### Bug Fixes
+
+* **privacy:** say exactly what practice access returns ([2b9f3fe](https://github.com/mctlhq/mctl-academy/commit/2b9f3fe09ad15dbaec047f1666c4715c8313e07e))
+* **privacy:** state the practice access terms ([377fca6](https://github.com/mctlhq/mctl-academy/commit/377fca627f37f3bce9a9306f38e0cb7c8cfa1409))
+* **smoke:** accept earlier versions of the public view ([96b4194](https://github.com/mctlhq/mctl-academy/commit/96b419403804f460655c1093cdc2c0192d028f18))
+* **smoke:** accept earlier versions of the public view ([79c0c2b](https://github.com/mctlhq/mctl-academy/commit/79c0c2bbb56c6d28bf1804aabb7bdf992dc959fc))
+
+## [0.1.153](https://github.com/mctlhq/mctl-academy/compare/0.1.152...0.1.153) (2026-12-10)
+
+
+### Features
+
+* **content:** list the 30 approved MCP pilot questions ([38b631d](https://github.com/mctlhq/mctl-academy/commit/38b631d3f2105d61157e56d586a19e5df87b3087))
+* **mcp:** add the pilot's app-only practice write tools ([02f9313](https://github.com/mctlhq/mctl-academy/commit/02f931300bd9f783db354389459d0414cca70afe))
+
+
+### Bug Fixes
+
+* **mcp:** judge token expiry by the clock in writes ([4eb8d50](https://github.com/mctlhq/mctl-academy/commit/4eb8d5062296c5341e81bf2aca1aa96b444db66d))
+* **mcp:** keep failure text out of read results ([6cc5bfb](https://github.com/mctlhq/mctl-academy/commit/6cc5bfb10b1b25267bfc0eeef23bfec9d6f302d1))
+* **mcp:** keep failure text out of write results ([cc774ac](https://github.com/mctlhq/mctl-academy/commit/cc774ac1584562328ac89756e909c4c41167ce4c))
+* **mcp:** support the OpenAI directory review scanner ([9fb5f5e](https://github.com/mctlhq/mctl-academy/commit/9fb5f5ec4376ce2c06b79e068caa701799e8feb7))
+* **mcp:** support the OpenAI directory review scanner ([2483792](https://github.com/mctlhq/mctl-academy/commit/24837927a35f668661db7b1a3bdef5381f95bbaf))
+* type and format scanner OAuth parameters ([9bdabfc](https://github.com/mctlhq/mctl-academy/commit/9bdabfcf5449fe6d4abc101bc1ccc57efc8d747d))
+
+## [0.1.152](https://github.com/mctlhq/mctl-academy/compare/0.1.151...0.1.152) (2026-12-10)
+
+
+### Features
+
+* host the Academy reviewer walkthrough ([435834e](https://github.com/mctlhq/mctl-academy/commit/435834e53192e8881043d6085915a5cc2fa44633))
+
+## [0.1.151](https://github.com/mctlhq/mctl-academy/compare/0.1.150...0.1.151) (2026-12-10)
+
+
+### Features
+
+* **web:** show the catalogue MCP App on the home page ([07e3516](https://github.com/mctlhq/mctl-academy/commit/07e35166c0f770176e86ed39dbe80ae9f7a2ec9c))
+
+## [0.1.150](https://github.com/mctlhq/mctl-academy/compare/0.1.149...0.1.150) (2026-12-10)
+
+
+### Features
+
+* **content:** pilot allowlist form and disclosure digest in shared/ ([dd03c1b](https://github.com/mctlhq/mctl-academy/commit/dd03c1bdb2add34f0a17fb830bbe9d543ac0e43e))
+* **oauth:** narrow practice scopes with revoke-practice ([3b31bcc](https://github.com/mctlhq/mctl-academy/commit/3b31bcc7f4c818cd59cc839e16c92ff384e91158))
+
+
+### Bug Fixes
+
+* **oauth:** keep the fallback off baseline and silent authorizes ([7f88fda](https://github.com/mctlhq/mctl-academy/commit/7f88fdaa46618f891e41abf725b2eaf7634036bd))
+* **oauth:** practice scope gate at all four points ([515b1c7](https://github.com/mctlhq/mctl-academy/commit/515b1c76a187beaf4d471f5dfac196b2d35d95f1))
+* **oauth:** treat an empty scope as unnamed at every gate point ([131d4c5](https://github.com/mctlhq/mctl-academy/commit/131d4c59ceea28df4409e3e7aa15c28cdd53e7ae))
+* **sessions:** close the review round's detector and timing gaps ([75c8e9e](https://github.com/mctlhq/mctl-academy/commit/75c8e9ec595d43e46aebb3fdcd29371230a4e608))
+* **sessions:** per-account web switch by Academy user id ([b422971](https://github.com/mctlhq/mctl-academy/commit/b422971e6a3694e3b97bdce04ae78fc7f0a18729))
+* **sessions:** pin the mock-mode schema error and per-row consent ([1732be3](https://github.com/mctlhq/mctl-academy/commit/1732be3cd3fcacd6c35ddd41ca1c1d28cd6ae0db))
+* **sessions:** read phase needs the loaded list at the scope gate too ([26fa3c2](https://github.com/mctlhq/mctl-academy/commit/26fa3c28d8380e8a1dd1d5be050ec83cb685a41b))
+* **sessions:** read phase to spec: allowlist, digest, step-up, timing ([783c56f](https://github.com/mctlhq/mctl-academy/commit/783c56f29bfb8253acc5123b16b9825d2fc867fe))
+* **sessions:** read phase to spec: allowlist, step-up and timing ([ddadaac](https://github.com/mctlhq/mctl-academy/commit/ddadaacb44453a9c160fed728535122329be6785))
+
+## [0.1.149](https://github.com/mctlhq/mctl-academy/compare/0.1.148...0.1.149) (2026-12-09)
+
+
+### Features
+
+* prepare Academy for ChatGPT directory review ([b5d500f](https://github.com/mctlhq/mctl-academy/commit/b5d500f15a2b3097ee48305432bf2f4bd4c519d4))
+
+## [0.1.148](https://github.com/mctlhq/mctl-academy/compare/0.1.147...0.1.148) (2026-12-09)
+
+
+### Features
+
+* **mcp:** add annotations.title to the read-only tools ([6068eda](https://github.com/mctlhq/mctl-academy/commit/6068eda950c098106e703cf50999637be38c1f3c))
+* **mcp:** add annotations.title to the read-only tools ([96fd468](https://github.com/mctlhq/mctl-academy/commit/96fd4682886112236b53492220eda04a53901514))
+* **mcp:** let Glama connect to /mcp/me by CIMD ([5fa34e5](https://github.com/mctlhq/mctl-academy/commit/5fa34e505df74f203b49b3a1ba6e0bd094d8a587))
+* **mcp:** let Glama connect to /mcp/me by CIMD ([67a6279](https://github.com/mctlhq/mctl-academy/commit/67a62790bd5aaed3359be0fb71e6711be6d60ef7))
+* **oauth:** add the practice scope latch and consent copy ([d066a6d](https://github.com/mctlhq/mctl-academy/commit/d066a6dc802a2235c6a923fd711a96ffde78aad8))
+* **oauth:** add the practice scope latch, consent copy and pilot gate ([faccc01](https://github.com/mctlhq/mctl-academy/commit/faccc01bff05f98a5f35734daefc97a080ef8cd0))
+* **oauth:** keep practice scopes to the pilot account, client and term ([634a6bf](https://github.com/mctlhq/mctl-academy/commit/634a6bffe9e27853a5e0b00956e7d3e82df528f4))
+* **sessions:** add a per-account switch for the web practice screen ([f02e528](https://github.com/mctlhq/mctl-academy/commit/f02e528d7c3f314c2cd7f795ebd9bed5b5f03d86))
+* **sessions:** add a per-account switch for the web practice screen ([334b98a](https://github.com/mctlhq/mctl-academy/commit/334b98a110e6572de9eb394299db7f2c5a6f6ffb))
+* **sessions:** add per-call hooks to the session service ([13b122a](https://github.com/mctlhq/mctl-academy/commit/13b122a884254c5a055cf5d2bcd424c12b9da401))
+* **sessions:** add per-call hooks to the session service ([735179c](https://github.com/mctlhq/mctl-academy/commit/735179cf599065bf1129dd99e17f0aeaeeea50be))
+* **sessions:** add the read-phase practice tools to /mcp/me ([f54923f](https://github.com/mctlhq/mctl-academy/commit/f54923ff25222ea377da32aa756debed90ba70dd))
+* **sessions:** add the read-phase practice tools to /mcp/me ([3685390](https://github.com/mctlhq/mctl-academy/commit/36853908c1aae1a0ff8b669f02fa3c97ab29e382))
+
+
+### Bug Fixes
+
+* address review round 1 on the session hooks ([eeeb24a](https://github.com/mctlhq/mctl-academy/commit/eeeb24a143024cb9f55ff27a2c9c9341121ad804))
+* **oauth:** refuse a repeated scope or client_id in the practice gate ([8d77a65](https://github.com/mctlhq/mctl-academy/commit/8d77a658a852d3c18d0122628f5e631c53d33507))
+* **pilot:** address review round 1 ([81cd3e1](https://github.com/mctlhq/mctl-academy/commit/81cd3e131ff2a4a3ff7b4793a3e277e5c374af39))
+* **pilot:** address review round 2 ([c8454a1](https://github.com/mctlhq/mctl-academy/commit/c8454a144928158e5304dcc640e6cc0ef7465f69))
+* **pilot:** one fail-closed pilot config per the deploy-time table ([b02e7b9](https://github.com/mctlhq/mctl-academy/commit/b02e7b9bf0d03b0b2904f069f43a833a9ba7438f))
+* **pilot:** one fail-closed pilot config per the deploy-time table ([1027666](https://github.com/mctlhq/mctl-academy/commit/102766668256ac3d93ff9cbde89dfafd7caa05dd))
+* **privacy:** restore the privacy text from before the practice scopes ([c04533a](https://github.com/mctlhq/mctl-academy/commit/c04533a8668ac6675e240352fcd25e17b6052caf))
+* **privacy:** restore the privacy text from before the practice scopes ([da3202a](https://github.com/mctlhq/mctl-academy/commit/da3202ad69e8c6f52937efb950a41019f52ed1b1))
+* **session-app:** align the session hooks with the [#746](https://github.com/mctlhq/mctl-academy/issues/746) write path ([d9fe165](https://github.com/mctlhq/mctl-academy/commit/d9fe1653ae3cda9a12ccbf5fac329fb576426df5))
+* **sessions:** align the session hooks with the [#746](https://github.com/mctlhq/mctl-academy/issues/746) write path ([50af143](https://github.com/mctlhq/mctl-academy/commit/50af143c9e1d84f828dc44b5f69adb6002f21e8b))
+* **sessions:** gate the session a start with replace names ([316b8af](https://github.com/mctlhq/mctl-academy/commit/316b8afde8a2fcfbcbf0047186d4e9942e578a58))
+
+## [0.1.147](https://github.com/mctlhq/mctl-academy/compare/0.1.146...0.1.147) (2026-12-09)
+
+
+### Features
+
+* **mcp-guide:** add a one-click "Add to Cursor" link ([cd8d626](https://github.com/mctlhq/mctl-academy/commit/cd8d6264961fa7d6f14fc4843ff1046b4a232e9f))
+* **mcp:** Add to Cursor link, MCP Registry entries, Gemini CLI manifest ([6425c8a](https://github.com/mctlhq/mctl-academy/commit/6425c8a356dff141f1f4cc38a2fc4ba134af36df))
+* **session-app:** A8a task 5 view follow-ups for mock view 2.0.0 ([d4e13e3](https://github.com/mctlhq/mctl-academy/commit/d4e13e3d8a36966f7bc03ca3f1950c434c68806b))
+* **session-app:** A8a task 5 view follow-ups for mock view 2.0.0 ([2ab7e0f](https://github.com/mctlhq/mctl-academy/commit/2ab7e0f9c45e3af59da7945cb57b7911c6cdee74))
+
+
+### Bug Fixes
+
+* **session-app:** keep a lost mock start unknown across a failed read ([4d9b05b](https://github.com/mctlhq/mctl-academy/commit/4d9b05b305ab63bfebbb3f7a52f153c3bc926f17))
+* **session-app:** keep an unknown start on the screen that settles it ([2d6d73e](https://github.com/mctlhq/mctl-academy/commit/2d6d73eda2d6ffd3d044c2da589a570e5138c773))
+
+## [0.1.146](https://github.com/mctlhq/mctl-academy/compare/0.1.145...0.1.146) (2026-12-08)
+
+
+### Bug Fixes
+
+* **client:** close the A7 mock client P3 tails left open in [#823](https://github.com/mctlhq/mctl-academy/issues/823) ([0d86f97](https://github.com/mctlhq/mctl-academy/commit/0d86f97a66326d48e3be510760f4725a2d85d97e))
+* **client:** close the A7 mock client P3 tails left open in [#823](https://github.com/mctlhq/mctl-academy/issues/823) ([830e96a](https://github.com/mctlhq/mctl-academy/commit/830e96ab92ed7f545100b2af99ea1660997689d7))
+* **scripts:** one entry-point guard that survives symlinks and encoded paths ([3068fb4](https://github.com/mctlhq/mctl-academy/commit/3068fb4a964c04b58c0389f357f0f7d1952619d5))
+* **scripts:** one entry-point guard that survives symlinks and encoded paths ([567aa5c](https://github.com/mctlhq/mctl-academy/commit/567aa5cc58f28147d803d2cdfcd8240498d51c52))
+* **session-app:** AppBridge run releases everything on NOT_RUN and failed setup ([7827793](https://github.com/mctlhq/mctl-academy/commit/78277936c85152feaac15b49081b101d6f937742))
+* **smoke:** allow the counts-only mockAvailability key ([7539dbd](https://github.com/mctlhq/mctl-academy/commit/7539dbda0f5bb5fb179ba2a8a1c11613293913ee))
+* **smoke:** allow the counts-only mockAvailability key in the public check ([c75effd](https://github.com/mctlhq/mctl-academy/commit/c75effd681ee1b8385f7d123699e47ec7e5c6d37)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **tests:** use the shared entry-point guard in fixture writers ([e6718c9](https://github.com/mctlhq/mctl-academy/commit/e6718c90715a00cc433d07ee5d40d478a91a7062))
+* **tests:** use the shared entry-point guard in fixture writers ([299ce10](https://github.com/mctlhq/mctl-academy/commit/299ce10be4cbf23cf6597c198dfeec4cadd716b2))
+
+## [0.1.145](https://github.com/mctlhq/mctl-academy/compare/0.1.144...0.1.145) (2026-12-07)
+
+
+### Features
+
+* **client:** web mock exam screens on the server session (A7 PR2b) ([8010e83](https://github.com/mctlhq/mctl-academy/commit/8010e83ec4b691a733406d3b96bc459eb0a4779c))
+* **client:** web mock exam screens on the server session (A7 PR2b) ([1ed64b8](https://github.com/mctlhq/mctl-academy/commit/1ed64b8bcf454c051a4dbea79aeba24f948a1c71)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **session:** mock exam policy and domain behind a flag-off migration ([30b7bd7](https://github.com/mctlhq/mctl-academy/commit/30b7bd7e95d5b28884f39bed19e82e100d1bed5e)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **session:** mock exam policy and domain behind a flag-off migration (A7 PR1) ([a2a953c](https://github.com/mctlhq/mctl-academy/commit/a2a953cdfe6f0998aab80d0f07b39d8fa5d73491))
+* **session:** web mock exam routes, availability and MCP counts behind flags (A7 PR2a) ([646274b](https://github.com/mctlhq/mctl-academy/commit/646274b9d2bd5e4e05ec95e9fc512f686334070c))
+* **session:** web mock exam routes, availability and MCP counts behind flags (A7 PR2a) ([44dc71b](https://github.com/mctlhq/mctl-academy/commit/44dc71b55c734711921c1e3df858964c5ebe4813)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+
+
+### Bug Fixes
+
+* **client:** drop reads in flight when the mock starts over ([6b68729](https://github.com/mctlhq/mctl-academy/commit/6b687298e577ab71da61448fcd31dbcfa466b5ff)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** end the generation when the exam is gone and resume a stranded queue ([dc38616](https://github.com/mctlhq/mctl-academy/commit/dc386168f931054ee4e0d45d227db091283efc65)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** keep a finished mock terminal and follow narrow-screen changes ([84f5e8e](https://github.com/mctlhq/mctl-academy/commit/84f5e8eb90d2cf00b51d859ca596510a30415f98)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **client:** scope in-flight card reads to the exam that asked ([7811f97](https://github.com/mctlhq/mctl-academy/commit/7811f97ab759556e2126be488f3970776995e7ee)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+* **content:** attribute batch B approvals to the independent reviewer ([32ae68e](https://github.com/mctlhq/mctl-academy/commit/32ae68ed26b5a21c0459f8b932c01353d8867adc)), closes [#813](https://github.com/mctlhq/mctl-academy/issues/813)
+* **session:** disclose the per-answer time and channel of a mock exam ([83f1648](https://github.com/mctlhq/mctl-academy/commit/83f164840a546cd7d216608efed52ba8521a2e79)), closes [#710](https://github.com/mctlhq/mctl-academy/issues/710)
+
+## [0.1.144](https://github.com/mctlhq/mctl-academy/compare/0.1.143...0.1.144) (2026-12-07)
+
+
+### Features
+
+* **academy:** web practice on server sessions behind a flag (A6 PR1) ([68fee76](https://github.com/mctlhq/mctl-academy/commit/68fee76a30652f5e8b780a7baf206aead20a1f64))
+* **academy:** web practice on server sessions behind ACADEMY_WEB_PRACTICE_SESSIONS (A6) ([9e147e6](https://github.com/mctlhq/mctl-academy/commit/9e147e648c423eebf02c22f5b435428f8a96e107)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+
+
+### Bug Fixes
+
+* **academy:** drop a session response that arrives after a clear in another tab ([bed23b5](https://github.com/mctlhq/mctl-academy/commit/bed23b52d820ce379ac32a80df499db70987333a)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** not_found takes answerability from its own result in the card ([87a237b](https://github.com/mctlhq/mctl-academy/commit/87a237b988c3d7d16a45a0cc3ee2322e3a168d35)), closes [#708](https://github.com/mctlhq/mctl-academy/issues/708)
+* **academy:** offer the replacement when a start resumes another selection; keep the blocked screen on an unknown finish ([c551c45](https://github.com/mctlhq/mctl-academy/commit/c551c451b9074d1988642858969b877eb5a58406)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** overlapping syncs share one backfill POST per unsynced row ([da74c7f](https://github.com/mctlhq/mctl-academy/commit/da74c7fd22f537ef94bdfa22f8d0f9abb3d8d5f0)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile a resumed start; re-offer the replacement after a conflict ([44e2d97](https://github.com/mctlhq/mctl-academy/commit/44e2d97ca6f69b1fd6354cec20478d70becfc9a3)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile after a replayed answer; no second Start next while one is unknown ([05628c2](https://github.com/mctlhq/mctl-academy/commit/05628c2a34802f9fd0c75f257bae00cd945e9a16)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile progress on a finished-session refusal too; keep busy across nested reads ([983aa00](https://github.com/mctlhq/mctl-academy/commit/983aa009a63a6d62c66649a6cd3ac8aa6f42382e)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile progress when a conflict snapshot is adopted ([3eab34f](https://github.com/mctlhq/mctl-academy/commit/3eab34f0c795f8da9ae3e685b389b42aae3b84db)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reconcile when reopening a finished session; refuse an active snapshot with nothing to show ([aa0e45c](https://github.com/mctlhq/mctl-academy/commit/aa0e45c63f15ac4842c8f9c112124dae0b73f482)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** reopen a finished session only for its own selection; keep server-time rows ([8fc8ca6](https://github.com/mctlhq/mctl-academy/commit/8fc8ca6a660220facd288f2b8d81caf4a3602ad1)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** run the practice screen's reconcile syncs one after another ([9885b3b](https://github.com/mctlhq/mctl-academy/commit/9885b3bb728f522967b71369df493fe2af6c83df)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** the clock-skew repair only considers rows that were synced when the read left ([bb9d517](https://github.com/mctlhq/mctl-academy/commit/bb9d517e5e4f396025cf060cab365fe50d36a123)), closes [#709](https://github.com/mctlhq/mctl-academy/issues/709)
+* **academy:** the MCP bench script does not run on import when its path is unresolvable ([2068cbf](https://github.com/mctlhq/mctl-academy/commit/2068cbff9138486bcf67af446723fd04e14d4273)), closes [#708](https://github.com/mctlhq/mctl-academy/issues/708)
+
+## [0.1.143](https://github.com/mctlhq/mctl-academy/compare/0.1.142...0.1.143) (2026-12-07)
+
+
+### Bug Fixes
+
+* **academy:** keep an error listener on pooled clients held across statements ([188aa8f](https://github.com/mctlhq/mctl-academy/commit/188aa8f023805b1bb29a9a05277c12e9b53889f8))
+* **academy:** keep an error listener on pooled clients held across statements ([a5110bc](https://github.com/mctlhq/mctl-academy/commit/a5110bc8de47d4dce7823c958909577c4c551c46)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+## [0.1.142](https://github.com/mctlhq/mctl-academy/compare/0.1.141...0.1.142) (2026-12-07)
+
+
+### Features
+
+* **academy:** add the practice-session routes behind ACADEMY_SESSIONS (A4 slice 2a) ([c9fe8c4](https://github.com/mctlhq/mctl-academy/commit/c9fe8c49d56281f89bd948038cc4e2e3baa0e7d4))
+
+## [0.1.141](https://github.com/mctlhq/mctl-academy/compare/0.1.140...0.1.141) (2026-12-07)
+
+
+### Bug Fixes
+
+* **privacy:** disclose server-side practice sessions, their retention and the daily counter (A4 slice 2c) ([995d442](https://github.com/mctlhq/mctl-academy/commit/995d442d8cea3a6f0952e3a378aea6ed13122421))
+* **privacy:** disclose server-side practice sessions, their retention and the daily counter (A4 slice 2c) ([a285d99](https://github.com/mctlhq/mctl-academy/commit/a285d99c028eb998e681ee1751ca461706eda0d7)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **privacy:** say that the daily counter rows are also deleted opportunistically ([e848b0f](https://github.com/mctlhq/mctl-academy/commit/e848b0fc79e95db03267e122332d7d67823171a1)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+## [0.1.140](https://github.com/mctlhq/mctl-academy/compare/0.1.139...0.1.140) (2026-12-07)
+
+
+### Features
+
+* **academy:** add finish, results, replace and purge to the session service (A4 slice 1e) ([72725a7](https://github.com/mctlhq/mctl-academy/commit/72725a781d1f6c342ef216604e8bc94a21fb04f8))
+* **academy:** add finish, results, replace and purge to the session service (A4 slice 1e) ([e206307](https://github.com/mctlhq/mctl-academy/commit/e20630779303ff64ccb10c65468853ab82f92b72)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** add the session store and service for start, get and submit (A4 slice 1d) ([e8a6951](https://github.com/mctlhq/mctl-academy/commit/e8a6951db3977a78fabeeb54a9d36ba5ffe91f5f))
+* **academy:** add the session store and service for start, get and submit (A4 slice 1d) ([98eaad3](https://github.com/mctlhq/mctl-academy/commit/98eaad39eead322a3b526cc90e6fbec6106467be)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** make clear-history delete sessions and attempts in one locked transaction (A4 slice 1f) ([0e980fb](https://github.com/mctlhq/mctl-academy/commit/0e980fba53652d4fbe28e11f94d537b63b044176))
+* **academy:** make clear-history delete sessions and attempts in one locked transaction (A4 slice 1f) ([d610532](https://github.com/mctlhq/mctl-academy/commit/d6105328341dc7aed5571aa1a36d88a7d9c154e2)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+
+### Bug Fixes
+
+* **academy:** keep an error listener on the lent client of the clear-history transaction ([67b29d1](https://github.com/mctlhq/mctl-academy/commit/67b29d13f6e4a93bddf89f2405e009728cb148e9)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+* **academy:** refuse a stored score whose counts are not non-negative integers ([0f534ef](https://github.com/mctlhq/mctl-academy/commit/0f534ef2fc937d1e875c4bf04c5992304786e8ec)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+## [0.1.139](https://github.com/mctlhq/mctl-academy/compare/0.1.138...0.1.139) (2026-12-06)
+
+
+### Features
+
+* **academy:** add the practice-session tables and trigger (A4 slice 1a) ([e9d608f](https://github.com/mctlhq/mctl-academy/commit/e9d608f8dd9f501e6b9ba8166bf2f5a3830063fd))
+* **academy:** add the practice-session tables and trigger (A4 slice 1a) ([c1707c8](https://github.com/mctlhq/mctl-academy/commit/c1707c8bc947434a7edcaf1e04070d5199358a9c)), closes [#707](https://github.com/mctlhq/mctl-academy/issues/707)
+
+
+### Bug Fixes
+
+* **client:** move the independence disclaimer into the footer ([d91c6c8](https://github.com/mctlhq/mctl-academy/commit/d91c6c8c9a60383a0e4320c07b33585937bbb5af))
+* **client:** move the independence disclaimer into the footer ([2722c38](https://github.com/mctlhq/mctl-academy/commit/2722c386fd896baff4c36f4f5b2ea2cc4bf748cc))
+* **mcp:** dashboard 1.0.2 puts course actions under the headline ([b2890d2](https://github.com/mctlhq/mctl-academy/commit/b2890d2f98031fe83a9dfb747bea094bd5541eb5))
+* **mcp:** dashboard 1.0.2 puts course actions under the headline ([05d9422](https://github.com/mctlhq/mctl-academy/commit/05d94220386c93003605190e089756488959b1f6))
+* **mcp:** study plan view 1.1.1 with the 1.0.x host fixes ([ea57f21](https://github.com/mctlhq/mctl-academy/commit/ea57f21b5a89fa3a364ba14e891c668c01b966a6))
+* **mcp:** study plan view 1.1.1 with the 1.0.x host fixes ([4b4c97e](https://github.com/mctlhq/mctl-academy/commit/4b4c97e62a96962bf424a9e283fa0dca9a695b1c))
+
+## [0.1.138](https://github.com/mctlhq/mctl-academy/compare/0.1.137...0.1.138) (2026-12-06)
+
+
+### Features
+
+* **mcp:** log how each host uses /mcp/me, behind a flag ([8dcaeba](https://github.com/mctlhq/mctl-academy/commit/8dcaeba30d7ac97b233df69d5c1db18440e5cb9f))
+* **mcp:** put the mcp_request log behind ACADEMY_MCP_REQUEST_LOG ([7c20ed4](https://github.com/mctlhq/mctl-academy/commit/7c20ed467dab843739699fdee515645590d10dba))
+
+## [0.1.137](https://github.com/mctlhq/mctl-academy/compare/0.1.136...0.1.137) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** fall back when a host ignores the card's requests ([b8963cf](https://github.com/mctlhq/mctl-academy/commit/b8963cfbeb78fab39eff954a7dd49258dea07126))
+* **mcp:** fall back when a host ignores the card's requests ([3c74e6a](https://github.com/mctlhq/mctl-academy/commit/3c74e6ac2cf09632704dfa4d1a6ca068fb9be7e7))
+* **mcp:** say the host has not answered, not that it did not run ([54fd992](https://github.com/mctlhq/mctl-academy/commit/54fd992ac4f7f6f87335d44aa0d9aad8735d518f))
+
+## [0.1.136](https://github.com/mctlhq/mctl-academy/compare/0.1.135...0.1.136) (2026-12-06)
+
+
+### Bug Fixes
+
+* **mcp:** log which client_id the CIMD policy refused ([fdb5605](https://github.com/mctlhq/mctl-academy/commit/fdb5605b67ca9cc6d0b4fad9e67d0eb626720e50))
+
 ## [0.1.135](https://github.com/mctlhq/mctl-academy/compare/0.1.134...0.1.135) (2026-12-06)
 
 

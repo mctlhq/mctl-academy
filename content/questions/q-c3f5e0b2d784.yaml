@@ -31,15 +31,15 @@ options:
     explanation: "raw_content is the extracted page text; how much text a page
       returns is not a documented relevance measure."
 evidence:
-  - source_id: src-tv-tut-search
+  - source_id: src-tv-bp-search
     excerpt: "The `score` indicates relevance between query and content. Higher is
       better, but the ideal threshold depends on your use case."
-    source_sha256: f899d424be5ac83b64a300814fadeab770379555101a0336d136e39bdea14b7a
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
 authored:
   by: "agent:claude-author"
   at: "2026-11-14T17:57:46Z"
 course_id: agentic-web-search
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T18:13:19Z
-  content_sha256: deeacffa95cdb175a03f406eb146a346fb1c460fe38901b673a1402f2f9901a8
+  by: agent:drift-reviewer-b
+  at: 2026-12-07T19:07:15Z
+  content_sha256: a91a80b408fc0d1f16087caf4b4a878829446b3417a531ce964bae5229ff7358

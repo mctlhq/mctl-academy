@@ -1,0 +1,487 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`T16: the mock screens with the web mock capability off equal the base revision > a guest: the same HTML at every step, the same calls, no capability read, no session route > guest calls 1`] = `[]`;
+
+exports[`T16: the mock screens with the web mock capability off equal the base revision > a guest: the same HTML at every step, the same calls, no capability read, no session route > guest html 1`] = `
+[
+  "<section data-v-dffb2ad4="" class="mock-start" data-testid="mock-start">
+  <p data-v-dffb2ad4="" class="mock-course" data-testid="mock-course">Synthetic Course</p>
+  <h1 data-v-dffb2ad4="">Mock exam</h1>
+  <p data-v-dffb2ad4="" class="mock-start-lede"> A timed run with this course's question mix. No feedback is shown until you submit or time runs out. <span data-v-dffb2ad4="" class="mock-start-bank"> Drawn from a bank of <span data-v-dffb2ad4="" data-testid="bank-size">3 questions</span>. </span></p>
+  <dl data-v-dffb2ad4="" class="mock-start-facts">
+    <div data-v-dffb2ad4="">
+      <dt data-v-dffb2ad4="">Questions</dt>
+      <dd data-v-dffb2ad4="">3</dd>
+    </div>
+    <div data-v-dffb2ad4="">
+      <dt data-v-dffb2ad4="">Time limit</dt>
+      <dd data-v-dffb2ad4="">20 minutes</dd>
+    </div>
+  </dl>
+  <div data-v-dffb2ad4="" class="mock-start-cta"><button data-v-8c409e46="" data-v-dffb2ad4="" class="mock-start-button m-button m-button--primary m-button--md" type="button">Start mock exam</button>
+    <p data-v-dffb2ad4="" class="mock-start-resume">An exam in progress resumes in this browser tab.</p>
+  </div>
+  <section data-v-dffb2ad4="" class="mock-start-domains" aria-labelledby="mock-start-domains-title">
+    <h2 data-v-dffb2ad4="" id="mock-start-domains-title">Questions per domain</h2>
+    <ul data-v-dffb2ad4="">
+      <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">First domain</span><span data-v-dffb2ad4="" class="domain-count">2 <span data-v-dffb2ad4="" class="domain-share">· 67%</span></span></li>
+      <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">Second domain</span><span data-v-dffb2ad4="" class="domain-count">1 <span data-v-dffb2ad4="" class="domain-share">· 33%</span></span></li>
+    </ul>
+  </section>
+  <!-- A closed <details> does not render its content in current browsers,
+         whatever CSS says, so desktop gets a plain section and only narrow
+         screens get the disclosure. Exactly one is displayed at a time. -->
+  <section data-v-dffb2ad4="" class="mock-start-how mock-start-how-wide" aria-labelledby="mock-start-how-title">
+    <h2 data-v-dffb2ad4="" id="mock-start-how-title">How the mock exam works</h2>
+    <p data-v-dffb2ad4=""> Answer, skip, revisit and change any of the 3 questions before you submit. Results and explanations appear only after submission or when time runs out. </p>
+    <p data-v-dffb2ad4="" class="mock-start-disclosure"> A repeat mock exam may include questions you have already seen; it is not guaranteed to be entirely fresh. </p>
+  </section>
+  <details data-v-dffb2ad4="" class="mock-start-how mock-start-how-narrow">
+    <summary data-v-dffb2ad4="">How the mock exam works</summary>
+    <p data-v-dffb2ad4=""> Answer, skip, revisit and change any of the 3 questions before you submit. Results and explanations appear only after submission or when time runs out. </p>
+    <p data-v-dffb2ad4=""> A repeat mock exam may include questions you have already seen; it is not guaranteed to be entirely fresh. </p>
+  </details>
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 1 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 1 of 3</span><span data-v-23f14692="" class="mock-exam-answered">0 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 1 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered current" aria-current="step" aria-label="Question 1, unanswered">
+        <!--v-if-->1
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 2, unanswered">
+        <!--v-if-->2
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 3, unanswered">
+        <!--v-if-->3
+      </button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-1</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="b"><span>Option B of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="d"><span>Option D of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="c"><span>Option C of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="a"><span>Option A of q-1</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button" disabled=""> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button"> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 1 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 1 of 3</span><span data-v-23f14692="" class="mock-exam-answered">1 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 1 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered current" aria-current="step" aria-label="Question 1, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>1</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 2, unanswered">
+        <!--v-if-->2
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 3, unanswered">
+        <!--v-if-->3
+      </button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-1</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="b" checked=""><span>Option B of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="d"><span>Option D of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="c"><span>Option C of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="a"><span>Option A of q-1</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button" disabled=""> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button"> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 3 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 3 of 3</span><span data-v-23f14692="" class="mock-exam-answered">3 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 3 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered" aria-label="Question 1, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>1</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered" aria-label="Question 2, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>2</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered current" aria-label="Question 3, answered" aria-current="step"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>3</button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-3</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="d"><span>Option D of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="c"><span>Option C of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="b" checked=""><span>Option B of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="a"><span>Option A of q-3</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button"> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button" disabled=""> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-3c0a9de8="" class="mock-results" data-testid="mock-results">
+  <h1 data-v-3c0a9de8="">Results</h1>
+  <p data-v-3c0a9de8="" class="mock-results-score" data-testid="score">2 / 3 correct </p>
+  <ul data-v-3c0a9de8="" class="mock-results-counts" aria-label="Summary">
+    <li data-v-3c0a9de8="" class="count-correct"><strong data-v-3c0a9de8="">2</strong> correct </li>
+    <li data-v-3c0a9de8="" class="count-incorrect"><strong data-v-3c0a9de8="">1</strong> incorrect </li>
+    <li data-v-3c0a9de8="" class="count-unanswered"><strong data-v-3c0a9de8="">0</strong> unanswered </li>
+  </ul>
+  <div data-v-3c0a9de8="" class="mock-results-actions"><a data-v-8c409e46="" data-v-3c0a9de8="" href="/mistakes" class="mock-results-link m-button m-button--primary m-button--md">Review mistakes</a><a data-v-8c409e46="" data-v-3c0a9de8="" href="/practice?domain=domain-1" class="mock-results-link m-button m-button--ghost m-button--md">Practice First domain</a><button data-v-8c409e46="" data-v-3c0a9de8="" class="mock-restart m-button m-button--ghost m-button--md" type="button">Start a new mock exam</button></div>
+  <section data-v-3c0a9de8="" class="mock-results-domains" aria-labelledby="mock-results-domains-title">
+    <h2 data-v-3c0a9de8="" id="mock-results-domains-title">By domain</h2>
+    <ul data-v-3c0a9de8="">
+      <li data-v-3c0a9de8=""><span data-v-3c0a9de8="">First domain</span><span data-v-3c0a9de8="" class="domain-score">1 / 2</span></li>
+      <li data-v-3c0a9de8=""><span data-v-3c0a9de8="">Second domain</span><span data-v-3c0a9de8="" class="domain-score">1 / 1</span></li>
+    </ul>
+  </section>
+  <section data-v-3c0a9de8="" aria-labelledby="mock-results-questions-title">
+    <h2 data-v-3c0a9de8="" id="mock-results-questions-title">Questions</h2>
+    <div data-v-6b82c204="" data-v-3c0a9de8="" class="m-tabs mock-results-filters">
+      <div data-v-6b82c204="" class="m-tabs__list" role="tablist"><button data-v-6b82c204="" id="m-tab-v-1-0" class="m-tabs__tab m-tabs__tab--active" type="button" role="tab" aria-selected="true" aria-controls="m-tabpanel-v-1" tabindex="0">All</button><button data-v-6b82c204="" id="m-tab-v-1-1" class="m-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="m-tabpanel-v-1" tabindex="-1">Incorrect</button><button data-v-6b82c204="" id="m-tab-v-1-2" class="m-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="m-tabpanel-v-1" tabindex="-1">Unanswered</button></div>
+      <div data-v-6b82c204="" id="m-tabpanel-v-1" class="m-tabs__panel" role="tabpanel" aria-labelledby="m-tab-v-1-0" tabindex="0">
+        <!--v-if-->
+        <ol data-v-3c0a9de8="" class="mock-results-list">
+          <li data-v-3c0a9de8="" class="mock-results-question correct" value="1">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✓ Correct</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-1</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option correct selected">
+                  <p data-v-3c0a9de8=""><span>Option B of q-1</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span><span data-v-3c0a9de8="" class="tag">Your answer</span></p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option A of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+          <li data-v-3c0a9de8="" class="mock-results-question incorrect" value="2">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✗ Incorrect</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-2</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option selected">
+                  <p data-v-3c0a9de8=""><span>Option A of q-2</span>
+                    <!--v-if--><span data-v-3c0a9de8="" class="tag">Your answer</span>
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option correct">
+                  <p data-v-3c0a9de8=""><span>Option B of q-2</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span>
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-2</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-2</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+          <li data-v-3c0a9de8="" class="mock-results-question correct" value="3">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✓ Correct</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-3</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option correct selected">
+                  <p data-v-3c0a9de8=""><span>Option B of q-3</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span><span data-v-3c0a9de8="" class="tag">Your answer</span></p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option A of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</section>",
+]
+`;
+
+exports[`T16: the mock screens with the web mock capability off equal the base revision > a signed-in learner: the same HTML and the same calls, plus exactly one capability read > signed-in calls 1`] = `
+[
+  "POST /api/attempts {"questionId":"q-1","optionId":"b"}",
+  "POST /api/attempts {"questionId":"q-2","optionId":"a"}",
+  "POST /api/attempts {"questionId":"q-3","optionId":"b"}",
+]
+`;
+
+exports[`T16: the mock screens with the web mock capability off equal the base revision > a signed-in learner: the same HTML and the same calls, plus exactly one capability read > signed-in html 1`] = `
+[
+  "<section data-v-dffb2ad4="" class="mock-start" data-testid="mock-start">
+  <p data-v-dffb2ad4="" class="mock-course" data-testid="mock-course">Synthetic Course</p>
+  <h1 data-v-dffb2ad4="">Mock exam</h1>
+  <p data-v-dffb2ad4="" class="mock-start-lede"> A timed run with this course's question mix. No feedback is shown until you submit or time runs out. <span data-v-dffb2ad4="" class="mock-start-bank"> Drawn from a bank of <span data-v-dffb2ad4="" data-testid="bank-size">3 questions</span>. </span></p>
+  <dl data-v-dffb2ad4="" class="mock-start-facts">
+    <div data-v-dffb2ad4="">
+      <dt data-v-dffb2ad4="">Questions</dt>
+      <dd data-v-dffb2ad4="">3</dd>
+    </div>
+    <div data-v-dffb2ad4="">
+      <dt data-v-dffb2ad4="">Time limit</dt>
+      <dd data-v-dffb2ad4="">20 minutes</dd>
+    </div>
+  </dl>
+  <div data-v-dffb2ad4="" class="mock-start-cta"><button data-v-8c409e46="" data-v-dffb2ad4="" class="mock-start-button m-button m-button--primary m-button--md" type="button">Start mock exam</button>
+    <p data-v-dffb2ad4="" class="mock-start-resume">An exam in progress resumes in this browser tab.</p>
+  </div>
+  <section data-v-dffb2ad4="" class="mock-start-domains" aria-labelledby="mock-start-domains-title">
+    <h2 data-v-dffb2ad4="" id="mock-start-domains-title">Questions per domain</h2>
+    <ul data-v-dffb2ad4="">
+      <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">First domain</span><span data-v-dffb2ad4="" class="domain-count">2 <span data-v-dffb2ad4="" class="domain-share">· 67%</span></span></li>
+      <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">Second domain</span><span data-v-dffb2ad4="" class="domain-count">1 <span data-v-dffb2ad4="" class="domain-share">· 33%</span></span></li>
+    </ul>
+  </section>
+  <!-- A closed <details> does not render its content in current browsers,
+         whatever CSS says, so desktop gets a plain section and only narrow
+         screens get the disclosure. Exactly one is displayed at a time. -->
+  <section data-v-dffb2ad4="" class="mock-start-how mock-start-how-wide" aria-labelledby="mock-start-how-title">
+    <h2 data-v-dffb2ad4="" id="mock-start-how-title">How the mock exam works</h2>
+    <p data-v-dffb2ad4=""> Answer, skip, revisit and change any of the 3 questions before you submit. Results and explanations appear only after submission or when time runs out. </p>
+    <p data-v-dffb2ad4="" class="mock-start-disclosure"> A repeat mock exam may include questions you have already seen; it is not guaranteed to be entirely fresh. </p>
+  </section>
+  <details data-v-dffb2ad4="" class="mock-start-how mock-start-how-narrow">
+    <summary data-v-dffb2ad4="">How the mock exam works</summary>
+    <p data-v-dffb2ad4=""> Answer, skip, revisit and change any of the 3 questions before you submit. Results and explanations appear only after submission or when time runs out. </p>
+    <p data-v-dffb2ad4=""> A repeat mock exam may include questions you have already seen; it is not guaranteed to be entirely fresh. </p>
+  </details>
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 1 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 1 of 3</span><span data-v-23f14692="" class="mock-exam-answered">0 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 1 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered current" aria-current="step" aria-label="Question 1, unanswered">
+        <!--v-if-->1
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 2, unanswered">
+        <!--v-if-->2
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 3, unanswered">
+        <!--v-if-->3
+      </button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-1</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="b"><span>Option B of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="d"><span>Option D of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="c"><span>Option C of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="a"><span>Option A of q-1</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button" disabled=""> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button"> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 1 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 1 of 3</span><span data-v-23f14692="" class="mock-exam-answered">1 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 1 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered current" aria-current="step" aria-label="Question 1, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>1</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 2, unanswered">
+        <!--v-if-->2
+      </button><button data-v-23f14692="" type="button" class="mock-exam-nav-item unanswered" aria-label="Question 3, unanswered">
+        <!--v-if-->3
+      </button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-1</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="b" checked=""><span>Option B of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="d"><span>Option D of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="c"><span>Option C of q-1</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-1" value="a"><span>Option A of q-1</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button" disabled=""> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button"> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-23f14692="" class="mock-exam" data-testid="mock-exam">
+  <h1 data-v-23f14692="" class="sr-only">Mock exam – question 3 of 3</h1>
+  <p data-v-23f14692="" class="mock-exam-course" data-testid="mock-course">Synthetic Course <span data-v-23f14692="" class="mock-exam-course-sep" aria-hidden="true">/</span> Mock exam </p>
+  <header data-v-23f14692="" class="mock-exam-header"><span data-v-23f14692="" class="mock-exam-timer" data-testid="timer"><span data-v-23f14692="" class="sr-only">Time remaining: </span>20:00</span><span data-v-23f14692="" class="mock-exam-position">Question 3 of 3</span><span data-v-23f14692="" class="mock-exam-answered">3 answered</span></header>
+  <p data-v-23f14692="" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <details data-v-23f14692="" class="mock-exam-nav-panel" open="">
+    <summary data-v-23f14692="" class="mock-exam-nav-summary" data-testid="mock-nav-summary"> Question 3 of 3</summary>
+    <nav data-v-23f14692="" class="mock-exam-nav" aria-label="Question navigator"><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered" aria-label="Question 1, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>1</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered" aria-label="Question 2, answered"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>2</button><button data-v-23f14692="" type="button" class="mock-exam-nav-item answered current" aria-label="Question 3, answered" aria-current="step"><span data-v-23f14692="" class="mock-exam-nav-check" aria-hidden="true">✓</span>3</button></nav>
+  </details>
+  <article data-v-23f14692="" class="mock-exam-question">
+    <p data-v-23f14692="" class="mock-exam-stem" tabindex="-1"><span>Stem for q-3</span></p>
+    <fieldset data-v-23f14692="" class="mock-exam-options">
+      <legend data-v-23f14692="" class="sr-only">Options</legend><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="d"><span>Option D of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="c"><span>Option C of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="b" checked=""><span>Option B of q-3</span></label><label data-v-23f14692="" class="mock-exam-option"><input data-v-23f14692="" type="radio" name="question-q-3" value="a"><span>Option A of q-3</span></label>
+    </fieldset>
+  </article>
+  <footer data-v-23f14692="" class="mock-exam-footer"><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step m-button m-button--ghost m-button--md" type="button"> Previous </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-step mock-exam-next m-button m-button--primary m-button--md" type="button" disabled=""> Next </button><button data-v-8c409e46="" data-v-23f14692="" class="mock-exam-submit m-button m-button--ghost m-button--md" type="button">Submit exam</button></footer>
+  <!--teleport start-->
+  <!--teleport end-->
+</section>",
+  "<section data-v-3c0a9de8="" class="mock-results" data-testid="mock-results">
+  <h1 data-v-3c0a9de8="">Results</h1>
+  <p data-v-3c0a9de8="" class="mock-results-score" data-testid="score">2 / 3 correct </p>
+  <ul data-v-3c0a9de8="" class="mock-results-counts" aria-label="Summary">
+    <li data-v-3c0a9de8="" class="count-correct"><strong data-v-3c0a9de8="">2</strong> correct </li>
+    <li data-v-3c0a9de8="" class="count-incorrect"><strong data-v-3c0a9de8="">1</strong> incorrect </li>
+    <li data-v-3c0a9de8="" class="count-unanswered"><strong data-v-3c0a9de8="">0</strong> unanswered </li>
+  </ul>
+  <div data-v-3c0a9de8="" class="mock-results-actions"><a data-v-8c409e46="" data-v-3c0a9de8="" href="/mistakes" class="mock-results-link m-button m-button--primary m-button--md">Review mistakes</a><a data-v-8c409e46="" data-v-3c0a9de8="" href="/practice?domain=domain-1" class="mock-results-link m-button m-button--ghost m-button--md">Practice First domain</a><button data-v-8c409e46="" data-v-3c0a9de8="" class="mock-restart m-button m-button--ghost m-button--md" type="button">Start a new mock exam</button></div>
+  <section data-v-3c0a9de8="" class="mock-results-domains" aria-labelledby="mock-results-domains-title">
+    <h2 data-v-3c0a9de8="" id="mock-results-domains-title">By domain</h2>
+    <ul data-v-3c0a9de8="">
+      <li data-v-3c0a9de8=""><span data-v-3c0a9de8="">First domain</span><span data-v-3c0a9de8="" class="domain-score">1 / 2</span></li>
+      <li data-v-3c0a9de8=""><span data-v-3c0a9de8="">Second domain</span><span data-v-3c0a9de8="" class="domain-score">1 / 1</span></li>
+    </ul>
+  </section>
+  <section data-v-3c0a9de8="" aria-labelledby="mock-results-questions-title">
+    <h2 data-v-3c0a9de8="" id="mock-results-questions-title">Questions</h2>
+    <div data-v-6b82c204="" data-v-3c0a9de8="" class="m-tabs mock-results-filters">
+      <div data-v-6b82c204="" class="m-tabs__list" role="tablist"><button data-v-6b82c204="" id="m-tab-v-1-0" class="m-tabs__tab m-tabs__tab--active" type="button" role="tab" aria-selected="true" aria-controls="m-tabpanel-v-1" tabindex="0">All</button><button data-v-6b82c204="" id="m-tab-v-1-1" class="m-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="m-tabpanel-v-1" tabindex="-1">Incorrect</button><button data-v-6b82c204="" id="m-tab-v-1-2" class="m-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="m-tabpanel-v-1" tabindex="-1">Unanswered</button></div>
+      <div data-v-6b82c204="" id="m-tabpanel-v-1" class="m-tabs__panel" role="tabpanel" aria-labelledby="m-tab-v-1-0" tabindex="0">
+        <!--v-if-->
+        <ol data-v-3c0a9de8="" class="mock-results-list">
+          <li data-v-3c0a9de8="" class="mock-results-question correct" value="1">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✓ Correct</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-1</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option correct selected">
+                  <p data-v-3c0a9de8=""><span>Option B of q-1</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span><span data-v-3c0a9de8="" class="tag">Your answer</span></p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option A of q-1</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+          <li data-v-3c0a9de8="" class="mock-results-question incorrect" value="2">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✗ Incorrect</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-2</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option selected">
+                  <p data-v-3c0a9de8=""><span>Option A of q-2</span>
+                    <!--v-if--><span data-v-3c0a9de8="" class="tag">Your answer</span>
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option correct">
+                  <p data-v-3c0a9de8=""><span>Option B of q-2</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span>
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-2</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-2</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+          <li data-v-3c0a9de8="" class="mock-results-question correct" value="3">
+            <details data-v-3c0a9de8="">
+              <summary data-v-3c0a9de8=""><span data-v-3c0a9de8="" class="outcome">✓ Correct</span><span data-v-3c0a9de8="" class="mock-results-stem"><span>Stem for q-3</span></span></summary>
+              <ul data-v-3c0a9de8="" class="mock-results-options">
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option D of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why D is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option C of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why C is wrong, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option correct selected">
+                  <p data-v-3c0a9de8=""><span>Option B of q-3</span><span data-v-3c0a9de8="" class="tag">✓ Correct answer</span><span data-v-3c0a9de8="" class="tag">Your answer</span></p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why B is right, in detail.</span></p>
+                </li>
+                <li data-v-3c0a9de8="" class="mock-results-option">
+                  <p data-v-3c0a9de8=""><span>Option A of q-3</span>
+                    <!--v-if-->
+                    <!--v-if-->
+                  </p>
+                  <p data-v-3c0a9de8="" class="mock-results-explanation"><span>Why A is wrong, in detail.</span></p>
+                </li>
+              </ul>
+              <!--v-if-->
+            </details>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</section>",
+]
+`;

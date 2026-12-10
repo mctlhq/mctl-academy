@@ -29,12 +29,12 @@ options:
 evidence:
   - source_id: src-co-logs-query-language
     excerpt: Every LogQL query starts with a stream selector inside curly braces.
-    source_sha256: 1eb2020a44520d9b9a8fc338e4522a021de9d183a8f4e8d460be629ea5b905c4
+    source_sha256: c4d054bcb5b160d696ed60dbbdc792e800fc0b5db125c146d332546d30d1e33f
 authored:
   by: agent:claude-editor
   at: 2026-12-05T09:09:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:codex-fix-reviewer
-  at: 2026-12-05T09:38:14Z
-  content_sha256: e40d6d1a44e61e60c9df579cda397ca089656c134f54437bbb47a9a9b8cf1c39
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 8018f46f0df43e82a660d1bca87eed211699e40b3deb31eac7cf317c6547ee12

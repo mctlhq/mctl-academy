@@ -1,0 +1,18 @@
+schema_version: 1
+id: src-nb-serverless-reliability-auto-restarts
+url: https://docs.nebius.com/serverless/reliability/auto-restarts.md
+title: Automatic job restarts
+retrieved_at: 2026-12-07T21:53:51Z
+sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
+objectives:
+  - domain-2/ie-checkpoint-restart
+  - domain-2/sa-checkpoint-strategy
+snapshot:
+  bucket: academy-source-snapshots
+  key: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
+status: current
+coverage:
+  - course_id: ai-infrastructure-engineer
+    objective: domain-2/ie-checkpoint-restart
+  - course_id: ai-solutions-architect
+    objective: domain-2/sa-checkpoint-strategy

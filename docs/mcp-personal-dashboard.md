@@ -23,8 +23,12 @@ smoke without a token cannot see `/mcp/me`.
 
 ## What changes with the flag on
 
-- `academy_get_progress` links `ui://academy/dashboard/1.0.0`. The three tools,
+- `academy_get_progress` links `ui://academy/dashboard/1.0.2`. The three tools,
   their input schemas and annotations are the same.
+- `ui://academy/dashboard/1.0.0` and `1.0.1`, the versions linked before
+  [1.0.1](#version-101-hosts-that-do-not-answer) and
+  [1.0.2](#version-102-hosts-that-cut-the-card-off), stay listed and readable
+  with unchanged bytes, for hosts that cached their URI.
 - Its success result gains view-facing `_meta["ai.mctl.academy/recommendation"]`
   = `{ domainId }` (`null` when every domain is solved). `content` and
   `structuredContent` do not change.
@@ -41,10 +45,10 @@ whoever the bearer of the call belongs to; no argument selects one.
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/dashboard/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
-| Source | `server/academy/dashboard-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
+| Resource | `ui://academy/dashboard/1.0.2` (linked), `1.0.1` and `1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Source | `server/academy/dashboard-compact-widget.html` (1.0.2), `dashboard-fallback-widget.html` (1.0.1) and `dashboard-widget.html` (1.0.0), hand-written, shipped as is; SHA-256 pinned per URI in the server tests |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
-| Size | 28.1 KB raw, 7.7 KB gzip -9; test budget 40,960 B / 12,288 B |
+| Size | 1.0.2: 30.2 KB raw, 8.2 KB gzip -9 (1.0.1: 30.0 KB, 8.2 KB; 1.0.0: 28.1 KB, 7.7 KB; 1 KB = 1,000 B); test budget 40,960 B / 12,288 B |
 | Tools it may call | `academy_catalog`, `academy_get_progress`, only on a learner's click, one at a time, no automatic retry |
 | Links (with `openLinks`) | `https://academy.mctl.ai/dashboard?course=<id>`, `/mistakes?course=<id>`, `/practice?course=<id>&domain=<domainId>` |
 
@@ -55,12 +59,60 @@ whoever the bearer of the call belongs to; no argument selects one.
   stops at the first failure.
 - A course already read in the card opens without a call; "Refresh" drops its
   numbers before asking again. Every row says when the card received it.
-- An error, a declined or timed-out (30 s) call, an unreadable or inconsistent
-  result or one about another course shows no number. `not_found` marks that
-  course only; any other failure drops every row read before.
+- An error, a declined or timed-out call (10 s; 30 s in 1.0.0), an unreadable
+  or inconsistent result or one about another course shows no number.
+  `not_found` marks that course only; any other failure drops every row read
+  before.
 - Without `serverTools` the card shows the delivered course and no navigation.
   A host that strips result `_meta` gets no recommendation; without a tool input
   too, no course name, Refresh or links.
+
+### Version 1.0.1: hosts that do not answer
+
+A host can declare `serverTools` and `openLinks` in its `ui/initialize` result
+and then answer neither request. Grok did so on 2026-12-06: the card showed its
+buttons, and a tap reached the server as no `tools/call` and opened no page.
+1.0.0 then leaves a link button dead (`ui/open-link` has no timeout) and shows
+the generic failure after 30 s. 1.0.1 differs from 1.0.0 only in this:
+
+- `ui/open-link` unanswered after 3 s (`LINK_TIMEOUT_MS`), refused with a
+  JSON-RPC error or answered with `isError`: the address appears under the
+  button as selectable text, "Open https://academy.mctl.ai/...". The button
+  stays, since a slow host may still open the page; a late answer changes
+  nothing. (1.0.0 replaces the button label on a refusal.)
+- `tools/call` unanswered after 10 s (`CALL_TIMEOUT_MS`): "The assistant has not
+  answered. Ask it to show your progress in <course title>." (for the
+  catalogue: "... Ask it to list the courses."), and "No answer from the assistant"
+  in the course list. A refused, failed or unreadable call keeps the generic
+  failure text.
+- `appInfo.version` is `1.0.1`.
+
+For a host that answers, 1.0.1 renders and sends what 1.0.0 does
+(`client/src/__tests__/dashboardFallbackWidget.test.ts`). The study plan view
+`1.1.0` is a fork of 1.0.0 without this change; `1.1.1` has it.
+
+Later the same day the Grok symptom turned out to have a second cause: Grok had
+cached the tool list from before the release and kept rendering `1.0.0`. After
+the connector was reconnected, the buttons of `1.0.1` reached the server
+(`tools/call` from the client `connectors-manager`) and the links opened.
+
+### Version 1.0.2: hosts that cut the card off
+
+Grok on Android (app 1.29.0, 2026-12-06) shows the card at a fixed height,
+cuts off its end and does not let it scroll; the `ui/notifications/size-changed`
+the view sends has no effect there. The actions of a course were the last row of
+the card, so a learner on the phone never saw Refresh, All courses or the links.
+1.0.2 differs from 1.0.1 only in this:
+
+- On a course, the row of actions (Refresh, All courses, Open progress, Review
+  mistakes) comes right under the headline, before the figures, the domains,
+  the recommendation and the two footnotes. Every other screen is unchanged.
+- `appInfo.version` is `1.0.2`.
+
+It sends what 1.0.1 sends and shows the same nodes in every scenario of
+`client/src/__tests__/dashboardFallbackWidget.test.ts`, where the 1.0.1
+timeout cases run against both versions. The study plan view `1.1.0` keeps its
+actions at the end; `1.1.1` puts them first.
 
 ## Load budget
 
@@ -179,7 +231,7 @@ text answer.
 
 | Host / surface | Renders card | Open another course | Load progress | Matches the web | Text answer with the flag on | Old view or fallback after flag off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | PARTIAL (course list read in the card; no other single course opened) | PASS (7 of 7 courses) | PASS (one course in detail) | NOT_RUN | NOT_RUN |
+| Claude (claude.ai) | PASS | PASS (Physical AI opened from the course list) | PASS (7 of 7 courses) | PASS (one course in detail) | NOT_RUN | NOT_RUN |
 | ChatGPT | PASS | PASS | PASS (7 of 7 courses) | PASS (two courses) | NOT_RUN | NOT_RUN |
 | Claude Code CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | Codex CLI | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
@@ -192,7 +244,18 @@ cell observed on another run has one that also names its column.
 record (`client/src/seo/mcpCapabilities.mjs`).
 
 - `observed: Claude (claude.ai). 2026-12-05, release 0.1.127`
+- `observed: Claude (claude.ai) / Open another course. 2026-12-09, release 0.1.147`
 - `observed: ChatGPT. 2026-12-05, release 0.1.128`
+
+### Observations of 2026-12-09 (release 0.1.147)
+
+Read-only, in the owner's browser, driven by the agent, on the personal
+connector `/mcp/me` in claude.ai: the card for `ai-cloudops-engineer` rendered;
+"All courses" listed the 7 courses inside the card; "View progress" on Physical
+AI opened that course in the same card, with counts equal to a direct
+`academy_get_progress` call for the same account. A catalogue question in the
+same chat was answered through `academy_course`. This closes the `PARTIAL` of
+2026-12-05 for "Open another course".
 
 ### Observations of 2026-12-05 (release 0.1.127, flag on)
 
@@ -249,7 +312,7 @@ Quoted like the flag above; anything but `"on"` is off.
 | `ACADEMY_MCP_STUDY_PLAN` | `ACADEMY_MCP_DASHBOARD` | `/mcp/me` mounted | Behaviour | Boot line |
 | --- | --- | --- | --- | --- |
 | not `on` | any | any | Both endpoints answer as without the variable, byte for byte | none |
-| `on` | `on` | yes | View `1.1.0` served and linked, plan sent | `[mcp] dashboard study plan: on` |
+| `on` | `on` | yes | Views `1.1.0` and `1.1.1` served, `1.1.1` linked, plan sent | `[mcp] dashboard study plan: on` |
 | `on` | not `on` | yes | Inert: the pod boots and answers as without the variable | `[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: ACADEMY_MCP_DASHBOARD is not on` |
 | `on` | any | no | Inert: the pod boots, `/mcp/me` is 404 | `[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted` |
 
@@ -258,9 +321,9 @@ Neither case stops a boot, so switching `ACADEMY_MCP_AUTH` or
 
 ### What changes with the plan in effect
 
-- `academy_get_progress` links `ui://academy/dashboard/1.1.0`.
-  `ui://academy/dashboard/1.0.0` and `ui://mctl-academy/progress` stay listed
-  and readable with unchanged bytes.
+- `academy_get_progress` links `ui://academy/dashboard/1.1.1`.
+  `ui://academy/dashboard/1.0.0`, `1.0.1`, `1.0.2`, `1.1.0` and
+  `ui://mctl-academy/progress` stay listed and readable with unchanged bytes.
 - Its success result gains view-facing `_meta["ai.mctl.academy/plan"]` =
   `{ steps }`, one step per domain of the course. `content` and
   `structuredContent` do not change.
@@ -288,10 +351,10 @@ question. The key and its value serialize to at most 2 KiB for every course of
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/dashboard/1.1.0`, `text/html;profile=mcp-app`; immutable |
-| Source | `server/academy/dashboard-plan-widget.html`; SHA-256 pinned per URI in `tests/academy-mcp-study-plan.test.mjs` |
+| Resource | `ui://academy/dashboard/1.1.1` (linked) and `1.1.0`, `text/html;profile=mcp-app`; immutable |
+| Source | `server/academy/dashboard-plan-compact-widget.html` (1.1.1) and `dashboard-plan-widget.html` (1.1.0); SHA-256 pinned per URI in `tests/academy-mcp-study-plan.test.mjs` |
 | CSP metadata | as `1.0.0` |
-| Size | 33.2 KB raw, 8.9 KB gzip -9; same budget as `1.0.0` |
+| Size | 1.1.1: 35.1 KB raw, 9.4 KB gzip -9 (1.1.0: 33.2 KB, 8.9 KB); same budget as `1.0.0` |
 | Tools it may call | as `1.0.0`; the plan adds no call |
 | Links it adds (with `openLinks`) | per `work` step, one of `/mistakes?course=<id>` (the page has no domain filter) or `/practice?course=<id>&domain=<domainId>` |
 
@@ -302,7 +365,13 @@ question. The key and its value serialize to at most 2 KiB for every course of
 - A plan that does not agree with the numbers of the same result is not drawn at
   all: the card says "The study plan could not be read." and is otherwise
   unchanged.
-- For a result without a plan, `1.1.0` renders and sends what `1.0.0` does.
+- For a result without a plan, `1.1.0` renders and sends what `1.0.0` does, and
+  `1.1.1` what `1.0.2` does.
+- `1.1.1` is `1.0.2` with the plan section of `1.1.0`: it has the timeouts of
+  [1.0.1](#version-101-hosts-that-do-not-answer) and the actions-first order of
+  [1.0.2](#version-102-hosts-that-cut-the-card-off). A step link the host does
+  not open shows the address next to the button, as the other links do,
+  instead of replacing the button label.
 - The plan makes no readiness or certification claim; the card keeps its "This
   is not exam readiness." line.
 
@@ -372,7 +441,7 @@ mctl-gitops PR setting `ACADEMY_MCP_STUDY_PLAN: "off"` if the card reports an
 unreadable plan, the plan disagrees with the web beyond the
 [parity exceptions](#parity-with-the-web), or errors or latency of
 `academy_get_progress` rise. A host that cached
-`ui://academy/dashboard/1.1.0` is expected to get resource-not-found and fall
+`ui://academy/dashboard/1.1.0` or `1.1.1` is expected to get resource-not-found and fall
 back to the text answer until its connector is refreshed (not observed in any
 host). Nothing is stored, so there is nothing to undo, and older images ignore
 the variable.

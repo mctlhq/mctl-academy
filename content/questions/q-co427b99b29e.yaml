@@ -30,12 +30,12 @@ evidence:
   - source_id: src-co-iam-federations
     excerpt: you have access to your IdP admin portal and can get the SAML
       application metadata (login URL, identifier, certificate)
-    source_sha256: 2c1053988071f693034f92bd6fa788d0765d3e3ca342f0191b1c75b93191069f
+    source_sha256: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 77c6f2485ebb64774bae790f20a3f6666cf0fe1abec08811b00adb7745cb77c5
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 47208739bc138e089f5da5ffe5966fdaa74fc0a4939bfb8abb30461dd85b9ae4

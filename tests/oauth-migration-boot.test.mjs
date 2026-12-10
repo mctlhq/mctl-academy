@@ -60,7 +60,7 @@ describe("OAuth provider migration is part of the boot chain", () => {
             "1755600000000_oauth-ledger-lifecycle",
             "1755700000000_oauth-cimd-contacts",
             "1755800000000_oauth-cimd-client-assertion",
-            "1755900000000_oauth-dcr-class",
+            "1756100000000_oauth-dcr-class",
           ],
         );
       } finally {
@@ -134,7 +134,8 @@ describe("OAuth provider migration is part of the boot chain", () => {
       await migrateMain(db.url);
       cpSync(path.join(root, "migrations"), dir, { recursive: true });
       // Every OAuth migration is removed, and with them the later attempts
-      // index migration (#667, no OAuth table): only trailing files may be missing.
+      // index migration (#667), the practice-session tables and the mock-exam migration (no OAuth table):
+      // only trailing files may be missing.
       const oauthFiles = readdirSync(dir).filter((f) =>
         /oauth-(provider-schema|revocation|request-fence|ledger-lifecycle|cimd-contacts|cimd-client-assertion|dcr-class)/.test(
           f,
@@ -144,7 +145,11 @@ describe("OAuth provider migration is part of the boot chain", () => {
       const trailing = readdirSync(dir).filter((f) => f >= "1755200000000");
       assert.deepEqual(
         trailing.filter((f) => !oauthFiles.includes(f)),
-        ["1755500000000_attempts-user-question-latest-index.mjs"],
+        [
+          "1755500000000_attempts-user-question-latest-index.mjs",
+          "1755900000000_practice-sessions.mjs",
+          "1756000000000_mock-exam-sessions.mjs",
+        ],
       );
       for (const f of trailing) rmSync(path.join(dir, f));
       const run = () =>

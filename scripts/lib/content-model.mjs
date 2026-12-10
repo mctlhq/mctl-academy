@@ -468,6 +468,34 @@ export function checkBundleEligibility(question, sourcesById, receipts = null) {
   return { eligible: reasons.length === 0, reasons };
 }
 
+/**
+ * The options and sources of a question as the bundle carries them, in YAML order. One mapping for the bundle builder
+ * and the content lint, so the MCP pilot's disclosure digest (shared/mcp-pilot-allowlist.mjs) that the lint checks is
+ * computed over exactly what the server's bank holds.
+ *
+ * @param {any} question a validated question
+ * @param {Map<string, any>} sourcesById
+ * @returns {{ options: Array<{ id: string, text: string, correct: boolean, explanation: string }>,
+ *   sources: Array<{ title: string, url: string, excerpt: string }> }}
+ */
+export function bundleOptionsAndSources(question, sourcesById) {
+  return {
+    sources: question.evidence.map((ev) => {
+      const src = sourcesById.get(ev.source_id);
+      // Eligibility already guarantees this resolves; the throw names the id so
+      // a future loosening of that rule fails loudly instead of as a TypeError.
+      if (!src) throw new Error(`${question.id}: eligible question cites unknown source ${ev.source_id}`);
+      return { title: src.title, url: src.url, excerpt: ev.excerpt };
+    }),
+    options: question.options.map((o) => ({
+      id: o.id,
+      text: o.text,
+      correct: o.correct,
+      explanation: o.explanation,
+    })),
+  };
+}
+
 export function isEligibleForBundle(question, sourcesById, receipts = null) {
   return checkBundleEligibility(question, sourcesById, receipts).eligible;
 }

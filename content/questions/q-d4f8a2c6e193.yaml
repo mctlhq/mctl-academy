@@ -35,15 +35,15 @@ evidence:
   - source_id: src-pa-serverless-overview
     excerpt: "Train or fine-tune a model, preprocess data, run batch inference or
       evaluation → **Job**"
-    source_sha256: a1873f3e67935699ee267fa84c7679f838fb948f7e3c2a98254f8f95e0b63deb
+    source_sha256: 45b88664ea0d402123f47623c762c17b88dee807b42350131609fb20e704fd06
   - source_id: src-pa-serverless-overview
     excerpt: "Non-interactive, terminates upon task completion or timeout"
-    source_sha256: a1873f3e67935699ee267fa84c7679f838fb948f7e3c2a98254f8f95e0b63deb
+    source_sha256: 45b88664ea0d402123f47623c762c17b88dee807b42350131609fb20e704fd06
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: b0bd5d5cbb9ca7e1475eb799d5ea7f4683a7f89125a81f99b2cedde13a78f09b
+  by: agent:drift-reviewer-a1
+  at: 2026-12-07T18:37:25Z
+  content_sha256: 40954fe3054be219f19c9980b6274e6ba2b4b7d1723bb285a3ec039c01e9a8c3

@@ -18,6 +18,7 @@
  */
 
 import { isNoindexRoute } from "../../client/src/seo/spaRoutes.mjs";
+import { APP_FRAME_CSP, isAppFramePath } from "../academy/app-frame.mjs";
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://stats.mctl.ai",
@@ -31,7 +32,25 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-function securityHeaderEntries() {
+/**
+ * The first-party MCP App frame (server/academy/app-frame.mjs) is the one
+ * document this site lets itself frame. It gets its own policy, never the
+ * page's: no network, only the view's hashed script, sandboxed, framable by
+ * this origin only, and never indexed.
+ */
+function frameHeaderEntries() {
+  return [
+    ["Content-Security-Policy", APP_FRAME_CSP],
+    ["X-Frame-Options", "SAMEORIGIN"],
+    ["X-Content-Type-Options", "nosniff"],
+    ["Referrer-Policy", "no-referrer"],
+    ["Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"],
+    ["X-Robots-Tag", "noindex, nofollow"],
+  ];
+}
+
+function securityHeaderEntries(path = "") {
+  if (isAppFramePath(path)) return frameHeaderEntries();
   const entries = [
     ["Content-Security-Policy", CSP],
     // Redundant with the CSP's frame-ancestors 'none' for any browser that
@@ -66,7 +85,7 @@ export { isNoindexRoute };
  * ship a 500 with no security headers at all.
  */
 export function applySecurityHeaders(c) {
-  for (const [name, value] of securityHeaderEntries()) {
+  for (const [name, value] of securityHeaderEntries(c.req?.path)) {
     c.header(name, value);
   }
   if (isNoindexRoute(c.req?.path)) {
@@ -83,7 +102,7 @@ export function applySecurityHeaders(c) {
  * hono/http-exception.js), never the immutable-header Response.redirect().
  */
 export function applySecurityHeadersToResponse(res, path = "") {
-  for (const [name, value] of securityHeaderEntries()) {
+  for (const [name, value] of securityHeaderEntries(path)) {
     res.headers.set(name, value);
   }
   if (isNoindexRoute(path)) {

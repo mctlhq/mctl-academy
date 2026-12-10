@@ -15,11 +15,11 @@
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
 import { isAllowedSourceUrl, movedTo, pinnedCommitOf } from "./lib/content-model.mjs";
 import { storeFromEnv, sha256 } from "./lib/snapshot-store.mjs";
+import { isMainModule } from "./lib/entry-point.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
@@ -373,7 +373,7 @@ export function parseCaptureArgs(argv) {
   return out;
 }
 
-const args = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.slice(2) : null;
+const args = isMainModule(import.meta.url) ? process.argv.slice(2) : null;
 
 if (args && parseMode(args) === "check") {
   const markDrifted = args.includes("--mark-drifted");

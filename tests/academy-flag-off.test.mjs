@@ -26,7 +26,7 @@ test("flag off: /mcp does not exist, for any method", async () => {
 
 test("flag off: /api/mcp-status reports everything off", async () => {
   const res = await app.request("/api/mcp-status");
-  assert.deepEqual(await res.json(), { catalog: false, personal: false });
+  assert.deepEqual(await res.json(), { catalog: false, personal: false, showcase: false });
 });
 
 test("flag off: no protected-resource-metadata path is served", async () => {
@@ -52,4 +52,10 @@ test("flag off: OAuth and well-known paths answer as on base 929b216, and the ro
     app.routes.map((r) => `${r.method} ${r.path}`),
     expected,
   );
+});
+
+test("flag off: the first-party app frame is not served", async () => {
+  const res = await app.request("/app-frame/catalog/1.1.0");
+  assert.notEqual((await res.text()).includes("mctl-academy-catalog"), true);
+  assert.equal(res.headers.get("x-frame-options"), "DENY");
 });

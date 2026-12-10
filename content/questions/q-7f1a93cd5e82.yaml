@@ -39,7 +39,7 @@ options:
       of filesystem buckets, so the two types do not support this identically."
 evidence:
   - source_id: src-nb-object-storage-buckets-filesystem-buckets
-    source_sha256: 39ffc6d238aed9fcf91fa7275d8e5a37c4248c3384db716af0c8b9e2c94a9ebb
+    source_sha256: 3dafe7829c463332a1f31633bed273d9399941ae3802deb07fbd5a926e4cc1cc
     excerpt: "After you create a bucket, you cannot change its type from regular to
       filesystem or from filesystem to regular."
     locator: "How to manage filesystem buckets, Limitations"
@@ -48,6 +48,6 @@ authored:
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 73a0a86f9bf2e3a6a571488c7999971725cd0a8255719cb43f3ceeca810168d3
+  by: agent:drift-reviewer-a2
+  at: 2026-12-07T18:50:38Z
+  content_sha256: d70e10eddefaf1d59027f981933396ed600e374317e21c94a420c09bab61b366

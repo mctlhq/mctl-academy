@@ -14,7 +14,13 @@ id is typed and no operator registers anything. Off by default.
     public clients, PKCE only;
   - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
     ChatGPT uses this stable URL because the server returns `iss` on
-    authorization responses (RFC 9207). Its per-callback form is not accepted;
+    authorization responses (RFC 9207);
+  - The OpenAI Platform directory scanner uses the one callback-specific
+    document named by `OPENAI_REVIEW_CLIENT_ID` in `server/academy/mcp-auth.mjs`.
+    When the scanner omits OAuth parameters, its connection defaults to
+    Academy's personal MCP resource and read-only progress scope with refresh
+    access. An explicitly different resource is rejected; the provider still
+    requires consent, PKCE, the registered redirect, and client authentication;
   - `https://grok.com/oauth/mcp-client.json` (Grok on grok.com and
     console.x.ai): a public client, PKCE only;
   - `https://cursor.com/oauth/mcp-client.json` (Cursor agents and bot, callbacks
@@ -29,6 +35,12 @@ id is typed and no operator registers anything. Off by default.
   - `https://agentspodium.com/oauth/mcp/clients/<pod>/<server>.json` (Hermes
     Agent): one document per pod, public client. Any pod may connect: the
     redirect URIs sit on agentspodium.com, which AgentsPodium owns.
+  - `https://glama.ai/api/app/mcp/oauth/client-metadata.json` (Glama): a public
+    client, PKCE only, with its one callback on glama.ai. Glama's directory
+    health-checks a listed connector hourly with a test profile the owner signs
+    into; until this entry the profile stopped at `invalid_client` ("client_id
+    URL is not permitted by the server's fetch policy") and the `/mcp/me`
+    listing showed as unhealthy.
 
 ## Client authentication
 

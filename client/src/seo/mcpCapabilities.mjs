@@ -181,7 +181,8 @@ export const MCP_CAPABILITY_ROWS = Object.freeze([
   // docs/mcp-personal-dashboard.md, "Live matrix": the dashboard card on /mcp/me.
   ...dashboardLine(
     { client: "claude", surface: "Claude (claude.ai)", observedAt: "2026-12-05", serverRelease: "0.1.127" },
-    ["pass", "partial", "pass", "pass", "not_run", "not_run"],
+    ["pass", "pass", "pass", "pass", "not_run", "not_run"],
+    { card_open_course: { observedAt: "2026-12-09", serverRelease: "0.1.147" } },
   ),
   ...dashboardLine(
     { client: "chatgpt", surface: "ChatGPT", observedAt: "2026-12-05", serverRelease: "0.1.128" },

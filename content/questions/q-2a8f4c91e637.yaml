@@ -41,12 +41,12 @@ options:
       Serverless AI endpoints at all, so this scenario isn't a restart-policy
       case to begin with."
 evidence:
-  - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
+  - source_id: src-nb-serverless-reliability-auto-restarts
+    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
     excerpt: "Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)."
     locator: "Automatic job restarts, When jobs aren't restarted"
-  - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
+  - source_id: src-nb-serverless-reliability-auto-restarts
+    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
     excerpt: "If the container exits with a non-zero exit code, Serverless AI
       automatically restarts it."
     locator: "Automatic job restarts, Configuring automatic restarts"
@@ -55,6 +55,6 @@ authored:
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 9c8e2fe7f0cb01ec74e5288b6fe05ccbb77a2ae480aa3a55916eca076551f823
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: 255630c23f499107f29d4c75deaf639c5c7ea56b997f26fac097db15c6273cf7

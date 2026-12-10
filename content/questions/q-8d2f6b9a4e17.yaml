@@ -39,14 +39,14 @@ options:
       available for Serverless AI endpoints, so moving the workload to an
       endpoint would remove the restart capability jobs already have."
 evidence:
-  - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
+  - source_id: src-nb-serverless-reliability-auto-restarts
+    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
     excerpt: "design your workload to be resumable, for example, write and resume
       from checkpoints, and resubmit the job rather than relying on automatic
       restarts"
     locator: "When jobs aren't restarted, tip"
-  - source_id: src-nb-serverless-jobs-auto-restarts
-    source_sha256: 122a71296ca7ea6591c22ca1e74b7df7d20341989b84ee977764e99e8080c369
+  - source_id: src-nb-serverless-reliability-auto-restarts
+    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
     excerpt: "The restart policy responds only to the container's own exit code. It
       doesn't recover from:"
     locator: "When jobs aren't restarted"
@@ -55,6 +55,6 @@ authored:
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 4199d811198c019deb4d734d80260993bbef51ff3b87c3a2c88859f55060bb4a
+  by: agent:drift-reviewer-c
+  at: 2026-12-07T21:59:28Z
+  content_sha256: eb19f73206d8d4a361037e57ae013e62f24a2ad79218443996d5c95a0d932144
