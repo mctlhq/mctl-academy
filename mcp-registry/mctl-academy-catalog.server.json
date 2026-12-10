@@ -3,7 +3,7 @@
   "name": "io.github.mctlhq/mctl-academy-catalog",
   "title": "MCTL Academy catalog",
   "description": "MCTL Academy course catalog: courses, exam domains and weights, mock exam format. No sign-in.",
-  "version": "0.1.152",
+  "version": "0.1.153",
   "websiteUrl": "https://academy.mctl.ai/mcp-guide",
   "repository": {
     "url": "https://github.com/mctlhq/mctl-academy",

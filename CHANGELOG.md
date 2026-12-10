@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.153](https://github.com/mctlhq/mctl-academy/compare/0.1.152...0.1.153) (2026-12-10)
+
+
+### Features
+
+* **content:** list the 30 approved MCP pilot questions ([38b631d](https://github.com/mctlhq/mctl-academy/commit/38b631d3f2105d61157e56d586a19e5df87b3087))
+* **mcp:** add the pilot's app-only practice write tools ([02f9313](https://github.com/mctlhq/mctl-academy/commit/02f931300bd9f783db354389459d0414cca70afe))
+
+
+### Bug Fixes
+
+* **mcp:** judge token expiry by the clock in writes ([4eb8d50](https://github.com/mctlhq/mctl-academy/commit/4eb8d5062296c5341e81bf2aca1aa96b444db66d))
+* **mcp:** keep failure text out of read results ([6cc5bfb](https://github.com/mctlhq/mctl-academy/commit/6cc5bfb10b1b25267bfc0eeef23bfec9d6f302d1))
+* **mcp:** keep failure text out of write results ([cc774ac](https://github.com/mctlhq/mctl-academy/commit/cc774ac1584562328ac89756e909c4c41167ce4c))
+* **mcp:** support the OpenAI directory review scanner ([9fb5f5e](https://github.com/mctlhq/mctl-academy/commit/9fb5f5ec4376ce2c06b79e068caa701799e8feb7))
+* **mcp:** support the OpenAI directory review scanner ([2483792](https://github.com/mctlhq/mctl-academy/commit/24837927a35f668661db7b1a3bdef5381f95bbaf))
+* type and format scanner OAuth parameters ([9bdabfc](https://github.com/mctlhq/mctl-academy/commit/9bdabfcf5449fe6d4abc101bc1ccc57efc8d747d))
+
 ## [0.1.152](https://github.com/mctlhq/mctl-academy/compare/0.1.151...0.1.152) (2026-12-10)
 
 
