@@ -9,6 +9,7 @@ import { MCP_CAPABILITY_ROWS, MCP_STAGES } from "../client/src/seo/mcpCapabiliti
 import {
   CURSOR_INSTALL_LINK,
   MCP_CAPABILITY_NAMES,
+  MCP_GLAMA_URL,
   MCP_GUIDE_CAPABILITIES,
   MCP_HOSTS,
   MCP_ME_URL,
@@ -62,6 +63,7 @@ test("/mcp-guide: 200, indexable, own canonical, own title, content without Java
   assert.ok(html.includes("academy_catalog") && html.includes("academy_course"));
   assert.ok(html.includes(MCP_URL));
   assert.ok(html.includes(MCP_ME_URL) && html.includes(MCP_PERSONAL_TOOL.name));
+  assert.ok(html.includes(`<a href="${MCP_GLAMA_URL}">Glama directory</a>`));
 });
 
 test("/mcp-guide is in the sitemap and /mcp is not a SPA page", async () => {

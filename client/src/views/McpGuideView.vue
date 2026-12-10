@@ -4,6 +4,7 @@ import { MButton } from "@mctlhq/ui";
 import { loadMcpStatus, mcpAvailability, mcpPersonalAvailability } from "../services/mcpStatus";
 import { RouterLink } from "vue-router";
 import {
+  MCP_GLAMA_URL,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_NEVER,
@@ -343,7 +344,8 @@ async function copyUrl(key: string, url: string) {
       <RouterLink to="/">Back to the courses</RouterLink> · <a :href="PRIVACY_PATH">Privacy</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md">Legal</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/SOURCES.md">Source policy</a> ·
-      <a href="https://github.com/mctlhq/mctl-academy">Repository</a>
+      <a href="https://github.com/mctlhq/mctl-academy">Repository</a> ·
+      <a :href="MCP_GLAMA_URL">Glama directory</a>
     </p>
   </section>
 </template>
