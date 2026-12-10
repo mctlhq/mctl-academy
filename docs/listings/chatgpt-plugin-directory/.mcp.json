@@ -12,7 +12,9 @@
               "mode": "cimd"
             },
             "resource": "https://academy.mctl.ai/mcp/me",
-            "defaultScopes": ["academy:progress.read", "offline_access"]
+            "defaultScopes": ["academy:progress.read", "offline_access"],
+            "authorizationServerBase": "https://academy.mctl.ai/api/auth",
+            "baseScopes": ["academy:progress.read"]
           }
         }
       }
