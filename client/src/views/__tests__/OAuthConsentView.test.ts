@@ -5,6 +5,7 @@ import {
   COPY_CANNOT_READ,
   COPY_DISCONNECT,
   COPY_LEAVES_ACADEMY,
+  COPY_PRACTICE_KEPT,
   COPY_PRACTICE_READS,
   COPY_PRACTICE_REMAINS,
   COPY_PRACTICE_WRITES,
@@ -108,16 +109,31 @@ describe("OAuthConsentView", () => {
     expect(text).toContain(COPY_PRACTICE_READS);
     expect(text).toContain(COPY_PRACTICE_WRITES);
     expect(text).toContain(COPY_PRACTICE_REMAINS);
+    expect(text).toContain(COPY_PRACTICE_KEPT);
     expect(text).not.toContain(COPY_CANNOT_READ);
     expect(buttons(w)).toEqual(["Deny", "Allow"]);
   });
 
-  it("a read-only practice request omits the write sentence", async () => {
+  it("a read-only practice request omits the write sentence and keeps the other terms", async () => {
     visit("client_id=example-host&scope=academy%3Apractice.read&sig=s");
     const text = (await mountView()).text();
     expect(text).toContain(COPY_PRACTICE_READS);
+    expect(text).toContain(COPY_PRACTICE_REMAINS);
+    expect(text).toContain(COPY_PRACTICE_KEPT);
     expect(text).not.toContain(COPY_PRACTICE_WRITES);
     expect(text).not.toContain(COPY_READS);
+  });
+
+  it("a progress-only request says nothing about practice terms", async () => {
+    const text = (await mountView()).text();
+    expect(text).toContain(COPY_CANNOT_READ);
+    for (const sentence of [
+      COPY_PRACTICE_READS,
+      COPY_PRACTICE_WRITES,
+      COPY_PRACTICE_REMAINS,
+      COPY_PRACTICE_KEPT,
+    ])
+      expect(text).not.toContain(sentence);
   });
 
   it("states the stays-connected sentence only when offline_access is requested", async () => {

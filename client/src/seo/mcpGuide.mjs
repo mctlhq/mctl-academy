@@ -79,10 +79,14 @@ export const MCP_PERSONAL_HOSTS = Object.freeze([
   },
 ]);
 
-/** What the personal endpoint can and cannot do, in the words of PRIVACY.md. */
+/**
+ * What the personal endpoint can and cannot do. The "cannot read" fact is the sentence
+ * of PRIVACY.md and of the consent page (COPY_CANNOT_READ), word for word;
+ * consentCopy.test.ts holds the three together.
+ */
 export const MCP_PERSONAL_FACTS = Object.freeze([
   "Read-only counts of your own progress, for one course at a time. Only attempts saved to your account are counted.",
-  "It cannot read your answers, the questions, your e-mail address, your name or any account id.",
+  "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id.",
   "Each app needs your approval. Disconnect it at any time under Connected apps in your account menu.",
 ]);
 

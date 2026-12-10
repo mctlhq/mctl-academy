@@ -253,7 +253,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "So the app you allowed can read your progress, and so you can disconnect it"
+            "text": "So the app you allowed can read your progress and, with practice access, read your practice sessions and, if you also allowed it, record answers in them, and so you can disconnect it"
           }
         ],
         [
@@ -622,13 +622,13 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
+          "text": "Of your progress, it can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "It cannot read your answers, the questions, your e-mail address, your name or any account id."
+          "text": "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id."
         }
       ],
       [
@@ -656,8 +656,56 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
+        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer (except with practice access) or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
       }
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "content": [
+      {
+        "kind": "text",
+        "text": "Practice access (limited trial)"
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:"
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "items": [
+      [
+        {
+          "kind": "text",
+          "text": "It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Answers recorded through an app cannot be removed separately. They stay until you clear your history or delete your account; backups keep them for about 14 days more. Disconnecting the app does not remove them."
+        }
+      ]
     ]
   },
   {
@@ -675,7 +723,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
+        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you and, with practice access, to the app you allowed. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
       }
     ]
   },
@@ -803,7 +851,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you."
+        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you and, within the limits described under Connected apps (MCP), to an app you allowed."
       }
     ]
   },
