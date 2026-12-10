@@ -75,6 +75,25 @@ Authorization steps NOT included (none exists yet, #746):
 
 Each of these will add to every figure above.
 
+### The pilot's own submit (issue #746, PR5): LOCAL
+
+Script: `node tests/session-app/mcp-pilot-submit-bench.mjs` (needs `DATABASE_URL`). The same request path through the
+production handler, with every step the list above leaves out except the last: the bearer check on a real token row,
+the consent reads, the consent lock and the token re-read inside the write transaction, the question list (30 of 312
+synthetic questions), the view receipt verified and minted, and the production limits. 200,000 attempts of 700 other
+learners; the pilot is one account, so the submits are sequential. Five runs of 300 measured submits after 30 warm-up
+submits, p95 by nearest rank, limit 200 ms on every run.
+
+Run of 2026-12-10 (a laptop busy with other work, load average 27 falling to 19):
+
+| Era | submit p50 ms (range of five runs) | submit p95 ms (range) | worst run |
+| --- | --- | --- | --- |
+| 2025-11-25 and older | 4.98 to 5.24 | 5.73 to 6.14 | 6.14 |
+| 2026-07-28 | 5.36 to 6.23 | 6.59 to 10.90 | 10.90 |
+
+Met. The figures are not comparable with the table above, which ran 15 learners at once, and they leave out the
+network (Cloudflare, Traefik) and the host.
+
 ## View 2.0.0 (issue #711, A8a tasks 2, 3 and 5): mock screens
 
 View: `tests/session-app/session-widget-2.0.0.html`, URI `ui://academy/session/2.0.0`, SHA-256

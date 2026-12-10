@@ -1,6 +1,7 @@
 /**
- * The practice session tools of /mcp/me (issue #746, the read phase): `academy_get_session`, model- and app-visible and
- * linked to the session view, `academy_session_results`, app-only, and the view itself. They exist only for a request
+ * The practice session tools of /mcp/me (issue #746). The read phase: `academy_get_session`, model- and app-visible and
+ * linked to the session view, `academy_session_results`, app-only, and the view itself. The write phase adds the three
+ * app-only tools of mcp-write-tools.mjs, which holds what is theirs alone. They exist only for a request
  * that passed the pilot's eligibility (the pilot pair inside the window, with the question list loaded; see
  * ../pilot-config.mjs and mcp-practice.mjs), and even then every call checks again, because a tool list is advice, not
  * authorization: the window must be open, the effective scopes (the token's scopes that the stored consent also holds)
@@ -11,8 +12,11 @@
  * the required effective scopes is answered by the router with HTTP 403 and a `Bearer error="insufficient_scope"`
  * challenge whose scope list is the union of the baseline, the consented and the required scopes (`challengeFor`).
  *
- * The read phase registers no write tool. What leaves the server (D3-P): the current question with its options; in
- * the results the stem and the outcome of each item. Never a source excerpt, never an option list or key in the
+ * The read phase registers no write tool, and its answers are the same bytes whether the write tools exist in the build
+ * or not: the two `_meta` keys an answering card needs, `answerable` and the view receipt, are there only while the
+ * write phase is in effect and the effective scopes hold `academy:practice.write`. What leaves the server (D3-P): the
+ * current question with its options; in the results the stem and the outcome of each item; after an answer, its
+ * feedback (mcp-write-tools.mjs). Never a source excerpt, never an option list or key in the
  * results, never any bank text in the `content` of a result: `content` is one fixed line per tool. Identity comes only
  * from the verified token, and the service is called on the `mcp` channel, so a mock exam is refused (D2, A7-D3).
  *
@@ -30,8 +34,18 @@ import { READ_ONLY } from "../mcp-result.mjs";
 import { SessionError } from "./errors.mjs";
 import { ContentNotPermitted } from "./content-gate.mjs";
 import { SESSION_APP_URI, registerSessionWidget } from "./session-widget.mjs";
+import {
+  WRITE_CONTENT_TEMPLATES,
+  WRITE_REQUIRED_SCOPES,
+  WRITE_SCHEMAS,
+  WRITE_SCOPE,
+  WriteNotAuthorized,
+  registerWriteTools,
+} from "./mcp-write-tools.mjs";
 
 export const COURSE_KEY = "ai.mctl.academy/course";
+export const ANSWERABLE_KEY = "ai.mctl.academy/answerable";
+export const RECEIPT_KEY = "ai.mctl.academy/viewReceipt";
 export const READ_SCOPE = "academy:practice.read";
 /** The scopes the read tools and the view need, beyond nothing: R13. */
 export const READ_REQUIRED_SCOPES = Object.freeze(["academy:progress.read", READ_SCOPE]);
@@ -42,9 +56,17 @@ export const CONTENT_TEMPLATES = Object.freeze({
   academy_get_session: "Practice session state. Open it in the practice card.",
   academy_session_results: "Practice session results.",
 });
+/** The tools of the read phase. */
 export const PILOT_TOOLS = Object.freeze(
   /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */ (Object.keys(CONTENT_TEMPLATES)),
 );
+/** The tools the write phase adds. */
+export const WRITE_TOOLS = Object.freeze(
+  /** @type {Array<keyof typeof WRITE_CONTENT_TEMPLATES>} */ (Object.keys(WRITE_CONTENT_TEMPLATES)),
+);
+/** @typedef {keyof typeof CONTENT_TEMPLATES | keyof typeof WRITE_CONTENT_TEMPLATES} PracticeTool */
+const TEMPLATES = Object.freeze({ ...CONTENT_TEMPLATES, ...WRITE_CONTENT_TEMPLATES });
+const isWrite = (/** @type {PracticeTool} */ name) => Object.hasOwn(WRITE_CONTENT_TEMPLATES, name);
 
 const uuid = z.string().uuid();
 const SCHEMAS = {
@@ -62,6 +84,7 @@ const SCHEMAS = {
       limit: z.number().int().min(1).max(10).optional(),
     })
     .strict(),
+  ...WRITE_SCHEMAS,
 };
 
 /**
@@ -125,17 +148,19 @@ function sameUri(uri, target) {
 /**
  * The pilot targets of one JSON-RPC body (a message or a batch): tool names, the names of the calls whose arguments
  * the SDK will refuse on the tool's input schema, and whether the view is read.
+ * @param {any} body
+ * @param {readonly PracticeTool[]} served the tools this request has; a call of any other is an unknown tool's
  */
-function targetsOf(/** @type {any} */ body) {
+function targetsOf(body, served) {
   const messages = Array.isArray(body) ? body : [body];
-  /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */
+  /** @type {PracticeTool[]} */
   const tools = [];
-  /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */
+  /** @type {PracticeTool[]} */
   const invalid = [];
   let view = false;
   for (const m of messages) {
-    if (m?.method === "tools/call" && PILOT_TOOLS.includes(m?.params?.name)) {
-      const name = /** @type {keyof typeof CONTENT_TEMPLATES} */ (m.params.name);
+    if (m?.method === "tools/call" && served.includes(m?.params?.name)) {
+      const name = /** @type {PracticeTool} */ (m.params.name);
       tools.push(name);
       if (!SCHEMAS[name].safeParse(m.params.arguments ?? {}).success) invalid.push(name);
     }
@@ -153,6 +178,8 @@ function targetsOf(/** @type {any} */ body) {
  *   row of the pair, one array per row; throws when it cannot be read
  * @param {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} deps.gate the content gate (the
  *   `gate` hook of the session service)
+ * @param {import("./mcp-write-tools.mjs").WriteDeps} [deps.write] what the write tools need. Present only with
+ *   ACADEMY_MCP_SESSION_WRITE on; without it there is no write phase at any instant
  * @param {(line: string) => void} [deps.log] the timing line
  * @param {() => Date} [deps.now]
  */
@@ -162,6 +189,7 @@ export function createPracticeMcp({
   allowlist,
   consentRows,
   gate,
+  write,
   log = (line) => console.log(line),
   now = () => new Date(),
 }) {
@@ -201,51 +229,69 @@ export function createPracticeMcp({
     return pilot.isPilotPair({ userId: authInfo?.extra?.userId, clientId: authInfo?.clientId }, now());
   }
 
+  /** The write phase for this request at this instant: the read phase, the WRITE flag, and W reached. @param {any} authInfo */
+  const writable = (authInfo) => write !== undefined && eligible(authInfo) && pilot.writeOpen(now());
+
   /**
-   * Whether the effective scopes cover the read phase, and the consented scopes. The effective scopes are the token's
+   * The consented scopes, and whether the effective scopes cover a required set. The effective scopes are the token's
    * scopes that one stored consent row also holds: the required scopes are covered only when a single row holds all
    * of them, as the database's consent rule reads a consent, never when they are split across two rows of the pair.
    * The union of the rows is only the challenge's scope list. Read on every call; a failed read throws.
    * @param {any} authInfo
-   * @returns {Promise<{ consented: string[], covered: boolean }>}
+   * @returns {Promise<{ consented: string[], covers: (required: readonly string[]) => boolean }>}
    */
   async function scopesOf(authInfo) {
     const rows = await consentRows(String(authInfo.extra.userId), String(authInfo.clientId));
     const token = Array.isArray(authInfo.scopes) ? authInfo.scopes : [];
-    const covered = rows.some((row) =>
-      READ_REQUIRED_SCOPES.every((s) => row.includes(s) && token.includes(s)),
-    );
-    return { consented: [...new Set(rows.flat())], covered };
+    const covers = (/** @type {readonly string[]} */ required) =>
+      rows.some((row) => required.every((s) => row.includes(s) && token.includes(s)));
+    return { consented: [...new Set(rows.flat())], covers };
   }
 
   /**
-   * @param {any} extra
-   * @param {{ limit?: boolean }} [options] count the call against the per-learner limit (tool calls, not view reads)
-   * @returns {Promise<{ userId: string, clientId: string } | { fail: any }>}
+   * @typedef {{ userId: string, clientId: string, tokenRowId: unknown, answerable: boolean }} Caller `answerable`: the
+   *   write phase is in effect and the effective scopes cover a write, so a card may offer an answer
    */
-  async function guard(extra, { limit = true } = {}) {
+
+  /**
+   * @param {any} extra
+   * @param {{ limit?: boolean, writes?: boolean }} [options] `limit`: count the call against the per-learner limit
+   *   (tool calls, not view reads); `writes`: the call is one of the write tools
+   * @returns {Promise<Caller | { fail: any }>}
+   */
+  async function guard(extra, { limit = true, writes = false } = {}) {
     const authInfo = authInfoOf(extra);
     const userId = authInfo?.extra?.userId;
     if (typeof userId !== "string" || userId === "") return { fail: refusal("unauthorized") };
     // Not eligible (or the window ended): the same answer as for a tool that does not exist.
-    if (!eligible(authInfo)) return { fail: refusal("not_available") };
-    /** @type {boolean} */
-    let covered;
+    const open = writable(authInfo);
+    if (writes ? !open : !eligible(authInfo)) return { fail: refusal("not_available") };
+    /** @type {Awaited<ReturnType<typeof scopesOf>>["covers"]} */
+    let covers;
     try {
-      ({ covered } = await scopesOf(authInfo));
+      ({ covers } = await scopesOf(authInfo));
     } catch {
       // Could not read the consent: a failure, never "no consent".
       return { fail: refusal("unavailable") };
     }
     // The router answers this with the HTTP 403 challenge before the call is dispatched; this is the same check again,
     // for a consent that changed in between.
-    if (!covered) return { fail: refusal("insufficient_scope") };
+    const answerable = open && covers(WRITE_REQUIRED_SCOPES);
+    if (writes ? !answerable : !covers(READ_REQUIRED_SCOPES)) return { fail: refusal("insufficient_scope") };
     if (limit && !allowed(userId)) return { fail: busy() };
-    return { userId, clientId: String(authInfo.clientId) };
+    return {
+      userId,
+      clientId: String(authInfo.clientId),
+      tokenRowId: authInfo.extra.tokenRowId,
+      answerable,
+    };
   }
 
+  const securitySchemes = (/** @type {string[]} */ ...scopes) => [
+    { type: "oauth2", scopes: [...MCP_AUTH_INVARIANTS.scopes, ...scopes] },
+  ];
   const surface = (/** @type {string} */ name) => ({
-    securitySchemes: [{ type: "oauth2", scopes: [...MCP_AUTH_INVARIANTS.scopes, READ_SCOPE] }],
+    securitySchemes: securitySchemes(READ_SCOPE),
     ui:
       name === "academy_get_session"
         ? { resourceUri: SESSION_APP_URI, visibility: ["model", "app"] }
@@ -259,31 +305,60 @@ export function createPracticeMcp({
   };
 
   /**
-   * @param {keyof typeof CONTENT_TEMPLATES} name
-   * @param {(svc: any, userId: string, args: any, hooks: any) => Promise<any>} run
-   * @param {(payload: any) => any} shape
-   * @param {boolean} withCourse put the course key on every answer of the service (get only, design.md)
+   * The `_meta` of an answer of get, start or submit: the course key; and, only for a caller that may answer, the
+   * `answerable` flag and a fresh view receipt for the question the snapshot shows.
+   * @param {any} rt @param {Caller} who @param {any} [snapshot]
    */
-  const handler = (name, run, shape, withCourse) => {
+  const metaOf = (rt, who, snapshot) => {
+    const course = courseMeta(rt);
+    if (!who.answerable || write === undefined) return course;
+    const item = snapshot?.currentItem;
+    return {
+      ...course,
+      [ANSWERABLE_KEY]: true,
+      ...(item
+        ? {
+            [RECEIPT_KEY]: write.receipts.mint({
+              userId: who.userId,
+              clientId: who.clientId,
+              sessionId: snapshot.sessionId,
+              sessionVersion: snapshot.sessionVersion,
+              position: item.position,
+              questionRevision: item.questionRevision,
+            }),
+          }
+        : {}),
+    };
+  };
+
+  /**
+   * @param {PracticeTool} name
+   * @param {(svc: any, userId: string, args: any, hooks: { gate: typeof gate }, who: Caller, bank: any) => Promise<any>} run
+   *   calls the service with at least the content gate among its hooks
+   * @param {(payload: any) => any} shape
+   * @param {boolean} withMeta put the keys of `metaOf` on every answer of the service (get, start and submit, design.md)
+   */
+  const handler = (name, run, shape, withMeta) => {
     /** @param {any} args @param {any} extra */
     const inner = async (args, extra) => {
-      const g = await guard(extra);
+      const g = await guard(extra, { writes: isWrite(name) });
       if ("fail" in g) return g.fail;
       const rt = runtime();
       if (rt === undefined) return refusal("not_available");
-      const meta = withCourse ? courseMeta(rt) : undefined;
+      const meta = (/** @type {any} */ snapshot) => (withMeta ? metaOf(rt, g, snapshot) : undefined);
       try {
-        const payload = shape(await run(rt.service, g.userId, args, { gate }));
+        const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
+        const _meta = meta(payload.snapshot);
         return {
-          content: [{ type: /** @type {const} */ ("text"), text: CONTENT_TEMPLATES[name] }],
+          content: [{ type: /** @type {const} */ ("text"), text: TEMPLATES[name] }],
           structuredContent: payload,
-          ...(meta ? { _meta: meta } : {}),
+          ...(_meta ? { _meta } : {}),
         };
       } catch (err) {
-        if (err instanceof ContentNotPermitted) return refusal("content_not_permitted", { meta });
+        if (err instanceof ContentNotPermitted) return refusal("content_not_permitted", { meta: meta() });
+        if (err instanceof WriteNotAuthorized) return refusal("invalid_token");
         if (err instanceof SessionError) {
-          const snapshot = err.snapshot ? shape({ snapshot: err.snapshot }).snapshot : undefined;
-          return refusal(err.code, { snapshot, meta });
+          return refusal(err.code, { snapshot: err.snapshot, meta: meta(err.snapshot) });
         }
         throw err;
       }
@@ -305,6 +380,8 @@ export function createPracticeMcp({
   return Object.freeze({
     /** Whether this request gets the session tools at all. @param {any} authInfo */
     resolve: async (/** @type {any} */ authInfo) => eligible(authInfo),
+    /** Whether the write tools are among them. @param {any} authInfo */
+    writes: (/** @type {any} */ authInfo) => writable(authInfo),
     /**
      * The step-up of an eligible request: the scope list of the HTTP 403 `insufficient_scope` challenge when the body
      * calls a pilot tool or reads the view without the required effective scopes, else null. Throws when the consent
@@ -316,7 +393,8 @@ export function createPracticeMcp({
      * @returns {Promise<string[] | null>}
      */
     async challengeFor(authInfo, body, started) {
-      const { tools, invalid, view } = targetsOf(body);
+      const served = writable(authInfo) ? [...PILOT_TOOLS, ...WRITE_TOOLS] : PILOT_TOOLS;
+      const { tools, invalid, view } = targetsOf(body, served);
       if ((tools.length === 0 && !view) || !eligible(authInfo)) return null;
       /** @type {Awaited<ReturnType<typeof scopesOf>>} */
       let read;
@@ -327,17 +405,21 @@ export function createPracticeMcp({
         for (const tool of tools) timing(tool, "unavailable", started);
         throw err;
       }
-      const { consented, covered } = read;
-      if (covered) {
+      const { consented, covers } = read;
+      const required = tools.some(isWrite) ? WRITE_REQUIRED_SCOPES : READ_REQUIRED_SCOPES;
+      if (covers(required)) {
         // The SDK refuses these on their input schema before any handler runs; this is their one timing line (R28).
         for (const tool of invalid) timing(tool, "invalid_params", started);
         return null;
       }
       for (const tool of tools) timing(tool, "insufficient_scope", started);
-      return [...new Set([...MCP_AUTH_INVARIANTS.scopes, ...consented, ...READ_REQUIRED_SCOPES])];
+      return [...new Set([...MCP_AUTH_INVARIANTS.scopes, ...consented, ...required])];
     },
-    /** @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server */
-    register(server) {
+    /**
+     * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
+     * @param {{ writes?: boolean }} [options] `writes`: the write phase's tools too; without it, the read phase
+     */
+    register(server, { writes = false } = {}) {
       // The view is read through the same per-call check as the tools (R18): a read it refuses is an error, never
       // the document. The router has already answered a missing scope with the 403 challenge.
       registerSessionWidget(server, async (/** @type {any} */ extra) => {
@@ -372,10 +454,18 @@ export function createPracticeMcp({
         handler(
           "academy_session_results",
           (svc, userId, args, hooks) => svc.results(userId, args, { channel: "mcp", hooks }),
-          (p) => (p.items ? trimResults(p) : p),
+          trimResults,
           false,
         ),
       );
+      if (writes && write !== undefined) {
+        registerWriteTools(server, {
+          handler,
+          write,
+          now,
+          meta: { securitySchemes: securitySchemes(READ_SCOPE, WRITE_SCOPE), ui: { visibility: ["app"] } },
+        });
+      }
     },
   });
 }
