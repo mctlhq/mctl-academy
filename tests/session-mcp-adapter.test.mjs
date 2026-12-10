@@ -22,7 +22,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { Hono } from "hono";
 import * as z from "zod";
-import { createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
+import { challenge, createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
 import {
   CONTENT_TEMPLATES,
@@ -805,4 +805,24 @@ test("the view's per-read check: each refusal throws its own code, never the doc
   clock = new Date("2027-01-08T00:00:00.000Z");
   assert.equal(await outcome(extra([...BASELINE, READ])), "not_available", "the window ended");
   assert.equal(await outcome({}), "unauthorized", "no verified identity");
+});
+
+// Part of the step-up's scope list is read from the stored consent, so a value that is not an RFC 6749 scope-token
+// never reaches the quoted header parameter (a quote or a backslash would break it, CR/LF would make Headers throw).
+// Control: join the scopes unfiltered.
+test("the 403 challenge keeps only scope-tokens", () => {
+  const value = challenge({ publicBaseUrl: BASE }, "insufficient_scope", [
+    "academy:progress.read",
+    'x"y',
+    "a\\b",
+    "a\r\nb",
+    "two words",
+    "",
+    READ,
+  ]);
+  assert.equal(
+    value,
+    `Bearer error="insufficient_scope", scope="academy:progress.read ${READ}", resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/me"`,
+  );
+  assert.doesNotThrow(() => new Headers({ "WWW-Authenticate": value }));
 });
