@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.155](https://github.com/mctlhq/mctl-academy/compare/0.1.154...0.1.155) (2026-12-10)
+
+
+### Bug Fixes
+
+* **mcp:** register a PKCE client for OpenAI review ([fae300e](https://github.com/mctlhq/mctl-academy/commit/fae300e8b1c819dd0fd142f73159ca23e43be5c2))
+* **mcp:** register a PKCE client for OpenAI review ([b99e3e7](https://github.com/mctlhq/mctl-academy/commit/b99e3e7d5de974ac9b4a3363e7ce3f6d66a3ae36))
+
 ## [0.1.154](https://github.com/mctlhq/mctl-academy/compare/0.1.153...0.1.154) (2026-12-10)
 
 
