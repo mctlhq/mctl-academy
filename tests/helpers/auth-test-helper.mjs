@@ -1,6 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { makeSignature } from "better-auth/crypto";
-import { authPool } from "../../server/auth.mjs";
+import { auth, authPool } from "../../server/auth.mjs";
+
+/**
+ * Resolves once the provider has seeded its "oauthResource" row. Importing
+ * server/auth.mjs only starts that: the plugin seeds in its async init, which
+ * nothing awaits. A test that needs the row before its first request through
+ * the app (a raw "oauthClientResource" insert, or a child process that reads
+ * the table) must await this, or it races the seed.
+ */
+export async function oauthResourceSeeded() {
+  await auth.$context;
+  // init logs a failed seed instead of throwing, so say it here rather than
+  // leave the caller with a foreign key error.
+  const { rows } = await authPool.query(`SELECT count(*)::int AS n FROM "oauthResource"`);
+  if (rows[0].n === 0) throw new Error("the OAuth provider started without seeding oauthResource");
+}
 
 /**
  * Builds a valid `Cookie` header for an authenticated request without going
