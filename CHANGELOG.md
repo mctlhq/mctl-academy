@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.151](https://github.com/mctlhq/mctl-academy/compare/0.1.150...0.1.151) (2026-12-10)
+
+
+### Features
+
+* **web:** show the catalogue MCP App on the home page ([07e3516](https://github.com/mctlhq/mctl-academy/commit/07e35166c0f770176e86ed39dbe80ae9f7a2ec9c))
+
 ## [0.1.150](https://github.com/mctlhq/mctl-academy/compare/0.1.149...0.1.150) (2026-12-10)
 
 
