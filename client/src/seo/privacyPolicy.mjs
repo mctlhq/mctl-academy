@@ -195,6 +195,32 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
+            "text": "Directory reviewer account only: a synthetic email and display name, a password hash, and sample attempts"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "To let directory reviewers test a separate Academy account"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Provisioned by the Academy operator"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "Until reviewer account deletion"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
             "text": "Which MCP apps you authorized or removed access for, with an internal marker of the last change (only where connecting apps is enabled)"
           }
         ],
@@ -498,11 +524,11 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "strong",
-          "text": "No password."
+          "text": "Learner sign-in."
         },
         {
           "kind": "text",
-          "text": " Authentication is GitHub or Google OAuth, or MCTL's ZITADEL sign-in where offered; this application never sees or stores a credential."
+          "text": " GitHub, Google or MCTL's ZITADEL sign-in handles your password. A separately provisioned account for directory review uses a password whose hash Academy stores."
         }
       ],
       [

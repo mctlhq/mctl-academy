@@ -19,9 +19,11 @@ import {
   PRIVACY_PATH,
   STATIC_SPA_PATHS,
   SUPPORT_PATH,
+  TERMS_PATH,
   isNoindexRoute,
 } from "../client/src/seo/spaRoutes.mjs";
 import { supportHeadMeta } from "../client/src/seo/supportPage.mjs";
+import { termsHeadMeta } from "../client/src/seo/termsPage.mjs";
 
 /**
  * The SPA document: index.html with the right HTTP status and head tags.
@@ -202,6 +204,7 @@ const PAGE_HEAD_META = new Map([
   [MCP_GUIDE_PATH, mcpGuideHeadMeta],
   [PRIVACY_PATH, privacyHeadMeta],
   [SUPPORT_PATH, supportHeadMeta],
+  [TERMS_PATH, termsHeadMeta],
 ]);
 
 function renderHead(template, page) {

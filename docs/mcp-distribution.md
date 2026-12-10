@@ -34,7 +34,7 @@ description. Slugs are permanent on Claude; use `mctl-academy`.
 | Cursor one-click install | link on `/mcp-guide` | none | none; done by this change |
 | Gemini CLI extension gallery | public repo + `gemini-cli-extension` topic | none (daily crawl) | repository topic (owner action) |
 | Claude Connectors Directory | `claude.ai/directory/manage` → MCP connector | automatic scan; Verified is Anthropic's escalation | icon, 3-5 card screenshots |
-| ChatGPT plugin directory | `platform.openai.com/plugins` (ZIP) | manual review | `/terms` page, domain challenge route, verified org, demo account, video, test cases |
+| ChatGPT plugin directory | `platform.openai.com/plugins` (ZIP) | manual review | Deploy Terms and challenge, verify publisher and domain, provision reviewer, record video, run cases |
 | Cursor / Grok marketplace | `cursor.com/marketplace/publish` or the `grok.com` submit form | manual review | plugin repo; desktop Cursor OAuth on `/mcp/me` unproven |
 | Gemini app (Connected Apps) | Connected Console, preview access by application | Google review | client registration, refresh-token rotation, metadata discovery (below) |
 
@@ -87,6 +87,9 @@ https://claude.com/docs/connectors/building/authentication
 
 ## ChatGPT: plugin directory
 
+The [ChatGPT submission packet](listings/chatgpt-plugin-directory.md) holds the
+current implementation, manifest, review cases and submission steps.
+
 Docs: https://developers.openai.com/apps-sdk/deploy/submission,
 https://developers.openai.com/apps-sdk/app-submission-guidelines,
 https://developers.openai.com/apps-sdk/build/auth
@@ -94,21 +97,16 @@ https://developers.openai.com/apps-sdk/build/auth
 - Who: an organization owner (or a member with Apps Management Write) of a
   verified individual or business identity. Choosing that identity is an owner
   decision.
-- Package: a ZIP with `plugin.json` and `mcp.json`; one MCP server per plugin.
+- Package: a ZIP with `.codex-plugin/plugin.json` and `.mcp.json`; one MCP server per plugin.
   `auth.type` `oauth` with `client.mode` `cimd` for `/mcp/me`.
 - Auth already works: CIMD `https://chatgpt.com/oauth/client.json` with
   `private_key_jwt`, `iss` on authorization responses (RFC 9207) and the stable
   redirect `https://chatgpt.com/connector_platform_oauth_redirect`.
-- Gaps:
-  - `termsOfServiceURL` is required and `https://academy.mctl.ai/terms` is a 404.
-  - Domain verification: the exact token from the portal as plain text at
-    `/.well-known/openai-apps-challenge` on the MCP host or a parent domain.
-  - Review needs exactly five positive and three negative test cases and a demo
-    video.
-  - The reviewer account must work without MFA, e-mail or SMS codes, magic
-    links or a new sign-up, and carry sample data. A GitHub sign-in is likely
-    to trip GitHub's new-device e-mail check; use a password account on the
-    Zitadel sign-in with seeded attempts.
+- Review needs exactly five positive and three negative test cases, a demo
+  video, and private credentials for the dedicated synthetic learner.
+- For domain verification, serve the exact dashboard challenge as plain text
+  on the configured MCP origin. For reviewer access, use Academy's
+  opt-in directory reviewer sign-in and seed the sample progress before review.
 - Policy points that apply: no "MCP" or "Plugin" in the name; content must be
   ours (the item bank is); no selling or promotion; audience 13 and over.
   "Trial or demo plugins will not be accepted", so the listing must stand on

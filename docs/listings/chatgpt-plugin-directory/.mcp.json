@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "mctl-academy": {
+      "url": "https://academy.mctl.ai/mcp/me",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://academy.mctl.ai/api/auth/oauth2/authorize",
+            "tokenUrl": "https://academy.mctl.ai/api/auth/oauth2/token",
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
+    }
+  }
+}

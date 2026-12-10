@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { betterAuth, getCurrentAdapter } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { genericOAuth } from "better-auth/plugins";
 import { getIssuer, oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
+import { REVIEWER_EMAIL, REVIEWER_ID } from "./academy/reviewer.mjs";
 import { academyCimdOptions } from "./academy/cimd.mjs";
 import pg from "pg";
 import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
@@ -226,7 +228,24 @@ async function captureOauthStamp() {
  */
 const practiceScope = mcpAuth.config?.practice ? readPracticeScopeConfig(process.env) : null;
 
+export const reviewerLoginEnabled = Boolean(mcpAuth.config) && process.env.ACADEMY_REVIEWER_LOGIN === "on";
+
 export const auth = betterAuth({
+  ...(reviewerLoginEnabled
+    ? {
+        emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true },
+        hooks: {
+          before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path !== "/sign-in/email") return;
+            const body = ctx.body;
+            const email = body && typeof body === "object" && "email" in body ? body.email : undefined;
+            if (typeof email !== "string" || email.toLowerCase() !== REVIEWER_EMAIL) {
+              throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+            }
+          }),
+        },
+      }
+    : {}),
   database: authPool,
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
@@ -289,6 +308,9 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (session, ctx) => {
+          if (ctx?.path === "/sign-in/email" && session.userId !== REVIEWER_ID) {
+            throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+          }
           // A returning GitHub user: the login is set before the session
           // row exists. Through the adapter in use, so a transaction, if
           // one is open, is not waited on from a second pool client. A
@@ -315,6 +337,10 @@ export const auth = betterAuth({
     account: {
       create: {
         before: async (account, ctx) => {
+          // The shared synthetic account must never acquire a social identity.
+          if (account.userId === REVIEWER_ID) {
+            throw new APIError("FORBIDDEN", { message: "Reviewer account linking is disabled" });
+          }
           await refuseZitadelCrossLink(async (userId) => {
             // A first sign-in creates the user and the account in one
             // better-auth transaction. Asking through that transaction's

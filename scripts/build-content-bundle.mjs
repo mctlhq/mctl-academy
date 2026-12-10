@@ -215,6 +215,11 @@ if (SITEMAP_OUT) {
     "    <changefreq>monthly</changefreq>",
     "    <priority>0.3</priority>",
     "  </url>",
+    "  <url>",
+    "    <loc>https://academy.mctl.ai/terms</loc>",
+    "    <changefreq>monthly</changefreq>",
+    "    <priority>0.3</priority>",
+    "  </url>",
     ...catalog.flatMap((c) => [
       "  <url>",
       `    <loc>https://academy.mctl.ai/courses/${c.id}</loc>`,
