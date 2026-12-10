@@ -16,7 +16,12 @@
  * re-run pass through this hook, it reads the same query the provider uses.
  */
 import { createAuthMiddleware, APIError } from "better-auth/api";
-import { MCP_AUTH_INVARIANTS, OPENAI_REVIEW_CLIENT_ID, OPENAI_REVIEW_REDIRECT_URI } from "./mcp-auth.mjs";
+import {
+  MCP_AUTH_INVARIANTS,
+  OPENAI_REVIEW_CLIENT_ID,
+  OPENAI_REVIEW_PUBLIC_CLIENT_ID,
+  OPENAI_REVIEW_REDIRECT_URI,
+} from "./mcp-auth.mjs";
 
 export const RESOURCE_GUARDED_PATHS = Object.freeze(["/oauth2/authorize", "/oauth2/token"]);
 export const RESOURCE_PLUGIN_ID = "academy-mcp-resource";
@@ -75,8 +80,8 @@ export function academyMcpResourcePlugin(config) {
             const params =
               input && typeof input === "object" ? /** @type {Record<string, unknown>} */ (input) : {};
             const reviewClient =
-              config.cimd === true &&
-              params.client_id === OPENAI_REVIEW_CLIENT_ID &&
+              (params.client_id === OPENAI_REVIEW_PUBLIC_CLIENT_ID ||
+                (config.cimd === true && params.client_id === OPENAI_REVIEW_CLIENT_ID)) &&
               (params.redirect_uri === OPENAI_REVIEW_REDIRECT_URI ||
                 (isToken && params.grant_type === "refresh_token" && params.redirect_uri === undefined));
 

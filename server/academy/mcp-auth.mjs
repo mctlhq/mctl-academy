@@ -15,6 +15,7 @@ export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
 // OpenAI Platform review uses its own CIMD document and callback. The normal
 // ChatGPT connection continues to use the stable document.
 export const OPENAI_REVIEW_CLIENT_ID = "https://chatgpt.com/oauth/t9G_22qaMzvR/client.json";
+export const OPENAI_REVIEW_PUBLIC_CLIENT_ID = "openai-platform-review";
 export const OPENAI_REVIEW_REDIRECT_URI = "https://chatgpt.com/connector/oauth/t9G_22qaMzvR";
 
 /**

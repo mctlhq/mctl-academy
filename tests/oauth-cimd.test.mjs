@@ -157,6 +157,8 @@ const { authPool } = await import("../server/auth.mjs");
 const { academyCimdOptions, cimdTransport, describeRefusedClientId, isTrustedClientIdUrl } =
   await import("../server/academy/cimd.mjs");
 const { advertisedAuthMetadata } = await import("../server/academy/mcp-auth.mjs");
+const { validateCreateSpec } = await import("../server/academy/oauth-client-policy.mjs");
+const { createClient } = await import("../server/academy/oauth-client-store.mjs");
 const { runLedgerSweep } = await import("../server/academy/oauth-ledger-sweep.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { BASE, OFFLINE_SCOPE, RESOURCE, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
@@ -477,6 +479,50 @@ test("OpenAI review defaults to the Academy resource and read-only scope", opt, 
   });
   assert.equal(refreshed.status, 200, JSON.stringify(refreshed.json));
   assert.equal((await tools(refreshed.json.access_token)).status, 200);
+});
+
+test("the provided OpenAI review client uses its exact callback and PKCE", opt, async () => {
+  const clientId = "openai-platform-review";
+  const redirectUri = OPENAI_REVIEW.redirect_uris[0];
+  const spec = { clientId, name: "OpenAI Platform Review", redirectUris: [redirectUri], actor: "test" };
+  assert.ok("problem" in validateCreateSpec({ ...spec, clientId: "other-client" }, { resource: RESOURCE }));
+  assert.ok(
+    "problem" in
+      validateCreateSpec({ ...spec, redirectUris: [CHATGPT.redirect_uris[0]] }, { resource: RESOURCE }),
+  );
+  const validated = validateCreateSpec(spec, { resource: RESOURCE });
+  assert.ok("row" in validated);
+  assert.equal((await createClient(authPool, { ...validated, script: "test" })).result, "created");
+
+  const user = await authedUser({ githubLogin: "cimd-openai-platform-public" });
+  const { verifier, challenge } = pkce();
+  const consent = await flow.authorizeWithConsent(user.cookie, clientId, {
+    redirect_uri: redirectUri,
+    scope: undefined,
+    resource: undefined,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  const code = consent.params.get("code");
+  assert.ok(code);
+  const exchange = {
+    grant_type: "authorization_code",
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    code,
+  };
+  assert.notEqual((await flow.token(exchange)).status, 200);
+  const token = await flow.token({ ...exchange, code_verifier: verifier });
+  assert.equal(token.status, 200, JSON.stringify(token.json));
+  assert.equal(token.json.scope, OFFLINE_SCOPE);
+  assert.equal((await tools(token.json.access_token)).status, 200);
+
+  const refreshed = await flow.token({
+    grant_type: "refresh_token",
+    client_id: clientId,
+    refresh_token: token.json.refresh_token,
+  });
+  assert.equal(refreshed.status, 200, JSON.stringify(refreshed.json));
 });
 
 test("ChatGPT connects with private_key_jwt; a bad assertion gets nothing", opt, async () => {

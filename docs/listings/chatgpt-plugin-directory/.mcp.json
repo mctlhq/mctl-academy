@@ -9,7 +9,9 @@
             "authorizationUrl": "https://academy.mctl.ai/api/auth/oauth2/authorize",
             "tokenUrl": "https://academy.mctl.ai/api/auth/oauth2/token",
             "client": {
-              "mode": "cimd"
+              "mode": "provided",
+              "clientId": "openai-platform-review",
+              "tokenEndpointAuthMethod": "none"
             },
             "resource": "https://academy.mctl.ai/mcp/me",
             "defaultScopes": ["academy:progress.read", "offline_access"],
