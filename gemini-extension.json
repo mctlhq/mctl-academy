@@ -1,6 +1,6 @@
 {
   "name": "mctl-academy",
-  "version": "0.1.151",
+  "version": "0.1.152",
   "description": "MCTL Academy course catalog over MCP: courses, exam domains and weights, mock exam format. Read-only, no sign-in.",
   "mcpServers": {
     "mctl-academy": {

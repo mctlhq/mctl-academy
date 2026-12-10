@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.152](https://github.com/mctlhq/mctl-academy/compare/0.1.151...0.1.152) (2026-12-10)
+
+
+### Features
+
+* host the Academy reviewer walkthrough ([435834e](https://github.com/mctlhq/mctl-academy/commit/435834e53192e8881043d6085915a5cc2fa44633))
+
 ## [0.1.151](https://github.com/mctlhq/mctl-academy/compare/0.1.150...0.1.151) (2026-12-10)
 
 
