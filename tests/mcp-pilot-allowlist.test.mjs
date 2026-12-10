@@ -19,6 +19,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ALLOWLIST_FILE, loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createPracticeFromEnv, SESSION_READ_FLAG } from "../server/academy/session/mcp-practice.mjs";
 import { PILOT_COURSE } from "../shared/mcp-pilot-allowlist.mjs";
 import { practiceFlagsFromEnv } from "../server/academy/practice-gate.mjs";
@@ -194,6 +195,8 @@ test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the g
   t.after(() => db.drop());
   const repoRoot = fileURLToPath(new URL("..", import.meta.url));
   const state = loadPilotAllowlist(ALLOWLIST_FILE).state;
+  const generatedDir = writeGeneratedFixture();
+  t.after(() => rmSync(generatedDir, { recursive: true, force: true }));
   const PHASE = {
     ACADEMY_MCP: "on",
     ACADEMY_MCP_AUTH: "on",
@@ -220,6 +223,8 @@ test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the g
     const env = {
       ...process.env,
       DATABASE_URL: db.url,
+      // server/generated is gitignored and absent in CI; the boot needs a catalog to start.
+      ACADEMY_MCP_GENERATED_DIR: generatedDir,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "ci-test-secret-not-used-in-production",
       ...extra,
     };
