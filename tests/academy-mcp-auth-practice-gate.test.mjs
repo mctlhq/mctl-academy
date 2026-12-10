@@ -116,6 +116,12 @@ const opt = { skip: db.skip ?? false, timeout: 60_000 };
 // ------------------------------------------------------------------------- the decision
 
 const NOW = new Date("2027-01-12T12:00:00Z");
+const ALL_SCOPES = [
+  "academy:progress.read",
+  "academy:practice.read",
+  "academy:practice.write",
+  "offline_access",
+];
 const base = {
   ACADEMY_MCP_PILOT_START: "2027-01-04",
   ACADEMY_MCP_PILOT_WRITE_FROM: "2027-01-10",
@@ -311,6 +317,171 @@ test("the hook: stored state that cannot be read is a refusal at every point, ne
     new URL(refused?.url ?? "x:").searchParams.get("error"),
     "invalid_scope",
     JSON.stringify(refused),
+  );
+});
+
+// An empty or whitespace-only scope is never read as "no scope asked for", at any point. The control for each case is the
+// old rule (fill only a missing `scope`, judge an empty list as no practice scope): under it `scope=` and `scope=%20`
+// reached the provider unchanged, and an empty stored or requested scope passed the consent and token points for anyone.
+const BASELINE = "academy:progress.read offline_access";
+const PRACTICE_CLIENT = { redirectUris: ["http://127.0.0.1:9/cb"], scopes: ALL_SCOPES };
+const emptyScopeHook = () =>
+  practiceScopePlugin({
+    pilot: readPilotConfig(base),
+    flags: { read: true, write: true },
+    getUser: async () => ({ id: "intruder" }),
+    getIssuer: () => "http://localhost:8080/api/auth",
+    now: () => NOW,
+  }).hooks.before[0];
+/** @param {any} client */
+const emptyScopeContext = (client = PRACTICE_CLIENT) => ({
+  options: { plugins: [] },
+  adapter: { findOne: async () => client },
+});
+
+test("an empty scope, authorize (GET and POST): filled with the baseline exactly as a missing one", async () => {
+  const hook = emptyScopeHook;
+  const context = emptyScopeContext;
+  for (const scope of [undefined, "", " ", "\t", "  \n "]) {
+    for (const post of [false, true]) {
+      const params = { client_id: CHATGPT, redirect_uri: "http://127.0.0.1:9/cb", state: "st" };
+      if (scope !== undefined) params.scope = scope;
+      const ctx = {
+        path: "/oauth2/authorize",
+        method: post ? "POST" : "GET",
+        ...(post ? { body: params, query: {} } : { query: params }),
+        headers: new Headers(),
+        context: context(),
+      };
+      const result = /** @type {any} */ (await hook().handler(ctx));
+      const label = `${JSON.stringify(scope)} post=${post}`;
+      const sent = post ? result?.context?.body : result?.context?.query;
+      assert.equal(sent?.scope, BASELINE, label);
+      assert.equal(sent?.client_id, CHATGPT, label);
+    }
+  }
+  // A scope that names something is not touched.
+  const named = {
+    path: "/oauth2/authorize",
+    method: "GET",
+    query: { client_id: CHATGPT, redirect_uri: "http://127.0.0.1:9/cb", scope: "academy:progress.read" },
+    headers: new Headers(),
+    context: context(),
+  };
+  assert.equal(await hook().handler(named), undefined);
+});
+
+test("an empty scope, consent: an empty narrowing narrows nothing, an empty query is the client's scopes", async () => {
+  const hook = emptyScopeHook;
+  const context = emptyScopeContext;
+  const consentCtx = (scope, oauthScope = "academy:progress.read academy:practice.read", client) => ({
+    path: "/oauth2/consent",
+    body: {
+      accept: true,
+      scope,
+      oauth_query: new URLSearchParams({
+        client_id: CHATGPT,
+        redirect_uri: "http://127.0.0.1:9/cb",
+        scope: oauthScope,
+        state: "st",
+      }).toString(),
+    },
+    headers: new Headers(),
+    context: context(client),
+  });
+  const refusedJson = (/** @type {any} */ r, label) =>
+    assert.equal(
+      new URL(r?.url ?? "x:").searchParams.get("error"),
+      "invalid_scope",
+      `${label}: ${JSON.stringify(r)}`,
+    );
+  for (const scope of ["", " "]) {
+    refusedJson(await hook().handler(consentCtx(scope)), `consent body scope ${JSON.stringify(scope)}`);
+    // An empty signed query too: judged as the client's registered scopes.
+    refusedJson(await hook().handler(consentCtx(scope, " ")), `consent empty query ${JSON.stringify(scope)}`);
+  }
+  assert.equal(
+    await hook().handler(consentCtx("academy:progress.read")),
+    undefined,
+    "a real narrowing goes on",
+  );
+  assert.equal(
+    await hook().handler(consentCtx(" ", " ", { redirectUris: [], scopes: ["academy:progress.read"] })),
+    undefined,
+    "an empty query of a client registered with the baseline only",
+  );
+});
+
+test("an empty scope, token: an empty narrowing narrows nothing, an empty stored scope is the client's", async () => {
+  const hook = emptyScopeHook;
+  /** @param {any} body @param {{ code?: any, refresh?: any, client?: any }} rows */
+  const tokenCtx = (body, { code, refresh, client = PRACTICE_CLIENT }) => ({
+    path: "/oauth2/token",
+    body,
+    headers: new Headers(),
+    context: {
+      options: { plugins: [] },
+      adapter: {
+        findOne: async (/** @type {any} */ args) => (args.model === "oauthRefreshToken" ? refresh : client),
+      },
+      internalAdapter: { findVerificationValue: async () => code },
+    },
+  });
+  const refused = async (/** @type {any} */ ctx, label) =>
+    assert.rejects(
+      () => hook().handler(ctx),
+      (/** @type {any} */ err) => {
+        assert.equal(err.body?.error, "invalid_scope", label);
+        return true;
+      },
+      label,
+    );
+  const codeRow = (scope, userId = "intruder") => ({
+    value: JSON.stringify({ userId, query: { client_id: CHATGPT, scope } }),
+  });
+  const codeBody = { grant_type: "authorization_code", code: "c" };
+  // A code stored with an empty scope is judged as the client's registered scopes, which hold the practice scopes.
+  for (const scope of ["", " ", undefined]) {
+    await refused(tokenCtx(codeBody, { code: codeRow(scope) }), `code scope ${JSON.stringify(scope)}`);
+  }
+  // The pilot pair in its phase goes on with the same code; a client registered with the baseline only goes on.
+  assert.equal(await hook().handler(tokenCtx(codeBody, { code: codeRow("", "u1") })), undefined);
+  assert.equal(
+    await hook().handler(
+      tokenCtx(codeBody, {
+        code: codeRow(""),
+        client: { scopes: ["academy:progress.read", "offline_access"] },
+      }),
+    ),
+    undefined,
+  );
+  // A client with no registered scopes falls back to the provider's own; unreadable, to every practice scope.
+  await refused(tokenCtx(codeBody, { code: codeRow(""), client: { scopes: null } }), "client without scopes");
+
+  const refreshBody = (scope) => ({
+    grant_type: "refresh_token",
+    refresh_token: "r",
+    ...(scope === undefined ? {} : { scope }),
+  });
+  const practiceRefresh = { userId: "intruder", clientId: CHATGPT, scopes: ALL_SCOPES };
+  // An empty body scope narrows nothing: the stored practice scopes are judged.
+  for (const scope of ["", " "]) {
+    await refused(
+      tokenCtx(refreshBody(scope), { refresh: practiceRefresh }),
+      `refresh body ${JSON.stringify(scope)}`,
+    );
+  }
+  // Empty stored scopes are judged as the client's registered scopes.
+  for (const scopes of [[], "[]", null]) {
+    await refused(
+      tokenCtx(refreshBody(undefined), { refresh: { ...practiceRefresh, scopes } }),
+      `refresh stored ${JSON.stringify(scopes)}`,
+    );
+  }
+  // A narrowing that names the baseline goes on.
+  assert.equal(
+    await hook().handler(tokenCtx(refreshBody("academy:progress.read"), { refresh: practiceRefresh })),
+    undefined,
   );
 });
 
@@ -1017,6 +1188,11 @@ test(
       { scope: "academy:progress.read", post: false },
       { scope: undefined, post: false },
       { scope: undefined, post: true },
+      // Empty and whitespace-only are no scope named: the baseline, never the client's registered scopes.
+      { scope: "", post: false },
+      { scope: " ", post: false },
+      { scope: "", post: true },
+      { scope: " ", post: true },
     ]) {
       const r = await authorize(pilot.cookie, CHATGPT, scope, { post });
       // The scopes the request goes on with: those of the consent page's signed query, or those stored with a code
@@ -1033,7 +1209,7 @@ test(
         : r.params.get("scope");
       assert.equal(
         granted,
-        scope ?? "academy:progress.read offline_access",
+        scope?.trim() || "academy:progress.read offline_access",
         `${scope} post=${post}: ${r.loc}`,
       );
     }

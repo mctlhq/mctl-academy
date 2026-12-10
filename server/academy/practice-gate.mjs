@@ -30,9 +30,16 @@
  * as a whole: the host keeps no progress read either until it asks without the practice scopes (R14, accepted).
  * Declining on the consent page always goes through.
  *
- * An authorize that names no `scope` is given the baseline (MCP_AUTH_INVARIANTS.scopes) before the provider sees
- * it. Without that the provider would fall back to the client's registered scopes, and a client discovered by CIMD
- * under the latch is registered with the practice scopes too.
+ * An authorize that names no `scope`, or one that is empty or only whitespace (`scope=`, `scope=%20`), is given the
+ * baseline (MCP_AUTH_INVARIANTS.scopes) before the provider sees it. Without that the provider would fall back to the
+ * client's registered scopes, and a client discovered by CIMD under the latch is registered with the practice scopes
+ * too. Provider 1.7.29 falls back only on a missing `scope` (an empty one becomes `[]`), but nothing here relies on
+ * that: an empty scope is one the provider is free to read as "none given".
+ *
+ * For the same reason the consent and token points never judge an empty scope list as "nothing asked for". An empty
+ * narrowing (the consent body's or the refresh body's `scope`) narrows nothing, so the scopes it would narrow are
+ * judged; an empty stored scope (the signed query's, the code's, the refresh token's) is judged as the scopes the
+ * provider would fall back to: the client's registered scopes, else the provider's own, else every practice scope.
  *
  * The consent-request fallback (R16, ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK exactly `on`): for the pilot pair only, an
  * authorize gains `academy:practice.read` in the read phase, and `academy:practice.write` only when the stored consent
@@ -253,6 +260,32 @@ export function practiceScopePlugin({
     return url.toString();
   };
 
+  /**
+   * The scopes the provider would use for a client when a request names none (authorize: `client.scopes ??
+   * opts.scopes`): the client's registered scopes, else the provider's, else every practice scope. A client that does
+   * not exist gives none, because the provider refuses it itself. Throws when the client cannot be looked up.
+   * @param {any} ctx @param {unknown} clientId @returns {Promise<string[]>}
+   */
+  const unnamedScopes = async (ctx, clientId) => {
+    if (typeof clientId !== "string" || !clientId) return [];
+    const client = await ctx.context.adapter.findOne({
+      model: "oauthClient",
+      where: [{ field: "clientId", value: clientId }],
+    });
+    if (!client) return [];
+    if (client.scopes !== undefined && client.scopes !== null) return asStringArray(client.scopes);
+    const providerScopes = ctx.context.options?.plugins?.find(
+      (/** @type {any} */ p) => p.id === "oauth-provider",
+    )?.options?.scopes;
+    return Array.isArray(providerScopes) ? asStringArray(providerScopes) : [...PRACTICE];
+  };
+
+  /**
+   * The scopes to judge: `named` when it names any, else what the provider would use in their place.
+   * @param {any} ctx @param {string[]} named @param {unknown} clientId
+   */
+  const judged = async (ctx, named, clientId) => (named.length > 0 ? named : unnamedScopes(ctx, clientId));
+
   const badRequest = () =>
     new APIError("BAD_REQUEST", { error: "invalid_scope", error_description: REFUSAL }, NO_STORE);
 
@@ -292,13 +325,12 @@ export function practiceScopePlugin({
       throw badRequest();
     }
 
+    // Missing, empty and whitespace-only are one case: no scope named, so the baseline, never the client's own.
     let changed = false;
-    let scopes;
-    if (params.scope === undefined || params.scope === null) {
+    let scopes = splitScopes(params.scope);
+    if (scopes.length === 0) {
       scopes = [...MCP_AUTH_INVARIANTS.scopes];
       changed = true;
-    } else {
-      scopes = splitScopes(params.scope);
     }
 
     const finish = () => {
@@ -372,15 +404,25 @@ export function practiceScopePlugin({
     const query = new URLSearchParams(body.oauth_query);
     if (query.getAll("scope").length > 1 || query.getAll("client_id").length > 1) throw badRequest();
     const params = Object.fromEntries(query);
-    const scopes = typeof body.scope === "string" ? splitScopes(body.scope) : splitScopes(query.get("scope"));
-    if (!scopes.some((s) => PRACTICE.has(s))) return;
+    const clientId = query.get("client_id");
+    // An empty body `scope` narrows nothing: the signed query's scopes are judged, and an empty one of those as the
+    // scopes the provider would use in its place.
+    const narrowed = splitScopes(body.scope);
+    /** @type {string[] | null} */
+    let scopes;
+    try {
+      scopes = narrowed.length > 0 ? narrowed : await judged(ctx, splitScopes(query.get("scope")), clientId);
+    } catch {
+      scopes = null; // the client could not be read: not "no scopes"
+    }
+    if (scopes && !scopes.some((s) => PRACTICE.has(s))) return;
     let user;
     try {
       user = await sessionUser(ctx);
     } catch {
       user = null;
     }
-    if (user && allowed({ scopes, userId: user.id, clientId: query.get("client_id") })) return;
+    if (scopes && user && allowed({ scopes, userId: user.id, clientId })) return;
     return refuseAuthorization(ctx, params, { json: true });
   }
 
@@ -400,7 +442,7 @@ export function practiceScopePlugin({
           return; // the provider refuses a malformed code as invalid_grant
         }
         use = {
-          scopes: splitScopes(value?.query?.scope),
+          scopes: await judged(ctx, splitScopes(value?.query?.scope), value?.query?.client_id),
           userId: value?.userId,
           clientId: value?.query?.client_id,
         };
@@ -410,8 +452,11 @@ export function practiceScopePlugin({
           where: [{ field: "token", value: storedTokenId(body.refresh_token) }],
         });
         if (!row) return;
+        // An empty body `scope` narrows nothing: the stored scopes are judged, and empty stored ones as the scopes the
+        // provider would use in their place.
+        const narrowed = splitScopes(body.scope);
         use = {
-          scopes: typeof body.scope === "string" ? splitScopes(body.scope) : asStringArray(row.scopes),
+          scopes: narrowed.length > 0 ? narrowed : await judged(ctx, asStringArray(row.scopes), row.clientId),
           userId: row.userId,
           clientId: row.clientId,
         };
