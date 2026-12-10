@@ -44,6 +44,23 @@ test("keyboard only: Tab reaches Deny then Allow, Enter allows, one decision is 
   expect(bodies).toEqual([{ accept: true, oauth_query: QUERY }]);
 });
 
+test("an app with its own URL scheme gets the answer in a real browser", async ({ page }) => {
+  const callback = "cursor://anysphere.cursor-mcp/oauth/callback";
+  await setup(page, { status: 200, json: { url: `${callback}?code=abc&state=st` } });
+  // No page answers this scheme, so the request for the navigation is what proves it.
+  const asked: string[] = [];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  cdp.on("Page.frameRequestedNavigation", (event) => asked.push(event.url));
+  await page.goto(
+    `/oauth/consent?client_id=dcr_abc&redirect_uri=${encodeURIComponent(callback)}&scope=academy%3Aprogress.read&sig=s`,
+  );
+  await expect(page.getByTestId("oauth-destination")).toContainText(callback);
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect.poll(() => asked).toEqual([`${callback}?code=abc&state=st`]);
+  await expect(page.getByRole("heading", { name: "This request cannot be used" })).toHaveCount(0);
+});
+
 test("a refused decision that returns to the consent page asks for a new review", async ({ page }) => {
   const fresh = "client_id=example-host&scope=academy%3Aprogress.read&sig=new&exp=10";
   await setup(page, { status: 200, json: { url: `/oauth/consent?${fresh}` } });

@@ -32,6 +32,7 @@ Registration is unauthenticated, so the server fixes everything a client gets
 - The request may list 1 to `MAX_REDIRECT_URIS` redirect URIs. Each one must
   be on the allowlist below; one that is not refuses the whole registration.
 - The text fields (`client_name`, `client_uri` and the like) have a length cap.
+  `client_uri`, `logo_uri`, `tos_uri` and `policy_uri` must be `https:` URLs.
 
 The client is linked to the one resource, `/mcp/me`. Its id is `dcr_` followed
 by 32 random base64url characters. Operator ids cannot contain `_`, and CIMD
@@ -56,6 +57,10 @@ A client with a loopback or private-use callback registers as `native`. For
 such a client the provider ignores the loopback port at authorize (RFC 8252
 section 7.3), so Cursor's callback may come back on another port of `localhost`.
 
+The consent page follows `http:` and `https:` callbacks and, of every other
+scheme, only Cursor's exact `cursor://` callback. A new host with its own
+scheme has to be added there too (`client/src/services/oauthConsent.ts`).
+
 ### The portal's dashboard callback
 
 In automatic mode the portal's admin sign-in registers two callbacks:
@@ -76,6 +81,15 @@ variable the portal's registration is refused with `invalid_redirect_uri`.
 
 Each accepted registration logs `dcr_register_accepted` with the allowlist
 entries it matched. A Google id and a URI from the environment are not logged.
+
+## What the learner sees
+
+A dynamic client chooses its own name, so anyone can register one called
+"Claude" on an allowlisted portal or Google callback. For a `dcr_` client the
+consent page therefore says that Academy has not checked the name, and shows
+where the answer goes: the host of the callback, or Cursor's whole callback
+URI. The exact allowlist and PKCE do not stop someone from sending a learner an
+authorize link, so this line is what the learner has to judge it by.
 
 ## Abuse controls
 

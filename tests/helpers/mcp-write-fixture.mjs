@@ -111,6 +111,7 @@ export async function issue(pool, userId, { scopes = ALL, clientId = CHATGPT, fo
  * @param {boolean} [o.mock] the mock policy on
  * @param {boolean} [o.cimd] ACADEMY_MCP_CIMD as the practice tools are built with it. The bearer verifier always accepts
  *   a discovered client, so that `false` shows what the write transaction itself decides
+ * @param {boolean} [o.dcr] ACADEMY_MCP_DCR, the same way
  * @param {(real: any) => any} [o.wrapVerifier]
  * @param {(real: any) => any} [o.wrapPractice] what the router gets in place of the practice tools
  */
@@ -124,6 +125,7 @@ export function createWorld({
   bank = syntheticBank(),
   mock = false,
   cimd = true,
+  dcr = false,
   wrapVerifier = (real) => real,
   wrapPractice = (real) => real,
 }) {
@@ -143,7 +145,13 @@ export function createWorld({
       entries.set(entry.id, disclosureDigest(entry.question));
   }
   const allowlist = { state: /** @type {const} */ ("loaded"), course: COURSE, entries };
-  const config = { publicBaseUrl: BASE, resource: ENDPOINT, practice: true, ...(cimd ? { cimd } : {}) };
+  const config = {
+    publicBaseUrl: BASE,
+    resource: ENDPOINT,
+    practice: true,
+    ...(cimd ? { cimd } : {}),
+    ...(dcr ? { dcr } : {}),
+  };
   /** @type {string[]} */
   const logs = [];
   const practice = createPracticeFromEnv({

@@ -48,6 +48,7 @@ export const DCR_REDIRECT_ALLOWLIST = Object.freeze([
   // URI refuses the whole registration.
   "http://localhost:8787/callback",
   "https://www.cursor.com/agents/mcp/oauth/callback",
+  // The consent page follows no other own-scheme URL (client/src/services/oauthConsent.ts).
   "cursor://anysphere.cursor-mcp/oauth/callback",
 ]);
 
@@ -85,6 +86,15 @@ export function readExtraRedirectUris(value) {
   return { uris: Object.freeze(uris) };
 }
 
+/** @param {string} value */
+function isHttpsUrl(value) {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 /** @param {string} uri */
 function isExactHttpsCallback(uri) {
   if (uri.length > MAX_URI_LENGTH || /[*?#]/.test(uri)) return false;
@@ -115,15 +125,9 @@ export function matchDcrRedirectUri(uri, extra = []) {
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const ALLOWED_GRANTS = new Set(["authorization_code", "refresh_token"]);
-const TEXT_FIELDS = [
-  "client_name",
-  "client_uri",
-  "logo_uri",
-  "tos_uri",
-  "policy_uri",
-  "software_id",
-  "software_version",
-];
+/** Links: https only, so that a page that shows one later cannot be handed a script. */
+const LINK_FIELDS = ["client_uri", "logo_uri", "tos_uri", "policy_uri"];
+const TEXT_FIELDS = ["client_name", "software_id", "software_version", ...LINK_FIELDS];
 /** The only fields the provider ever sees. Any other is dropped, as RFC 7591 section 2 asks. */
 const PASSED_FIELDS = new Set([
   "redirect_uris",
@@ -215,6 +219,11 @@ export function checkDcrRegistration(body, extraRedirectUris = []) {
     const v = b[f];
     if (v !== undefined && (typeof v !== "string" || v.length > MAX_URI_LENGTH || CONTROL_CHAR_RE.test(v))) {
       return bad(`${f} must be a string of at most ${MAX_URI_LENGTH} characters`);
+    }
+  }
+  for (const f of LINK_FIELDS) {
+    if (b[f] !== undefined && !isHttpsUrl(/** @type {string} */ (b[f]))) {
+      return bad(`${f} must be an https: URL`);
     }
   }
   return null;

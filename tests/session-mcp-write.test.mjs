@@ -1230,6 +1230,34 @@ describe("T8: the consent lock and the token re-read inside the write transactio
     await assert.rejects(authorize(false), WriteNotAuthorized);
   });
 
+  // The pilot's client is never a dynamic one, so only the value that reaches the re-read can show the wiring.
+  // Control: pass a constant as `allowDynamic` in createPracticeFromEnv (mcp-practice.mjs).
+  it("the write tools take allowDynamic from the DCR flag", async () => {
+    for (const dcr of [true, false]) {
+      /** @type {any[]} */
+      const rechecks = [];
+      const recording = {
+        connect: async () => {
+          const client = await servicePool.connect();
+          return {
+            query: (/** @type {any} */ t, /** @type {any} */ v) => {
+              if (/"oauthAccessToken"/.test(String(t?.text ?? t))) rechecks.push(v);
+              return client.query(t, v);
+            },
+            release: (/** @type {any} */ e) => client.release(e),
+          };
+        },
+      };
+      const p = await pilotWith({ dcr, servicePool: recording });
+      const started = await call(p.client, START, startArgs());
+      assert.notEqual(started.isError, true, text(started));
+      assert.deepEqual(
+        rechecks.map((v) => v.slice(3)),
+        [[true, dcr]],
+      );
+    }
+  });
+
   // Control: skip lockUserRow in the write transactions (service.mjs): the write then answers invalid_token.
   it("an account deletion in flight: the write waits for it, then not_found; nothing is left, no deadlock", async () => {
     const { waitForLockWait } = lockTools(pool);

@@ -221,6 +221,11 @@ async function decide(accept: boolean) {
           >) wants to
           {{ wantsPractice ? "read your practice and progress in" : "read your progress in" }} mctl Academy.
         </p>
+        <p v-if="query.destination" data-testid="oauth-destination">
+          This app chose its own name, and Academy has not checked it. Your answer goes to
+          <code>{{ query.destination }}</code
+          >. Allow only if you started this connection there.
+        </p>
       </section>
 
       <section aria-labelledby="oauth-read">

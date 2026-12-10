@@ -189,6 +189,8 @@ test("a registration must be a public client on allowlisted URIs", () => {
         response_types: ["code"],
         scope: "academy:progress.read offline_access",
         client_name: "Cursor",
+        client_uri: "https://host.example",
+        logo_uri: "https://host.example/logo.png?size=64",
         application_type: "native",
       }),
     ),
@@ -227,6 +229,12 @@ test("a registration must be a public client on allowlisted URIs", () => {
     [ok(["http://localhost:8787/callback"], { response_types: ["token"] }), "invalid_client_metadata"],
     [ok(["http://localhost:8787/callback"], { scope: "openid" }), "invalid_scope"],
     [ok(["http://localhost:8787/callback"], { client_name: "x".repeat(600) }), "invalid_client_metadata"],
+    ...["client_uri", "logo_uri", "tos_uri", "policy_uri"].flatMap((f) =>
+      ["javascript:alert(1)", "data:text/html,x", "http://host.example/", "host.example", ""].map((v) => [
+        ok([PORTAL], { [f]: v }),
+        "invalid_client_metadata",
+      ]),
+    ),
     [ok([]), "invalid_redirect_uri"],
     [ok(["http://localhost:8787/callback", "https://evil.example/cb"]), "invalid_redirect_uri"],
     [ok(Array.from({ length: 9 }, (_, i) => google("", "r", String(i)))), "invalid_redirect_uri"],
