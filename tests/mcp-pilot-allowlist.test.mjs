@@ -17,7 +17,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ALLOWLIST_FILE, loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
+import {
+  ALLOWLIST_FILE,
+  isPermittedEntry,
+  loadPilotAllowlist,
+} from "../server/academy/session/content-gate.mjs";
+import { loadQuestionBank } from "../server/academy/session/question-bank.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createPracticeFromEnv, SESSION_READ_FLAG } from "../server/academy/session/mcp-practice.mjs";
@@ -136,6 +141,32 @@ test("the list is the spec's file: content/mcp-pilot-allowlist.yaml", () => {
   assert.ok(ALLOWLIST_FILE.pathname.endsWith("/content/mcp-pilot-allowlist.yaml"));
 });
 
+// The owner's list itself (PR6), on the server's side: the real file loads, and the bank built from this tree's content
+// permits every entry, so no listed question is refused at run time. The lint checks the same file in CI. Controls:
+// change one character of a listed digest, or move the file away (the state is then `missing`).
+test("the repository's list is loaded and the server's bank permits every entry", () => {
+  const list = loadPilotAllowlist();
+  assert.equal(list.state, "loaded");
+  const out = mkdtempSync(join(dir, "real-"));
+  const build = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("../scripts/build-content-bundle.mjs", import.meta.url))],
+    {
+      env: {
+        ...process.env,
+        ACADEMY_BUNDLE_OUT: join(out, "web", "content-bundle.json"),
+        ACADEMY_CATALOG_OUT: join(out, "web", "course-catalog.json"),
+        ACADEMY_SERVER_GENERATED_DIR: join(out, "generated"),
+      },
+      encoding: "utf8",
+    },
+  );
+  assert.equal(build.status, 0, `${build.stdout}${build.stderr}`);
+  const bank = loadQuestionBank({ dir: join(out, "generated"), secret: "allowlist-test-secret" });
+  const refused = [...list.entries.keys()].filter((q) => !isPermittedEntry(list, bank.getQuestion(q)));
+  assert.deepEqual(refused, []);
+});
+
 test("a loaded list is frozen to its course and entries", () => {
   const list = loadPilotAllowlist(fileWith(doc(entries(2))));
   assert.equal(list.state, "loaded");
@@ -186,15 +217,15 @@ test("the boot: without its requirements the flag is ignored and nothing is read
 
 // The boot itself, in its own process (server/app.mjs): the list is read and its state logged once at every boot, whatever the flags
 // say (rollout step 2 checks the line before READ is on), and the scope gate's read phase follows that same state.
-// The repository's own list decides the expected state, so the test holds before and after PR6 adds it. Controls:
-// logging the list only with ACADEMY_MCP_SESSION_READ on (the READ-off rows lose their line), and a gate that ignores
-// the list state (the READ-on row's read flag becomes true while the list is not loaded).
+// The repository's own list is `loaded` (the test above), so a row boots on a file that does not exist: without it a
+// gate that ignores the list would pass. Controls: logging the list only with ACADEMY_MCP_SESSION_READ on (the READ-off
+// rows lose their line), and a boot that gives the gate `loaded` whatever the list is (server/auth.mjs; the read flag of
+// the missing-list row becomes true).
 test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the gate's read phase follows it", async (t) => {
   const db = await createThrowawayDb();
   if (db.skip) return t.skip(db.skip);
   t.after(() => db.drop());
   const repoRoot = fileURLToPath(new URL("..", import.meta.url));
-  const state = loadPilotAllowlist(ALLOWLIST_FILE).state;
   const generatedDir = writeGeneratedFixture();
   t.after(() => rmSync(generatedDir, { recursive: true, force: true }));
   const PHASE = {
@@ -205,11 +236,14 @@ test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the g
     PUBLIC_BASE_URL: "http://localhost:8080",
     BETTER_AUTH_URL: "http://localhost:8080",
   };
-  /** @type {Array<[string, Record<string, string | undefined>, { read: boolean } | null]>} */
+  const READ_ON = { ...PHASE, ACADEMY_MCP_SESSION_READ: "on" };
+  const noFile = fileWith(null);
+  /** @type {Array<[string, Record<string, string | undefined>, { read: boolean } | null, string, string?]>} */
   const rows = [
-    ["every flag unset", {}, null],
-    ["the latch on, READ off", { ...PHASE, ACADEMY_MCP_SESSION_READ: undefined }, { read: false }],
-    ["READ on", { ...PHASE, ACADEMY_MCP_SESSION_READ: "on" }, { read: state === "loaded" }],
+    ["every flag unset", {}, null, "loaded"],
+    ["the latch on, READ off", { ...PHASE, ACADEMY_MCP_SESSION_READ: undefined }, { read: false }, "loaded"],
+    ["READ on", READ_ON, { read: true }, "loaded"],
+    ["READ on, no list file", READ_ON, { read: false }, "missing", noFile],
   ];
   const FLAGS = [
     "ACADEMY_MCP",
@@ -219,7 +253,7 @@ test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the g
     "ACADEMY_MCP_SESSION_READ",
     "ACADEMY_MCP_SESSION_WRITE",
   ];
-  for (const [label, extra, gate] of rows) {
+  for (const [label, extra, gate, state, listFile] of rows) {
     const env = {
       ...process.env,
       DATABASE_URL: db.url,
@@ -231,7 +265,12 @@ test("the boot: `[boot] allowlist: <state>` once with READ off and on, and the g
     for (const name of FLAGS) if (!(name in extra) || extra[name] === undefined) delete env[name];
     const r = spawnSync(
       process.execPath,
-      ["--import", "./tests/helpers/client-dist-fixture.mjs", "tests/helpers/print-auth-boot.mjs"],
+      [
+        "--import",
+        "./tests/helpers/client-dist-fixture.mjs",
+        "tests/helpers/print-auth-boot.mjs",
+        ...(listFile ? [listFile] : []),
+      ],
       { cwd: repoRoot, env, encoding: "utf8", timeout: 60_000 },
     );
     assert.equal(r.status, 0, `${label}: ${r.stderr}`);
