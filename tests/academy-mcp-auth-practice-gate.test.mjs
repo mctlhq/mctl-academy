@@ -113,7 +113,7 @@ try {
 }
 const { auth, authPool, readPracticeScopeConfig } = authModule;
 const { app } = await import("../server/app.mjs");
-const { authedUser } = await import("./helpers/auth-test-helper.mjs");
+const { authedUser, oauthResourceSeeded } = await import("./helpers/auth-test-helper.mjs");
 
 after(async () => {
   mock.timers.reset();
@@ -522,6 +522,7 @@ const OFFLINE_READ = `${READ} offline_access`;
 const OTHER_CLIENT = "gate-operator-client";
 
 async function createClient(clientId) {
+  await oauthResourceSeeded();
   await authPool.query(
     `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")

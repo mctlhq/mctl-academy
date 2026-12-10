@@ -25,7 +25,7 @@ const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { auth, authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
-const { authedUser } = await import("./helpers/auth-test-helper.mjs");
+const { authedUser, oauthResourceSeeded } = await import("./helpers/auth-test-helper.mjs");
 const { MCP_AUTH_INVARIANTS } = await import("../server/academy/mcp-auth.mjs");
 
 after(async () => {
@@ -93,6 +93,7 @@ const OFFLINE_SCOPE = `${SCOPE} offline_access`;
 const opt = { skip: db.skip ?? false };
 
 async function createClient(clientId) {
+  await oauthResourceSeeded();
   await authPool.query(
     `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")

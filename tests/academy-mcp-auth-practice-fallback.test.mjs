@@ -46,7 +46,7 @@ const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
-const { authedUser } = await import("./helpers/auth-test-helper.mjs");
+const { authedUser, oauthResourceSeeded } = await import("./helpers/auth-test-helper.mjs");
 
 after(async () => {
   mock.timers.reset();
@@ -67,6 +67,7 @@ const WRITE_PHASE = START + DAY + 3_600_000;
 const AFTER_WINDOW = START + 30 * DAY + 3_600_000;
 
 async function createClient(clientId) {
+  await oauthResourceSeeded();
   await authPool.query(
     `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")
