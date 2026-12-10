@@ -20,9 +20,9 @@ import {
   ContentNotPermitted,
   createCandidateFilter,
   createContentGate,
-  disclosureDigest,
   isPermittedEntry,
 } from "../server/academy/session/content-gate.mjs";
+import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import {
   BUNDLE,
@@ -428,14 +428,23 @@ it("restrictBank keeps an unlisted course undefined and a filtered-out course em
 it("the candidate filter and the content gate share one per-question predicate", async () => {
   const listed = bank0.getQuestion("q-p-a1");
   const stale = bank0.getQuestion("q-p-b2");
-  const list = new Map([
-    [listed.id, disclosureDigest(listed)],
-    [stale.id, "0".repeat(64)],
-  ]);
+  /** @type {import("../server/academy/session/content-gate.mjs").Allowlist} */
+  const list = {
+    state: "loaded",
+    course: "course-one",
+    entries: new Map([
+      [listed.id, disclosureDigest(listed.question)],
+      [stale.id, `sha256:${"0".repeat(64)}`],
+    ]),
+  };
+  /** @type {import("../server/academy/session/content-gate.mjs").Allowlist} */
+  const empty = { state: "missing", course: "course-one", entries: new Map() };
   assert.equal(isPermittedEntry(list, listed), true);
   assert.equal(isPermittedEntry(list, stale), false, "a stale digest");
   assert.equal(isPermittedEntry(list, bank0.getQuestion("q-p-a2")), false, "unlisted");
   assert.equal(isPermittedEntry(list, undefined), false, "not in the bank");
+  assert.equal(isPermittedEntry({ ...list, course: "course-two" }, listed), false, "another course's list");
+  assert.equal(isPermittedEntry({ ...list, state: "invalid" }, listed), false, "a list that is not loaded");
 
   const bankFor = createCandidateFilter({ bank: bank0, allowlist: () => list });
   const gate = createContentGate({ bank: bank0, allowlist: () => list });
@@ -451,11 +460,11 @@ it("the candidate filter and the content gate share one per-question predicate",
     service().start(
       await newUser(pool),
       startBody(),
-      mcp({ bankFor, gate: createContentGate({ bank: bank0, allowlist: () => new Map() }) }),
+      mcp({ bankFor, gate: createContentGate({ bank: bank0, allowlist: () => empty }) }),
     ),
     ContentNotPermitted,
   );
-  const none = createCandidateFilter({ bank: bank0, allowlist: () => new Map() });
+  const none = createCandidateFilter({ bank: bank0, allowlist: () => empty });
   await assert.rejects(
     service().start(await newUser(pool), startBody(), mcp({ bankFor: none })),
     (err) => /** @type {any} */ (err).code === "no_eligible_questions",

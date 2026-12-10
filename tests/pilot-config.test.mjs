@@ -339,10 +339,19 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       ACADEMY_MCP_SESSION_READ: "on",
       ACADEMY_MCP_SESSION_WRITE: "on",
     };
-    assert.deepEqual(practiceFlagsFromEnv(on), { read: true, write: true });
+    assert.deepEqual(practiceFlagsFromEnv(on, "loaded"), { read: true, write: true });
+    // R26: the read phase needs the question list `loaded`; a list that is missing or invalid, or no state at all,
+    // leaves both phases off whatever the switches say.
+    for (const state of ["missing", "invalid", undefined]) {
+      assert.deepEqual(
+        practiceFlagsFromEnv(on, /** @type {any} */ (state)),
+        { read: false, write: false },
+        String(state),
+      );
+    }
     const pilot = readPilotConfig(base);
     const judge = (/** @type {Record<string, string | undefined>} */ flagEnv, /** @type {string} */ scope) =>
-      decide({ pilot, flags: practiceFlagsFromEnv(flagEnv) }, scope);
+      decide({ pilot, flags: practiceFlagsFromEnv(flagEnv, "loaded") }, scope);
     assert.equal(judge(on, READ), true);
     assert.equal(judge(on, READ_WRITE), true);
     const notOn = [undefined, "", "ON", "On", " on", "on ", "true", "1", "yes"];
@@ -369,7 +378,7 @@ describe("T2 fail-closed parsing, one row at a time", () => {
       const env = { ...on, [name]: value };
       if (value === undefined) delete env[name];
       const label = `${name}=${JSON.stringify(value)}`;
-      const flags = practiceFlagsFromEnv(env);
+      const flags = practiceFlagsFromEnv(env, "loaded");
       if (refuses === "read") {
         assert.deepEqual(flags, { read: false, write: false }, label);
         assert.equal(judge(env, READ), false, label);

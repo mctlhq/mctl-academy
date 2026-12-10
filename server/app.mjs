@@ -11,6 +11,7 @@ import {
   asServerMetadata,
   zitadelSignIn,
   reviewerLoginEnabled,
+  pilotAllowlist,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
@@ -57,6 +58,7 @@ import {
 } from "./academy/session/runtime.mjs";
 import { withMockAvailability } from "./academy/mock-availability.mjs";
 import { createPracticeFromEnv } from "./academy/session/mcp-practice.mjs";
+import { allowlistBootLine } from "./academy/session/content-gate.mjs";
 import { WEB_USERS_VAR, bootLine, parseWebPracticeUsers } from "./academy/pilot-config.mjs";
 
 export const app = new Hono();
@@ -155,6 +157,9 @@ try {
   const dashboard = isDashboardEnabled(process.env);
   const plan = isStudyPlanEnabled(process.env);
   const requestLog = isRequestLogEnabled(process.env);
+  // The MCP pilot's question list (issue #746, R26): its state, read once at boot by server/auth.mjs, on every boot
+  // whatever the flags say, so rollout step 2 can check it before ACADEMY_MCP_SESSION_READ is on.
+  console.log(allowlistBootLine(pilotAllowlist));
   // The practice tools of /mcp/me (issue #746): undefined, and so nothing changes, unless ACADEMY_MCP_SESSION_READ is
   // on together with what it needs. The session runtime is built later in this file, hence the getter.
   const practice = createPracticeFromEnv({
@@ -163,6 +168,8 @@ try {
     mcpAuthConfig,
     sessionsOn: isSessionsEnabled(process.env),
     runtime: () => sessionRuntime,
+    // The one boot load of the question list, the same one the OAuth scope gate reads (server/auth.mjs).
+    allowlist: pilotAllowlist,
   });
   let personalMounted = false;
   if (

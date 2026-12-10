@@ -58,6 +58,9 @@ import {
   registerStudyPlanCompactWidget,
 } from "./dashboard-plan-compact-widget.mjs";
 
+/** RFC 6749 section 3.3: scope-token = 1*( %x21 / %x23-5B / %x5D-7E ). */
+const SCOPE_TOKEN = /^[\x21\x23-\x5B\x5D-\x7E]+$/;
+
 /**
  * The WWW-Authenticate value. RFC 6750 section 3: no error code when the
  * request carried no credentials. `scope` names offline_access too, because
@@ -66,9 +69,13 @@ import {
  *
  * @param {{ publicBaseUrl: string }} config
  * @param {"invalid_token" | "insufficient_scope"} [error]
+ * @param {readonly string[]} [scopes] the scope list of an `insufficient_scope` challenge; the baseline when absent.
+ *   Only the practice pilot's step-up passes one (server/academy/session/mcp-tools.mjs, `challengeFor`), and part of
+ *   it is read from the stored consent, so only RFC 6749 scope-tokens are kept: a quote, a backslash, a space or a
+ *   control character would break the quoted header parameter.
  */
-export function challenge(config, error) {
-  const scope = MCP_AUTH_INVARIANTS.scopes.join(" ");
+export function challenge(config, error, scopes = MCP_AUTH_INVARIANTS.scopes) {
+  const scope = scopes.filter((s) => typeof s === "string" && SCOPE_TOKEN.test(s)).join(" ");
   const resourceMetadata = `${config.publicBaseUrl}${MCP_AUTH_INVARIANTS.prmPath}`;
   if (error === "insufficient_scope") {
     return `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${resourceMetadata}"`;
@@ -111,9 +118,12 @@ function stripped(request) {
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {() => string | undefined} [deps.expectedOrigin]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
- * @param {{ resolve: (authInfo: any) => Promise<boolean>, register: (server: McpServer) => void }} [deps.practice]
+ * @param {{ resolve: (authInfo: any) => Promise<boolean>, register: (server: McpServer) => void,
+ *   challengeFor: (authInfo: any, body: any, started: number) => Promise<string[] | null> }} [deps.practice]
  *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
- *   request is served by a server built exactly as it was without this dependency.
+ *   request is served by a server built exactly as it was without this dependency. For a request that does get them,
+ *   `challengeFor` decides the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK
+ *   sees the request.
  */
 export function createPersonalMcpRouter({
   verifier,
@@ -219,6 +229,21 @@ export function createPersonalMcpRouter({
     // Decided once per request, after the token is known and before any server is built.
     const withPractice =
       practice !== undefined && (await practice.resolve(result.authInfo).catch(() => false));
+    if (withPractice) {
+      /** @type {string[] | null} */
+      let stepUp;
+      try {
+        stepUp = await practice.challengeFor(result.authInfo, body, started);
+      } catch {
+        // The consent could not be read: a failure, never a challenge and never a pass.
+        return reject(c, 503, "temporarily_unavailable");
+      }
+      if (stepUp !== null) {
+        return reject(c, 403, "insufficient_scope", {
+          "WWW-Authenticate": challenge(config, "insufficient_scope", stepUp),
+        });
+      }
+    }
 
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.

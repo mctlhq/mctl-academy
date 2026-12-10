@@ -39,7 +39,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCourses, partitionQuestions } from "./lib/content-model.mjs";
+import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
 import { validateGeneratedArtifacts } from "./lib/validate-generated-artifacts.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -76,27 +76,19 @@ for (const course of courses.values()) {
     }
   }
 }
-const bundle = eligible.map(({ data: q }) => ({
-  id: q.id,
-  course_id: q.course_id,
-  domain: q.domain,
-  objective: q.objective,
-  stem: q.stem,
-  objectiveTitle: objectiveTitles.get(`${q.course_id}/${q.objective}`) ?? q.objective,
-  sources: q.evidence.map((ev) => {
-    const src = sourcesById.get(ev.source_id);
-    // Eligibility already guarantees this resolves; the throw names the id so
-    // a future loosening of that rule fails loudly instead of as a TypeError.
-    if (!src) throw new Error(`${q.id}: eligible question cites unknown source ${ev.source_id}`);
-    return { title: src.title, url: src.url, excerpt: ev.excerpt };
-  }),
-  options: q.options.map((o) => ({
-    id: o.id,
-    text: o.text,
-    correct: o.correct,
-    explanation: o.explanation,
-  })),
-}));
+const bundle = eligible.map(({ data: q }) => {
+  const { sources, options } = bundleOptionsAndSources(q, sourcesById);
+  return {
+    id: q.id,
+    course_id: q.course_id,
+    domain: q.domain,
+    objective: q.objective,
+    stem: q.stem,
+    objectiveTitle: objectiveTitles.get(`${q.course_id}/${q.objective}`) ?? q.objective,
+    sources,
+    options,
+  };
+});
 
 // ---------------------------------------------------------------- catalog
 
