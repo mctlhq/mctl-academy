@@ -15,11 +15,11 @@ export const COPY_LEAVES_ACADEMY =
 
 /** Shown only when a practice scope is requested (issue #746): the grant reaches questions and answers. */
 export const COPY_PRACTICE_READS =
-  "It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links.";
+  "It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct.";
 
 /** What the write scope allows, without the opening words: the one source of the two sentences below. */
 const PRACTICE_WRITES_TERMS =
-  "can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.";
+  "can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.";
 
 /** Shown only when the practice write scope is requested. */
 export const COPY_PRACTICE_WRITES = `It ${PRACTICE_WRITES_TERMS}`;

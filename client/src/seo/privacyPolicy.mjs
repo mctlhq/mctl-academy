@@ -675,7 +675,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately, and you can deny it. If you allow it:"
+        "text": "An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:"
       }
     ]
   },
@@ -685,13 +685,13 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links."
+          "text": "It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "If you also allow the write part, it can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
+          "text": "If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
         }
       ],
       [

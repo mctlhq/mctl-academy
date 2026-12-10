@@ -76,10 +76,10 @@ and never uses an app's token to call any other service.
 
 ### Practice access (limited trial)
 
-An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately, and you can deny it. If you allow it:
+An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:
 
-- It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links.
-- If you also allow the write part, it can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.
+- It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct.
+- If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.
 - Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account.
 - Answers recorded through an app cannot be removed separately. They stay until you clear your history or delete your account; backups keep them for about 14 days more. Disconnecting the app does not remove them.
 
