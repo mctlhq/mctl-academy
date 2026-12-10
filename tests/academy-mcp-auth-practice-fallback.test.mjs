@@ -10,8 +10,9 @@ import { DAY } from "../server/academy/pilot-config.mjs";
 // T7 (issue #746, R16): the consent-request fallback. With ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK exactly `on`, an
 // authorize of the pilot pair gains academy:practice.read inside the window, and academy:practice.write only once
 // the stored consent holds the read scope and the write phase is effective. Nobody else gains anything. With the flag
-// off nothing is added (tests/academy-mcp-auth-practice-gate.test.mjs boots that way). The clock (Date only) is
-// moved into the write phase and past the window where a case needs it.
+// off nothing is added (tests/academy-mcp-auth-practice-gate.test.mjs boots that way). Every real-provider case runs
+// on a pinned clock (Date only), never the real one, so a run that crosses UTC midnight decides nothing differently:
+// READ_PHASE (today, before W), WRITE_PHASE, or past the window.
 const db = await createThrowawayDb();
 if (db.url) process.env.DATABASE_URL = db.url;
 const PILOT_ID = randomUUID();
@@ -57,6 +58,7 @@ const OTHER_CLIENT = "fallback-operator-client";
 const PROGRESS = "academy:progress.read";
 const READ = "academy:practice.read";
 const WRITE = "academy:practice.write";
+const READ_PHASE = START + 12 * 3_600_000;
 const WRITE_PHASE = START + DAY + 3_600_000;
 const AFTER_WINDOW = START + 30 * DAY + 3_600_000;
 
@@ -88,7 +90,7 @@ const setup = () =>
  * The authorize as the host sends it: progress only, as a GET query or (post) a POST form. Returns where it lands and
  * the scopes it carries.
  */
-async function authorize(cookie, clientId = CHATGPT, { post = false } = {}) {
+async function authorize(cookie, clientId = CHATGPT, { post = false, prompt = undefined } = {}) {
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
@@ -99,6 +101,7 @@ async function authorize(cookie, clientId = CHATGPT, { post = false } = {}) {
     code_challenge: createHash("sha256").update(randomBytes(32).toString("base64url")).digest("base64url"),
     code_challenge_method: "S256",
   });
+  if (prompt) q.set("prompt", prompt);
   const res = post
     ? await app.request("/api/auth/oauth2/authorize", {
         method: "POST",
@@ -129,11 +132,11 @@ async function authorize(cookie, clientId = CHATGPT, { post = false } = {}) {
     : url.searchParams.get("scope");
   return { status: res.status, loc, path: url.pathname, code, scope, query: url.search.slice(1) };
 }
-async function consent(cookie, query) {
+async function consent(cookie, query, extra = {}) {
   const res = await app.request("/api/auth/oauth2/consent", {
     method: "POST",
     headers: { Cookie: cookie, Origin: BASE, "content-type": "application/json" },
-    body: JSON.stringify({ accept: true, oauth_query: query }),
+    body: JSON.stringify({ accept: true, oauth_query: query, ...extra }),
   });
   const json = await res.json();
   assert.equal(res.status, 200, JSON.stringify(json));
@@ -146,14 +149,23 @@ const storedScopes = async (userId, clientId = CHATGPT) =>
       clientId,
     ])
   ).rows[0]?.scopes ?? null;
+/** @type {number | null} */
+let pinnedAt = null;
+/** Pins the clock (Date only) to `ms` for fn; nested, it returns to the outer pin afterwards. */
 async function at(ms, fn) {
+  const outer = pinnedAt;
+  mock.timers.reset();
   mock.timers.enable({ apis: ["Date"], now: ms });
+  pinnedAt = ms;
   try {
     return await fn();
   } finally {
     mock.timers.reset();
+    pinnedAt = outer;
+    if (outer !== null) mock.timers.enable({ apis: ["Date"], now: outer });
   }
 }
+const inReadPhase = (/** @type {() => Promise<void>} */ fn) => () => at(READ_PHASE, fn);
 
 test("T7 the flag counts only as exactly `on`", () => {
   assert.equal(practiceFallbackFromEnv({ ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK: "on" }), true);
@@ -162,19 +174,23 @@ test("T7 the flag counts only as exactly `on`", () => {
   }
 });
 
-test("T7 nobody but the pilot pair gains a scope", opt, async () => {
-  const { pilot, other } = await setup();
-  for (const { label, r } of [
-    { label: "another user", r: await authorize(other.cookie) },
-    { label: "another client", r: await authorize(pilot.cookie, OTHER_CLIENT) },
-  ]) {
-    assert.equal(r.path, "/oauth/consent", `${label}: ${r.loc}`);
-    assert.equal(r.scope, PROGRESS, label);
-  }
-  await at(WRITE_PHASE, async () => {
-    assert.equal((await authorize(other.cookie)).scope, PROGRESS);
-  });
-});
+test(
+  "T7 nobody but the pilot pair gains a scope",
+  opt,
+  inReadPhase(async () => {
+    const { pilot, other } = await setup();
+    for (const { label, r } of [
+      { label: "another user", r: await authorize(other.cookie) },
+      { label: "another client", r: await authorize(pilot.cookie, OTHER_CLIENT) },
+    ]) {
+      assert.equal(r.path, "/oauth/consent", `${label}: ${r.loc}`);
+      assert.equal(r.scope, PROGRESS, label);
+    }
+    await at(WRITE_PHASE, async () => {
+      assert.equal((await authorize(other.cookie)).scope, PROGRESS);
+    });
+  }),
+);
 
 test("T7 practice.write only after a stored read grant and in the write phase", opt, async () => {
   const { pilot } = await setup();
@@ -192,9 +208,11 @@ test("T7 practice.write only after a stored read grant and in the write phase", 
   assert.deepEqual(await storedScopes(PILOT_ID), [PROGRESS, READ]);
 
   // Read phase (today, before W): the stored read grant is not enough, the phase is not the write phase.
-  const read = await authorize(pilot.cookie);
-  assert.ok(read.code, `covered by the stored consent, a code at once: ${read.loc}`);
-  assert.equal(read.scope, `${PROGRESS} ${READ}`);
+  await at(READ_PHASE, async () => {
+    const read = await authorize(pilot.cookie);
+    assert.ok(read.code, `covered by the stored consent, a code at once: ${read.loc}`);
+    assert.equal(read.scope, `${PROGRESS} ${READ}`);
+  });
 
   // Write phase with the read grant stored: the write scope is asked for, on the consent page.
   await at(WRITE_PHASE, async () => {
@@ -219,9 +237,9 @@ test("T7 outside the window the pilot pair gains nothing either", opt, async () 
 test(
   "T7 a POST-form authorize gains the read scope as the query form does, and only for the pilot pair",
   opt,
-  async () => {
+  inReadPhase(async () => {
     const { pilot, other } = await setup();
-    // Today is inside the window before W: the pilot pair gains the read scope whatever is stored.
+    // Inside the window before W: the pilot pair gains the read scope whatever is stored.
     const r = await authorize(pilot.cookie, CHATGPT, { post: true });
     assert.equal(r.scope, `${PROGRESS} ${READ}`, r.loc);
     for (const { label, cookie, client } of [
@@ -231,5 +249,29 @@ test(
       const o = await authorize(cookie, client, { post: true });
       assert.equal(o.scope, PROGRESS, `${label}: ${o.loc}`);
     }
-  },
+  }),
+);
+
+test(
+  "T7 a prompt=none authorize gains nothing: the pilot's silent re-authorization gets the code it would have",
+  opt,
+  inReadPhase(async () => {
+    const { pilot } = await setup();
+    // The pilot narrows the consent page (forced, so that an earlier grant cannot skip it) to the baseline, so the
+    // stored consent lacks the read scope.
+    const page = await authorize(pilot.cookie, CHATGPT, { prompt: "consent" });
+    assert.equal(page.scope, `${PROGRESS} ${READ}`, page.loc);
+    const done = await consent(pilot.cookie, page.query, { scope: PROGRESS });
+    assert.ok(done.searchParams.get("code"), done.toString());
+    assert.deepEqual(await storedScopes(PILOT_ID), [PROGRESS]);
+    // A prompt=none request is no consent request: the fallback adds nothing, and the stored consent covers it.
+    for (const post of [false, true]) {
+      const silent = await authorize(pilot.cookie, CHATGPT, { post, prompt: "none" });
+      assert.equal(new URL(silent.loc, BASE).searchParams.get("error"), null, `post=${post}: ${silent.loc}`);
+      assert.ok(silent.code, `post=${post}: ${silent.loc}`);
+      assert.equal(silent.scope, PROGRESS, `post=${post}`);
+    }
+    // Without prompt=none the fallback still asks for the read scope on the consent page.
+    assert.equal((await authorize(pilot.cookie)).scope, `${PROGRESS} ${READ}`);
+  }),
 );

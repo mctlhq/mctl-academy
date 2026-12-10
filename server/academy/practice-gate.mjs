@@ -38,10 +38,12 @@
  * authorize gains `academy:practice.read` in the read phase, and `academy:practice.write` only when the stored consent
  * already holds the read scope and the write phase is effective. It is applied before the provider decides whether
  * consent is needed, so the consent page names what is added; it is not applied to the re-run that follows the
- * consent page, where the learner has just decided on the scopes shown.
+ * consent page, where the learner has just decided on the scopes shown, nor to a prompt=none request, which is no
+ * consent request.
  *
- * Anything that cannot be read is a refusal, never a pass: a session lookup that throws, a repeated `scope` or
- * `client_id` (which the provider might read differently from this check), a stored row that cannot be looked up.
+ * Anything that cannot be read is a refusal, never a pass: a session lookup that throws on a request for a practice
+ * scope, a repeated `scope` or `client_id` (which the provider might read differently from this check), a stored row
+ * that cannot be looked up.
  * A signed-out authorize goes on to the sign-in page; the re-run after the sign-in is judged with that session. A
  * code or refresh token that does not exist goes on, because the provider refuses it as `invalid_grant` itself.
  *
@@ -313,13 +315,19 @@ export function practiceScopePlugin({
     try {
       user = await sessionUser(ctx);
     } catch {
+      // A request that asks for a practice scope is refused. A baseline one (read only for the fallback) goes on as
+      // the provider would handle it: without a known user the fallback can add nothing.
+      if (!scopes.some((s) => PRACTICE.has(s))) return finish();
       return refuseAuthorization(ctx, params, { json: wantsJson(ctx) });
     }
     if (!user) return finish(); // signed out: the provider sends the sign-in page; the re-run after it is judged
     const clientId = params.client_id;
 
-    // R16: never on the re-run that follows the consent page, where the learner has just decided.
-    if (fallback && relPath(ctx.request?.url) !== "/oauth2/consent") {
+    // R16 adds scopes to the consent request only: never on the re-run that follows the consent page, where the
+    // learner has just decided, and never on a prompt=none request, which shows no consent page and would turn the
+    // silent re-authorization into consent_required.
+    const silent = typeof params.prompt === "string" && splitScopes(params.prompt).includes("none");
+    if (fallback && !silent && relPath(ctx.request?.url) !== "/oauth2/consent") {
       const t = now();
       if (flags.read === true && pilot.isPilotPair({ userId: user.id, clientId }, t)) {
         let stored;

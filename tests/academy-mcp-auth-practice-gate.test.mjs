@@ -25,12 +25,14 @@ process.env.ACADEMY_MCP = "on";
 process.env.ACADEMY_MCP_AUTH = "on";
 process.env.ACADEMY_PRACTICE_SCOPES = "on";
 // The pilot pair of the real-provider cases: a fixed user id and the ChatGPT client id. The window opened today and W is
-// tomorrow, so the real clock is inside the window before W; the cases that need the write phase move the clock (Date
-// only) to WRITE_PHASE, and those after the window past start(D) + 30 days. T1 pins the boundaries themselves in
+// tomorrow. Every real-provider case runs on a pinned clock (Date only), never on the real one, so a run that crosses
+// UTC midnight decides nothing differently: READ_PHASE (inside the window, before W) unless it needs the write phase
+// (WRITE_PHASE) or the time after the window (past start(D) + 30 days). T1 pins the boundaries themselves in
 // tests/pilot-config.test.mjs.
 const PILOT_ID = randomUUID();
 const TODAY = new Date().toISOString().slice(0, 10);
 const START = Date.parse(`${TODAY}T00:00:00.000Z`);
+const READ_PHASE = START + 12 * 3_600_000;
 const WRITE_PHASE = START + DAY + 3_600_000;
 const WINDOW_END = START + 30 * DAY;
 const AFTER_WINDOW = WINDOW_END + 3_600_000;
@@ -210,6 +212,108 @@ test("the hook: a session that cannot be read refuses an authorize that asks for
   );
 });
 
+test("the hook: stored state that cannot be read is a refusal at every point, never a pass", async () => {
+  const down = async () => {
+    throw new Error("db down");
+  };
+  /** @param {{ getUser?: () => Promise<any>, fallback?: boolean }} [opts] */
+  const hook = ({ getUser = async () => ({ id: "u1" }), fallback = false } = {}) =>
+    practiceScopePlugin({
+      pilot: readPilotConfig(base),
+      flags: { read: true, write: true },
+      fallback,
+      getUser,
+      getIssuer: () => "http://localhost:8080/api/auth",
+      now: () => NOW,
+    }).hooks.before[0];
+  const client = { redirectUris: ["http://127.0.0.1:9/cb"] };
+  /** @param {string} scope @param {(args: any) => Promise<any>} findOne */
+  const authorizeCtx = (scope, findOne) => ({
+    path: "/oauth2/authorize",
+    method: "GET",
+    query: { client_id: CHATGPT, redirect_uri: "http://127.0.0.1:9/cb", scope, state: "st" },
+    headers: new Headers(),
+    context: { options: { plugins: [] }, adapter: { findOne } },
+  });
+  const refusedTo = (/** @type {any} */ err) => {
+    const location = new Headers(err.headers).get("location") ?? "";
+    assert.equal(new URL(location).searchParams.get("error"), "invalid_scope", location);
+    return true;
+  };
+
+  // The token point: a code or refresh token row that cannot be looked up is a 503, not "no such grant".
+  for (const body of [
+    { grant_type: "authorization_code", code: "some-code" },
+    { grant_type: "refresh_token", refresh_token: "some-refresh-token" },
+  ]) {
+    await assert.rejects(
+      () => {
+        const tokenCtx = {
+          path: "/oauth2/token",
+          body,
+          headers: new Headers(),
+          context: { adapter: { findOne: down }, internalAdapter: { findVerificationValue: down } },
+        };
+        return hook().handler(tokenCtx);
+      },
+      (/** @type {any} */ err) => {
+        assert.equal(err.statusCode, 503, body.grant_type);
+        assert.equal(err.body?.error, "temporarily_unavailable", body.grant_type);
+        return true;
+      },
+      body.grant_type,
+    );
+  }
+
+  // The fallback: the pilot pair's stored consent that cannot be read is a refusal, not "nothing stored".
+  const consentDown = async (/** @type {any} */ args) => {
+    if (args.model === "oauthConsent") throw new Error("db down");
+    return client;
+  };
+  await assert.rejects(
+    () => hook({ fallback: true }).handler(authorizeCtx("academy:progress.read", consentDown)),
+    refusedTo,
+    "fallback with an unreadable consent",
+  );
+
+  // With the fallback on, the session is read on a baseline authorize too: a throw there refuses only a request for a
+  // practice scope; the baseline goes on as the provider would handle it, with nothing added.
+  const sessionDown = hook({ fallback: true, getUser: down });
+  assert.equal(
+    await sessionDown.handler(authorizeCtx("academy:progress.read", async () => client)),
+    undefined,
+  );
+  await assert.rejects(
+    () =>
+      sessionDown.handler(authorizeCtx("academy:progress.read academy:practice.read", async () => client)),
+    refusedTo,
+    "fallback on, a practice scope with an unreadable session",
+  );
+
+  // The consent point: an unreadable session is a refusal, though the same query goes on for the pilot.
+  const consentCtx = () => ({
+    path: "/oauth2/consent",
+    body: {
+      accept: true,
+      oauth_query: new URLSearchParams({
+        client_id: CHATGPT,
+        redirect_uri: "http://127.0.0.1:9/cb",
+        scope: "academy:progress.read academy:practice.read",
+        state: "st",
+      }).toString(),
+    },
+    headers: new Headers(),
+    context: { options: { plugins: [] }, adapter: { findOne: async () => client } },
+  });
+  assert.equal(await hook().handler(consentCtx()), undefined, "the pilot's own session goes on");
+  const refused = /** @type {any} */ (await hook({ getUser: down }).handler(consentCtx()));
+  assert.equal(
+    new URL(refused?.url ?? "x:").searchParams.get("error"),
+    "invalid_scope",
+    JSON.stringify(refused),
+  );
+});
+
 test("the error redirect: the provider's own redirect_uri rule, loopback ports varying only for a native client", () => {
   const registered = ["http://127.0.0.1:9/cb", "http://[::1]:9/cb", "https://app.example/cb"];
   assert.equal(matchesRegisteredRedirect(registered, "http://127.0.0.1:9/cb", true), true);
@@ -345,20 +449,32 @@ const exchange = (clientId, code, verifier) =>
     resource: RESOURCE,
   });
 
-/** Moves the clock (Date only) to `ms` for fn, with the rows fn reads kept alive that long. */
+/** @type {number | null} the instant the clock is pinned to, while a case runs */
+let pinnedAt = null;
+/**
+ * Pins the clock (Date only) to `ms` for fn, with the rows fn reads kept alive that long. Nested, it returns the clock
+ * to the outer pin afterwards, so no part of a case runs on the real clock.
+ */
 async function atTime(ms, fn) {
   const far = new Date(AFTER_WINDOW + 365 * DAY);
   await authPool.query(`update "session" set "expiresAt" = $1`, [far]);
   await authPool.query(`update "verification" set "expiresAt" = $1`, [far]);
   await authPool.query(`update "oauthRefreshToken" set "expiresAt" = $1 where revoked is null`, [far]);
+  const outer = pinnedAt;
+  mock.timers.reset();
   mock.timers.enable({ apis: ["Date"], now: ms });
+  pinnedAt = ms;
   try {
     return await fn();
   } finally {
     mock.timers.reset();
+    pinnedAt = outer;
+    if (outer !== null) mock.timers.enable({ apis: ["Date"], now: outer });
   }
 }
 const afterTheWindow = (fn) => atTime(AFTER_WINDOW, fn);
+/** A real-provider case inside the window and before W, on the pinned clock. */
+const inReadPhase = (/** @type {() => Promise<void>} */ fn) => () => atTime(READ_PHASE, fn);
 
 /** The consent page's signed query for the pilot, forced with prompt=consent so that a stored consent cannot skip it. */
 async function consentPageQuery(cookie, scope) {
@@ -479,6 +595,14 @@ test(
       assertRefusedRedirect(replay, "consent replay");
       const resumed = await resume(other.cookie, query);
       assertRefusedRedirect(resumed, "continue replay");
+      // The other two branches of /oauth2/continue re-dispatch authorize with the stored query as well.
+      for (const branch of ["selected", "created"]) {
+        const r = await postJson("/api/auth/oauth2/continue", other.cookie, {
+          [branch]: true,
+          oauth_query: query,
+        });
+        assertRefusedRedirect(r, `continue (${branch}) replay`);
+      }
       assert.deepEqual(await consentRows(), before);
 
       // Narrowed on the consent page to the baseline, the same query grants the baseline only.
@@ -505,89 +629,93 @@ test(
     }),
 );
 
-test("T5 after the window: an existing practice consent issues nothing at any point", opt, async () => {
-  await clients();
-  const pilot = await pilotUser();
-  // Inside the window: a practice consent, a code not yet exchanged, and a refresh token. The read scope only, so that
-  // after the window nothing but the window itself stands in the way (W would refuse the write scope on its own).
-  const first = pkce();
-  const a = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { challenge: first.challenge });
-  const granted = a.params.get("code") ? a : await consent(pilot.cookie, signedQuery(a));
-  const tokens = await exchange(CHATGPT, granted.params.get("code"), first.verifier);
-  assert.equal(tokens.status, 200, JSON.stringify(tokens.json));
-  assert.ok(tokens.json.refresh_token);
-  const pending = pkce();
-  const issued = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { challenge: pending.challenge });
-  const pendingCode = issued.params.get("code");
-  assert.ok(pendingCode, `covered by the consent, a code is issued at once: ${issued.loc}`);
-  // The consent page shown to the pilot a minute before the window closes (a signed query lives ten minutes).
-  const lateQuery = await atTime(WINDOW_END - 60_000, () => consentPageQuery(pilot.cookie, OFFLINE_READ));
-  const before = await consentRows();
-  const refreshRows = async () =>
-    (await authPool.query(`select id, revoked from "oauthRefreshToken" order by id`)).rows;
-  const refreshBefore = await refreshRows();
+test(
+  "T5 after the window: an existing practice consent issues nothing at any point",
+  opt,
+  inReadPhase(async () => {
+    await clients();
+    const pilot = await pilotUser();
+    // Inside the window: a practice consent, a code not yet exchanged, and a refresh token. The read scope only, so that
+    // after the window nothing but the window itself stands in the way (W would refuse the write scope on its own).
+    const first = pkce();
+    const a = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { challenge: first.challenge });
+    const granted = a.params.get("code") ? a : await consent(pilot.cookie, signedQuery(a));
+    const tokens = await exchange(CHATGPT, granted.params.get("code"), first.verifier);
+    assert.equal(tokens.status, 200, JSON.stringify(tokens.json));
+    assert.ok(tokens.json.refresh_token);
+    const pending = pkce();
+    const issued = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { challenge: pending.challenge });
+    const pendingCode = issued.params.get("code");
+    assert.ok(pendingCode, `covered by the consent, a code is issued at once: ${issued.loc}`);
+    // The consent page shown to the pilot a minute before the window closes (a signed query lives ten minutes).
+    const lateQuery = await atTime(WINDOW_END - 60_000, () => consentPageQuery(pilot.cookie, OFFLINE_READ));
+    const before = await consentRows();
+    const refreshRows = async () =>
+      (await authPool.query(`select id, revoked from "oauthRefreshToken" order by id`)).rows;
+    const refreshBefore = await refreshRows();
 
-  // Accepted a minute after the window closed: refused by the consent point itself, before the provider writes the
-  // consent row (its re-run of authorize would refuse too, but only after that write).
-  await atTime(WINDOW_END + 60_000, async () => {
-    assertRefusedRedirect(await consent(pilot.cookie, lateQuery), "consent by the pilot after the window");
-  });
-  assert.deepEqual(await consentRows(), before, "the consent row is untouched");
+    // Accepted a minute after the window closed: refused by the consent point itself, before the provider writes the
+    // consent row (its re-run of authorize would refuse too, but only after that write).
+    await atTime(WINDOW_END + 60_000, async () => {
+      assertRefusedRedirect(await consent(pilot.cookie, lateQuery), "consent by the pilot after the window");
+    });
+    assert.deepEqual(await consentRows(), before, "the consent row is untouched");
 
-  await afterTheWindow(async () => {
-    assertRefusedRedirect(await authorize(pilot.cookie, CHATGPT, OFFLINE_READ), "authorize GET");
-    assertRefusedRedirect(
-      await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { post: true }),
-      "authorize POST",
+    await afterTheWindow(async () => {
+      assertRefusedRedirect(await authorize(pilot.cookie, CHATGPT, OFFLINE_READ), "authorize GET");
+      assertRefusedRedirect(
+        await authorize(pilot.cookie, CHATGPT, OFFLINE_READ, { post: true }),
+        "authorize POST",
+      );
+      // Signed out, the authorize goes on to the sign-in page; the continuation after it is judged: /oauth2/continue
+      // only re-dispatches authorize with the stored query, and the authorize point refuses that re-run.
+      const signedOut = await authorize("", CHATGPT, OFFLINE_READ);
+      assert.equal(signedOut.path, "/login");
+      assertRefusedRedirect(await resume(pilot.cookie, signedQuery(signedOut)), "continue");
+      const code = await exchange(CHATGPT, pendingCode, pending.verifier);
+      assert.equal(code.status, 400, JSON.stringify(code.json));
+      assert.equal(code.json.error, "invalid_scope");
+      assert.equal(code.headers.get("cache-control"), "no-store");
+      const refresh = await token({
+        grant_type: "refresh_token",
+        refresh_token: tokens.json.refresh_token,
+        client_id: CHATGPT,
+        resource: RESOURCE,
+      });
+      assert.equal(refresh.status, 400, JSON.stringify(refresh.json));
+      assert.equal(refresh.json.error, "invalid_scope");
+      // The baseline still goes on after the window: a refresh narrowed to it, and a baseline authorize.
+      const narrowed = await token({
+        grant_type: "refresh_token",
+        refresh_token: tokens.json.refresh_token,
+        client_id: CHATGPT,
+        resource: RESOURCE,
+        scope: "academy:progress.read offline_access",
+      });
+      assert.equal(narrowed.status, 200, JSON.stringify(narrowed.json));
+      assert.equal(narrowed.json.scope, "academy:progress.read offline_access");
+    });
+    // Nothing the refusals touched changed: the consent rows, and no refresh token rotated by them (only the narrowed
+    // refresh rotated its own).
+    assert.deepEqual(await consentRows(), before);
+    const after = await refreshRows();
+    assert.equal(
+      after.filter((r) => r.revoked !== null).length,
+      refreshBefore.filter((r) => r.revoked !== null).length + 1,
     );
-    // Signed out, the authorize goes on to the sign-in page; the continuation after it is judged: /oauth2/continue
-    // only re-dispatches authorize with the stored query, and the authorize point refuses that re-run.
-    const signedOut = await authorize("", CHATGPT, OFFLINE_READ);
-    assert.equal(signedOut.path, "/login");
-    assertRefusedRedirect(await resume(pilot.cookie, signedQuery(signedOut)), "continue");
-    const code = await exchange(CHATGPT, pendingCode, pending.verifier);
-    assert.equal(code.status, 400, JSON.stringify(code.json));
-    assert.equal(code.json.error, "invalid_scope");
-    assert.equal(code.headers.get("cache-control"), "no-store");
-    const refresh = await token({
-      grant_type: "refresh_token",
-      refresh_token: tokens.json.refresh_token,
-      client_id: CHATGPT,
-      resource: RESOURCE,
-    });
-    assert.equal(refresh.status, 400, JSON.stringify(refresh.json));
-    assert.equal(refresh.json.error, "invalid_scope");
-    // The baseline still goes on after the window: a refresh narrowed to it, and a baseline authorize.
-    const narrowed = await token({
-      grant_type: "refresh_token",
-      refresh_token: tokens.json.refresh_token,
-      client_id: CHATGPT,
-      resource: RESOURCE,
-      scope: "academy:progress.read offline_access",
-    });
-    assert.equal(narrowed.status, 200, JSON.stringify(narrowed.json));
-    assert.equal(narrowed.json.scope, "academy:progress.read offline_access");
-  });
-  // Nothing the refusals touched changed: the consent rows, and no refresh token rotated by them (only the narrowed
-  // refresh rotated its own).
-  assert.deepEqual(await consentRows(), before);
-  const after = await refreshRows();
-  assert.equal(
-    after.filter((r) => r.revoked !== null).length,
-    refreshBefore.filter((r) => r.revoked !== null).length + 1,
-  );
-});
+  }),
+);
 
 test(
   "T5 code exchange and refresh carrying a practice scope for another user or client are refused",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     const other = await authedUser({ githubLogin: "gate-other-token" });
     // Baseline grants, then widened in the database the way a grant from before this check would look, consent
     // included, so that only this check stands between them and a token. Widened to the read scopes only, on the real
-    // clock (inside the window, before W): the pilot pair could be issued exactly this, so the write-phase rule cannot
+    // clock READ_PHASE (inside the window, before W): the pilot pair could be issued exactly this, so the write-phase rule cannot
     // be what refuses, and the user id and client id comparison is the deciding line at both token points.
     const cases = [
       { who: "another user", user: other, client: CHATGPT },
@@ -638,45 +766,53 @@ test(
       assert.equal(refreshed.json.error, "invalid_scope", who);
       assert.deepEqual(await consentRows(), before, who);
     }
-  },
+  }),
 );
 
-test("T5 a repeated scope or client_id is refused before it can reach the consent page", opt, async () => {
-  await clients();
-  const pilot = await pilotUser();
-  const other = await authedUser({ githubLogin: "gate-other-3" });
-  for (const user of [pilot, other]) {
-    const q = authorizeParams(CHATGPT, "academy:progress.read");
-    q.append("scope", ALL);
-    const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: user.cookie } });
-    assert.equal(res.status, 400, res.headers.get("location") ?? "");
-    assert.equal((await res.json()).error, "invalid_scope");
-  }
-  // A form body keeps the last value of a repeated key, for the provider and for this check alike.
-  const posted = async (user, scopes) => {
-    const form = authorizeParams(CHATGPT, undefined);
-    for (const s of scopes) form.append("scope", s);
-    return authorize(user.cookie, CHATGPT, undefined, { post: true, form });
-  };
-  assertRefusedRedirect(await posted(other, ["academy:progress.read", ALL]), "form, practice last");
-  const last = await posted(other, [ALL, "academy:progress.read"]);
-  assert.equal(last.path, "/oauth/consent", `${last.status} ${last.loc}`);
-  assert.equal(last.params.get("scope"), "academy:progress.read");
-});
+test(
+  "T5 a repeated scope or client_id is refused before it can reach the consent page",
+  opt,
+  inReadPhase(async () => {
+    await clients();
+    const pilot = await pilotUser();
+    const other = await authedUser({ githubLogin: "gate-other-3" });
+    for (const user of [pilot, other]) {
+      const q = authorizeParams(CHATGPT, "academy:progress.read");
+      q.append("scope", ALL);
+      const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: user.cookie } });
+      assert.equal(res.status, 400, res.headers.get("location") ?? "");
+      assert.equal((await res.json()).error, "invalid_scope");
+    }
+    // A form body keeps the last value of a repeated key, for the provider and for this check alike.
+    const posted = async (user, scopes) => {
+      const form = authorizeParams(CHATGPT, undefined);
+      for (const s of scopes) form.append("scope", s);
+      return authorize(user.cookie, CHATGPT, undefined, { post: true, form });
+    };
+    assertRefusedRedirect(await posted(other, ["academy:progress.read", ALL]), "form, practice last");
+    const last = await posted(other, [ALL, "academy:progress.read"]);
+    assert.equal(last.path, "/oauth/consent", `${last.status} ${last.loc}`);
+    assert.equal(last.params.get("scope"), "academy:progress.read");
+  }),
+);
 
-test("T5 a percent-encoded path does not slip past the gate", opt, async () => {
-  await clients();
-  const other = await authedUser({ githubLogin: "gate-other-2" });
-  // The router resolves no endpoint for it, so neither the provider nor the gate runs: a 404, not a consent page.
-  const r = await authorize(other.cookie, CHATGPT, ALL, { path: "/api/auth/oauth2/%61uthorize" });
-  assert.equal(r.status, 404, `${r.status} ${r.loc}`);
-  assert.equal(r.loc ?? null, null);
-});
+test(
+  "T5 a percent-encoded path does not slip past the gate",
+  opt,
+  inReadPhase(async () => {
+    await clients();
+    const other = await authedUser({ githubLogin: "gate-other-2" });
+    // The router resolves no endpoint for it, so neither the provider nor the gate runs: a 404, not a consent page.
+    const r = await authorize(other.cookie, CHATGPT, ALL, { path: "/api/auth/oauth2/%61uthorize" });
+    assert.equal(r.status, 404, `${r.status} ${r.loc}`);
+    assert.equal(r.loc ?? null, null);
+  }),
+);
 
 test(
   "T5 a fetch-mode authorize is refused with the JSON form of the invalid_scope redirect",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const other = await authedUser({ githubLogin: "gate-other-json" });
     const res = await app.request(`/api/auth/oauth2/authorize?${authorizeParams(CHATGPT, ALL)}`, {
@@ -687,13 +823,13 @@ test(
     const body = await res.json();
     assert.equal(body.redirect, true, JSON.stringify(body));
     assertRefusedRedirect({ ...outcome(res.status, body.url), json: body }, "fetch mode");
-  },
+  }),
 );
 
 test(
   "T5 a native client's loopback redirect_uri on another port gets the invalid_scope redirect as well",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     const other = await authedUser({ githubLogin: "gate-other-loopback" });
@@ -718,13 +854,13 @@ test(
     const unregistered = await authorize(other.cookie, CHATGPT, undefined, { form });
     assert.equal(unregistered.status, 400);
     assert.equal(unregistered.loc ?? null, null);
-  },
+  }),
 );
 
 test(
   "T5 the authorize the provider resumes after a sign-in is judged with the session that sign-in made",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     const before = await consentRows();
@@ -748,13 +884,13 @@ test(
       assertRefusedRedirect(r, `sign-in as another user, ${label}`);
     }
     assert.deepEqual(await consentRows(), before);
-  },
+  }),
 );
 
 test(
   "T5 the directory reviewer's email sign-in resumes no practice authorization, whatever session cookie it carries",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     // The reviewer as scripts/provision-reviewer.mjs leaves it: a verified email and a credential account.
@@ -799,13 +935,13 @@ test(
       assertRefusedRedirect({ ...outcome(res.status, json.url ?? null), json }, `reviewer sign-in, ${label}`);
     }
     assert.deepEqual(await consentRows(), before);
-  },
+  }),
 );
 
 test(
   "T5 a sign-in by the pilot after the window resumes no authorization, though a consent covers it",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     // The pilot pair after the window, with a practice consent given inside it that covers the request.
@@ -821,13 +957,13 @@ test(
       assertRefusedRedirect(r, "sign-in as the pilot after the window");
     });
     assert.deepEqual(await consentRows(), withConsent);
-  },
+  }),
 );
 
 test(
   "T5 before W: the write scope is refused at every point, the read scope still goes on",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     // In the write phase: a consent, a refresh token and a pending code, all holding academy:practice.write, and the
@@ -846,7 +982,7 @@ test(
     });
     const before = await consentRows();
 
-    // The real clock: inside the window, before W.
+    // Inside the window, before W.
     for (const post of [false, true]) {
       assertRefusedRedirect(await authorize(pilot.cookie, CHATGPT, ALL, { post }), `authorize post=${post}`);
     }
@@ -866,13 +1002,13 @@ test(
     // The read scope alone is inside its phase: the consent covers it, so a code is issued at once.
     const read = await authorize(pilot.cookie, CHATGPT, OFFLINE_READ);
     assert.ok(read.params.get("code"), `${read.status} ${read.loc}`);
-  },
+  }),
 );
 
 test(
   "T7 with the fallback off, an authorize gains no practice scope, the pilot pair's included",
   opt,
-  async () => {
+  inReadPhase(async () => {
     await clients();
     const pilot = await pilotUser();
     // A scope-less request, as a GET query and as a POST form, is filled with the baseline: without the fill the
@@ -901,7 +1037,7 @@ test(
         `${scope} post=${post}: ${r.loc}`,
       );
     }
-  },
+  }),
 );
 
 test("the boot: with the latch on, one line per pilot value, its name and state, never its value", () => {
