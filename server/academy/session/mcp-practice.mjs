@@ -44,7 +44,7 @@ export const SESSION_WRITE_FLAG = "ACADEMY_MCP_SESSION_WRITE";
  * @param {object} deps
  * @param {Record<string, string | undefined>} deps.env
  * @param {{ query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> }} deps.authPool
- * @param {{ publicBaseUrl: string, resource?: string, practice?: boolean, cimd?: boolean } | undefined} deps.mcpAuthConfig
+ * @param {{ publicBaseUrl: string, resource?: string, practice?: boolean, cimd?: boolean, dcr?: boolean } | undefined} deps.mcpAuthConfig
  * @param {boolean} deps.sessionsOn ACADEMY_SESSIONS is on, so the runtime will exist
  * @param {() => { service: any, bank: any } | undefined} deps.runtime
  * @param {import("./content-gate.mjs").Allowlist} [deps.allowlist] a test seam: the list as loaded
@@ -110,6 +110,7 @@ export function createPracticeFromEnv({
         authorize: createWriteAuthorizer({
           resource: mcpAuthConfig.resource,
           allowDiscovered: mcpAuthConfig.cimd === true,
+          allowDynamic: mcpAuthConfig.dcr === true,
         }),
         receipts: createViewReceipts({ secret, ...(now ? { now } : {}) }),
         bankFor: (courseId) => {

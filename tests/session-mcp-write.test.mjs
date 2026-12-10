@@ -21,7 +21,12 @@ import {
   RECEIPT_KEY,
   WRITE_TOOLS,
 } from "../server/academy/session/mcp-tools.mjs";
-import { WRITE_REQUIRED_SCOPES, projectFeedbackForMcp } from "../server/academy/session/mcp-write-tools.mjs";
+import {
+  WRITE_REQUIRED_SCOPES,
+  WriteNotAuthorized,
+  createWriteAuthorizer,
+  projectFeedbackForMcp,
+} from "../server/academy/session/mcp-write-tools.mjs";
 import { SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
 import { RECEIPT_TTL_MS, createViewReceipts } from "../server/academy/session/view-receipt.mjs";
 import { revokePair } from "../server/academy/oauth-revoke.mjs";
@@ -1201,6 +1206,55 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       ["discovered clients not allowed", { allowDiscovered: undefined }],
     ])) {
       assert.equal(await live(over), false, label);
+    }
+  });
+
+  // Controls: drop `allowDynamic` from the values of tokenRowIsLive (bearer.mjs) or from its call in
+  // createWriteAuthorizer (mcp-write-tools.mjs).
+  it("a dynamically registered client (the dcr_ class) is authorized only with allowDynamic", async () => {
+    const user = await account(pool);
+    const clientId = `dcr_${"w".repeat(32)}`;
+    await consent(pool, user, ALL, clientId);
+    const bearer = await issue(pool, user, { clientId });
+    const { rows } = await pool.query(`SELECT id FROM "oauthAccessToken" WHERE token = $1`, [
+      hashBearer(bearer),
+    ]);
+    const authorize = (/** @type {boolean | undefined} */ allowDynamic) =>
+      createWriteAuthorizer({ resource: ENDPOINT, allowDiscovered: true, allowDynamic })({
+        userId: user,
+        clientId,
+        tokenRowId: rows[0].id,
+      })(pool);
+    await authorize(true);
+    await assert.rejects(authorize(undefined), WriteNotAuthorized);
+    await assert.rejects(authorize(false), WriteNotAuthorized);
+  });
+
+  // The pilot's client is never a dynamic one, so only the value that reaches the re-read can show the wiring.
+  // Control: pass a constant as `allowDynamic` in createPracticeFromEnv (mcp-practice.mjs).
+  it("the write tools take allowDynamic from the DCR flag", async () => {
+    for (const dcr of [true, false]) {
+      /** @type {any[]} */
+      const rechecks = [];
+      const recording = {
+        connect: async () => {
+          const client = await servicePool.connect();
+          return {
+            query: (/** @type {any} */ t, /** @type {any} */ v) => {
+              if (/"oauthAccessToken"/.test(String(t?.text ?? t))) rechecks.push(v);
+              return client.query(t, v);
+            },
+            release: (/** @type {any} */ e) => client.release(e),
+          };
+        },
+      };
+      const p = await pilotWith({ dcr, servicePool: recording });
+      const started = await call(p.client, START, startArgs());
+      assert.notEqual(started.isError, true, text(started));
+      assert.deepEqual(
+        rechecks.map((v) => v.slice(3)),
+        [[true, dcr]],
+      );
     }
   });
 

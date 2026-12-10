@@ -60,6 +60,7 @@ describe("OAuth provider migration is part of the boot chain", () => {
             "1755600000000_oauth-ledger-lifecycle",
             "1755700000000_oauth-cimd-contacts",
             "1755800000000_oauth-cimd-client-assertion",
+            "1756100000000_oauth-dcr-class",
           ],
         );
       } finally {
@@ -136,11 +137,11 @@ describe("OAuth provider migration is part of the boot chain", () => {
       // index migration (#667), the practice-session tables and the mock-exam migration (no OAuth table):
       // only trailing files may be missing.
       const oauthFiles = readdirSync(dir).filter((f) =>
-        /oauth-(provider-schema|revocation|request-fence|ledger-lifecycle|cimd-contacts|cimd-client-assertion)/.test(
+        /oauth-(provider-schema|revocation|request-fence|ledger-lifecycle|cimd-contacts|cimd-client-assertion|dcr-class)/.test(
           f,
         ),
       );
-      assert.equal(oauthFiles.length, 6, "all OAuth migrations must exist in migrations/");
+      assert.equal(oauthFiles.length, 7, "all OAuth migrations must exist in migrations/");
       const trailing = readdirSync(dir).filter((f) => f >= "1755200000000");
       assert.deepEqual(
         trailing.filter((f) => !oauthFiles.includes(f)),

@@ -367,7 +367,9 @@ test("migration: up, down, up; functions are not executable by public", opt, asy
   c.release();
   c = null;
   // The CIMD constraint migrations (1755700000000, 1755800000000), the practice-session tables
-  // (1755900000000) and the mock-exam migration (1756000000000) sit on top of the ledger one.
+  // (1755900000000), the mock-exam migration (1756000000000) and the DCR class one (1756100000000)
+  // sit on top of the ledger one.
+  await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");
   await migrateMain(db.url, "down");

@@ -165,6 +165,19 @@ describe("OAuthConsentView", () => {
     expect(w.get("h1").text()).toContain("<img src=x onerror=alert(1)>");
   });
 
+  it("tells the learner where the answer goes when the app registered itself, and only then", async () => {
+    let w = await mountView();
+    expect(w.find('[data-testid="oauth-destination"]').exists()).toBe(false);
+    w.unmount();
+    const redirect = encodeURIComponent("https://mcp.mctl.ai/servers-callback");
+    visit(`client_id=dcr_abc&redirect_uri=${redirect}&scope=${SCOPE}&sig=s`);
+    mocks.fetchConsentClient.mockResolvedValue({ clientId: "dcr_abc", clientName: "Claude" });
+    w = await mountView();
+    const text = w.get('[data-testid="oauth-destination"]').text();
+    expect(text).toContain("Academy has not checked it");
+    expect(text).toContain("Your answer goes to mcp.mctl.ai.");
+  });
+
   it("offers no Allow for an unknown scope and labels it Other access", async () => {
     visit(`client_id=example-host&scope=${SCOPE}+constructor&sig=s`);
     const w = await mountView();

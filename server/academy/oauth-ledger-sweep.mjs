@@ -15,6 +15,11 @@ export const SWEEP_LIMITS = Object.freeze({
   ROWS_PER_PAIR: 500,
   // Replay tombstones of private_key_jwt assertions; useless once expired.
   ASSERTIONS_PER_RUN: 5000,
+  // Dynamically registered clients (ACADEMY_MCP_DCR) that never got a grant.
+  // Some hosts register again on every reconnect, so unused ones pile up.
+  DCR_IDLE_S: 24 * 3600,
+  // Must exceed what registerTotalRateMax (mcp-auth.mjs) lets in between two runs.
+  DCR_CLIENTS_PER_RUN: 2000,
   SWEEP_INTERVAL_MS: 15 * 60 * SECOND,
   JITTER: 0.2,
   STATEMENT_TIMEOUT_MS: 5 * SECOND,
@@ -34,7 +39,17 @@ const ERRORS = new Set(["40P01", "40001", "57014"]);
  */
 export async function runLedgerSweep({ pool, limits = {}, log = console.log } = {}) {
   const l = { ...SWEEP_LIMITS, ...limits };
-  const counts = { pairs: 0, access: 0, refresh: 0, grants: 0, busy: 0, gone: 0, errors: 0, assertions: 0 };
+  const counts = {
+    pairs: 0,
+    access: 0,
+    refresh: 0,
+    grants: 0,
+    busy: 0,
+    gone: 0,
+    errors: 0,
+    assertions: 0,
+    dcrClients: 0,
+  };
   let skippedLease = false;
   // False while no connection was lent: a pool that cannot lend one logs nothing, as before.
   let lent = false;
@@ -83,6 +98,39 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
           );
           await client.query("COMMIT");
           counts.assertions = gone.rowCount ?? 0;
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => {});
+          if (BUSY.has(err.code)) counts.busy++;
+          else if (ERRORS.has(err.code)) counts.errors++;
+          else throw err;
+        }
+        try {
+          await client.query("BEGIN");
+          await client.query(`SET LOCAL statement_timeout = '${Math.trunc(l.STATEMENT_TIMEOUT_MS)}ms'`);
+          const unused = `NOT EXISTS (SELECT 1 FROM "oauthConsent" k WHERE k."clientId" = c."clientId")
+                  AND NOT EXISTS (SELECT 1 FROM "oauthAccessToken" a WHERE a."clientId" = c."clientId")
+                  AND NOT EXISTS (SELECT 1 FROM "oauthRefreshToken" r WHERE r."clientId" = c."clientId")
+                  AND NOT EXISTS (SELECT 1 FROM academy_oauth_grant g WHERE g."clientId" = c."clientId")`;
+          // A row whose age cannot be read (createdAt NULL) is kept. A client an
+          // open transaction writes a grant, consent or token for holds a
+          // key-share lock, so SKIP LOCKED passes it by.
+          const locked = await client.query(
+            `SELECT c."id" FROM "oauthClient" c
+                WHERE left(c."clientId", 4) = 'dcr_'
+                  AND c."createdAt" < now() - $1::interval
+                  AND ${unused}
+                LIMIT $2 FOR UPDATE OF c SKIP LOCKED`,
+            [`${l.DCR_IDLE_S} seconds`, l.DCR_CLIENTS_PER_RUN],
+          );
+          // Checked again in a statement of its own: one that committed after the
+          // snapshot above but before the lock shows only in a new snapshot, and
+          // the lock lets no further one in.
+          const idle = await client.query(
+            `DELETE FROM "oauthClient" c WHERE c."id" = ANY($1) AND ${unused}`,
+            [locked.rows.map((r) => r.id)],
+          );
+          await client.query("COMMIT");
+          counts.dcrClients = idle.rowCount ?? 0;
         } catch (err) {
           await client.query("ROLLBACK").catch(() => {});
           if (BUSY.has(err.code)) counts.busy++;

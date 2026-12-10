@@ -7,10 +7,14 @@
  * later tasks plug `oauthProvider` into; they must read their values from
  * MCP_AUTH_INVARIANTS and the validated config, never from new literals.
  */
+import { DCR_EXTRA_REDIRECTS_VAR, generateDcrClientId, readExtraRedirectUris } from "./dcr.mjs";
+
 export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
 /** Second switch, only meaningful with ACADEMY_MCP_AUTH=on: let trusted clients register by CIMD. */
 export const MCP_CIMD_FLAG = "ACADEMY_MCP_CIMD";
+/** Another switch, only meaningful with ACADEMY_MCP_AUTH=on: let allowlisted public clients register (RFC 7591). */
+export const MCP_DCR_FLAG = "ACADEMY_MCP_DCR";
 
 // OpenAI Platform review uses its own CIMD document and callback. The normal
 // ChatGPT connection continues to use the stable document.
@@ -37,6 +41,8 @@ function deepFreeze(value) {
 export const MCP_AUTH_INVARIANTS = deepFreeze({
   accessTokenFormat: "opaque",
   disableJwtPlugin: true,
+  // Without ACADEMY_MCP_DCR. With it, only public clients whose redirect URIs
+  // pass server/academy/dcr.mjs may register; see docs/mcp-dcr.md.
   allowDynamicClientRegistration: false,
   // Origins whose Client ID Metadata Documents are accepted when
   // ACADEMY_MCP_CIMD=on. Added only by a reviewed PR; the owner chose Claude and
@@ -82,6 +88,13 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // Token and revoke. Each connected user refreshes once per access lifetime,
   // so 300 a minute covers some thousands of active users behind one address.
   tokenEndpointRateMax: 300,
+  // Registrations per client address and window with ACADEMY_MCP_DCR=on. A host
+  // registers once per connection; the bound keeps an anonymous caller from
+  // filling the client table.
+  registerRateMax: 10,
+  // Registrations per window from all addresses together. Keep it below what the
+  // ledger sweep removes (DCR_CLIENTS_PER_RUN per run), or the table can grow without end.
+  registerTotalRateMax: 60,
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",
@@ -130,12 +143,36 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
 });
 
 /**
+ * The path of a request under /api/auth, relative and without a trailing slash.
+ * Parsed, because Bun hands over an absolute-form target as it was sent: there
+ * `/oauth2\register` is one string to Hono and `/oauth2/register` to the provider.
+ * @param {string} requestUrl
+ */
+export function authRelPath(requestUrl) {
+  return new URL(requestUrl).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+}
+
+/**
+ * Whether a path under /api/auth answers as unknown. /oauth2/register is open
+ * only with ACADEMY_MCP_DCR=on.
+ * @param {string} rel the path relative to /api/auth, without a trailing slash
+ * @param {{ dcr?: boolean }} config
+ */
+export function isBlockedAuthPath(rel, config) {
+  if (config.dcr === true && rel === "/oauth2/register") return false;
+  return (
+    MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(rel) ||
+    MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((p) => rel.startsWith(p))
+  );
+}
+
+/**
  * The provider's authorization server metadata, cut down to what this server
  * accepts: the library advertises shared-secret methods the schema refuses, and
  * a client picks its method from this list. Introspection is blocked, so it is
  * not advertised at all.
  * @param {object} meta
- * @param {{ cimd?: boolean, practice?: boolean }} config
+ * @param {{ cimd?: boolean, practice?: boolean, dcr?: boolean }} config
  */
 export function advertisedAuthMetadata(meta, config) {
   const methods = config.cimd
@@ -149,6 +186,9 @@ export function advertisedAuthMetadata(meta, config) {
         (config.cimd || !k.endsWith("_endpoint_auth_signing_alg_values_supported")),
     ),
   );
+  // Advertised only while registration is open; the library adds it whenever
+  // its own option is set, which it is only with ACADEMY_MCP_DCR=on.
+  if (!config.dcr) delete out.registration_endpoint;
   out.token_endpoint_auth_methods_supported = [...methods];
   out.revocation_endpoint_auth_methods_supported = [...methods];
   // The provider lists every scope it accepts; the practice scopes are advertised nowhere (A4 D4: only in a
@@ -188,7 +228,7 @@ function readUrl(env, name, isProduction) {
 }
 
 /**
- * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean, practice?: boolean }> }}
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean, practice?: boolean, dcr?: boolean, dcrRedirectUris?: readonly string[] }> }}
  *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
  */
 export function readMcpAuthConfig(env, { isProduction }) {
@@ -229,6 +269,11 @@ export function readMcpAuthConfig(env, { isProduction }) {
       problem: `canonical resource ${JSON.stringify(resource)} does not survive URL normalisation (${JSON.stringify(new URL(resource).href)}); write PUBLIC_BASE_URL in its normalised form`,
     };
   }
+  const extra =
+    env[MCP_DCR_FLAG] === "on"
+      ? readExtraRedirectUris(env[DCR_EXTRA_REDIRECTS_VAR], pub.url.origin)
+      : undefined;
+  if (extra?.problem) return { problem: extra.problem };
   return {
     config: Object.freeze({
       publicBaseUrl: pub.value,
@@ -236,6 +281,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
       issuerOrigin: pub.url.origin,
       resource,
       ...(env[MCP_CIMD_FLAG] === "on" ? { cimd: true } : {}),
+      ...(extra ? { dcr: true, dcrRedirectUris: extra.uris } : {}),
       ...(env[MCP_PRACTICE_FLAG] === "on" ? { practice: true } : {}),
     }),
   };
@@ -246,12 +292,12 @@ export function readMcpAuthConfig(env, { isProduction }) {
  * validated config. Refresh rotation on every use is the plugin's behaviour
  * (it has no option for it); storeTokens is stated explicitly.
  */
-/** @param {{ resource: string, cimd?: boolean, practice?: boolean }} config */
+/** @param {{ resource: string, cimd?: boolean, practice?: boolean, dcr?: boolean }} config */
 export function mcpAuthProviderOptions(config) {
   const inv = MCP_AUTH_INVARIANTS;
   return Object.freeze({
     disableJwtPlugin: inv.disableJwtPlugin,
-    allowDynamicClientRegistration: inv.allowDynamicClientRegistration,
+    allowDynamicClientRegistration: config.dcr === true || inv.allowDynamicClientRegistration,
     storeTokens: inv.storeTokens,
     scopes: config.practice ? [...inv.scopes, ...inv.practiceScopes] : [...inv.scopes],
     // With the latch on a discovered client starts from the baseline and may ask for the practice scopes; consent
@@ -264,18 +310,30 @@ export function mcpAuthProviderOptions(config) {
         }
       : {}),
     resources: [config.resource],
-    // A discovered client is linked to the one resource, like an operator-created one.
-    ...(config.cimd ? { clientRegistrationDefaultResources: [config.resource] } : {}),
+    // A discovered or registered client is linked to the one resource, like an operator-created one.
+    ...(config.cimd || config.dcr ? { clientRegistrationDefaultResources: [config.resource] } : {}),
+    // Registration needs no session or initial access token: the hosts that use
+    // it have neither. What may be registered is held by academyDcrPlugin.
+    ...(config.dcr
+      ? {
+          allowUnauthenticatedClientRegistration: true,
+          generateClientId: generateDcrClientId,
+          // RFC 8252: a loopback or private-use redirect makes a native client,
+          // so Cursor need not send application_type.
+          clientRegistrationDefaultApplicationType: "infer",
+        }
+      : {}),
     accessTokenExpiresIn: inv.accessTokenTtlSeconds,
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
     consentPage: inv.consentPage,
-    // The provider's own defaults (20 and 30 a minute per address) would sit
+    // The provider's own defaults (20, 30 and 5 a minute per address) would sit
     // below the app's bound and be just as shared behind a hosted client.
     // Authorize stays at the default: it comes from each user's own browser.
     rateLimit: {
       token: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
       revoke: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+      ...(config.dcr ? { register: { window: inv.rateWindowMs / 1000, max: inv.registerRateMax } } : {}),
     },
     // Without these hooks 1.7.29 lets any session manage clients and resources.
     clientPrivileges: async () => inv.sessionClientManagement,
@@ -295,14 +353,17 @@ export function mcpAuthProviderOptions(config) {
  * @param {ReturnType<typeof readMcpAuthConfig>["config"]} mcpAuthConfig
  * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P,
  *           resourcePlugin?: (config: { resource: string }) => R,
- *           cimdPlugin?: () => any }} [deps]
+ *           cimdPlugin?: () => any,
+ *           dcrPlugin?: (config: { dcr?: boolean, dcrRedirectUris?: readonly string[] }) => any }} [deps]
  * @returns {(P | R)[]}
  */
-export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin, cimdPlugin } = {}) {
+export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin, cimdPlugin, dcrPlugin } = {}) {
   if (mcpAuthConfig === undefined) return [];
   if (!oauthProvider) throw new Error("mcpAuthPlugins: oauthProvider factory is required when configured");
   if (!resourcePlugin) throw new Error("mcpAuthPlugins: resourcePlugin factory is required when configured");
   const plugins = [oauthProvider(mcpAuthProviderOptions(mcpAuthConfig)), resourcePlugin(mcpAuthConfig)];
+  // Always with the provider: with DCR off it is what refuses a stored dynamic client.
+  if (dcrPlugin) plugins.push(dcrPlugin(mcpAuthConfig));
   if (!mcpAuthConfig.cimd) return plugins;
   if (!cimdPlugin) throw new Error("mcpAuthPlugins: cimdPlugin factory is required with CIMD on");
   // It extends the provider, so it follows it.

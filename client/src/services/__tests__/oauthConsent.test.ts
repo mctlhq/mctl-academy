@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   appDisplayName,
@@ -11,8 +13,15 @@ import {
   submitConsent,
 } from "../oauthConsent";
 
+// Loaded by path: the server module has no declarations, so it stays out of the client's type check.
+const DCR_MODULE = pathToFileURL(resolve(process.cwd(), "../server/academy/dcr.mjs")).href;
+const { DCR_REDIRECT_ALLOWLIST } = (await import(/* @vite-ignore */ DCR_MODULE)) as {
+  DCR_REDIRECT_ALLOWLIST: readonly string[];
+};
+
 const ORIGIN = window.location.origin;
 const REDIRECT = "http://127.0.0.1:9/cb";
+const CURSOR = "cursor://anysphere.cursor-mcp/oauth/callback";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -63,6 +72,21 @@ describe("parseConsentQuery", () => {
     expect(parsed?.scopes).toEqual(["academy:progress.read", "offline_access"]);
   });
 
+  it("names where the answer goes only for a client that registered itself", () => {
+    const destination = (clientId: string, redirect?: string) =>
+      parseConsentQuery(
+        `?${new URLSearchParams({ client_id: clientId, scope: "s", ...(redirect ? { redirect_uri: redirect } : {}) })}`,
+      )?.destination;
+    expect(destination("dcr_a", "https://mcp.mctl.ai/servers-callback")).toBe("mcp.mctl.ai");
+    expect(destination("dcr_a", "http://localhost:8787/callback")).toBe("localhost:8787 on this device");
+    expect(destination("dcr_a", CURSOR)).toBe(CURSOR);
+    expect(destination("dcr_a", "https://mcp.mctl.ai@evil.example/cb")).toBe("evil.example");
+    for (const unreadable of [undefined, "not a uri"]) {
+      expect(destination("dcr_a", unreadable)).toBe("an address Academy could not read");
+    }
+    expect(destination("example-host", REDIRECT)).toBeNull();
+  });
+
   it("returns null without a client_id or a scope", () => {
     expect(parseConsentQuery("")).toBeNull();
     expect(parseConsentQuery("?client_id=c")).toBeNull();
@@ -86,6 +110,33 @@ describe("classifyConsentUrl (the cases of tests/oauth-fence.test.mjs outcomeOf)
   });
   it("error=server_error on the redirect URI is server-error", () => {
     expect(classifyConsentUrl(`${REDIRECT}?error=server_error`, ORIGIN).kind).toBe("server-error");
+  });
+  it("Cursor's own-scheme callback is classified like any redirect URI", () => {
+    const url = `${CURSOR}?code=abc&state=s`;
+    expect(classifyConsentUrl(url, ORIGIN)).toEqual({ kind: "redirect", url });
+    expect(classifyConsentUrl(`${CURSOR}?error=access_denied&state=s`, ORIGIN).kind).toBe("redirect");
+    expect(classifyConsentUrl(`${CURSOR}?error=server_error`, ORIGIN).kind).toBe("server-error");
+    expect(classifyConsentUrl(CURSOR, ORIGIN).kind).toBe("invalid");
+  });
+  it("no other scheme, host or path of an own-scheme URL is followed", () => {
+    for (const target of [
+      "cursor://anysphere.cursor-mcp/oauth/callback/extra",
+      "cursor://anysphere.cursor-mcp/oauth",
+      "cursor://anysphere.cursor-retrieval/oauth/callback",
+      "cursor://u:p@anysphere.cursor-mcp/oauth/callback",
+      "cursor:anysphere.cursor-mcp/oauth/callback",
+      "evil://anysphere.cursor-mcp/oauth/callback",
+      "javascript://anysphere.cursor-mcp/oauth/callback",
+      "javascript:alert(1)//",
+    ]) {
+      expect(classifyConsentUrl(`${target}?code=abc`, ORIGIN).kind, target).toBe("invalid");
+    }
+  });
+  it("every redirect URI the server lets a client register is one the page follows", () => {
+    expect(DCR_REDIRECT_ALLOWLIST).toContain(CURSOR);
+    for (const uri of DCR_REDIRECT_ALLOWLIST) {
+      expect(classifyConsentUrl(`${uri}?code=abc`, ORIGIN).kind, uri).toBe("redirect");
+    }
   });
   it("any other error, a bare redirect, a non-http(s) URL or no URL is invalid", () => {
     for (const target of [

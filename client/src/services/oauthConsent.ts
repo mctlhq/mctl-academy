@@ -33,6 +33,36 @@ export interface ConsentQuery {
   raw: string;
   clientId: string;
   scopes: string[];
+  /** Where the answer goes, set only for an app that registered itself (isSelfRegistered). */
+  destination: string | null;
+}
+
+/** The only private-use redirect URI the server lets a client register (server/academy/dcr.mjs). */
+const CURSOR_REDIRECT = "cursor://anysphere.cursor-mcp/oauth/callback";
+
+/**
+ * Whether the URL is Cursor's callback, whatever query the provider added. Compared as text: browsers
+ * disagree on the host and path of a URL whose scheme they do not know.
+ */
+function isCursorCallback(url: URL): boolean {
+  return url.href.split(/[?#]/)[0] === CURSOR_REDIRECT;
+}
+
+/** A client of dynamic registration (server/academy/dcr.mjs): it chose its own name, and nobody checked it. */
+function isSelfRegistered(clientId: string): boolean {
+  return clientId.startsWith("dcr_");
+}
+
+/** What to show of a redirect URI: the host of a web address, else the URI without its query. */
+function describeDestination(redirectUri: string | null): string {
+  try {
+    const url = new URL(redirectUri ?? "");
+    if (url.protocol === "https:") return url.host;
+    if (url.protocol === "http:") return `${url.host} on this device`;
+    return url.href.split(/[?#]/)[0];
+  } catch {
+    return "an address Academy could not read";
+  }
 }
 
 /**
@@ -48,7 +78,8 @@ export function parseConsentQuery(search: string): ConsentQuery | null {
   if (!clientId || !scope) return null;
   const scopes = scope.split(/\s+/).filter(Boolean);
   if (scopes.length === 0) return null;
-  return { raw, clientId, scopes };
+  const destination = isSelfRegistered(clientId) ? describeDestination(params.get("redirect_uri")) : null;
+  return { raw, clientId, scopes, destination };
 }
 
 export type ConsentOutcome =
@@ -73,7 +104,8 @@ export function classifyConsentUrl(raw: unknown, origin: string): ConsentOutcome
   } catch {
     return { kind: "invalid" };
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return { kind: "invalid" };
+  if (url.protocol !== "http:" && url.protocol !== "https:" && !isCursorCallback(url))
+    return { kind: "invalid" };
   if (url.origin === origin) {
     return url.pathname === CONSENT_PATH ? { kind: "consent-again", url } : { kind: "invalid" };
   }

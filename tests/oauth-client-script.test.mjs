@@ -419,3 +419,22 @@ test("waitForConnection retries only a refusal, and gives up", async () => {
   await assert.rejects(waitForConnection(other, opts), { code: "28P01" });
   assert.equal(other.calls.n, 1);
 });
+
+test("disable accepts an issued dynamic client id and refuses a malformed one", opt, async () => {
+  const dcrId = `dcr_${"d".repeat(32)}`;
+  await authPool.query(
+    `insert into "oauthResource" (id, identifier, name, "createdAt") values ('r-dcr', $1, 'Academy', now())
+     on conflict (identifier) do nothing`,
+    [RESOURCE],
+  );
+  await flow.createClient(dcrId);
+  const r = await cli(["disable", "--client-id", dcrId, "--actor", "operator-1", "--reason", "dcr abuse"]);
+  assert.equal(r.code, 0, r.stderr);
+  const row = (await authPool.query(`SELECT disabled FROM "oauthClient" WHERE "clientId" = $1`, [dcrId]))
+    .rows[0];
+  assert.equal(row.disabled, true);
+  assert.equal(
+    (await cli(["disable", "--client-id", "dcr_short", "--actor", "operator-1", "--reason", "x"])).code,
+    1,
+  );
+});

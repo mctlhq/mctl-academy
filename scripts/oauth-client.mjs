@@ -18,6 +18,7 @@ import {
   dbErrorSummary,
   validateCreateSpec,
 } from "../server/academy/oauth-client-policy.mjs";
+import { isIssuedDcrClientId } from "../server/academy/dcr.mjs";
 import { revokePracticeScopes } from "../server/academy/practice-revoke.mjs";
 import {
   SIGNED_QUERY_WINDOW_SECONDS,
@@ -191,7 +192,7 @@ try {
     const reason = values.reason;
     if (
       typeof clientId !== "string" ||
-      !(CLIENT_ID_RE.test(clientId) || isUrlClientId(clientId)) ||
+      !(CLIENT_ID_RE.test(clientId) || isUrlClientId(clientId) || isIssuedDcrClientId(clientId)) ||
       typeof values.actor !== "string" ||
       !ACTOR_RE.test(values.actor)
     ) {

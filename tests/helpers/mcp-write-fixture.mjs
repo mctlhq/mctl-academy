@@ -48,7 +48,8 @@ export async function account(pool, id = randomUUID()) {
 }
 
 /**
- * One consent row of the pair. The client is stored as a CIMD-discovered one, the only kind the pilot has.
+ * One consent row of the pair. The client is stored as a CIMD-discovered one, the only kind the pilot has, unless
+ * its id is in the dcr_ class.
  * @param {import("pg").Pool} pool
  * @param {string} userId
  * @param {readonly string[]} [scopes]
@@ -57,9 +58,9 @@ export async function consent(pool, userId, scopes = ALL, clientId = CHATGPT) {
   await pool.query(
     `INSERT INTO "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent", "requirePKCE",
        scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt", "clientDiscoveryId")
-     VALUES ($1, $1, '["http://127.0.0.1:9/cb"]', 'none', false, true, '[]', '[]', '[]', now(), now(), 'cimd')
+     VALUES ($1, $1, '["http://127.0.0.1:9/cb"]', 'none', false, true, '[]', '[]', '[]', now(), now(), $2)
      ON CONFLICT DO NOTHING`,
-    [clientId],
+    [clientId, clientId.startsWith("dcr_") ? null : "cimd"],
   );
   await pool.query(
     `INSERT INTO "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
@@ -110,6 +111,7 @@ export async function issue(pool, userId, { scopes = ALL, clientId = CHATGPT, fo
  * @param {boolean} [o.mock] the mock policy on
  * @param {boolean} [o.cimd] ACADEMY_MCP_CIMD as the practice tools are built with it. The bearer verifier always accepts
  *   a discovered client, so that `false` shows what the write transaction itself decides
+ * @param {boolean} [o.dcr] ACADEMY_MCP_DCR, the same way
  * @param {(real: any) => any} [o.wrapVerifier]
  * @param {(real: any) => any} [o.wrapPractice] what the router gets in place of the practice tools
  */
@@ -123,6 +125,7 @@ export function createWorld({
   bank = syntheticBank(),
   mock = false,
   cimd = true,
+  dcr = false,
   wrapVerifier = (real) => real,
   wrapPractice = (real) => real,
 }) {
@@ -142,7 +145,13 @@ export function createWorld({
       entries.set(entry.id, disclosureDigest(entry.question));
   }
   const allowlist = { state: /** @type {const} */ ("loaded"), course: COURSE, entries };
-  const config = { publicBaseUrl: BASE, resource: ENDPOINT, practice: true, ...(cimd ? { cimd } : {}) };
+  const config = {
+    publicBaseUrl: BASE,
+    resource: ENDPOINT,
+    practice: true,
+    ...(cimd ? { cimd } : {}),
+    ...(dcr ? { dcr } : {}),
+  };
   /** @type {string[]} */
   const logs = [];
   const practice = createPracticeFromEnv({

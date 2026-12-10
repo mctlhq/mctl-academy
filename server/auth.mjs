@@ -7,6 +7,7 @@ import { getIssuer, oauthProvider } from "@better-auth/oauth-provider";
 import { cimd } from "@better-auth/cimd";
 import { REVIEWER_EMAIL, REVIEWER_ID } from "./academy/reviewer.mjs";
 import { academyCimdOptions } from "./academy/cimd.mjs";
+import { academyDcrPlugin } from "./academy/dcr.mjs";
 import pg from "pg";
 import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
 import { dbSslConfig } from "./db-ssl.mjs";
@@ -31,7 +32,8 @@ import {
   readMcpAuthConfig,
   mcpAuthPlugins,
   advertisedAuthMetadata,
-  MCP_AUTH_INVARIANTS,
+  authRelPath,
+  isBlockedAuthPath,
 } from "./academy/mcp-auth.mjs";
 import {
   ZITADEL_CALLBACK_PATH,
@@ -453,6 +455,10 @@ export const auth = betterAuth({
       oauthProvider,
       resourcePlugin: academyMcpResourcePlugin,
       cimdPlugin: () => cimd(academyCimdOptions()),
+      // The parameter is annotated so the arrow is not context-sensitive: an
+      // untyped one defers inference and loses the provider's endpoints from auth.api.
+      dcrPlugin: (/** @type {{ dcr?: boolean, dcrRedirectUris?: readonly string[] }} */ config) =>
+        academyDcrPlugin(config, { createAuthMiddleware, APIError }),
     }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
     // After the provider: its own before-hook verifies the signature of `oauth_query` first.
@@ -516,18 +522,14 @@ export function handleAuthRequest(request) {
   // With the provider registered, its client-writing endpoints answer as an
   // unknown /api/auth path: clients are created only server-side.
   if (mcpAuth.config) {
-    const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
-    if (
-      MCP_AUTH_INVARIANTS.blockedAuthPaths.includes(rel) ||
-      MCP_AUTH_INVARIANTS.blockedAuthPrefixes.some((p) => rel.startsWith(p))
-    ) {
+    if (isBlockedAuthPath(authRelPath(request.url), mcpAuth.config)) {
       url.pathname = "/api/auth/__blocked__";
       request = new Request(url, request);
     }
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.
-  const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  const rel = authRelPath(request.url);
   const run = (req) => githubSignInScope.run({}, () => auth.handler(req));
   // better-auth's sign-out swallows a failed session delete (a deadlock, #666):
   // it answers 200 and clears the cookies while the row, and so every access

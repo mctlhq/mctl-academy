@@ -518,14 +518,15 @@ describe("a connection that the server ends under a lent client", () => {
   it("runLedgerSweep never leaves an unhandled error, changes nothing before its commit, and destroys the connection", async () => {
     await withUncaughtWatch(async (uncaught) => {
       // The lease, then the candidate scan (BEGIN, SET LOCAL, the scan, COMMIT), then the assertion tombstones
-      // (BEGIN, SET LOCAL, DELETE, COMMIT), then the one pair (BEGIN, SET LOCAL, the sweep, COMMIT), then the
-      // unlock in `finally`: 14 statements. The last one runs after every commit, on a connection that may be
-      // dead, and its failure is ignored.
+      // (BEGIN, SET LOCAL, DELETE, COMMIT), then the idle dynamic clients (the same, with a locking SELECT before
+      // the DELETE), then the one pair (BEGIN, SET LOCAL, the sweep, COMMIT), then the unlock in `finally`: 19
+      // statements. The last one runs after every commit, on a connection that may be dead, and its failure is
+      // ignored.
       const probe = await seedSweep();
       const dry = killingPool(0);
       const dryRun = sweep(dry);
       const counts = await dryRun.run();
-      assert.equal(dry.seen.statements, 14);
+      assert.equal(dry.seen.statements, 19);
       assert.equal(counts.grants, 1);
       assert.equal(await ledgerRows(probe), 0);
       assert.deepEqual(
@@ -535,12 +536,12 @@ describe("a connection that the server ends under a lent client", () => {
       );
       assert.equal(dryRun.lines.length, 1);
 
-      for (let at = 1; at <= 14; at += 1) {
+      for (let at = 1; at <= 19; at += 1) {
         const s = await seedSweep();
         const pool = killingPool(at);
         const run = sweep(pool);
         const outcome = await settle(run.run());
-        if (at < 14) {
+        if (at < 19) {
           assert.ok(outcome.error, `backend ended before statement ${at}: the run rejected`);
           assert.equal(await ledgerRows(s), 1, `before statement ${at}: nothing was swept`);
         } else {

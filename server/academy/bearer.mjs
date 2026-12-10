@@ -67,6 +67,7 @@ SELECT t.id, t."userId", t."clientId", t.scopes
 FROM "oauthAccessToken" t
 JOIN "oauthClient" c ON c."clientId" = t."clientId" AND c.disabled IS NOT TRUE
   AND ($4::boolean OR c."clientDiscoveryId" IS NULL)
+  AND ($5::boolean OR left(c."clientId", 4) <> 'dcr_')
 JOIN "user" u ON u.id = t."userId"
 LEFT JOIN "oauthRefreshToken" r ON r.id = t."refreshId"
 LEFT JOIN "session" s ON s.id = t."sessionId"
@@ -93,18 +94,19 @@ const RECHECK_SQL = liveTokenSql("t.id", "clock_timestamp()");
  *
  * @param {{ query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> }} tx
  * @param {{ rowId: string, userId: string, clientId: string, scopes: readonly string[], resource: string,
- *   allowDiscovered?: boolean }} who `scopes`: what the token itself must carry
+ *   allowDiscovered?: boolean, allowDynamic?: boolean }} who `scopes`: what the token itself must carry
  * @returns {Promise<boolean>}
  */
 export async function tokenRowIsLive(
   tx,
-  { rowId, userId, clientId, scopes, resource, allowDiscovered = false },
+  { rowId, userId, clientId, scopes, resource, allowDiscovered = false, allowDynamic = false },
 ) {
   const { rows } = await tx.query(RECHECK_SQL, [
     rowId,
     resource,
     MCP_AUTH_INVARIANTS.requiredScope,
     allowDiscovered,
+    allowDynamic,
   ]);
   if (rows.length !== 1) return false;
   const [row] = rows;
@@ -119,12 +121,13 @@ export async function tokenRowIsLive(
 /**
  * `allowDiscovered`: whether tokens of a CIMD-discovered client are accepted.
  * False unless the CIMD flag is on, so turning the flag off cuts those clients
- * off at once, not only when their access tokens expire.
+ * off at once, not only when their access tokens expire. `allowDynamic` does the
+ * same for clients registered by DCR (the `dcr_` class, server/academy/dcr.mjs).
  *
  * @param {{ pool: { query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> },
- *   resource: string, allowDiscovered?: boolean }} deps
+ *   resource: string, allowDiscovered?: boolean, allowDynamic?: boolean }} deps
  */
-export function createBearerVerifier({ pool, resource, allowDiscovered = false }) {
+export function createBearerVerifier({ pool, resource, allowDiscovered = false, allowDynamic = false }) {
   const requiredScope = MCP_AUTH_INVARIANTS.requiredScope;
   /**
    * @param {string} token a syntactically valid bearer
@@ -139,6 +142,7 @@ export function createBearerVerifier({ pool, resource, allowDiscovered = false }
         resource,
         requiredScope,
         allowDiscovered,
+        allowDynamic,
       ]);
       if (rows.length === 0) return { ok: false, status: 401, error: "invalid_token" };
       const row = rows[0];

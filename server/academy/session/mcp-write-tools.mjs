@@ -99,10 +99,10 @@ export class WriteNotAuthorized extends Error {
  * that is not live. Any other failure is a failed read and is thrown as it is: the service answers a lock or statement
  * timeout as `temporarily_unavailable`, never as `invalid_token`.
  *
- * @param {{ resource: string, allowDiscovered?: boolean }} deps the values the bearer verifier was built with
+ * @param {{ resource: string, allowDiscovered?: boolean, allowDynamic?: boolean }} deps the values the bearer verifier was built with
  * @returns {(who: { userId: string, clientId: string, tokenRowId: unknown }) => (tx: any) => Promise<void>}
  */
-export function createWriteAuthorizer({ resource, allowDiscovered = false }) {
+export function createWriteAuthorizer({ resource, allowDiscovered = false, allowDynamic = false }) {
   return ({ userId, clientId, tokenRowId }) =>
     async (tx) => {
       if (typeof tokenRowId !== "string" || tokenRowId === "") throw new WriteNotAuthorized();
@@ -123,6 +123,7 @@ export function createWriteAuthorizer({ resource, allowDiscovered = false }) {
         scopes: WRITE_REQUIRED_SCOPES,
         resource,
         allowDiscovered,
+        allowDynamic,
       });
       if (!live) throw new WriteNotAuthorized();
     };
