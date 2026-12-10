@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.150](https://github.com/mctlhq/mctl-academy/compare/0.1.149...0.1.150) (2026-12-10)
+
+
+### Features
+
+* **content:** pilot allowlist form and disclosure digest in shared/ ([dd03c1b](https://github.com/mctlhq/mctl-academy/commit/dd03c1bdb2add34f0a17fb830bbe9d543ac0e43e))
+* **oauth:** narrow practice scopes with revoke-practice ([3b31bcc](https://github.com/mctlhq/mctl-academy/commit/3b31bcc7f4c818cd59cc839e16c92ff384e91158))
+
+
+### Bug Fixes
+
+* **oauth:** keep the fallback off baseline and silent authorizes ([7f88fda](https://github.com/mctlhq/mctl-academy/commit/7f88fdaa46618f891e41abf725b2eaf7634036bd))
+* **oauth:** practice scope gate at all four points ([515b1c7](https://github.com/mctlhq/mctl-academy/commit/515b1c76a187beaf4d471f5dfac196b2d35d95f1))
+* **oauth:** treat an empty scope as unnamed at every gate point ([131d4c5](https://github.com/mctlhq/mctl-academy/commit/131d4c59ceea28df4409e3e7aa15c28cdd53e7ae))
+* **sessions:** close the review round's detector and timing gaps ([75c8e9e](https://github.com/mctlhq/mctl-academy/commit/75c8e9ec595d43e46aebb3fdcd29371230a4e608))
+* **sessions:** per-account web switch by Academy user id ([b422971](https://github.com/mctlhq/mctl-academy/commit/b422971e6a3694e3b97bdce04ae78fc7f0a18729))
+* **sessions:** pin the mock-mode schema error and per-row consent ([1732be3](https://github.com/mctlhq/mctl-academy/commit/1732be3cd3fcacd6c35ddd41ca1c1d28cd6ae0db))
+* **sessions:** read phase needs the loaded list at the scope gate too ([26fa3c2](https://github.com/mctlhq/mctl-academy/commit/26fa3c28d8380e8a1dd1d5be050ec83cb685a41b))
+* **sessions:** read phase to spec: allowlist, digest, step-up, timing ([783c56f](https://github.com/mctlhq/mctl-academy/commit/783c56f29bfb8253acc5123b16b9825d2fc867fe))
+* **sessions:** read phase to spec: allowlist, step-up and timing ([ddadaac](https://github.com/mctlhq/mctl-academy/commit/ddadaacb44453a9c160fed728535122329be6785))
+
 ## [0.1.149](https://github.com/mctlhq/mctl-academy/compare/0.1.148...0.1.149) (2026-12-09)
 
 
