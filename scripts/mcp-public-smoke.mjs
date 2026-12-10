@@ -99,7 +99,14 @@ async function checkView(era, session) {
     uri,
   );
   const { resources } = await session.listResources();
-  check(`${era}: the view is the only resource`, resources.length === 1 && resources[0].uri === uri);
+  // Earlier versions of the view stay served for hosts that cached an older tool list. Any other view, such as the
+  // personal dashboard or the practice session, must never be listed here.
+  const uris = resources.map((r) => r.uri);
+  check(
+    `${era}: the only resources are versions of the linked view`,
+    uris.includes(uri) && uris.every((u) => APP_URI.test(u)) && new Set(uris).size === uris.length,
+    uris.join(","),
+  );
   const { contents } = await session.readResource({ uri });
   const doc = /** @type {any} */ (contents[0]);
   check(
