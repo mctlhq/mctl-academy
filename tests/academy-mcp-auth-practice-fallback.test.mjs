@@ -84,8 +84,11 @@ const setup = () =>
     return { pilot, other };
   })());
 
-/** The authorize as the host sends it: progress only. Returns where it lands and the scopes it carries. */
-async function authorize(cookie, clientId = CHATGPT) {
+/**
+ * The authorize as the host sends it: progress only, as a GET query or (post) a POST form. Returns where it lands and
+ * the scopes it carries.
+ */
+async function authorize(cookie, clientId = CHATGPT, { post = false } = {}) {
   const q = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
@@ -96,8 +99,22 @@ async function authorize(cookie, clientId = CHATGPT) {
     code_challenge: createHash("sha256").update(randomBytes(32).toString("base64url")).digest("base64url"),
     code_challenge_method: "S256",
   });
-  const res = await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: cookie } });
-  const loc = res.headers.get("location") ?? "";
+  const res = post
+    ? await app.request("/api/auth/oauth2/authorize", {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: BASE, "content-type": "application/x-www-form-urlencoded" },
+        body: q.toString(),
+      })
+    : await app.request(`/api/auth/oauth2/authorize?${q}`, { headers: { Cookie: cookie } });
+  const loc =
+    res.headers.get("location") ??
+    (
+      await res
+        .clone()
+        .json()
+        .catch(() => ({}))
+    ).url ??
+    "";
   const url = new URL(loc, BASE);
   const code = url.searchParams.get("code");
   // A code carries the scopes stored with it; the consent page carries them in its signed query.
@@ -198,3 +215,21 @@ test("T7 outside the window the pilot pair gains nothing either", opt, async () 
     assert.equal(new URL(r.loc, BASE).searchParams.get("error"), null, r.loc);
   });
 });
+
+test(
+  "T7 a POST-form authorize gains the read scope as the query form does, and only for the pilot pair",
+  opt,
+  async () => {
+    const { pilot, other } = await setup();
+    // Today is inside the window before W: the pilot pair gains the read scope whatever is stored.
+    const r = await authorize(pilot.cookie, CHATGPT, { post: true });
+    assert.equal(r.scope, `${PROGRESS} ${READ}`, r.loc);
+    for (const { label, cookie, client } of [
+      { label: "another user", cookie: other.cookie, client: CHATGPT },
+      { label: "another client", cookie: pilot.cookie, client: OTHER_CLIENT },
+    ]) {
+      const o = await authorize(cookie, client, { post: true });
+      assert.equal(o.scope, PROGRESS, `${label}: ${o.loc}`);
+    }
+  },
+);

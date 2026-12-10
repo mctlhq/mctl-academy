@@ -12,6 +12,8 @@ import {
   storedTokenId,
 } from "../server/academy/practice-gate.mjs";
 import { readPilotConfig, DAY } from "../server/academy/pilot-config.mjs";
+import { REVIEWER_EMAIL, REVIEWER_ID } from "../server/academy/reviewer.mjs";
+import { hashPassword } from "better-auth/crypto";
 
 // T5 (issue #746, Amendment 3 of A4): no practice scope at any of the four hook points (authorize, consent and
 // continue, code exchange, refresh) for another user, another client, or the pilot pair outside its phase. Such a
@@ -48,6 +50,8 @@ process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 // is where the provider resumes an authorization with the session it has just made.
 process.env.GITHUB_CLIENT_ID = "gate-github-client";
 process.env.GITHUB_CLIENT_SECRET = "gate-github-secret";
+// The directory reviewer's email sign-in (#855), the other sign-in path that ends in the provider's resume.
+process.env.ACADEMY_REVIEWER_LOGIN = "on";
 /** @type {Map<string, { id: number, login: string, email: string }>} code or access token -> identity */
 const githubGrants = new Map();
 const realFetch = globalThis.fetch;
@@ -582,7 +586,9 @@ test(
     const pilot = await pilotUser();
     const other = await authedUser({ githubLogin: "gate-other-token" });
     // Baseline grants, then widened in the database the way a grant from before this check would look, consent
-    // included, so that only this check stands between them and a token.
+    // included, so that only this check stands between them and a token. Widened to the read scopes only, on the real
+    // clock (inside the window, before W): the pilot pair could be issued exactly this, so the write-phase rule cannot
+    // be what refuses, and the user id and client id comparison is the deciding line at both token points.
     const cases = [
       { who: "another user", user: other, client: CHATGPT },
       { who: "another client", user: pilot, client: OTHER_CLIENT },
@@ -597,11 +603,11 @@ test(
       assert.equal(t.status, 200, `${who}: ${JSON.stringify(t.json)}`);
       await authPool.query(
         `update "oauthConsent" set scopes = $3::jsonb, "academyFence" = ${FENCE_SQL} where "userId" = $1 and "clientId" = $2`,
-        [user.userId, client, JSON.stringify(OFFLINE_ALL.split(" "))],
+        [user.userId, client, JSON.stringify(OFFLINE_READ.split(" "))],
       );
       await authPool.query(`update "oauthRefreshToken" set scopes = $2::jsonb where token = $1`, [
         storedTokenId(t.json.refresh_token),
-        JSON.stringify(OFFLINE_ALL.split(" ")),
+        JSON.stringify(OFFLINE_READ.split(" ")),
       ]);
       const p2 = pkce();
       const issued = await authorize(user.cookie, client, "academy:progress.read offline_access", {
@@ -613,7 +619,7 @@ test(
         storedTokenId(code),
       ]);
       const value = JSON.parse(row.rows[0].value);
-      value.query.scope = OFFLINE_ALL;
+      value.query.scope = OFFLINE_READ;
       await authPool.query(`update "verification" set value = $2 where identifier = $1`, [
         storedTokenId(code),
         JSON.stringify(value),
@@ -746,6 +752,57 @@ test(
 );
 
 test(
+  "T5 the directory reviewer's email sign-in resumes no practice authorization, whatever session cookie it carries",
+  opt,
+  async () => {
+    await clients();
+    const pilot = await pilotUser();
+    // The reviewer as scripts/provision-reviewer.mjs leaves it: a verified email and a credential account.
+    const password = randomBytes(24).toString("base64url");
+    await authPool.query(
+      `insert into "user" (id, name, email, "emailVerified") values ($1, 'Directory reviewer', $2, true)`,
+      [REVIEWER_ID, REVIEWER_EMAIL],
+    );
+    await authPool.query(
+      `insert into account (id, "accountId", "providerId", "userId", password, "updatedAt")
+       values ($1, $1, 'credential', $1, $2, now())`,
+      [REVIEWER_ID, await hashPassword(password)],
+    );
+    const before = await consentRows();
+    for (const [label, cookie] of [
+      ["no session cookie", ""],
+      ["the pilot's session cookie", pilot.cookie],
+    ]) {
+      const query = signedQuery(await authorize("", CHATGPT, READ));
+      const res = await app.request("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: BASE,
+          "cf-connecting-ip": "192.0.2.46",
+          ...(cookie ? { cookie } : {}),
+        },
+        body: JSON.stringify({ email: REVIEWER_EMAIL, password, oauth_query: query }),
+      });
+      const json = await res.json().catch(() => ({}));
+      const sessionToken = res.headers
+        .getSetCookie()
+        .find((c) => c.startsWith("better-auth.session_token="))
+        ?.split(";")[0]
+        .split("=")[1]
+        .split(".")[0];
+      assert.ok(sessionToken, `${label}: ${res.status} ${JSON.stringify(json)}`);
+      const signedInAs = (
+        await authPool.query(`select "userId" from "session" where token = $1`, [sessionToken])
+      ).rows[0]?.userId;
+      assert.equal(signedInAs, REVIEWER_ID, label);
+      assertRefusedRedirect({ ...outcome(res.status, json.url ?? null), json }, `reviewer sign-in, ${label}`);
+    }
+    assert.deepEqual(await consentRows(), before);
+  },
+);
+
+test(
   "T5 a sign-in by the pilot after the window resumes no authorization, though a consent covers it",
   opt,
   async () => {
@@ -818,8 +875,14 @@ test(
   async () => {
     await clients();
     const pilot = await pilotUser();
-    for (const scope of ["academy:progress.read", undefined]) {
-      const r = await authorize(pilot.cookie, CHATGPT, scope);
+    // A scope-less request, as a GET query and as a POST form, is filled with the baseline: without the fill the
+    // provider would go on with the client's registered scopes, the practice scopes among them.
+    for (const { scope, post } of [
+      { scope: "academy:progress.read", post: false },
+      { scope: undefined, post: false },
+      { scope: undefined, post: true },
+    ]) {
+      const r = await authorize(pilot.cookie, CHATGPT, scope, { post });
       // The scopes the request goes on with: those of the consent page's signed query, or those stored with a code
       // issued at once.
       const code = r.params.get("code");
@@ -832,7 +895,11 @@ test(
             ).rows[0].value,
           ).query.scope
         : r.params.get("scope");
-      assert.equal(granted, scope ?? "academy:progress.read offline_access", `${scope}: ${r.loc}`);
+      assert.equal(
+        granted,
+        scope ?? "academy:progress.read offline_access",
+        `${scope} post=${post}: ${r.loc}`,
+      );
     }
   },
 );
