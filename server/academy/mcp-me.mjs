@@ -118,12 +118,13 @@ function stripped(request) {
  * @param {{ ipMax?: number, tokenMax?: number, windowMs?: number }} [deps.limits]
  * @param {() => string | undefined} [deps.expectedOrigin]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
- * @param {{ resolve: (authInfo: any) => Promise<boolean>, register: (server: McpServer) => void,
+ * @param {{ resolve: (authInfo: any) => Promise<boolean>, writes: (authInfo: any) => boolean,
+ *   register: (server: McpServer, options: { writes: boolean }) => void,
  *   challengeFor: (authInfo: any, body: any, started: number) => Promise<string[] | null> }} [deps.practice]
  *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
  *   request is served by a server built exactly as it was without this dependency. For a request that does get them,
- *   `challengeFor` decides the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK
- *   sees the request.
+ *   `writes` says whether the write tools are among them (the write phase is in effect), and `challengeFor` decides
+ *   the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK sees the request.
  */
 export function createPersonalMcpRouter({
   verifier,
@@ -136,19 +137,23 @@ export function createPersonalMcpRouter({
 }) {
   /**
    * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server
-   * @param {boolean} withPractice
+   * @param {"none" | "read" | "write"} tools the practice tools it has: none, the read tools, or read and write
    */
-  const buildServer = (Server, withPractice) => {
+  const buildServer = (Server, tools) => {
     const server = new Server(
       { name: "mctl-academy-personal", version: "0.1.0" },
       { capabilities: { tools: {} } },
     );
     registerTools?.(server);
-    if (withPractice) practice?.register(server);
+    if (tools !== "none") practice?.register(server, { writes: tools === "write" });
     return server;
   };
-  const modern = createModernMcp((Server) => buildServer(Server, false));
-  const modernPractice = practice ? createModernMcp((Server) => buildServer(Server, true)) : undefined;
+  // Three builders, made once here and picked per request after the bearer check.
+  const modern = {
+    none: createModernMcp((Server) => buildServer(Server, "none")),
+    read: createModernMcp((Server) => buildServer(Server, "read")),
+    write: createModernMcp((Server) => buildServer(Server, "write")),
+  };
 
   const inv = MCP_AUTH_INVARIANTS;
   /** @type {Hono<{ Variables: { mcpTokenRowId: string } }>} */
@@ -245,18 +250,23 @@ export function createPersonalMcpRouter({
       }
     }
 
+    /** @type {"none" | "read" | "write"} */
+    const tools = !withPractice ? "none" : practice.writes(result.authInfo) ? "write" : "read";
+    // A write reads the token row again in its own transaction (R19): the row's id, never the token, goes with the
+    // identity of a request that gets the practice tools, and of no other.
+    const authInfo = withPractice
+      ? { ...result.authInfo, extra: { ...result.authInfo.extra, tokenRowId: result.rowId } }
+      : result.authInfo;
+
     // The classification reads the headers of the stripped request and the
     // parsed body, so the bearer reaches neither SDK.
     const forwarded = stripped(c.req.raw);
     const handle = async () => {
       if (await isModernRequest(forwarded, body)) {
-        return (withPractice ? modernPractice : modern)(forwarded, {
-          parsedBody: body,
-          authInfo: result.authInfo,
-        });
+        return modern[tools](forwarded, { parsedBody: body, authInfo });
       }
 
-      const server = buildServer(McpServer, withPractice);
+      const server = buildServer(McpServer, tools);
       const transport = new WebStandardStreamableHTTPServerTransport({
         enableJsonResponse: true,
         maxRequestBodySize: MAX_BODY_BYTES,
@@ -265,7 +275,7 @@ export function createPersonalMcpRouter({
       try {
         return await transport.handleRequest(forwarded, {
           parsedBody: body,
-          authInfo: result.authInfo,
+          authInfo,
         });
       } finally {
         await transport.close();

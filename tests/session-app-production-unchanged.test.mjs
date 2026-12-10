@@ -245,9 +245,11 @@ describe("T1: production code cannot reach the harness", () => {
     assert.ok(seen.size > 30, "the walk found the application");
   });
 
-  // Issue #746, PR3: the read tools and the view are production code now, in these files only. Everything else of
-  // the old rule stands: no write tool, no harness, no mock stand-in, no browser-run script anywhere in the server;
-  // only the view document itself names the write tools it would call.
+  // Issue #746: the read tools and the view (PR3) and the write tools (PR5) are production code now, in these files
+  // only. Everything else of the old rule stands: no harness, no mock stand-in, no browser-run script anywhere in the
+  // server. The write tools are named and registered by one module, WRITE_PHASE_FILE, which the read-phase modules
+  // reach only in the write phase (ACADEMY_MCP_SESSION_WRITE `on` and W reached, below); besides it only the view
+  // document names them, because it calls them.
   const READ_PHASE_FILES = new Set([
     "server/academy/session/mcp-tools.mjs",
     "server/academy/session/mcp-practice.mjs",
@@ -255,6 +257,7 @@ describe("T1: production code cannot reach the harness", () => {
     "server/academy/session/session-widget.html",
   ]);
   const VIEW_DOCUMENT = "server/academy/session/session-widget.html";
+  const WRITE_PHASE_FILE = "server/academy/session/mcp-write-tools.mjs";
   const READ_TOOLS = ["academy_get_session", "academy_session_results"];
   const WRITE_TOOLS = SESSION_TOOLS.filter((t) => !READ_TOOLS.includes(t));
   const READ_PHASE_NAMES = [
@@ -264,7 +267,7 @@ describe("T1: production code cannot reach the harness", () => {
     "session-widget",
   ];
 
-  test("no file of server/, shared/ or migrations/ names the harness, a mock stand-in or a write tool", () => {
+  test("no file of server/, shared/ or migrations/ names the harness or a mock stand-in, and only the write-phase module and the view name a write tool", () => {
     const names = [
       ...SESSION_TOOLS.filter((t) => !READ_PHASE_NAMES.includes(t)),
       "session-app",
@@ -279,9 +282,10 @@ describe("T1: production code cannot reach the harness", () => {
       for (const file of filesUnder(join(ROOT, dir))) {
         const text = readFileSync(file, "utf8");
         const rel = relative(ROOT, file).split(sep).join("/");
-        // Only the view document may name the write tools: it calls them by name, inert until a server registers
-        // them. The read-phase modules may say where the tested copy of the view lives (session-app), nothing more.
-        const view = rel === VIEW_DOCUMENT;
+        // Only the view document (it calls the write tools by name, inert until a server registers them) and the
+        // write-phase module may name them. The read-phase modules may say where the tested copy of the view lives
+        // (session-app), nothing more.
+        const view = rel === VIEW_DOCUMENT || rel === WRITE_PHASE_FILE;
         const own = READ_PHASE_FILES.has(rel);
         for (const name of names) {
           if (view && name.startsWith("academy_")) continue;
@@ -309,6 +313,12 @@ describe("T1: production code cannot reach the harness", () => {
       }
     }
     assert.deepEqual(hits, []);
+    // The write-phase module registers exactly the three, each by a string literal.
+    const writes = readFileSync(join(ROOT, WRITE_PHASE_FILE), "utf8");
+    assert.deepEqual(
+      [...writes.matchAll(/registerTool\(\s*(\S+?),/g)].map((m) => m[1]),
+      WRITE_TOOLS.map((t) => `"${t}"`),
+    );
     // The check can fail: the view document names every write tool, and the read-phase module registers by name.
     const view = readFileSync(join(ROOT, VIEW_DOCUMENT), "utf8");
     for (const name of WRITE_TOOLS) assert.ok(view.includes(name), `the probe sees ${name} in the view`);
@@ -326,32 +336,47 @@ describe("T1: production code cannot reach the harness", () => {
   });
 
   // The same rule at run time, whatever the source spells: what the read phase registers on a server is exactly the
-  // two read tools and the view. Control: register one more tool (a write tool) in createPracticeMcp().register.
-  test("at run time the read phase registers exactly the two read tools and the view", async () => {
+  // two read tools and the view, and the write tools come only with both the write dependencies (WRITE on) and the
+  // write phase of the request. Controls: register one more tool (a write tool) in createPracticeMcp().register
+  // unconditionally; drop either half of its condition.
+  test("at run time the read phase registers exactly the two read tools and the view, the write phase the three more", async () => {
     const { createPracticeMcp } = await import("../server/academy/session/mcp-tools.mjs");
     const { SESSION_APP_URI } = await import("../server/academy/session/session-widget.mjs");
-    const practice = createPracticeMcp({
-      runtime: () => undefined,
-      pilot: /** @type {any} */ ({ isPilotPair: () => false }),
-      allowlist: { state: "missing", course: "x", entries: new Map() },
-      consentRows: async () => [],
-      gate: () => {},
-      log: () => {},
-    });
-    /** @type {string[]} */
-    const tools = [];
-    /** @type {string[]} */
-    const resources = [];
-    practice.register(
-      /** @type {any} */ ({
-        registerTool: (/** @type {string} */ name) => tools.push(name),
-        registerResource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
-        tool: (/** @type {string} */ name) => tools.push(name),
-        resource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
-      }),
-    );
-    assert.deepEqual(tools, READ_TOOLS);
-    assert.deepEqual(resources, [SESSION_APP_URI]);
+    /** What `register` puts on a server. @param {any} [write] the write dependencies @param {any} [options] */
+    const registered = (write, options) => {
+      const practice = createPracticeMcp({
+        runtime: () => undefined,
+        pilot: /** @type {any} */ ({ isPilotPair: () => false, writeOpen: () => true }),
+        allowlist: { state: "missing", course: "x", entries: new Map() },
+        consentRows: async () => [],
+        gate: () => {},
+        log: () => {},
+        ...(write ? { write } : {}),
+      });
+      /** @type {string[]} */
+      const tools = [];
+      /** @type {string[]} */
+      const resources = [];
+      practice.register(
+        /** @type {any} */ ({
+          registerTool: (/** @type {string} */ name) => tools.push(name),
+          registerResource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+          tool: (/** @type {string} */ name) => tools.push(name),
+          resource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+        }),
+        options,
+      );
+      assert.deepEqual(resources, [SESSION_APP_URI]);
+      // A request that is not the pilot pair is never in the write phase, whatever the dates say.
+      assert.equal(practice.writes({ clientId: "c", extra: { userId: "u" } }), false);
+      return tools;
+    };
+    const write = { authorize: () => async () => {}, receipts: {}, bankFor: () => undefined };
+    assert.deepEqual(registered(), READ_TOOLS);
+    assert.deepEqual(registered(undefined, { writes: true }), READ_TOOLS, "WRITE off");
+    assert.deepEqual(registered(write), READ_TOOLS, "WRITE on, the request not in the write phase");
+    assert.deepEqual(registered(write, { writes: false }), READ_TOOLS);
+    assert.deepEqual(registered(write, { writes: true }), [...READ_TOOLS, ...WRITE_TOOLS]);
   });
 
   test("the read tools and the view are named only by the read-phase files", () => {

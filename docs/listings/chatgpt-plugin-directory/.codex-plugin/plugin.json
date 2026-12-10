@@ -1,6 +1,6 @@
 {
   "name": "mctl-academy",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "description": "Explore MCTL Academy courses and see what to study next from your saved practice progress.",
   "author": {
     "name": "MCTL",
@@ -14,7 +14,7 @@
     "shortDescription": "See your Academy progress",
     "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. The connection is read-only and requires authorization from your Academy account. Use Academy on the web to answer practice questions or take a mock exam. MCTL Academy is independent and has no affiliation with any certification vendor.",
     "developerName": "MCTL",
-    "category": "Education",
+    "category": "Productivity",
     "capabilities": ["Course catalog", "Course details", "Practice progress"],
     "websiteURL": "https://academy.mctl.ai",
     "privacyPolicyURL": "https://academy.mctl.ai/privacy",
@@ -82,7 +82,8 @@
             }
           ]
         },
-        "commerce": false
+        "commerce": false,
+        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4"
       },
       "publication": {
         "release_notes": "Initial release with the course catalog, course details, and read-only personal progress."

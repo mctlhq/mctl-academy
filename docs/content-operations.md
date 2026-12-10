@@ -326,6 +326,17 @@ semantic mismatches leave the item in `needs_review`. A successful repin removes
 old review metadata and returns the item to `review_ready`; it still requires a
 fresh independent review before publication.
 
+## Questions listed for the MCP pilot
+
+`content/mcp-pilot-allowlist.yaml` names the questions the owner permits Academy
+to send to an AI host (`LEGAL.md`, issue #746). The content lint fails when a
+listed question is no longer in the bundle or its disclosed text changed, so a
+`Source drift` pull request, or the preparation step of a replenish run, that
+moves a listed question to `needs_review` stays red until its entry is removed.
+Remove the entry in that pull request; for a replenish run, merge the
+`Source drift` pull request first. Never update a digest to make the lint pass:
+listing a question again needs a new owner permission.
+
 ## Current Builder recovery
 
 Twenty-three official Token Factory documentation pages were captured on the

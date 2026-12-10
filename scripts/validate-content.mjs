@@ -476,9 +476,11 @@ for (const { file, data } of questions) {
 // The MCP pilot's question list (issue #746, D3-P). Optional: no file is no
 // permission. When present it must be well formed (shared/mcp-pilot-allowlist.mjs,
 // the rule the server loads it by, except that zero entries is accepted here),
-// name questions of the pilot course, and carry each question's current
-// disclosure digest. A stale digest fails the lint, so the PR that edits a
-// listed question has to unlist it; listing it again is a new permission.
+// name questions of the pilot course that the bundle ships (the one
+// eligibility rule of content-model.mjs), and carry each question's current
+// disclosure digest. A stale digest or a withdrawn question fails the lint, so
+// the PR that edits or withdraws a listed question has to unlist it; listing it
+// again is a new permission.
 {
   const file = "content/mcp-pilot-allowlist.yaml";
   let text = null;
@@ -504,6 +506,14 @@ for (const { file, data } of questions) {
         const q = byId.get(id);
         if (!q || q.course_id !== PILOT_COURSE) {
           err(file, `${id} is not a question of ${PILOT_COURSE}`);
+          continue;
+        }
+        const { eligible, reasons } = checkBundleEligibility(q, sourcesById, reviewReceipts);
+        if (!eligible) {
+          err(
+            file,
+            `${id}: listed but withheld from the bundle (unlist it, and list it again only with a new permission): ${reasons.join("; ")}`,
+          );
           continue;
         }
         let current;

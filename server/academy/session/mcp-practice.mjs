@@ -5,6 +5,8 @@
  *   ACADEMY_MCP_SESSION_READ   exactly `on`: the read phase (the two read tools and the session view, R8). Needs
  *                              ACADEMY_PRACTICE_SCOPES, ACADEMY_SESSIONS and ACADEMY_MCP_AUTH; without one of them it
  *                              is ignored, with a boot warning.
+ *   ACADEMY_MCP_SESSION_WRITE  exactly `on`: the write phase (the three app-only tools of mcp-write-tools.mjs, R9),
+ *                              from the write date ACADEMY_MCP_PILOT_WRITE_FROM and only inside the read phase.
  *
  * The session view belongs to the read phase: it is served and linked whenever the read tools are, and never without
  * them. There is no separate flag for it.
@@ -18,12 +20,15 @@
 import {
   allowlistBootLine,
   bootPilotAllowlist,
+  createCandidateFilter,
   createContentGate,
   loadPilotAllowlist,
 } from "./content-gate.mjs";
 
 import { createPracticeMcp } from "./mcp-tools.mjs";
-import { readPilotConfig } from "../pilot-config.mjs";
+import { PILOT_VARS, readPilotConfig } from "../pilot-config.mjs";
+import { createWriteAuthorizer } from "./mcp-write-tools.mjs";
+import { createViewReceipts } from "./view-receipt.mjs";
 
 /** @param {URL | string} file @param {(line: string) => void} log */
 function readTestList(file, log) {
@@ -33,12 +38,13 @@ function readTestList(file, log) {
 }
 
 export const SESSION_READ_FLAG = "ACADEMY_MCP_SESSION_READ";
+export const SESSION_WRITE_FLAG = "ACADEMY_MCP_SESSION_WRITE";
 
 /**
  * @param {object} deps
  * @param {Record<string, string | undefined>} deps.env
  * @param {{ query: (text: string, values: unknown[]) => Promise<{ rows: any[] }> }} deps.authPool
- * @param {{ publicBaseUrl: string, practice?: boolean } | undefined} deps.mcpAuthConfig
+ * @param {{ publicBaseUrl: string, resource?: string, practice?: boolean, cimd?: boolean } | undefined} deps.mcpAuthConfig
  * @param {boolean} deps.sessionsOn ACADEMY_SESSIONS is on, so the runtime will exist
  * @param {() => { service: any, bank: any } | undefined} deps.runtime
  * @param {import("./content-gate.mjs").Allowlist} [deps.allowlist] a test seam: the list as loaded
@@ -59,7 +65,11 @@ export function createPracticeFromEnv({
   warn = (line) => console.warn(line),
   log = (line) => console.log(line),
 }) {
-  if (env[SESSION_READ_FLAG] !== "on") return undefined;
+  const writeFlag = env[SESSION_WRITE_FLAG] === "on";
+  if (env[SESSION_READ_FLAG] !== "on") {
+    if (writeFlag) warn(`[boot] ${SESSION_WRITE_FLAG}=on ignored: ${SESSION_READ_FLAG} is not on`);
+    return undefined;
+  }
   const missing = [
     [mcpAuthConfig !== undefined, "ACADEMY_MCP_AUTH"],
     [mcpAuthConfig?.practice === true, "ACADEMY_PRACTICE_SCOPES"],
@@ -83,6 +93,37 @@ export function createPracticeFromEnv({
     warn(`[boot] ${SESSION_READ_FLAG} is on but the question list is ${list.state}: no one gets the tools`);
   }
 
+  /** @type {import("./mcp-write-tools.mjs").WriteDeps | undefined} */
+  let write;
+  if (writeFlag) {
+    const secret = env.BETTER_AUTH_SECRET;
+    if (!secret || !mcpAuthConfig.resource) {
+      // Nothing to derive the receipt key from, or no resource to judge a token by: no writes, never unchecked ones.
+      warn(`[boot] ${SESSION_WRITE_FLAG}=on ignored: no BETTER_AUTH_SECRET or no MCP resource`);
+    } else {
+      if (pilot.states[PILOT_VARS.writeFrom] !== "ok") {
+        warn(
+          `[boot] ${SESSION_WRITE_FLAG} is on but ${PILOT_VARS.writeFrom} is ${pilot.states[PILOT_VARS.writeFrom]}: no one gets the write tools`,
+        );
+      }
+      write = {
+        authorize: createWriteAuthorizer({
+          resource: mcpAuthConfig.resource,
+          allowDiscovered: mcpAuthConfig.cimd === true,
+        }),
+        receipts: createViewReceipts({ secret, ...(now ? { now } : {}) }),
+        bankFor: (courseId) => {
+          const rt = runtime();
+          if (rt === undefined) throw new Error("practice tools: no session runtime");
+          candidates ??= createCandidateFilter({ bank: rt.bank, allowlist: () => list });
+          return candidates(courseId);
+        },
+      };
+    }
+  }
+
+  /** @type {ReturnType<typeof createCandidateFilter> | undefined} */
+  let candidates;
   /** @type {ReturnType<typeof createContentGate> | undefined} */
   let contentGate;
 
@@ -90,6 +131,7 @@ export function createPracticeFromEnv({
     runtime,
     pilot,
     allowlist: list,
+    ...(write ? { write } : {}),
     log,
     ...(now ? { now } : {}),
     consentRows: async (userId, clientId) => {
