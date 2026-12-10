@@ -38,6 +38,7 @@ import {
   checkManifestCounts,
   readVerifiedArtefacts,
 } from "../catalog.mjs";
+import { canonicalJson } from "../../../shared/canonical-json.mjs";
 
 /** HKDF info of the MAC key. A new version string rotates every stored MAC. */
 const MAC_KEY_INFO = "mctl-academy/session/content-mac/v1";
@@ -53,51 +54,10 @@ const isPlainObject = (v) =>
   typeof v === "object" && v !== null && [Object.prototype, null].includes(Object.getPrototypeOf(v));
 
 /**
- * JSON with sorted object keys and no insignificant whitespace; the bytes
- * hashed are its UTF-8 encoding. Keys sort by UTF-16 code unit, which is the
- * default string order and not locale dependent. A value JSON cannot carry
- * throws rather than being dropped, because a silently dropped field would let
- * two different payloads hash alike. That covers undefined, a non-finite
- * number, a function, a Map or any other non-plain object, a hole in an array,
- * and a property JSON.stringify would skip: a symbol key, a non-enumerable
- * property, or a named property on an array. Only the data JSON.parse makes,
- * and plain objects and arrays like it, have a canonical form.
- *
- * @param {unknown} value
- * @returns {string}
+ * JSON with sorted object keys and no insignificant whitespace (shared/canonical-json.mjs, where the rules are). It
+ * lives in shared/ because the content lint computes the MCP pilot's disclosure digest with it too.
  */
-export function canonicalJson(value) {
-  if (value === null || typeof value === "boolean" || typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError("canonicalJson: a number must be finite");
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i += 1) {
-      if (!Object.hasOwn(value, i)) throw new TypeError("canonicalJson: an array must have no hole");
-    }
-    // Dense, so its own keys are the indices plus `length`; one more is a
-    // named property that the encoding below would drop.
-    if (Reflect.ownKeys(value).length !== value.length + 1) {
-      throw new TypeError("canonicalJson: an array must carry no named property");
-    }
-    return `[${value.map(canonicalJson).join(",")}]`;
-  }
-  if (isPlainObject(value)) {
-    const object = /** @type {Record<string, unknown>} */ (value);
-    const keys = Object.keys(object);
-    if (Reflect.ownKeys(object).length !== keys.length) {
-      throw new TypeError("canonicalJson: an object must have only enumerable string keys");
-    }
-    return `{${keys
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(object[key])}`)
-      .join(",")}}`;
-  }
-  throw new TypeError(`canonicalJson: cannot encode a value of type ${typeof value}`);
-}
+export { canonicalJson };
 
 /** Options by id, in code unit order (never localeCompare). */
 const byOptionId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

@@ -13,6 +13,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
+import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const LINT = join(ROOT, "scripts", "validate-content.mjs");
@@ -103,7 +104,7 @@ const question = (over = {}) => ({
  * Runs the lint against a fixture tree. Returns { ok, output }.
  *
  * @param {{ sources?: any[], questions?: any[], receipts?: any[],
- *           coverage?: any[], manifest?: any, courseDef?: any }} fixture
+ *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any }} fixture
  */
 function lint({
   sources = [source()],
@@ -112,6 +113,7 @@ function lint({
   coverage = [],
   manifest,
   courseDef = COURSE_DEF,
+  allowlist,
 }) {
   const dir = mkdtempSync(join(tmpdir(), "academy-lint-"));
   try {
@@ -131,6 +133,13 @@ function lint({
         typeof c === "string" ? c : JSON.stringify(c),
       ),
     );
+    // A string is written as-is (unparseable YAML); anything else as JSON, which is YAML.
+    if (allowlist !== undefined) {
+      writeFileSync(
+        join(dir, "mcp-pilot-allowlist.yaml"),
+        typeof allowlist === "string" ? allowlist : JSON.stringify(allowlist),
+      );
+    }
     if (manifest !== undefined) {
       writeFileSync(
         join(dir, "capture-manifest.yaml"),
@@ -823,4 +832,63 @@ test("a question citing a record covered for its course through `coverage` passe
     ],
   });
   assert.equal(ok, true, output);
+});
+
+// ------------------------------------------------------------ MCP pilot list
+
+/** The disclosure digest of the fixture question as the bundle would carry it (title and url of its one source). */
+const fixtureDigest = (q = question(), src = source()) =>
+  disclosureDigest({
+    id: q.id,
+    stem: q.stem,
+    options: q.options,
+    sources: [{ title: src.title, url: src.url }],
+  });
+const pilotList = (questions) => ({ schema_version: 1, course: "agentic-ai-builder", questions });
+
+test("MCP pilot list: no file, zero entries and a current digest all pass", () => {
+  assert.equal(lint({}).ok, true, "no file");
+  const empty = lint({ allowlist: pilotList([]) });
+  assert.equal(empty.ok, true, empty.output);
+  const current = lint({ allowlist: pilotList([{ id: "q-abcdef123456", disclosure: fixtureDigest() }]) });
+  assert.equal(current.ok, true, current.output);
+});
+
+test("MCP pilot list: a stale digest fails the lint", () => {
+  // Listed with the digest of the question as it was; then one explanation changed.
+  const listed = fixtureDigest();
+  const edited = question();
+  edited.options[2].explanation = "An edited explanation that is long enough.";
+  const { ok, output } = lint({
+    questions: [edited],
+    allowlist: pilotList([{ id: "q-abcdef123456", disclosure: listed }]),
+  });
+  assert.equal(ok, false, "a stale digest must fail");
+  assert.match(output, /q-abcdef123456: stale disclosure digest/);
+});
+
+test("MCP pilot list: every malformed form fails the lint", () => {
+  const good = { id: "q-abcdef123456", disclosure: fixtureDigest() };
+  const thirtyOne = Array.from({ length: 31 }, (_, i) => ({
+    id: `q-${String(i).padStart(12, "0")}`,
+    disclosure: `sha256:${"0".repeat(64)}`,
+  }));
+  /** @type {Array<[string, any, RegExp]>} */
+  const cases = [
+    ["another course", { ...pilotList([good]), course: "physical-ai" }, /course must be agentic-ai-builder/],
+    ["schema_version 2", { ...pilotList([good]), schema_version: 2 }, /schema_version must be 1/],
+    ["an extra key", { ...pilotList([good]), note: "x" }, /exactly schema_version, course and questions/],
+    ["a duplicate id", pilotList([good, good]), /listed twice/],
+    ["31 entries", pilotList(thirtyOne), /at most 30 questions, found 31/],
+    ["a bad id", pilotList([{ ...good, id: "q-ABC" }]), /is not a question id/],
+    ["a bare hex digest", pilotList([{ ...good, disclosure: "0".repeat(64) }]), /is not sha256:<64 hex>/],
+    ["an unknown question", pilotList([{ ...good, id: "q-zzzzzzzzzzzz" }]), /is not a question of/],
+    ["unparseable YAML", "schema_version: [1\n", /is not valid YAML/],
+    ["not a mapping", "- 1\n", /is not a mapping/],
+  ];
+  for (const [label, allowlist, message] of cases) {
+    const { ok, output } = lint({ allowlist });
+    assert.equal(ok, false, label);
+    assert.match(output, message, label);
+  }
 });
