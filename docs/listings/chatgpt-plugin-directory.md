@@ -11,10 +11,23 @@ needs its own domain verification, OAuth connection and tool scan.
 
 The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
 listing copy and the five positive and three negative review cases. The
-[MCP configuration](chatgpt-plugin-directory/.mcp.json) uses OAuth CIMD with
-the authorization and token endpoints advertised by Academy. The portal accepted
+[MCP configuration](chatgpt-plugin-directory/.mcp.json) uses a predefined OAuth public client with PKCE for the OpenAI Platform
+scanner. It uses the authorization and token endpoints advertised by Academy. The portal accepted
 the Education & Research category and the verified MCTL business publisher. There is
 no country allowlist in the draft.
+
+Before connecting a new production deployment, register the dedicated client
+with the Academy operator script from the production container:
+
+```sh
+bun scripts/oauth-client.mjs create --client-id openai-platform-review \
+  --name 'OpenAI Platform Review' \
+  --redirect-uri https://chatgpt.com/connector/oauth/t9G_22qaMzvR \
+  --actor <operator-id>
+```
+
+The script binds the client to Academy's personal MCP resource. The approval
+screen and PKCE are required. The client cannot use any other redirect URI.
 
 The package reuses the Academy icon at `client/public/icons/icon-512.png`.
 Build the ZIP from the repository root using these commands:

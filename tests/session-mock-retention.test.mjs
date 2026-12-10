@@ -256,6 +256,7 @@ it("T9 clear history: a mock, its items and receipts are deleted; a later action
 it("T9 account deletion: the cascade removes a mock with its items and receipts; a held action then answers not_found", async () => {
   const svc = service();
   const m = await agedMock(svc, 0);
+  await setDeadline(pool, m.sessionId, 60_000);
   const snap = (await svc.get(m.userId, { sessionId: m.sessionId })).snapshot;
   const item = snap.currentItem;
   await pool.query(`DELETE FROM "user" WHERE id = $1`, [m.userId]);
