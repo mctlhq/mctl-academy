@@ -11,6 +11,7 @@ import {
   asServerMetadata,
   zitadelSignIn,
   reviewerLoginEnabled,
+  pilotAllowlist,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
@@ -58,7 +59,8 @@ import {
 } from "./academy/session/runtime.mjs";
 import { withMockAvailability } from "./academy/mock-availability.mjs";
 import { createPracticeFromEnv } from "./academy/session/mcp-practice.mjs";
-import { isPilotAccount, parsePilotAccounts, pilotConfigured } from "./academy/pilot-accounts.mjs";
+import { allowlistBootLine } from "./academy/session/content-gate.mjs";
+import { WEB_USERS_VAR, bootLine, parseWebPracticeUsers } from "./academy/pilot-config.mjs";
 
 export const app = new Hono();
 
@@ -162,6 +164,9 @@ try {
   const dashboard = isDashboardEnabled(process.env);
   const plan = isStudyPlanEnabled(process.env);
   const requestLog = isRequestLogEnabled(process.env);
+  // The MCP pilot's question list (issue #746, R26): its state, read once at boot by server/auth.mjs, on every boot
+  // whatever the flags say, so rollout step 2 can check it before ACADEMY_MCP_SESSION_READ is on.
+  console.log(allowlistBootLine(pilotAllowlist));
   // The practice tools of /mcp/me (issue #746): undefined, and so nothing changes, unless ACADEMY_MCP_SESSION_READ is
   // on together with what it needs. The session runtime is built later in this file, hence the getter.
   const practice = createPracticeFromEnv({
@@ -170,6 +175,8 @@ try {
     mcpAuthConfig,
     sessionsOn: isSessionsEnabled(process.env),
     runtime: () => sessionRuntime,
+    // The one boot load of the question list, the same one the OAuth scope gate reads (server/auth.mjs).
+    allowlist: pilotAllowlist,
   });
   let personalMounted = false;
   if (
@@ -295,21 +302,26 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => handleAuthRequest(c.req.raw));
  * mounted. Absent otherwise, and then the answer is byte-identical to main's.
  */
 const studyPlanWeb = process.env.ACADEMY_STUDY_PLAN_WEB === "on";
-// The per-account web practice switch (issue #746): ACADEMY_WEB_PRACTICE_PILOT_LOGIN lists GitHub logins (see
-// server/academy/pilot-accounts.mjs). Like the global switch it is read only with the session routes mounted. Unset,
-// empty or without sessions it does nothing: no session read, no header, the bytes pinned from main.
-const webPracticePilot = parsePilotAccounts(process.env.ACADEMY_WEB_PRACTICE_PILOT_LOGIN);
+// The per-account web practice switch (issue #746, R27): ACADEMY_WEB_PRACTICE_SESSIONS_USERS lists Academy user ids,
+// parsed fail-closed by server/academy/pilot-config.mjs (the whole list or no one; no wildcard, no login matching). It
+// is read only with the session routes mounted and the global switch off. Missing, invalid or without sessions it does
+// nothing: no session read, no header, the baseline bytes.
+const webPracticeUsers = parseWebPracticeUsers(process.env[WEB_USERS_VAR]);
 const webPracticePilotOn =
-  !webPracticeSessions && sessionService !== undefined && pilotConfigured(webPracticePilot);
-if (process.env.ACADEMY_WEB_PRACTICE_PILOT_LOGIN) {
-  if (webPracticePilotOn) console.log("[academy-sessions] web practice pilot accounts: on");
-  else if (webPracticeSessions)
-    console.warn("[boot] ACADEMY_WEB_PRACTICE_PILOT_LOGIN ignored: the global switch is on");
-  else
-    console.warn(
-      "[boot] ACADEMY_WEB_PRACTICE_PILOT_LOGIN ignored: ACADEMY_SESSIONS is not on or no account is listed",
-    );
+  !webPracticeSessions && sessionService !== undefined && webPracticeUsers.state === "ok";
+if (!webPracticeSessions && sessionService !== undefined) {
+  const line = bootLine(WEB_USERS_VAR, webPracticeUsers.state);
+  if (webPracticeUsers.state === "invalid") console.warn(line);
+  else console.log(line);
+} else if (process.env[WEB_USERS_VAR] !== undefined) {
+  console.warn(
+    webPracticeSessions
+      ? `[boot] ${WEB_USERS_VAR} ignored: the global switch is on`
+      : `[boot] ${WEB_USERS_VAR} ignored: ACADEMY_SESSIONS is not on`,
+  );
 }
+/** The fixed answer when the switch is on and the session lookup fails: never the baseline body (R27). */
+const SIGN_IN_OPTIONS_UNAVAILABLE = { error: "temporarily_unavailable" };
 app.get("/api/sign-in-options", async (c) => {
   const options = mcpAuthConfig
     ? {
@@ -318,19 +330,23 @@ app.get("/api/sign-in-options", async (c) => {
         ...(reviewerLoginEnabled ? { reviewerLogin: true } : {}),
       }
     : { zitadel: zitadelSignIn() };
-  // The answer depends on who asks only when the pilot switch is configured; the session read is for that case alone.
+  // The answer depends on who asks only while the switch is on; the session read is for that case alone. A lookup
+  // that throws is not "signed out": answering the baseline would tell a listed user the switch is off.
   let pilotPractice = false;
   if (webPracticePilotOn) {
-    const user = (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user;
-    pilotPractice = isPilotAccount(webPracticePilot, user);
+    let session;
+    try {
+      session = await auth.api.getSession({ headers: c.req.raw.headers });
+    } catch {
+      c.header("Cache-Control", "no-store");
+      return c.json(SIGN_IN_OPTIONS_UNAVAILABLE, 503);
+    }
+    const id = session?.user?.id;
+    pilotPractice = typeof id === "string" && webPracticeUsers.users.has(id);
   }
-  if (
-    !studyPlanWeb &&
-    !webPracticeSessions &&
-    !webMockSessions &&
-    !webPracticePilotOn &&
-    !reviewerLoginEnabled
-  )
+  // A non-listed answer equals the baseline, headers included (R27): no-store is added for the listed user only.
+  // The reviewer-login option is the same for every caller, so it keeps its own no-store independently.
+  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !pilotPractice && !reviewerLoginEnabled)
     return c.json(options);
   c.header("Cache-Control", "no-store");
   return c.json({

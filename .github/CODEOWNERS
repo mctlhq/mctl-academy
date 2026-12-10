@@ -17,3 +17,9 @@
 # CI and deployment wiring — the evidence gate lives here, so a change to it is
 # a change to the gate.
 /.github/workflows/      @mashkovd
+
+# The MCP pilot's disclosure digest (issue #746): its definition decides which
+# text the owner's permission in content/mcp-pilot-allowlist.yaml covers, so it
+# gets the same gate as the list itself.
+/shared/mcp-pilot-allowlist.mjs @mashkovd
+/shared/canonical-json.mjs      @mashkovd

@@ -245,14 +245,18 @@ describe("T1: production code cannot reach the harness", () => {
     assert.ok(seen.size > 30, "the walk found the application");
   });
 
-  // Issue #746, PR 3: the read tools and the view are production code now, in these files only. Everything else of
-  // the old rule stands: no write tool, no harness, no mock stand-in, no browser-run script anywhere in the server.
+  // Issue #746, PR3: the read tools and the view are production code now, in these files only. Everything else of
+  // the old rule stands: no write tool, no harness, no mock stand-in, no browser-run script anywhere in the server;
+  // only the view document itself names the write tools it would call.
   const READ_PHASE_FILES = new Set([
     "server/academy/session/mcp-tools.mjs",
     "server/academy/session/mcp-practice.mjs",
     "server/academy/session/session-widget.mjs",
     "server/academy/session/session-widget.html",
   ]);
+  const VIEW_DOCUMENT = "server/academy/session/session-widget.html";
+  const READ_TOOLS = ["academy_get_session", "academy_session_results"];
+  const WRITE_TOOLS = SESSION_TOOLS.filter((t) => !READ_TOOLS.includes(t));
   const READ_PHASE_NAMES = [
     "academy_get_session",
     "academy_session_results",
@@ -274,16 +278,80 @@ describe("T1: production code cannot reach the harness", () => {
     for (const dir of ["server", "shared", "migrations"]) {
       for (const file of filesUnder(join(ROOT, dir))) {
         const text = readFileSync(file, "utf8");
-        // The view calls the write tools by name (inert until a server registers them) and its module says where its
-        // tested copy lives: for these files only the harness and the stand-ins are forbidden.
-        const own = READ_PHASE_FILES.has(relative(ROOT, file).split(sep).join("/"));
+        const rel = relative(ROOT, file).split(sep).join("/");
+        // Only the view document may name the write tools: it calls them by name, inert until a server registers
+        // them. The read-phase modules may say where the tested copy of the view lives (session-app), nothing more.
+        const view = rel === VIEW_DOCUMENT;
+        const own = READ_PHASE_FILES.has(rel);
         for (const name of names) {
-          if (own && (name.startsWith("academy_") || name === "session-app")) continue;
-          if (text.includes(name)) hits.push(`${relative(ROOT, file)}: ${name}`);
+          if (view && name.startsWith("academy_")) continue;
+          if (own && name === "session-app") continue;
+          if (text.includes(name)) hits.push(`${rel}: ${name}`);
         }
       }
     }
     assert.deepEqual(hits, []);
+  });
+
+  test("the read-phase modules register no write tool, and name none", () => {
+    assert.deepEqual(WRITE_TOOLS, [
+      "academy_start_session",
+      "academy_submit_answer",
+      "academy_finish_session",
+    ]);
+    const hits = [];
+    for (const rel of READ_PHASE_FILES) {
+      if (rel === VIEW_DOCUMENT) continue;
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      for (const name of WRITE_TOOLS) if (text.includes(name)) hits.push(`${rel}: ${name}`);
+      for (const m of text.matchAll(/registerTool\(\s*"([^"]+)"/g)) {
+        if (!READ_TOOLS.includes(m[1])) hits.push(`${rel}: registers ${m[1]}`);
+      }
+    }
+    assert.deepEqual(hits, []);
+    // The check can fail: the view document names every write tool, and the read-phase module registers by name.
+    const view = readFileSync(join(ROOT, VIEW_DOCUMENT), "utf8");
+    for (const name of WRITE_TOOLS) assert.ok(view.includes(name), `the probe sees ${name} in the view`);
+    const tools = readFileSync(join(ROOT, "server/academy/session/mcp-tools.mjs"), "utf8");
+    const registered = [...tools.matchAll(/registerTool\(\s*"([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(registered, READ_TOOLS, "the probe sees each registration");
+    // A registration whose name is not a double-quoted literal would slip past the scan above: none may exist.
+    for (const rel of READ_PHASE_FILES) {
+      if (rel === VIEW_DOCUMENT) continue;
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      for (const m of text.matchAll(/registerTool\(\s*(\S)/g)) {
+        assert.equal(m[1], '"', `${rel}: every registerTool( names its tool as a string literal`);
+      }
+    }
+  });
+
+  // The same rule at run time, whatever the source spells: what the read phase registers on a server is exactly the
+  // two read tools and the view. Control: register one more tool (a write tool) in createPracticeMcp().register.
+  test("at run time the read phase registers exactly the two read tools and the view", async () => {
+    const { createPracticeMcp } = await import("../server/academy/session/mcp-tools.mjs");
+    const { SESSION_APP_URI } = await import("../server/academy/session/session-widget.mjs");
+    const practice = createPracticeMcp({
+      runtime: () => undefined,
+      pilot: /** @type {any} */ ({ isPilotPair: () => false }),
+      allowlist: { state: "missing", course: "x", entries: new Map() },
+      consentRows: async () => [],
+      gate: () => {},
+      log: () => {},
+    });
+    /** @type {string[]} */
+    const tools = [];
+    /** @type {string[]} */
+    const resources = [];
+    practice.register(
+      /** @type {any} */ ({
+        registerTool: (/** @type {string} */ name) => tools.push(name),
+        registerResource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+        tool: (/** @type {string} */ name) => tools.push(name),
+        resource: (/** @type {string} */ _name, /** @type {string} */ uri) => resources.push(uri),
+      }),
+    );
+    assert.deepEqual(tools, READ_TOOLS);
+    assert.deepEqual(resources, [SESSION_APP_URI]);
   });
 
   test("the read tools and the view are named only by the read-phase files", () => {

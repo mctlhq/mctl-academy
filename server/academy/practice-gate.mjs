@@ -492,18 +492,23 @@ export function practiceScopePlugin({
 }
 
 /**
- * The gate's flags, from the environment (design.md "Deploy-time values", read and write phase). Each switch counts
- * only as the exact value `on`: `ON`, ` on`, `on ` or unset is off, never a default.
+ * The gate's flags, from the environment and the question list (design.md "Deploy-time values", read and write
+ * phase). Each switch counts only as the exact value `on`: `ON`, ` on`, `on ` or unset is off, never a default.
  *
  *   read   ACADEMY_MCP_SESSION_READ, with the latch (ACADEMY_PRACTICE_SCOPES), ACADEMY_MCP_AUTH (the personal MCP
- *          mount exists only with it) and ACADEMY_SESSIONS (the session service exists only with it)
+ *          mount exists only with it) and ACADEMY_SESSIONS (the session service exists only with it), and the question
+ *          list content/mcp-pilot-allowlist.yaml `loaded` (R26): a list that is missing or invalid means the read
+ *          phase is not in effect, so its scope is refused (R14, Amendment 3)
  *   write  the read phase's flags, and ACADEMY_MCP_SESSION_WRITE
  *
  * @param {Record<string, string | undefined>} env
+ * @param {"missing" | "invalid" | "loaded" | undefined} listState the boot state of the question list; anything but
+ *   `loaded`, including no state at all, keeps the read phase off
  * @returns {{ read: boolean, write: boolean }}
  */
-export function practiceFlagsFromEnv(env) {
+export function practiceFlagsFromEnv(env, listState) {
   const read =
+    listState === "loaded" &&
     env.ACADEMY_MCP_AUTH === "on" &&
     env.ACADEMY_PRACTICE_SCOPES === "on" &&
     env.ACADEMY_SESSIONS === "on" &&

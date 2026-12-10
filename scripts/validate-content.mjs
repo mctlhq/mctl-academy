@@ -30,7 +30,9 @@ import {
   loadReviewReceipts,
   receiptProblems,
   UNUSABLE_SOURCE_STATUSES,
+  bundleOptionsAndSources,
 } from "./lib/content-model.mjs";
+import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 // Overridable so the test suite can point the linter at fixture trees and
@@ -468,6 +470,57 @@ for (const { file, data } of questions) {
   const texts = data.options.map((o) => o.text.trim().toLowerCase());
   if (new Set(texts).size !== texts.length) {
     err(file, "two options have the same text — a duplicate option makes the item unanswerable");
+  }
+}
+
+// The MCP pilot's question list (issue #746, D3-P). Optional: no file is no
+// permission. When present it must be well formed (shared/mcp-pilot-allowlist.mjs,
+// the rule the server loads it by, except that zero entries is accepted here),
+// name questions of the pilot course, and carry each question's current
+// disclosure digest. A stale digest fails the lint, so the PR that edits a
+// listed question has to unlist it; listing it again is a new permission.
+{
+  const file = "content/mcp-pilot-allowlist.yaml";
+  let text = null;
+  try {
+    text = readFileSync(join(CONTENT, "mcp-pilot-allowlist.yaml"), "utf8");
+  } catch (e) {
+    if (e?.code !== "ENOENT") err(file, `cannot be read: ${e.message}`);
+  }
+  if (text !== null) {
+    let doc;
+    let parsed = false;
+    try {
+      doc = parseYaml(text, { uniqueKeys: true });
+      parsed = true;
+    } catch (e) {
+      err(file, `is not valid YAML: ${e.message}`);
+    }
+    if (parsed) {
+      const { problems, entries } = checkAllowlist(doc, { course: PILOT_COURSE });
+      for (const problem of problems) err(file, problem);
+      const byId = new Map(questions.map(({ data }) => [data?.id, data]));
+      for (const [id, listed] of entries) {
+        const q = byId.get(id);
+        if (!q || q.course_id !== PILOT_COURSE) {
+          err(file, `${id} is not a question of ${PILOT_COURSE}`);
+          continue;
+        }
+        let current;
+        try {
+          current = disclosureDigest({ id: q.id, stem: q.stem, ...bundleOptionsAndSources(q, sourcesById) });
+        } catch (e) {
+          err(file, `${id}: its disclosure digest cannot be computed: ${e.message}`);
+          continue;
+        }
+        if (current !== listed) {
+          err(
+            file,
+            `${id}: stale disclosure digest (the question changed since it was listed; unlist it, and list it again only with a new permission)`,
+          );
+        }
+      }
+    }
   }
 }
 

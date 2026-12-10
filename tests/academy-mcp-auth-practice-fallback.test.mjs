@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
 import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { bootLoadedAllowlistFixture } from "./helpers/pilot-allowlist-fixture.mjs";
 import { practiceFallbackFromEnv, storedTokenId } from "../server/academy/practice-gate.mjs";
 import { DAY } from "../server/academy/pilot-config.mjs";
 
@@ -38,6 +39,9 @@ Object.assign(process.env, {
   ACADEMY_MCP_GENERATED_DIR: writeGeneratedFixture(),
 });
 
+// The read phase needs the question list `loaded` (R26): boot this process on a fixture list before server/auth.mjs
+// builds the scope gate.
+bootLoadedAllowlistFixture();
 const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");

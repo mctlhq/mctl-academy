@@ -13,6 +13,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
+import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
+import { bundleOptionsAndSources } from "../scripts/lib/content-model.mjs";
+import { loadQuestionBank } from "../server/academy/session/question-bank.mjs";
+import { isPermittedEntry, loadPilotAllowlist } from "../server/academy/session/content-gate.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const LINT = join(ROOT, "scripts", "validate-content.mjs");
@@ -99,11 +103,15 @@ const question = (over = {}) => ({
   ...over,
 });
 
+/** A fixture value for `allowlist`: a directory named like the list, which exists but cannot be read as a file. */
+const AS_DIRECTORY = Symbol("a directory where the list should be");
+
 /**
  * Runs the lint against a fixture tree. Returns { ok, output }.
  *
  * @param {{ sources?: any[], questions?: any[], receipts?: any[],
- *           coverage?: any[], manifest?: any, courseDef?: any }} fixture
+ *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any,
+ *           inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
  */
 function lint({
   sources = [source()],
@@ -112,6 +120,8 @@ function lint({
   coverage = [],
   manifest,
   courseDef = COURSE_DEF,
+  allowlist,
+  inspect,
 }) {
   const dir = mkdtempSync(join(tmpdir(), "academy-lint-"));
   try {
@@ -131,6 +141,16 @@ function lint({
         typeof c === "string" ? c : JSON.stringify(c),
       ),
     );
+    // A string is written as-is (unparseable YAML); anything else as JSON, which is YAML. AS_DIRECTORY puts a directory
+    // where the file should be: a list that exists but cannot be read.
+    if (allowlist === AS_DIRECTORY) {
+      mkdirSync(join(dir, "mcp-pilot-allowlist.yaml"));
+    } else if (allowlist !== undefined) {
+      writeFileSync(
+        join(dir, "mcp-pilot-allowlist.yaml"),
+        typeof allowlist === "string" ? allowlist : JSON.stringify(allowlist),
+      );
+    }
     if (manifest !== undefined) {
       writeFileSync(
         join(dir, "capture-manifest.yaml"),
@@ -142,7 +162,10 @@ function lint({
       env: { ...process.env, ACADEMY_CONTENT_DIR: dir, ACADEMY_REVIEW_DIR: join(dir, "reviews") },
       encoding: "utf8",
     });
-    return { ok: run.status === 0, output: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+    const result = { ok: run.status === 0, output: `${run.stdout ?? ""}${run.stderr ?? ""}` };
+    // A test may look at the tree the lint accepted before it is removed (the lint-server digest parity test).
+    if (inspect) inspect(dir, result);
+    return result;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -823,4 +846,122 @@ test("a question citing a record covered for its course through `coverage` passe
     ],
   });
   assert.equal(ok, true, output);
+});
+
+// ------------------------------------------------------------ MCP pilot list
+
+/** The disclosure digest of the fixture question as the bundle would carry it (title and url of its one source). */
+const fixtureDigest = (q = question(), src = source()) =>
+  disclosureDigest({
+    id: q.id,
+    stem: q.stem,
+    options: q.options,
+    sources: [{ title: src.title, url: src.url }],
+  });
+const pilotList = (questions) => ({ schema_version: 1, course: "agentic-ai-builder", questions });
+
+test("MCP pilot list: no file, zero entries and a current digest all pass", () => {
+  assert.equal(lint({}).ok, true, "no file");
+  const empty = lint({ allowlist: pilotList([]) });
+  assert.equal(empty.ok, true, empty.output);
+  const current = lint({ allowlist: pilotList([{ id: "q-abcdef123456", disclosure: fixtureDigest() }]) });
+  assert.equal(current.ok, true, current.output);
+});
+
+// Only ENOENT is "no file"; any other read error is a failed read, never "no permission and nothing to check".
+// Control: treat every read error as ENOENT (validate-content.mjs).
+test("MCP pilot list: a list that exists but cannot be read fails the lint", () => {
+  const { ok, output } = lint({ allowlist: AS_DIRECTORY });
+  assert.equal(ok, false, output);
+  assert.match(output, /mcp-pilot-allowlist\.yaml: cannot be read/);
+});
+
+test("MCP pilot list: a stale digest fails the lint", () => {
+  // Listed with the digest of the question as it was; then one explanation changed.
+  const listed = fixtureDigest();
+  const edited = question();
+  edited.options[2].explanation = "An edited explanation that is long enough.";
+  const { ok, output } = lint({
+    questions: [edited],
+    allowlist: pilotList([{ id: "q-abcdef123456", disclosure: listed }]),
+  });
+  assert.equal(ok, false, "a stale digest must fail");
+  assert.match(output, /q-abcdef123456: stale disclosure digest/);
+});
+
+test("MCP pilot list: every malformed form fails the lint", () => {
+  const good = { id: "q-abcdef123456", disclosure: fixtureDigest() };
+  const thirtyOne = Array.from({ length: 31 }, (_, i) => ({
+    id: `q-${String(i).padStart(12, "0")}`,
+    disclosure: `sha256:${"0".repeat(64)}`,
+  }));
+  /** @type {Array<[string, any, RegExp]>} */
+  const cases = [
+    ["another course", { ...pilotList([good]), course: "physical-ai" }, /course must be agentic-ai-builder/],
+    ["schema_version 2", { ...pilotList([good]), schema_version: 2 }, /schema_version must be 1/],
+    ["an extra key", { ...pilotList([good]), note: "x" }, /exactly schema_version, course and questions/],
+    ["a duplicate id", pilotList([good, good]), /listed twice/],
+    ["31 entries", pilotList(thirtyOne), /at most 30 questions, found 31/],
+    ["a bad id", pilotList([{ ...good, id: "q-ABC" }]), /is not a question id/],
+    ["a bare hex digest", pilotList([{ ...good, disclosure: "0".repeat(64) }]), /is not sha256:<64 hex>/],
+    ["an unknown question", pilotList([{ ...good, id: "q-zzzzzzzzzzzz" }]), /is not a question of/],
+    ["unparseable YAML", "schema_version: [1\n", /is not valid YAML/],
+    ["not a mapping", "- 1\n", /is not a mapping/],
+  ];
+  for (const [label, allowlist, message] of cases) {
+    const { ok, output } = lint({ allowlist });
+    assert.equal(ok, false, label);
+    assert.match(output, message, label);
+  }
+});
+
+// One function for the lint and the server, checked end to end: the digest the lint accepts for a question (computed
+// over the YAML question through bundleOptionsAndSources) is the digest the server recomputes over the question its
+// bank loads from the bundle the real builder writes, so the listed question is permitted. The options are out of id
+// order on purpose. Control: sort the options by id in the bank (question-bank.mjs) or in bundleOptionsAndSources;
+// the server then refuses the listed question (or the lint rejects the list), with no other test turning red.
+test("MCP pilot list: the lint-accepted digest permits the question in the server's bank", () => {
+  const q = question();
+  q.options = [q.options[1], q.options[0], q.options[3], q.options[2]];
+  const src = source();
+  const digest = disclosureDigest({
+    id: q.id,
+    stem: q.stem,
+    ...bundleOptionsAndSources(q, new Map([[src.id, src]])),
+  });
+  let checked = false;
+  const { ok, output } = lint({
+    questions: [q],
+    sources: [src],
+    allowlist: pilotList([{ id: q.id, disclosure: digest }]),
+    inspect: (dir, result) => {
+      if (!result.ok) return;
+      const out = mkdtempSync(join(tmpdir(), "academy-parity-"));
+      try {
+        const build = spawnSync("node", [join(ROOT, "scripts", "build-content-bundle.mjs")], {
+          env: {
+            ...process.env,
+            ACADEMY_CONTENT_DIR: dir,
+            ACADEMY_REVIEW_DIR: join(dir, "reviews"),
+            ACADEMY_BUNDLE_OUT: join(out, "web", "content-bundle.json"),
+            ACADEMY_CATALOG_OUT: join(out, "web", "course-catalog.json"),
+            ACADEMY_SERVER_GENERATED_DIR: join(out, "generated"),
+          },
+          encoding: "utf8",
+        });
+        assert.equal(build.status, 0, `${build.stdout}${build.stderr}`);
+        const bank = loadQuestionBank({ dir: join(out, "generated"), secret: "parity-test-secret" });
+        const entry = bank.getQuestion(q.id);
+        assert.ok(entry, "the fixture question is in the bundle");
+        const list = loadPilotAllowlist(join(dir, "mcp-pilot-allowlist.yaml"));
+        assert.equal(list.state, "loaded");
+        assert.equal(isPermittedEntry(list, entry), true, "the server permits what the lint accepted");
+        checked = true;
+      } finally {
+        rmSync(out, { recursive: true, force: true });
+      }
+    },
+  });
+  assert.equal(ok, true, output);
+  assert.equal(checked, true, "the server side ran");
 });
