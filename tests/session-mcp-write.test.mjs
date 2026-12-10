@@ -285,7 +285,49 @@ for (const era of ERA_NAMES) {
       }
     });
 
-    // Control: skip the receipt check (the gate of the submit in mcp-write-tools.mjs).
+    // Control: rethrow the failure of a write tool (handler in mcp-tools.mjs): the SDK then sends its message.
+    it("R11: an unmapped failure inside a write is one fixed line, with no code and nothing of the exception", async () => {
+      const marker = "marked-database-internals";
+      let failing = false;
+      const p = await pilotWith({
+        era,
+        servicePool: {
+          connect: async () => {
+            const c = await servicePool.connect();
+            if (!failing) return c;
+            return pausedAt(c, "academy_oauth_lock_consent", async () => {
+              throw new Error(marker);
+            });
+          },
+        },
+      });
+      const started = await call(p.client, START, startArgs());
+      const s = started.structuredContent.snapshot;
+      const end = { sessionId: s.sessionId, expectedSessionVersion: s.sessionVersion };
+      const earlier = await dumpAll(pool, p.user);
+      failing = true;
+      for (const [tool, args] of /** @type {Array<[string, any]>} */ ([
+        [START, startArgs()],
+        [SUBMIT, submitArgs(started)],
+        [FINISH, end],
+      ])) {
+        const from = p.logs.length;
+        const r = await attempt(call(p.client, tool, args));
+        assert.equal(r.isError, true, `${tool}: ${JSON.stringify(r)}`);
+        assert.deepEqual(r.content, [{ type: "text", text: "The request could not be completed." }], tool);
+        assert.equal(r.structuredContent, undefined, `${tool}: no code, so the view offers a retry`);
+        assert.equal(JSON.stringify([r, p.logs]).includes(marker), false, tool);
+        const lines = p.logs.slice(from).map((l) => JSON.parse(l));
+        assert.deepEqual(
+          lines.map((l) => [l.tool, l.outcome]),
+          [[tool, "error"]],
+        );
+      }
+      assert.deepEqual(await dumpAll(pool, p.user), earlier, "nothing is written");
+    });
+
+    // Controls: skip the receipt check (the gate of the submit in mcp-write-tools.mjs); for the two skip rows, exempt
+    // skips in requireReceipt.
     it("T9: a missing, forged, foreign or expired receipt is stale_item with a fresh one; a replay needs none", async () => {
       const p = await pilotWith({ era });
       const started = await call(p.client, START, startArgs());
@@ -328,6 +370,23 @@ for (const era of ERA_NAMES) {
         assert.equal(r._meta[RECEIPT_KEY], good.viewReceipt, `${label}: a fresh receipt`);
         assert.equal(JSON.stringify(r).includes("Synthetic explanation"), false, label);
       }
+      // A skip is a recorded write too, so it needs the receipt as an answer does.
+      const skip = { ...good, action: "skip", idempotencyKey: randomUUID() };
+      delete (/** @type {any} */ (skip).optionId);
+      for (const [label, viewReceipt] of /** @type {Array<[string, string | undefined]>} */ ([
+        ["a skip without a receipt", undefined],
+        ["a skip with a forged receipt", `${expiry}.${changed}`],
+      ])) {
+        const args = { ...skip, viewReceipt };
+        if (viewReceipt === undefined) delete args.viewReceipt;
+        const r = await refusesWithoutWriting(
+          p.user,
+          () => call(p.client, SUBMIT, args),
+          "stale_item",
+          label,
+        );
+        assert.equal(r._meta[RECEIPT_KEY], good.viewReceipt, `${label}: a fresh receipt`);
+      }
       // Expiry: refused from the instant it names, accepted up to it.
       p.clock.date = new Date(OPEN.getTime() + RECEIPT_TTL_MS);
       const submitGood = () => call(p.client, SUBMIT, good);
@@ -361,7 +420,8 @@ for (const era of ERA_NAMES) {
 
     // Controls: drop the digest comparison (isPermittedEntry); keep `excerpt` in projectFeedbackForMcp; check the
     // receipt before the content gate (the submit of mcp-write-tools.mjs): a submit without a genuine receipt is then
-    // stale_item, with a snapshot that carries the refused item.
+    // stale_item, with a snapshot that carries the refused item; omit the course key on this refusal (the handler of
+    // mcp-tools.mjs).
     it("T11 (writes): unlisted or changed items are never drawn, resumed or answered; no excerpt, no early key", async () => {
       // The web session of the course holds an item that is not listed: an MCP start would resume it.
       const p = await pilotWith({ era });
@@ -369,6 +429,7 @@ for (const era of ERA_NAMES) {
       const item = snapshot.currentItem;
       const id = { sessionId: snapshot.sessionId, expectedSessionVersion: snapshot.sessionVersion };
       const digest = /** @type {string} */ (p.allowlist.entries.get(item.questionId));
+      const course = { id: COURSE, title: p.bank.getCourse(COURSE).title };
       const minter = createViewReceipts({ secret: RECEIPT_SECRET, now: () => p.clock.date });
       const genuine = () =>
         minter.mint({
@@ -407,6 +468,11 @@ for (const era of ERA_NAMES) {
           const r = await refusesWithoutWriting(p.user, run, "content_not_permitted", `${label}, ${tool}`);
           assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } });
           assert.equal(r._meta?.[RECEIPT_KEY], undefined, `${label}, ${tool}: no receipt`);
+          assert.deepEqual(
+            r._meta?.[COURSE_KEY],
+            tool === "finish" ? undefined : course,
+            `${label}, ${tool}`,
+          );
           assert.equal(JSON.stringify(r).includes("Synthetic"), false, `${label}, ${tool}: no bank text`);
         }
         p.allowlist.entries.set(item.questionId, digest);
@@ -439,6 +505,55 @@ for (const era of ERA_NAMES) {
       // Only that answer's key: the next question is still sealed.
       const next = JSON.stringify(answered.structuredContent.snapshot);
       for (const leak of ["correctOptionId", "xplanation"]) assert.equal(next.includes(leak), false, leak);
+    });
+
+    // Control: skip the content gate when `replayed` is true, in createContentGate (both replays then pass) or in the
+    // composed gate of the submit in mcp-write-tools.mjs (the submit's alone, with the key and every explanation).
+    it("T11 (writes): an exact replay of a start or a submit is refused once an item is no longer permitted", async () => {
+      const p = await pilotWith({ era });
+      const startOnce = startArgs();
+      const started = await call(p.client, START, startOnce);
+      const submitOnce = submitArgs(started);
+      const recorded = await call(p.client, SUBMIT, submitOnce);
+      assert.notEqual(recorded.isError, true, text(recorded));
+      const replays = /** @type {Array<[string, () => Promise<any>]>} */ ([
+        ["the start", () => call(p.client, START, startOnce)],
+        ["the submit", () => call(p.client, SUBMIT, submitOnce)],
+      ]);
+      /** While every item is permitted both calls are replays of what is recorded, and the submit's holds the key. */
+      const replayed = async () => {
+        const earlier = await dumpAll(pool, p.user);
+        const again = await replays[0][1]();
+        assert.equal(again.structuredContent.snapshot?.sessionId, submitOnce.sessionId, text(again));
+        const r = await replays[1][1]();
+        assert.equal(r.structuredContent.replayed, true, text(r));
+        assert.deepEqual(r.structuredContent.feedback, recorded.structuredContent.feedback);
+        assert.ok(JSON.stringify(r).includes("Synthetic explanation"));
+        assert.deepEqual(await dumpAll(pool, p.user), earlier);
+      };
+      await replayed();
+      const digest = /** @type {string} */ (p.allowlist.entries.get(submitOnce.questionId));
+      for (const [label, spoil] of /** @type {Array<[string, () => unknown]>} */ ([
+        ["unlisted", () => p.allowlist.entries.delete(submitOnce.questionId)],
+        ["a stale digest", () => p.allowlist.entries.set(submitOnce.questionId, `sha256:${"0".repeat(64)}`)],
+      ])) {
+        spoil();
+        for (const [what, run] of replays) {
+          const at = `${label}, ${what}`;
+          const r = await refusesWithoutWriting(p.user, run, "content_not_permitted", at);
+          // The code alone: no snapshot and no feedback.
+          assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } }, at);
+          assert.deepEqual(
+            r.content,
+            [{ type: "text", text: '{"error":{"code":"content_not_permitted"}}' }],
+            at,
+          );
+          assert.equal(r._meta?.[RECEIPT_KEY], undefined, `${at}: no receipt`);
+          assert.equal(JSON.stringify(r).includes("Synthetic"), false, `${at}: no bank text`);
+        }
+        p.allowlist.entries.set(submitOnce.questionId, digest);
+      }
+      await replayed();
     });
 
     // Control: drop `clientId` from answerItem (service.mjs).

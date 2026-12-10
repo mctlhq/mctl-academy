@@ -111,6 +111,16 @@ const busy = () => ({
 });
 
 /**
+ * An unmapped failure inside a write tool. The SDK would put the exception's own message (a trigger's, a constraint's)
+ * into `content`, where R11 allows only a fixed line. There is no error code, so the view takes the outcome as unknown
+ * and offers the same request again.
+ */
+const failed = () => ({
+  isError: true,
+  content: [{ type: /** @type {const} */ ("text"), text: "The request could not be completed." }],
+});
+
+/**
  * The results the view draws: the summary, and per item its position, status, outcome and stem. The options, the key,
  * the explanations and the sources of the full projection are dropped.
  *
@@ -372,6 +382,7 @@ export function createPracticeMcp({
         return result;
       } catch (err) {
         timing(name, "error", started);
+        if (isWrite(name)) return failed();
         throw err;
       }
     };
