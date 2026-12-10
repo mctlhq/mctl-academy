@@ -1,20 +1,28 @@
 /**
- * The content gate of the practice tools over MCP (issue #746, decision D3): Academy question text goes to an AI host
- * only for questions the owner has permitted in writing, and only while their text is what was permitted.
+ * The content gate of the practice tools over MCP (issue #746, D3-P): Academy question text goes to an AI host only
+ * for questions the owner has permitted in writing, and only while their text is what was permitted.
  *
- * The permission is `content/mcp-pilot-allowlist.json` (under CODEOWNERS, so the owner's approval is in git):
+ * The permission is `content/mcp-pilot-allowlist.yaml` (under CODEOWNERS, so the owner's approval is in git). Its form
+ * and the disclosure digest are shared/mcp-pilot-allowlist.mjs, the one implementation the content lint uses too. The
+ * digest covers every field a host may receive, which `questionRevision` does not: the stem, the options with the key
+ * and the explanations, and the source titles and links (never the excerpts, which are not sent). The server recomputes
+ * it from the loaded bank on every call, so an edited explanation, a moved key or a changed link ends the permission
+ * for that question at once.
  *
- *   { "schema_version": 1, "course_id": "<course>", "questions": [ { "id": "q-...", "digest": "<64 hex>" } ] }
+ * The file is read once, at boot, into one of three states (design.md, R26):
  *
- * The digest covers every field a host may receive, which `questionRevision` does not: the stem, the options with
- * the key and the explanations, and the source titles and links (never the excerpts, which are not sent). The server
- * recomputes it from the loaded bank, so an edited explanation, a moved key or a changed link ends the permission for
- * that question until the owner approves the new digest. An absent, empty, malformed or unreadable list permits
- * nothing. Pure apart from reading the file once.
+ *   missing   the file does not exist (ENOENT, and nothing else)
+ *   invalid   any other read error, unparsable YAML, another course, a repeated, malformed or extra id or digest,
+ *             zero entries or more than 30
+ *   loaded    1 to 30 well-formed entries of the pilot course
+ *
+ * Only `loaded` permits anything, and only `loaded` lets the read phase begin (mcp-practice.mjs). There is no
+ * fallback: a list that is not `loaded` is never read as an empty list that is on.
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { canonicalJson, restrictBank } from "./question-bank.mjs";
+import { parse as parseYaml } from "yaml";
+import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../../../shared/mcp-pilot-allowlist.mjs";
+import { restrictBank } from "./question-bank.mjs";
 
 /** Thrown inside a service transaction by the gate: it rolls the transaction back, so nothing is written. */
 export class ContentNotPermitted extends Error {
@@ -25,70 +33,80 @@ export class ContentNotPermitted extends Error {
   }
 }
 
-/** @param {any} entry a BankEntry */
-export function disclosureDigest(entry) {
-  const q = entry.question;
-  const options = [...q.options]
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .map((o) => ({ id: o.id, text: o.text, correct: o.correct, explanation: o.explanation ?? null }));
-  const sources = (Array.isArray(q.sources) ? q.sources : []).map((s) => ({
-    title: s.title ?? null,
-    url: s.url ?? null,
-  }));
-  return createHash("sha256")
-    .update(canonicalJson({ id: q.id, stem: q.stem, options, sources }), "utf8")
-    .digest("hex");
-}
-
-export const ALLOWLIST_FILE = new URL("../../../content/mcp-pilot-allowlist.json", import.meta.url);
+export const ALLOWLIST_FILE = new URL("../../../content/mcp-pilot-allowlist.yaml", import.meta.url);
 
 /**
- * @param {URL | string} [file]
- * @returns {Map<string, string>} question id to approved digest; empty when nothing is permitted
+ * @typedef {{ state: "missing" | "invalid" | "loaded", course: string, entries: ReadonlyMap<string, string> }} Allowlist
+ *   `entries` maps a question id to its listed `sha256:` digest, and is empty unless `state` is `loaded`
  */
-export function loadPilotAllowlist(file = ALLOWLIST_FILE) {
-  /** @type {any} */
+
+/** @param {"missing" | "invalid"} state @param {string} course @returns {Allowlist} */
+const permitsNothing = (state, course) => Object.freeze({ state, course, entries: new Map() });
+
+/**
+ * Reads the list once. Never throws: every failure is a state.
+ *
+ * @param {URL | string} [file]
+ * @param {{ course?: string }} [options] the course the list must name (the pilot's, unless a test says otherwise)
+ * @returns {Allowlist}
+ */
+export function loadPilotAllowlist(file = ALLOWLIST_FILE, { course = PILOT_COURSE } = {}) {
+  /** @type {string} */
+  let text;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    return permitsNothing(/** @type {any} */ (err)?.code === "ENOENT" ? "missing" : "invalid", course);
+  }
+  /** @type {unknown} */
   let doc;
   try {
-    doc = JSON.parse(readFileSync(file, "utf8"));
+    doc = parseYaml(text, { uniqueKeys: true });
   } catch {
-    return new Map();
+    return permitsNothing("invalid", course);
   }
-  const out = new Map();
-  if (doc?.schema_version !== 1 || !Array.isArray(doc.questions)) return new Map();
-  for (const q of doc.questions) {
-    if (typeof q?.id !== "string" || !/^[0-9a-f]{64}$/.test(q?.digest ?? "")) return new Map();
-    out.set(q.id, q.digest);
-  }
-  return out;
+  const { problems, entries } = checkAllowlist(doc, { course });
+  if (problems.length > 0 || entries.size === 0) return permitsNothing("invalid", course);
+  return Object.freeze({ state: "loaded", course, entries });
 }
+
+/** The boot line of the list: its state, never its content. @param {Allowlist} list */
+export const allowlistBootLine = (list) => `[boot] allowlist: ${list.state}`;
 
 /**
  * The one per-question rule of the content gate, shared by the gate (items of a stored or planned session) and the
- * candidate filter (the bank a new MCP session is selected from), so the two can never disagree: the question is in
- * the bank, listed, and its text is still the text whose digest was approved.
+ * candidate filter (the bank a new MCP session is selected from), so the two can never disagree: the list is loaded,
+ * the question is in the bank and in the list's course, it is listed, and its text is still the text whose digest was
+ * listed.
  *
- * @param {Map<string, string>} list question id to approved digest
+ * @param {Allowlist} list
  * @param {any} entry a BankEntry, or undefined for a question the bank does not hold
  * @returns {boolean}
  */
 export function isPermittedEntry(list, entry) {
-  if (entry === undefined || entry === null) return false;
-  const approved = list.get(entry.id);
-  return approved !== undefined && approved === disclosureDigest(entry);
+  if (list?.state !== "loaded" || entry === undefined || entry === null) return false;
+  if (entry.courseId !== list.course) return false;
+  const listed = list.entries.get(entry.id);
+  if (listed === undefined) return false;
+  try {
+    return listed === disclosureDigest(entry.question);
+  } catch {
+    // A question whose disclosed fields cannot be encoded is not the question that was permitted.
+    return false;
+  }
 }
 
 /**
  * @param {object} deps
  * @param {{ getQuestion: (id: string) => any }} deps.bank
- * @param {() => Map<string, string>} deps.allowlist read at every call, so a test or a reload can change it
+ * @param {() => Allowlist} deps.allowlist read at every call
  * @returns {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} the `gate` hook of the
  *   session service; the content gate reads nothing through `tx`
  */
 export function createContentGate({ bank, allowlist }) {
   return (_tx, { items }) => {
     const list = allowlist();
-    if (list.size === 0) throw new ContentNotPermitted();
+    if (list?.state !== "loaded") throw new ContentNotPermitted();
     for (const item of items) {
       const entry = bank.getQuestion(item.questionId);
       if (!isPermittedEntry(list, entry) || item.questionRevision !== entry.questionRevision) {
@@ -104,7 +122,7 @@ export function createContentGate({ bank, allowlist }) {
  *
  * @param {object} deps
  * @param {any} deps.bank the full question bank
- * @param {() => Map<string, string>} deps.allowlist read at every call
+ * @param {() => Allowlist} deps.allowlist read at every call
  * @returns {(courseId: string) => any}
  */
 export function createCandidateFilter({ bank, allowlist }) {

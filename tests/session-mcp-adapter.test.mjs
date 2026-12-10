@@ -1,25 +1,44 @@
 /**
- * The practice session tools of /mcp/me, read phase (issue #746, PR 3), over the real personal router, the real session
+ * The practice session tools of /mcp/me, read phase (issue #746, PR3), over the real personal router, the real session
  * service and the real tables, in both protocol eras. Synthetic questions only: no Academy question text is used.
  *
- * Covered: who gets the tools (and that nobody else sees a difference), the per-call checks that do not trust the tool
- * list (scope, consent, term), the content gate, the trimmed results, the channel, the limit, and that no write tool
- * exists. The view document is covered by tests/session-app-view-1-served.test.mjs.
+ * Covered, with the control each test names in its title or comment:
+ *   - who gets the tools, and T3: every request that is not the pilot pair in the read phase is served byte for byte as
+ *     the build with every pilot value unset (another account, another client, the pair outside the window, the
+ *     question list missing or invalid), in both eras;
+ *   - T4: consent narrowed, revoked, the token expired or the window ending between two calls of one connection;
+ *   - the step-up: HTTP 403 `insufficient_scope` with the union of baseline, consented and required scopes, for tool
+ *     calls and for resources/read of the view; a consent that cannot be read is a 503, never a pass;
+ *   - the content gate, the trimmed results, the channel, the limit, and that no write tool exists;
+ *   - T12 (reads): with the mock policy on, a mock session reached by id or by resume answers `mode_not_available`;
+ *   - T13 (reads): annotations, visibility, `content` templates and the course key, also on `not_found`;
+ *   - T15: the pilot's log lines carry no learner id, client id, argument, question, answer, receipt or token.
+ * The list loader's states (R26 rows of T2) are tests/mcp-pilot-allowlist.test.mjs; the view document is
+ * tests/session-app-view-1-served.test.mjs.
  */
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { Hono } from "hono";
+import * as z from "zod";
 import { createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
-import { LEARNER_LIMIT } from "../server/academy/session/mcp-tools.mjs";
-import { disclosureDigest } from "../server/academy/session/content-gate.mjs";
+import {
+  CONTENT_TEMPLATES,
+  COURSE_KEY,
+  LEARNER_LIMIT,
+  PILOT_TOOLS,
+} from "../server/academy/session/mcp-tools.mjs";
+import { READ_ONLY } from "../server/academy/mcp-result.mjs";
+import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 import { SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
 import { createSessionService } from "../server/academy/session/service.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
-import { ERAS } from "./session-app/eras.mjs";
+import { courseM, mockBankOf, mockService, startMock } from "./helpers/mock-fixture.mjs";
+import { cleanBanks } from "./helpers/session-fixture.mjs";
+import { ERAS, appFetch } from "./session-app/eras.mjs";
 import { cleanSyntheticBanks, seeded, syntheticBank } from "./session-app/synthetic-bank.mjs";
 
 const db = await createThrowawayDb();
@@ -35,6 +54,7 @@ after(async () => {
   await pool?.end();
   await db.drop();
   cleanSyntheticBanks();
+  cleanBanks();
 });
 const it = (/** @type {string} */ name, /** @type {() => Promise<void> | void} */ fn) =>
   test(name, { skip: SKIP }, fn);
@@ -44,9 +64,17 @@ const URL_ = `${BASE}/mcp/me`;
 const CHATGPT = "https://chatgpt.com/oauth/client.json";
 const READ = "academy:practice.read";
 const BASELINE = ["academy:progress.read", "offline_access"];
+const INSIDE = new Date("2026-12-20T10:00:00Z");
+/** The pilot values of every eligible setup: the window is 2026-12-09T00:00:00.000Z to 2027-01-08T00:00:00.000Z. */
+const PILOT_ENV = (/** @type {string} */ user) => ({
+  ACADEMY_MCP_SESSION_READ: "on",
+  ACADEMY_MCP_PILOT_START: "2026-12-09",
+  ACADEMY_MCP_PILOT_USER: user,
+  ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
+});
 let seq = 0;
 
-async function account(login) {
+async function account(login = "someone") {
   const id = randomUUID();
   await pool.query(
     `INSERT INTO "user" (id, name, email, "emailVerified", "githubLogin", "createdAt", "updatedAt")
@@ -70,42 +98,66 @@ async function consent(userId, scopes, clientId = CHATGPT) {
   );
 }
 
+/** A baseline surface registered on every build, so "the same as the baseline" compares non-empty lists. */
+function registerBaseline(/** @type {any} */ server) {
+  server.registerTool(
+    "probe",
+    { title: "Probe", description: "A baseline tool.", inputSchema: z.object({}).strict() },
+    async () => ({ content: [{ type: "text", text: "probe" }] }),
+  );
+  server.registerResource(
+    "probe-view",
+    "ui://probe/1.0.0",
+    { title: "Probe", mimeType: "text/plain" },
+    async () => ({ contents: [{ uri: "ui://probe/1.0.0", mimeType: "text/plain", text: "probe" }] }),
+  );
+}
+
 /**
  * @param {object} o
- * @param {string} o.user the pilot's user id (ACADEMY_MCP_PILOT_USER)
- * @param {Set<string> | "all" | "none"} [o.permit] the question ids on the list ("all": every synthetic one)
- * @param {boolean} [o.app]
+ * @param {string} [o.user] the pilot's user id (ACADEMY_MCP_PILOT_USER); unset with `unset`
+ * @param {Set<string> | "all" | "none"} [o.permit] the question ids on the list ("all": every one of the course)
+ * @param {"missing" | "invalid" | "loaded"} [o.listState]
  * @param {Date | (() => Date)} [o.now] a fixed instant, or a clock read on every call
- * @param {Record<string, string>} [o.env]
+ * @param {Record<string, string>} [o.env] overrides of the pilot values
+ * @param {boolean} [o.unset] every pilot value unset (the baseline build), READ still on
+ * @param {{ service: any, bank: any, course: string }} [o.runtime] another service and bank (the mock block)
+ * @param {any} [o.authPool] another pool for the consent read
  */
-function setup({ user, permit = "all", app = true, now = new Date("2026-12-20T10:00:00Z"), env = {} }) {
-  const bank = syntheticBank();
-  const service = createSessionService({ pool, bank, random: seeded(5) });
-  const allowlist = new Map();
-  if (permit !== "none") {
-    for (const entry of bank.listQuestions("course-one")) {
-      if (permit === "all" || permit.has(entry.id)) allowlist.set(entry.id, disclosureDigest(entry));
+function setup({
+  user = "unset",
+  permit = "all",
+  listState = "loaded",
+  now = INSIDE,
+  env = {},
+  unset = false,
+  runtime,
+  authPool,
+}) {
+  const bank = runtime?.bank ?? syntheticBank();
+  const service = runtime?.service ?? createSessionService({ pool, bank, random: seeded(5) });
+  const course = runtime?.course ?? "course-one";
+  /** @type {Map<string, string>} */
+  const entries = new Map();
+  if (permit !== "none" && listState === "loaded") {
+    for (const entry of bank.listQuestions(course)) {
+      if (permit === "all" || permit.has(entry.id)) entries.set(entry.id, disclosureDigest(entry.question));
     }
   }
+  const allowlist = { state: listState, course, entries };
   const config = { publicBaseUrl: BASE, resource: URL_, practice: true };
-  const flags = {
-    ACADEMY_MCP_SESSION_READ: "on",
-    ...(app ? { ACADEMY_MCP_PRACTICE_APP: "on" } : {}),
-    // The window is 2026-12-09T00:00:00.000Z inclusive to 2027-01-08T00:00:00.000Z exclusive.
-    ACADEMY_MCP_PILOT_START: "2026-12-09",
-    ACADEMY_MCP_PILOT_USER: user,
-    ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
-    ...env,
-  };
+  /** @type {string[]} */
+  const logs = [];
   const practice = createPracticeFromEnv({
-    env: flags,
-    authPool: pool,
+    env: unset ? { ACADEMY_MCP_SESSION_READ: "on" } : { ...PILOT_ENV(user), ...env },
+    authPool: authPool ?? pool,
     mcpAuthConfig: config,
     sessionsOn: true,
     runtime: () => ({ service, bank }),
-    allowlist,
+    allowlist: /** @type {any} */ (allowlist),
     now: typeof now === "function" ? now : () => now,
-    warn: () => {},
+    warn: (l) => logs.push(l),
+    log: (l) => logs.push(l),
   });
   /** @type {Map<string, any>} */
   const tokens = new Map();
@@ -115,16 +167,16 @@ function setup({ user, permit = "all", app = true, now = new Date("2026-12-20T10
         ? { ok: true, rowId: token, authInfo: tokens.get(token) }
         : { ok: false, status: 401, error: "invalid_token" },
   };
-  const build = (withPractice) => {
+  const build = (/** @type {boolean} */ withPractice) => {
     const hono = new Hono();
     hono.route(
       "/mcp/me",
       createPersonalMcpRouter({
         verifier,
         config,
-        registerTools: () => {},
+        registerTools: registerBaseline,
         limits: { ipMax: Number.MAX_SAFE_INTEGER, tokenMax: Number.MAX_SAFE_INTEGER },
-        ...(withPractice ? { practice } : {}),
+        ...(withPractice && practice ? { practice } : {}),
       }),
     );
     return hono;
@@ -134,28 +186,81 @@ function setup({ user, permit = "all", app = true, now = new Date("2026-12-20T10
     tokens.set(token, { token: "x", clientId, scopes, extra: { userId } });
     return token;
   };
-  return { bank, service, practice, app: build(true), plain: build(false), grant, allowlist };
+  return {
+    bank,
+    service,
+    practice,
+    app: build(true),
+    plain: build(false),
+    grant,
+    expire: (/** @type {string} */ token) => tokens.delete(token),
+    allowlist,
+    logs,
+  };
 }
 
+/** How each era's client reports the HTTP 403 `insufficient_scope` answer. */
+const STEP_UP = /403|insufficient.scope/i;
 const call = (client, name, args) => client.callTool({ name, arguments: args });
 const text = (r) => r.content?.[0]?.text ?? "";
+/** A call that may be refused at the HTTP layer: the result, or `{ thrown }` with the transport's error. */
+const attempt = (p) =>
+  p.then(
+    (x) => x,
+    (/** @type {any} */ err) => ({ thrown: String(err?.message ?? err) }),
+  );
+
+/** Every response of one client session against `app`, as the bytes and status the wire carried. */
+async function wire(app, era, bearer) {
+  /** @type {Array<{ status: number, headers: [string, string][], body: string }>} */
+  const seen = [];
+  const recording = {
+    request: async (/** @type {string} */ url, /** @type {any} */ init) => {
+      const res = await app.request(url, init);
+      seen.push({ status: res.status, headers: [...res.headers], body: await res.clone().text() });
+      return res;
+    },
+  };
+  const client = await ERAS[era](recording, URL_, bearer);
+  await attempt(client.listTools());
+  await attempt(client.listResources());
+  await attempt(client.readResource({ uri: SESSION_APP_URI }));
+  await attempt(client.readResource({ uri: "ui://probe/1.0.0" }));
+  await attempt(call(client, "academy_get_session", { courseId: "course-one" }));
+  await attempt(call(client, "academy_session_results", { sessionId: randomUUID() }));
+  await attempt(call(client, "probe", {}));
+  await client.close();
+  return seen;
+}
+
+/** One raw legacy JSON-RPC POST, for what the router answers before any SDK runs. */
+async function rawPost(app, bearer, message) {
+  const res = await appFetch(app)(URL_, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${bearer}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...message }),
+  });
+  return { status: res.status, www: res.headers.get("www-authenticate"), body: await res.text() };
+}
 
 for (const era of /** @type {const} */ (["legacy", "modern"])) {
   describe(`practice tools, ${era} era`, () => {
-    it("gives the tools to the pilot only; everyone else is served as if the dependency did not exist", async () => {
-      const pilot = await account("Pilot");
-      const other = await account("someone-else");
+    it("gives the tools and the view to the pilot only; everyone else sees the baseline", async () => {
+      const pilot = await account();
+      const other = await account();
       const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const p = await ERAS[era](t.app, URL_, t.grant(pilot));
       const names = (await p.listTools()).tools.map((x) => x.name).sort();
-      assert.deepEqual(names, ["academy_get_session", "academy_session_results"], "no write tool exists");
-      const tools = Object.fromEntries((await p.listTools()).tools.map((x) => [x.name, x]));
-      assert.equal(tools.academy_get_session.annotations.readOnlyHint, true);
-      assert.equal(tools.academy_get_session._meta.ui.resourceUri, SESSION_APP_URI);
-      assert.deepEqual(tools.academy_session_results._meta.ui.visibility, ["app"]);
-      assert.equal(tools.academy_session_results._meta.ui.resourceUri, undefined);
-      assert.deepEqual(tools.academy_get_session._meta.securitySchemes[0].scopes, [...BASELINE, READ]);
+      assert.deepEqual(names, ["academy_get_session", "academy_session_results", "probe"], "no write tool");
+      const views = (await p.listResources()).resources.map((r) => r.uri).sort();
+      assert.deepEqual(views, [SESSION_APP_URI, "ui://probe/1.0.0"]);
+      const read = await p.readResource({ uri: SESSION_APP_URI });
+      assert.match(read.contents[0].text, /<html/i);
 
       // An account whose GitHub login is the pilot's id is still another account.
       const namesake = await account(pilot);
@@ -169,22 +274,63 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         ],
       ]) {
         const viaTools = await (await ERAS[era](t.app, URL_, token)).listTools();
-        const plain = await (await ERAS[era](t.plain, URL_, token)).listTools();
-        assert.deepEqual(viaTools, plain, label);
-        assert.deepEqual(viaTools.tools, [], label);
+        assert.deepEqual(
+          viaTools.tools.map((x) => x.name),
+          ["probe"],
+          label,
+        );
       }
     });
 
-    it("without the app flag the card is not linked", async () => {
-      const pilot = await account("pilot");
-      const t = setup({ user: pilot, app: false });
-      const c = await ERAS[era](t.app, URL_, t.grant(pilot));
-      const tools = Object.fromEntries((await c.listTools()).tools.map((x) => [x.name, x]));
-      assert.equal(tools.academy_get_session._meta.ui, undefined);
+    // Control: make `resolve` answer true for every authenticated request (the eligible builder for everyone); every
+    // row below then differs from the baseline.
+    it("T3: every non-eligible request is byte-identical to the build with every pilot value unset", async () => {
+      const pilot = await account();
+      const other = await account();
+      await consent(pilot, [...BASELINE, READ]);
+      await consent(other, [...BASELINE, READ]);
+      const unset = setup({ unset: true });
+      const baseline = async (/** @type {string} */ who) => wire(unset.app, era, unset.grant(who));
+      const plainOf = async (/** @type {string} */ who) => wire(unset.plain, era, unset.grant(who));
+      const expected = await baseline(other);
+      assert.ok(expected.length >= 7, "the transcript saw every exchange");
+      assert.deepEqual(
+        await plainOf(other),
+        expected,
+        "READ on with no pilot value is the build without the tools",
+      );
+      assert.deepEqual(await baseline(pilot), expected, "the pilot's own account on the baseline build");
+
+      /** @type {Array<[string, ReturnType<typeof setup>, string, { clientId?: string }]>} */
+      const rows = [
+        ["another account", setup({ user: pilot }), other, {}],
+        ["the pilot on another client", setup({ user: pilot }), pilot, { clientId: `${CHATGPT}?x` }],
+        [
+          "the pilot pair before the window",
+          setup({ user: pilot, now: new Date("2026-12-08T23:59:59.999Z") }),
+          pilot,
+          {},
+        ],
+        [
+          "the pilot pair after the window",
+          setup({ user: pilot, now: new Date("2027-01-08T00:00:00.000Z") }),
+          pilot,
+          {},
+        ],
+        ["the pilot pair, the list missing", setup({ user: pilot, listState: "missing" }), pilot, {}],
+        ["the pilot pair, the list invalid", setup({ user: pilot, listState: "invalid" }), pilot, {}],
+      ];
+      for (const [label, t, who, opts] of rows) {
+        // The pilot on another client: the baseline is that client's transcript, which differs from ChatGPT's in nothing.
+        assert.deepEqual(await wire(t.app, era, t.grant(who, opts)), expected, label);
+      }
+      // The detector can fail: the eligible pair is not the baseline.
+      const eligible = setup({ user: pilot });
+      assert.notDeepEqual(await wire(eligible.app, era, eligible.grant(pilot)), expected);
     });
 
-    it("reads a session on the mcp channel with no bank text in `content`, and refuses what the token or consent lacks", async () => {
-      const pilot = await account("pilot");
+    it("reads a session on the mcp channel with no bank text in `content`", async () => {
+      const pilot = await account();
       const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
@@ -198,38 +344,43 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.equal(r.structuredContent.snapshot.sessionId, snapshot.sessionId);
       assert.ok(r.structuredContent.snapshot.currentItem.stem.length > 0);
       assert.equal(text(r).includes("Synthetic"), false, "content carries no question text");
-      assert.equal(r._meta["ai.mctl.academy/course"].id, "course-one");
+      assert.equal(r._meta[COURSE_KEY].id, "course-one");
       assert.equal(r._meta["ai.mctl.academy/answerable"], undefined, "read-only card");
+    });
 
-      // No practice scope on the token: a challenge for the union, not a result.
+    it("step-up: a token or consent without practice.read is refused with HTTP 403 before the call runs", async () => {
+      const pilot = await account();
+      const t = setup({ user: pilot });
+      await consent(pilot, [...BASELINE, READ]);
+      // No practice scope on the token.
       const noScope = await ERAS[era](t.app, URL_, t.grant(pilot, { scopes: BASELINE }));
-      const need = await call(noScope, "academy_get_session", { sessionId: snapshot.sessionId });
-      assert.equal(need.isError, true);
-      assert.equal(need.structuredContent.error.code, "insufficient_scope");
-      const www = need._meta["mcp/www_authenticate"][0];
-      assert.match(www, /error="insufficient_scope"/);
-      assert.ok(www.includes(`scope="${[...BASELINE, READ].join(" ")}"`));
-      // The token has the scope but the learner's consent does not.
-      const lonely = await account("pilot");
+      const need = await attempt(call(noScope, "academy_get_session", { courseId: "course-one" }));
+      assert.match(need.thrown ?? "", STEP_UP, JSON.stringify(need));
+      const view = await attempt(noScope.readResource({ uri: SESSION_APP_URI }));
+      assert.match(view.thrown ?? "", STEP_UP, "the view checks the effective scopes too");
+      // The token has the scope but the stored consent does not.
+      const lonely = await account();
       const tl = setup({ user: lonely });
+      await consent(lonely, BASELINE);
       const noConsent = await ERAS[era](tl.app, URL_, tl.grant(lonely));
-      assert.equal(
-        (await call(noConsent, "academy_get_session", { courseId: "course-one" })).structuredContent.error
-          .code,
-        "insufficient_scope",
-      );
+      const r = await attempt(call(noConsent, "academy_get_session", { courseId: "course-one" }));
+      assert.match(r.thrown ?? "", STEP_UP);
+      // The baseline tool of the same connection is unaffected.
+      assert.equal(text(await call(noConsent, "probe", {})), "probe");
     });
 
     it("the content gate: an unlisted item, an empty list or a changed text sends nothing and records nothing", async () => {
-      for (const permit of /** @type {const} */ (["none"])) {
-        const pilot = await account("pilot");
-        const t = setup({ user: pilot, permit });
+      {
+        const pilot = await account();
+        const t = setup({ user: pilot, permit: "none" });
         await consent(pilot, [...BASELINE, READ]);
         const { snapshot } = await t.service.start(pilot, {
           courseId: "course-one",
           idempotencyKey: randomUUID(),
         });
         const c = await ERAS[era](t.app, URL_, t.grant(pilot));
+        // A loaded list that permits none of these items.
+        t.allowlist.entries.set("q-zzzzzzzzzzzz", `sha256:${"0".repeat(64)}`);
         const r = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
         assert.equal(r.isError, true);
         assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } });
@@ -237,7 +388,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
         assert.equal(res.structuredContent.error.code, "content_not_permitted");
       }
-      const pilot = await account("pilot");
+      const pilot = await account();
       const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
@@ -249,25 +400,33 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
           snapshot.sessionId,
         ])
       ).rows.map((x) => x.question_id);
-      t.allowlist.delete(ids[ids.length - 1]);
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
+      const last = ids[ids.length - 1];
+      const listed = t.allowlist.entries.get(last);
+      t.allowlist.entries.delete(last);
       assert.equal(
         (await call(c, "academy_get_session", { sessionId: snapshot.sessionId })).structuredContent.error
           .code,
         "content_not_permitted",
         "one unlisted item among the session's items refuses the whole session",
       );
-      t.allowlist.set(ids[ids.length - 1], "0".repeat(64));
+      // Control: drop the digest comparison from isPermittedEntry; this row then passes the gate.
+      t.allowlist.entries.set(last, `sha256:${"0".repeat(64)}`);
       assert.equal(
         (await call(c, "academy_get_session", { sessionId: snapshot.sessionId })).structuredContent.error
           .code,
         "content_not_permitted",
         "a digest that no longer matches the text",
       );
+      t.allowlist.entries.set(last, /** @type {string} */ (listed));
+      assert.notEqual(
+        (await call(c, "academy_get_session", { sessionId: snapshot.sessionId })).isError,
+        true,
+      );
     });
 
     it("results carry the summary, the outcome and the stem of each item, and nothing else of the bank", async () => {
-      const pilot = await account("pilot");
+      const pilot = await account();
       const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(pilot, {
@@ -307,8 +466,8 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
     });
 
     it("another learner's session is not found, a mock cannot be named, and a write tool does not exist", async () => {
-      const pilot = await account("pilot");
-      const owner = await account("owner-of-it");
+      const pilot = await account();
+      const owner = await account();
       const t = setup({ user: pilot });
       await consent(pilot, [...BASELINE, READ]);
       const { snapshot } = await t.service.start(owner, {
@@ -319,24 +478,20 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       const r = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
       assert.equal(r.structuredContent.error.code, "not_found");
       assert.equal(JSON.stringify(r).includes(snapshot.sessionId), false);
-      const mock = await call(c, "academy_get_session", { courseId: "course-one", mode: "mock_exam" }).then(
-        (x) => x,
-        (err) => ({ threw: true, err }),
+      const mock = await attempt(
+        call(c, "academy_get_session", { courseId: "course-one", mode: "mock_exam" }),
       );
-      assert.ok(mock.threw === true || mock.isError === true, "a mock mode is refused by the schema");
+      assert.ok(mock.thrown !== undefined || mock.isError === true, "a mock mode is refused by the schema");
       for (const name of ["academy_start_session", "academy_submit_answer", "academy_finish_session"]) {
-        const w = await call(c, name, {}).then(
-          (x) => x,
-          (err) => ({ threw: true, err }),
-        );
-        assert.ok(w.threw === true || w.isError === true, name);
+        const w = await attempt(call(c, name, {}));
+        assert.ok(w.thrown !== undefined || w.isError === true, name);
       }
     });
 
-    // T4 here covers consent narrowed, revoked and given again, and the window end. "Expired" is a token property,
-    // covered by the bearer checks (tests/academy-mcp-auth-bearer.test.mjs: "expired row", "(d) session expired").
-    it("T4: one connection, a mutable clock and a mutated consent; every call checks again", async () => {
-      const pilot = await account("pilot");
+    // Controls: compute the phase at boot (the window end is then never seen); cache the effective scopes per
+    // connection (the narrowed and revoked consents are then never seen).
+    it("T4: one connection, a mutable clock, a mutated consent and an expired token; every call checks again", async () => {
+      const pilot = await account();
       let clock = new Date("2027-01-07T23:59:59.999Z");
       const t = setup({ user: pilot, now: () => clock });
       await consent(pilot, [...BASELINE, READ]);
@@ -344,8 +499,9 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         courseId: "course-one",
         idempotencyKey: randomUUID(),
       });
-      const c = await ERAS[era](t.app, URL_, t.grant(pilot));
-      const read = () => call(c, "academy_get_session", { sessionId: snapshot.sessionId });
+      const token = t.grant(pilot);
+      const c = await ERAS[era](t.app, URL_, token);
+      const read = () => attempt(call(c, "academy_get_session", { sessionId: snapshot.sessionId }));
       assert.notEqual((await read()).isError, true);
 
       // The consent narrowed between two calls of the same connection: the next call is refused.
@@ -353,31 +509,217 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         pilot,
         JSON.stringify(BASELINE),
       ]);
-      assert.equal((await read()).structuredContent.error.code, "insufficient_scope", "consent narrowed");
+      assert.match((await read()).thrown ?? "", STEP_UP, "consent narrowed");
       // Revoked: the row is gone.
       await pool.query(`DELETE FROM "oauthConsent" WHERE "userId" = $1`, [pilot]);
-      assert.equal((await read()).structuredContent.error.code, "insufficient_scope", "consent revoked");
+      assert.match((await read()).thrown ?? "", STEP_UP, "consent revoked");
       await consent(pilot, [...BASELINE, READ]);
       assert.notEqual((await read()).isError, true, "consent given again");
 
       // The window ends between two calls of the same connection: refused, and the tools are unlisted.
       clock = new Date("2027-01-08T00:00:00.000Z");
-      const r = await read().then(
-        (x) => x,
-        () => ({ gone: true }),
-      );
-      assert.ok(r.gone === true || r.isError === true);
+      const r = await read();
+      assert.ok(r.thrown !== undefined || r.isError === true);
       assert.equal(JSON.stringify(r).includes("Synthetic"), false);
-      assert.deepEqual((await c.listTools()).tools, []);
+      assert.deepEqual(
+        (await c.listTools()).tools.map((x) => x.name),
+        ["probe"],
+      );
+
+      // Expired: the bearer no longer verifies, so the next call fails at the bearer check.
+      clock = new Date("2027-01-07T12:00:00.000Z");
+      assert.notEqual((await read()).isError, true, "inside the window again");
+      t.expire(token);
+      assert.match((await read()).thrown ?? "", /401|invalid_token/, "token expired");
+    });
+
+    it("T13 (reads): annotations, visibility, content templates and the course key, also on not_found", async () => {
+      const pilot = await account();
+      const t = setup({ user: pilot });
+      await consent(pilot, [...BASELINE, READ]);
+      const c = await ERAS[era](t.app, URL_, t.grant(pilot));
+      const tools = Object.fromEntries((await c.listTools()).tools.map((x) => [x.name, x]));
+      // design.md "Tools": get is model- and app-visible, results app only; both read-only and not destructive.
+      // Control: make results model-visible.
+      assert.deepEqual(tools.academy_get_session._meta.ui, {
+        resourceUri: SESSION_APP_URI,
+        visibility: ["model", "app"],
+      });
+      assert.deepEqual(tools.academy_session_results._meta.ui, { visibility: ["app"] });
+      for (const name of PILOT_TOOLS) {
+        assert.deepEqual(tools[name].annotations, READ_ONLY, name);
+        assert.equal(tools[name].annotations.readOnlyHint, true, name);
+        assert.equal(tools[name].annotations.destructiveHint, false, name);
+        assert.deepEqual(tools[name]._meta.securitySchemes[0].scopes, [...BASELINE, READ], name);
+      }
+      const title = t.bank.getCourse("course-one").title;
+
+      // not_found (no session yet): the course key is there, so the view can start the first session from it.
+      // Control: omit the course key on a refusal.
+      const none = await call(c, "academy_get_session", { courseId: "course-one" });
+      assert.equal(none.structuredContent.error.code, "not_found");
+      assert.equal(text(none), '{"error":{"code":"not_found"}}');
+      assert.deepEqual(none._meta[COURSE_KEY], { id: "course-one", title });
+      assert.equal(none._meta["ai.mctl.academy/answerable"], undefined);
+
+      const { snapshot } = await t.service.start(pilot, {
+        courseId: "course-one",
+        idempotencyKey: randomUUID(),
+        size: 2,
+      });
+      // Control: put the payload JSON in `content`.
+      const got = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
+      assert.deepEqual(got.content, [{ type: "text", text: CONTENT_TEMPLATES.academy_get_session }]);
+      assert.equal(text(got), "Practice session state. Open it in the practice card.");
+      assert.deepEqual(got._meta[COURSE_KEY], { id: "course-one", title });
+      assert.equal(got._meta["ai.mctl.academy/answerable"], undefined);
+      const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
+      assert.deepEqual(res.content, [{ type: "text", text: "Practice session results." }]);
+      assert.equal(res._meta?.[COURSE_KEY], undefined, "results carry no course key");
+      assert.equal(res._meta?.["ai.mctl.academy/answerable"], undefined);
+    });
+
+    // Control: add the learner id to the timing line.
+    it("T15: one timing line per pilot call, and no pilot log line carries an id, argument, question or token", async () => {
+      const pilot = await account();
+      const t = setup({ user: pilot });
+      await consent(pilot, [...BASELINE, READ]);
+      const { snapshot } = await t.service.start(pilot, {
+        courseId: "course-one",
+        idempotencyKey: randomUUID(),
+        size: 2,
+      });
+      const token = t.grant(pilot);
+      const narrow = t.grant(pilot, { scopes: BASELINE });
+      const c = await ERAS[era](t.app, URL_, token);
+      const before = t.logs.length;
+      await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
+      await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
+      await call(c, "academy_get_session", { sessionId: randomUUID() });
+      await call(c, "probe", {});
+      await attempt(
+        call(await ERAS[era](t.app, URL_, narrow), "academy_get_session", { courseId: "course-one" }),
+      );
+      const lines = t.logs.slice(before);
+      assert.equal(lines.length, 4, lines.join("\n"));
+      const parsed = lines.map((l) => JSON.parse(l));
+      for (const line of parsed) {
+        assert.deepEqual(Object.keys(line), ["event", "tool", "outcome", "ms"]);
+        assert.equal(line.event, "academy_mcp_pilot");
+        assert.ok(PILOT_TOOLS.includes(line.tool));
+        assert.equal(typeof line.ms, "number");
+      }
+      assert.deepEqual(
+        parsed.map((l) => [l.tool, l.outcome]),
+        [
+          ["academy_get_session", "ok"],
+          ["academy_session_results", "ok"],
+          ["academy_get_session", "not_found"],
+          ["academy_get_session", "insufficient_scope"],
+        ],
+      );
+      const stem = snapshot.currentItem.stem;
+      for (const line of t.logs) {
+        for (const secret of [
+          pilot,
+          CHATGPT,
+          snapshot.sessionId,
+          token,
+          narrow,
+          stem,
+          "Synthetic",
+          "q-synth",
+        ]) {
+          assert.equal(line.includes(secret), false, `a pilot log line carries ${secret}: ${line}`);
+        }
+      }
     });
   });
 }
 
+describe("T12 (reads): the mock policy on", () => {
+  // Control: pass channel `web` from the adapter (mcp-tools.mjs); the mock is then served.
+  for (const era of /** @type {const} */ (["legacy", "modern"])) {
+    // The read phase has no start, so "resume" here is the get by course: it looks for the practice session of the
+    // course, finds none and says so, with no snapshot. The start's resume of a mock is a write-phase case (PR5).
+    it(`${era} era: a mock session reached by id answers mode_not_available, and by course is never served`, async () => {
+      const bank = mockBankOf([courseM()]);
+      const service = mockService(pool, bank);
+      const pilot = await account();
+      const t = setup({ user: pilot, runtime: { service, bank, course: "course-m" } });
+      await consent(pilot, [...BASELINE, READ]);
+      const { snapshot } = await service.start(pilot, startMock(randomUUID()));
+      assert.equal(snapshot.mode, "mock_exam");
+      const c = await ERAS[era](t.app, URL_, t.grant(pilot));
+      for (const [label, args, code] of /** @type {const} */ ([
+        ["by id", { sessionId: snapshot.sessionId }, "mode_not_available"],
+        ["by course", { courseId: "course-m" }, "not_found"],
+      ])) {
+        const r = await call(c, "academy_get_session", args);
+        assert.equal(r.isError, true, label);
+        assert.equal(r.structuredContent.error.code, code, label);
+        assert.equal(r.structuredContent.snapshot, undefined, label);
+        assert.equal(JSON.stringify(r).includes(snapshot.currentItem.stem), false, label);
+      }
+      const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
+      assert.equal(res.structuredContent.error.code, "mode_not_available");
+    });
+  }
+});
+
+describe("the router's step-up and the consent read", () => {
+  it("the 403 challenge names the union of the baseline, the consented and the required scopes", async () => {
+    const pilot = await account();
+    const t = setup({ user: pilot });
+    // Consented to something beyond the baseline, but not to practice.read.
+    await consent(pilot, [...BASELINE, "academy:practice.write"]);
+    const token = t.grant(pilot, { scopes: BASELINE });
+    for (const message of [
+      { method: "tools/call", params: { name: "academy_get_session", arguments: {} } },
+      { method: "resources/read", params: { uri: SESSION_APP_URI } },
+    ]) {
+      const r = await rawPost(t.app, token, message);
+      assert.equal(r.status, 403, message.method);
+      assert.equal(JSON.parse(r.body).error, "insufficient_scope");
+      assert.equal(
+        r.www,
+        `Bearer error="insufficient_scope", scope="academy:progress.read offline_access academy:practice.write academy:practice.read", resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/me"`,
+      );
+    }
+    // A baseline call of the same request shape is not stepped up.
+    const probe = await rawPost(t.app, token, {
+      method: "tools/call",
+      params: { name: "probe", arguments: {} },
+    });
+    assert.equal(probe.status, 200);
+    // Nor is anyone who is not the pilot pair: they get the baseline answer to an unknown tool.
+    const other = await account();
+    const o = await rawPost(t.app, t.grant(other, { scopes: BASELINE }), {
+      method: "tools/call",
+      params: { name: "academy_get_session", arguments: {} },
+    });
+    assert.equal(o.status, 200);
+  });
+
+  it("a consent that cannot be read is a 503, never a pass and never a challenge", async () => {
+    const pilot = await account();
+    const failing = { query: async () => Promise.reject(new Error("db down")) };
+    const t = setup({ user: pilot, authPool: failing });
+    const r = await rawPost(t.app, t.grant(pilot), {
+      method: "tools/call",
+      params: { name: "academy_get_session", arguments: {} },
+    });
+    assert.equal(r.status, 503);
+    assert.equal(r.www, null);
+    assert.equal(r.body.includes("db down"), false);
+  });
+});
+
 it("the per-learner limit answers like a limiter", async () => {
   // Exactly one id is the pilot, so a second learner can never share this adapter's counter: the per-learner keying
   // (createPracticeMcp's `windows`, keyed by userId) is not observable through the adapter, and this test pins only
-  // the limit itself.
-  const a = await account("pilot");
+  // the limit itself. The limit is the owner's default, kept and recorded as an amendment note on #746.
+  const a = await account();
   const t = setup({ user: a });
   await consent(a, [...BASELINE, READ]);
   const ca = await ERAS.legacy(t.app, URL_, t.grant(a));
@@ -387,86 +729,4 @@ it("the per-learner limit answers like a limiter", async () => {
   assert.equal(last.isError, true);
   assert.match(text(last), /429/);
   assert.equal(last.structuredContent, undefined);
-});
-
-it("the boot: without its requirements the flag is ignored, and with them but no pilot nobody gets the tools", async () => {
-  const warns = [];
-  const base = {
-    env: { ACADEMY_MCP_SESSION_READ: "on" },
-    authPool: pool,
-    runtime: () => undefined,
-    warn: (l) => warns.push(l),
-  };
-  const config = { publicBaseUrl: BASE, practice: true };
-  assert.equal(createPracticeFromEnv({ ...base, mcpAuthConfig: undefined, sessionsOn: true }), undefined);
-  assert.equal(
-    createPracticeFromEnv({ ...base, mcpAuthConfig: { publicBaseUrl: BASE }, sessionsOn: true }),
-    undefined,
-  );
-  assert.equal(createPracticeFromEnv({ ...base, mcpAuthConfig: config, sessionsOn: false }), undefined);
-  assert.equal(
-    createPracticeFromEnv({ ...base, env: {}, mcpAuthConfig: config, sessionsOn: true }),
-    undefined,
-  );
-  assert.equal(
-    createPracticeFromEnv({
-      ...base,
-      env: { ACADEMY_MCP_SESSION_READ: "ON" },
-      mcpAuthConfig: config,
-      sessionsOn: true,
-    }),
-    undefined,
-  );
-  for (const notOn of ["ON", " on", "on ", "true", "1"]) {
-    assert.equal(
-      createPracticeFromEnv({
-        ...base,
-        env: { ACADEMY_MCP_SESSION_READ: notOn },
-        mcpAuthConfig: config,
-        sessionsOn: true,
-      }),
-      undefined,
-      `READ=${JSON.stringify(notOn)} is off`,
-    );
-  }
-  assert.ok(warns.some((w) => w.includes("ACADEMY_PRACTICE_SCOPES")));
-  const adapter = createPracticeFromEnv({
-    ...base,
-    mcpAuthConfig: config,
-    sessionsOn: true,
-    allowlist: new Map(),
-  });
-  const pilot = await account("pilot");
-  assert.equal(await adapter.resolve({ clientId: CHATGPT, extra: { userId: pilot } }), false);
-  assert.ok(warns.some((w) => w.includes("a pilot value is missing or invalid")));
-  // A wildcard user, or a pilot value out of range, is the same as none: nobody gets the tools. The first row is the
-  // valid template these rows mutate, so the loop cannot pass by being off for another reason.
-  /** @type {Array<[Record<string, string>, boolean]>} */
-  const rows = [
-    [{ ACADEMY_MCP_PILOT_USER: pilot }, true],
-    [{ ACADEMY_MCP_PILOT_USER: "*" }, false],
-    [{ ACADEMY_MCP_PILOT_USER: pilot, ACADEMY_MCP_PILOT_START: "2026-12-08" }, false],
-    [{ ACADEMY_MCP_PILOT_USER: pilot, ACADEMY_MCP_PILOT_CLAUDE_FROM: "2026-12-09" }, false],
-  ];
-  for (const [env, expected] of rows) {
-    const off = createPracticeFromEnv({
-      ...base,
-      env: {
-        ACADEMY_MCP_SESSION_READ: "on",
-        ACADEMY_MCP_PILOT_START: "2026-12-09",
-        ACADEMY_MCP_PILOT_CLIENT: CHATGPT,
-        ...env,
-      },
-      mcpAuthConfig: config,
-      sessionsOn: true,
-      runtime: () => ({ service: {}, bank: {} }),
-      allowlist: new Map(),
-      now: () => new Date("2026-12-20T10:00:00Z"),
-    });
-    assert.equal(
-      await off.resolve({ clientId: CHATGPT, extra: { userId: pilot } }),
-      expected,
-      JSON.stringify(env),
-    );
-  }
 });
