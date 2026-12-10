@@ -111,9 +111,9 @@ const busy = () => ({
 });
 
 /**
- * An unmapped failure inside a write tool. The SDK would put the exception's own message (a trigger's, a constraint's)
- * into `content`, where R11 allows only a fixed line. There is no error code, so the view takes the outcome as unknown
- * and offers the same request again.
+ * An unmapped failure inside a session tool. The SDK would put the exception's own message (a trigger's, a
+ * constraint's) into `content`, where R11 allows only a fixed line. There is no error code, so the view takes the
+ * outcome as unknown and offers the same request again.
  */
 const failed = () => ({
   isError: true,
@@ -380,10 +380,9 @@ export function createPracticeMcp({
         const code = result.isError ? (result.structuredContent?.error?.code ?? "busy") : "ok";
         timing(name, code, started);
         return result;
-      } catch (err) {
+      } catch {
         timing(name, "error", started);
-        if (isWrite(name)) return failed();
-        throw err;
+        return failed();
       }
     };
   };

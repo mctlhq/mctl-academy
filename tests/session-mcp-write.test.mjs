@@ -326,6 +326,41 @@ for (const era of ERA_NAMES) {
       assert.deepEqual(await dumpAll(pool, p.user), earlier, "nothing is written");
     });
 
+    // Control: rethrow the failure of a read tool (handler in mcp-tools.mjs).
+    it("R11: an unmapped failure inside a read is the same fixed line", async () => {
+      const marker = "marked-database-internals";
+      let failing = false;
+      const guarded =
+        (/** @type {"connect" | "query"} */ method) =>
+        async (/** @type {any[]} */ ...args) => {
+          if (failing) throw new Error(marker);
+          return /** @type {any} */ (servicePool)[method](...args);
+        };
+      const p = await pilotWith({
+        era,
+        servicePool: { connect: guarded("connect"), query: guarded("query") },
+      });
+      const started = await call(p.client, START, startArgs());
+      const { sessionId } = started.structuredContent.snapshot;
+      failing = true;
+      for (const [tool, args] of /** @type {Array<[string, any]>} */ ([
+        [GET, { sessionId }],
+        [RESULTS, { sessionId }],
+      ])) {
+        const from = p.logs.length;
+        const r = await attempt(call(p.client, tool, args));
+        assert.equal(r.isError, true, `${tool}: ${JSON.stringify(r)}`);
+        assert.deepEqual(r.content, [{ type: "text", text: "The request could not be completed." }], tool);
+        assert.equal(r.structuredContent, undefined, tool);
+        assert.equal(JSON.stringify([r, p.logs]).includes(marker), false, tool);
+        const lines = p.logs.slice(from).map((l) => JSON.parse(l));
+        assert.deepEqual(
+          lines.map((l) => [l.tool, l.outcome]),
+          [[tool, "error"]],
+        );
+      }
+    });
+
     // Controls: skip the receipt check (the gate of the submit in mcp-write-tools.mjs); for the two skip rows, exempt
     // skips in requireReceipt.
     it("T9: a missing, forged, foreign or expired receipt is stale_item with a fresh one; a replay needs none", async () => {
