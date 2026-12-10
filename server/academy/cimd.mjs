@@ -10,7 +10,7 @@
  * the host name).
  */
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
-import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import { MCP_AUTH_INVARIANTS, OPENAI_REVIEW_CLIENT_ID } from "./mcp-auth.mjs";
 import { MAX_URI_LENGTH } from "./oauth-client-policy.mjs";
 import { emitLog } from "./runtime-report.mjs";
 
@@ -20,7 +20,8 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
 /**
  * Where each vendor publishes its documents; keeps a request from probing other
  * paths. ChatGPT sends the stable URL to a server that returns `iss`
- * (RFC 9207), as this one does; the per-callback form is not accepted. Grok
+ * (RFC 9207), as this one does. The Platform review connection is the only
+ * allowed callback-specific document. Grok
  * publishes one document for grok.com and console.x.ai; Cursor one for its
  * agents and bot on www.cursor.com, on the bare origin. Hermes Agent publishes
  * one document per pod and server on AgentsPodium, which owns the callbacks.
@@ -56,7 +57,7 @@ export function isTrustedClientIdUrl(clientIdUrl) {
     // The raw string: a bare "?" or "#" leaves url.search and url.hash empty.
     !/[?#]/.test(clientIdUrl) &&
     MCP_AUTH_INVARIANTS.cimdTrustedOrigins.includes(url.origin) &&
-    METADATA_PATHS[url.origin]?.test(url.pathname) === true
+    (clientIdUrl === OPENAI_REVIEW_CLIENT_ID || METADATA_PATHS[url.origin]?.test(url.pathname) === true)
   );
 }
 
