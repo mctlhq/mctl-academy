@@ -5,7 +5,7 @@
  * drift apart. Draft text: the owner approves the exact copy.
  */
 export const COPY_READS =
-  "It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.";
+  "Of your progress, it can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.";
 
 export const COPY_CANNOT_READ =
   "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id.";

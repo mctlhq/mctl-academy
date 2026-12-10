@@ -622,7 +622,7 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
+          "text": "Of your progress, it can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted."
         }
       ],
       [
@@ -723,7 +723,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
+        "text": "Where the server-side session feature is enabled, a practice session is stored on the server so you can resume it. A session holds the questions chosen for you and your own answers to them; it never holds anyone else's data and is visible only to you and, with practice access, to the app you allowed. A session that has seen no answer and no skip for 30 days expires. The server deletes sessions 90 days after they finished or expired, when it next handles a session start; because that is opportunistic there is no guaranteed deadline, and a session may be kept longer."
       }
     ]
   },
@@ -851,7 +851,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you."
+        "text": "The application's source code and its entire question bank are public in this repository. Your attempts are not — those live only in the application database and are visible only to you and, within the limits described under Connected apps (MCP), to an app you allowed."
       }
     ]
   },

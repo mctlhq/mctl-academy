@@ -3,8 +3,15 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as copy from "../consentCopy";
+import { MCP_PERSONAL_FACTS } from "../../seo/mcpGuide.mjs";
 
-const { COPY_PRACTICE_WRITES, PRIVACY_PARITY_SENTENCES, PRIVACY_PRACTICE_WRITES } = copy;
+const {
+  COPY_CANNOT_READ,
+  COPY_PRACTICE_WRITES,
+  COPY_READS,
+  PRIVACY_PARITY_SENTENCES,
+  PRIVACY_PRACTICE_WRITES,
+} = copy;
 
 const privacy = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "PRIVACY.md"),
@@ -63,5 +70,19 @@ describe("consent copy parity", () => {
       `### ${APPROVED_PRACTICE_BLOCK[0]}`,
       ...APPROVED_PRACTICE_BLOCK.slice(1),
     ]);
+  });
+
+  it("the MCP guide states the same limit of the personal endpoint as PRIVACY.md", () => {
+    const limits = MCP_PERSONAL_FACTS.filter((fact) => /cannot read/.test(fact));
+    expect(limits).toEqual([COPY_CANNOT_READ]);
+  });
+
+  it("no sentence denies what a practice grant allows: counts-only is about progress, visibility names the app", () => {
+    const text = privacy.replace(/\s+/g, " ");
+    expect(COPY_READS).toMatch(/^Of your progress, it can read counts only: /);
+    expect(text.match(/.{0,30}counts only/g)).toEqual([expect.stringMatching(/Of your progress, it can read counts only$/)]);
+    const visible = text.match(/visible only to you[^.]*\./g);
+    expect(visible).toHaveLength(2);
+    for (const sentence of visible ?? []) expect(sentence).toMatch(/ to (the|an) app you allowed\.$/);
   });
 });

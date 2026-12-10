@@ -62,7 +62,7 @@ Academy shows you a page naming the app and what it asks for, and you allow or
 deny it. Consent is given per app, is explicit, and you can revoke it at any
 time. For an app you allow:
 
-- It can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.
+- Of your progress, it can read counts only: how many questions you attempted, got right and have not seen, overall and per domain, for one course at a time. Only attempts saved to your account are counted.
 - Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id.
 - What it reads leaves Academy. The app's own terms then apply, and it may pass the data to its AI model provider.
 - It stays connected after you sign out of this website, for up to 30 days without use. Signing out does not disconnect it.
@@ -88,10 +88,11 @@ An app can also ask for practice access. For now only one test account can allow
 Where the server-side session feature is enabled, a practice
 session is stored on the server so you can resume it. A session holds the
 questions chosen for you and your own answers to them; it never holds anyone
-else's data and is visible only to you. A session that has seen no answer and no
-skip for 30 days expires. The server deletes sessions 90 days after they
-finished or expired, when it next handles a session start; because that is
-opportunistic there is no guaranteed deadline, and a session may be kept longer.
+else's data and is visible only to you and, with practice access, to the app you
+allowed. A session that has seen no answer and no skip for 30 days expires. The
+server deletes sessions 90 days after they finished or expired, when it next
+handles a session start; because that is opportunistic there is no guaranteed
+deadline, and a session may be kept longer.
 
 A mock exam is stored the same way. While it runs, the server does not tell you
 which of your answers are correct; that is shown once the exam is finished. A mock exam that was never
@@ -136,7 +137,8 @@ Cloudflare R2 and are kept for about 14 days.
 
 The application's source code and its entire question bank are public in this
 repository. Your attempts are not — those live only in the application database
-and are visible only to you.
+and are visible only to you and, within the limits described under
+Connected apps (MCP), to an app you allowed.
 
 ## Contact
 
