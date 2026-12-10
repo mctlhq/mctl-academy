@@ -22,14 +22,15 @@ import {
   loadPilotAllowlist,
 } from "./content-gate.mjs";
 
+import { createPracticeMcp } from "./mcp-tools.mjs";
+import { readPilotConfig } from "../pilot-config.mjs";
+
 /** @param {URL | string} file @param {(line: string) => void} log */
 function readTestList(file, log) {
   const list = loadPilotAllowlist(file);
   log(allowlistBootLine(list));
   return list;
 }
-import { createPracticeMcp } from "./mcp-tools.mjs";
-import { readPilotConfig } from "../pilot-config.mjs";
 
 export const SESSION_READ_FLAG = "ACADEMY_MCP_SESSION_READ";
 
@@ -91,22 +92,20 @@ export function createPracticeFromEnv({
     allowlist: list,
     log,
     ...(now ? { now } : {}),
-    consentedScopes: async (userId, clientId) => {
+    consentRows: async (userId, clientId) => {
       const { rows } = await authPool.query(
         `SELECT scopes FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2`,
         [userId, clientId],
       );
-      /** @type {Set<string>} */
-      const out = new Set();
-      for (const row of rows) {
+      // One array per row: coverage is decided per row (mcp-tools.mjs scopesOf), not over their union.
+      return rows.map((row) => {
         // jsonb: pg hands back the parsed array. A row this code cannot read is a failed read, never "no consent".
         const scopes = row.scopes;
         if (!Array.isArray(scopes) || !scopes.every((s) => typeof s === "string")) {
           throw new Error("practice tools: an unreadable consent row");
         }
-        for (const s of scopes) out.add(s);
-      }
-      return [...out];
+        return /** @type {string[]} */ (scopes);
+      });
     },
     gate: (tx, ctx) => {
       const rt = runtime();

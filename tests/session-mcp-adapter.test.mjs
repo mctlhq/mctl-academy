@@ -36,9 +36,10 @@ import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 import { SESSION_APP_HTML, SESSION_APP_URI } from "../server/academy/session/session-widget.mjs";
 import { readPilotConfig } from "../server/academy/pilot-config.mjs";
 import { createSessionService } from "../server/academy/session/service.mjs";
-import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
+import { createBearerVerifier, hashBearer } from "../server/academy/bearer.mjs";
+import { createThrowawayDb, insertGrant, migrateMain } from "./helpers/oauth-db.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
-import { courseM, mockBankOf, mockService, startMock } from "./helpers/mock-fixture.mjs";
+import { courseM, mockBankOf, mockCourse, mockService, startMock } from "./helpers/mock-fixture.mjs";
 import { cleanBanks } from "./helpers/session-fixture.mjs";
 import { ERAS, appFetch } from "./session-app/eras.mjs";
 import { cleanSyntheticBanks, seeded, syntheticBank } from "./session-app/synthetic-bank.mjs";
@@ -125,6 +126,7 @@ function registerBaseline(/** @type {any} */ server) {
  * @param {boolean} [o.unset] every pilot value unset (the baseline build), READ still on
  * @param {{ service: any, bank: any, course: string }} [o.runtime] another service and bank (the mock block)
  * @param {any} [o.authPool] another pool for the consent read
+ * @param {any} [o.verifier] another bearer verifier (the real one, on this database)
  */
 function setup({
   user = "unset",
@@ -135,6 +137,7 @@ function setup({
   unset = false,
   runtime,
   authPool,
+  verifier: realVerifier,
 }) {
   const bank = runtime?.bank ?? syntheticBank();
   const service = runtime?.service ?? createSessionService({ pool, bank, random: seeded(5) });
@@ -163,7 +166,7 @@ function setup({
   });
   /** @type {Map<string, any>} */
   const tokens = new Map();
-  const verifier = {
+  const verifier = realVerifier ?? {
     verify: async (/** @type {string} */ token) =>
       tokens.has(token)
         ? { ok: true, rowId: token, authInfo: tokens.get(token) }
@@ -211,6 +214,17 @@ const attempt = (p) =>
     (x) => x,
     (/** @type {any} */ err) => ({ thrown: String(err?.message ?? err) }),
   );
+
+/**
+ * A call the SDK refused on its input schema: the transport threw, or the result is an error whose only text names the
+ * validation and which carries no refusal code of the handler (`structuredContent.error.code`).
+ * @param {any} r
+ */
+const isSchemaError = (r) =>
+  r.thrown !== undefined ||
+  (r.isError === true &&
+    r.structuredContent?.error?.code === undefined &&
+    /invalid|validation|mode/i.test(text(r)));
 
 /** Every response of one client session against `app`, as the bytes and status the wire carried. */
 async function wire(app, era, bearer) {
@@ -483,7 +497,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       const mock = await attempt(
         call(c, "academy_get_session", { courseId: "course-one", mode: "mock_exam" }),
       );
-      assert.ok(mock.thrown !== undefined || mock.isError === true, "a mock mode is refused by the schema");
+      assert.ok(isSchemaError(mock), `a mock mode is refused by the schema: ${JSON.stringify(mock)}`);
       for (const name of ["academy_start_session", "academy_submit_answer", "academy_finish_session"]) {
         const w = await attempt(call(c, name, {}));
         assert.ok(w.thrown !== undefined || w.isError === true, name);
@@ -517,8 +531,9 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.match((await read()).thrown ?? "", STEP_UP, "consent revoked");
       // Unlisting after a consent change is not this adapter's job: the tokens here live in memory, while in the
       // server the revocation triggers of the oauth-revocation migration revoke the pair's tokens on a narrowing or a
-      // deletion, so the next request is a 401 and lists nothing (tests/oauth-revocation-*.test.mjs). What this test
-      // pins is that the adapter itself refuses the call on the very next request, whatever the token says.
+      // deletion, so the next request is a 401 and lists nothing ("T4 (reads): a narrowed consent unlists the tools",
+      // below, with the real bearer verifier). What this test pins is that the adapter itself refuses the call on the
+      // very next request, whatever the token says.
       await consent(pilot, [...BASELINE, READ]);
       assert.notEqual((await read()).isError, true, "consent given again");
 
@@ -643,6 +658,49 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
   });
 }
 
+// T4's "and unlists the tools" for a consent change, end to end: the real bearer verifier on this database, a token
+// row of the pilot pair, and the oauth-revocation migration's triggers, which revoke the pair's tokens when the consent
+// is narrowed. The adapter's own eligibility does not read the consent, so it is the revoked token that unlists.
+// Control: drop the narrowing UPDATE (the tools then stay listed on the same connection).
+describe("T4 (reads): a narrowed consent unlists the tools on the next request", () => {
+  for (const era of /** @type {const} */ (["legacy", "modern"])) {
+    it(`${era} era: the next tools/list is a 401 and lists nothing`, async () => {
+      const pilot = await account();
+      await consent(pilot, [...BASELINE, READ]);
+      const codeId = await insertGrant(pool, pilot, CHATGPT);
+      const bearer = `syn${randomUUID().replace(/-/g, "")}`;
+      await pool.query(
+        `INSERT INTO "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources,
+           "expiresAt", "createdAt", scopes)
+         VALUES ($1, $2, $3, $4, $5, $6, now() + interval '15 minutes', now(), $7)`,
+        [
+          randomUUID(),
+          hashBearer(bearer),
+          CHATGPT,
+          pilot,
+          codeId,
+          JSON.stringify([URL_]),
+          JSON.stringify([...BASELINE, READ]),
+        ],
+      );
+      const t = setup({ user: pilot, verifier: createBearerVerifier({ pool, resource: URL_ }) });
+      const c = await ERAS[era](t.app, URL_, bearer);
+      assert.deepEqual((await c.listTools()).tools.map((x) => x.name).sort(), [
+        "academy_get_session",
+        "academy_session_results",
+        "probe",
+      ]);
+      await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
+        pilot,
+        JSON.stringify(BASELINE),
+      ]);
+      const listed = await attempt(c.listTools());
+      assert.match(listed.thrown ?? "", /401|invalid_token|unauthorized/i, JSON.stringify(listed));
+      assert.equal(listed.tools, undefined);
+    });
+  }
+});
+
 describe("T12 (reads): the mock policy on", () => {
   // Control: pass channel `web` from the adapter (mcp-tools.mjs); the mock is then served.
   for (const era of /** @type {const} */ (["legacy", "modern"])) {
@@ -669,8 +727,32 @@ describe("T12 (reads): the mock policy on", () => {
       }
       const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
       assert.equal(res.structuredContent.error.code, "mode_not_available");
+      // A mock cannot even be named: `mode: "mock_exam"` is a schema error, refused before the handler runs, so it is
+      // neither the service's `not_found` (no practice session of the course) nor its `mode_not_available`.
+      // Control: allow mock_exam in SCHEMAS.academy_get_session.mode (mcp-tools.mjs).
+      const named = await attempt(
+        call(c, "academy_get_session", { courseId: "course-m", mode: "mock_exam" }),
+      );
+      assert.ok(isSchemaError(named), `a mock mode is a schema error: ${JSON.stringify(named)}`);
+      assert.equal(JSON.stringify(named).includes(snapshot.currentItem.stem), false);
     });
   }
+});
+
+describe("T13 (reads): the course key is the list's course, not the requested one", () => {
+  // Every other T13 row requests the list's own course, so this is the row that tells the two apart.
+  // Control: take the course key from args.courseId (courseMeta in mcp-tools.mjs).
+  it("a get by another course answers not_found with the list's course key", async () => {
+    const bank = mockBankOf([courseM(), mockCourse("course-n", [{ need: 1, bank: 2 }])]);
+    const service = createSessionService({ pool, bank, random: seeded(5) });
+    const pilot = await account();
+    const t = setup({ user: pilot, runtime: { service, bank, course: "course-m" } });
+    await consent(pilot, [...BASELINE, READ]);
+    const c = await ERAS.modern(t.app, URL_, t.grant(pilot));
+    const r = await call(c, "academy_get_session", { courseId: "course-n" });
+    assert.equal(r.structuredContent.error.code, "not_found");
+    assert.deepEqual(r._meta[COURSE_KEY], { id: "course-m", title: bank.getCourse("course-m").title });
+  });
 });
 
 describe("the router's step-up and the consent read", () => {
@@ -709,6 +791,28 @@ describe("the router's step-up and the consent read", () => {
       params: { name: "academy_get_session", arguments: {} },
     });
     assert.equal(o.status, 200);
+  });
+
+  // The database's consent rule reads one row as one consent, so the required scopes split across two rows of the pair
+  // are not a consent to them. Control: decide coverage over the union of the rows (scopesOf in mcp-tools.mjs).
+  it("required scopes split across two consent rows are not covered: the call is stepped up", async () => {
+    const pilot = await account();
+    const t = setup({ user: pilot });
+    await consent(pilot, BASELINE);
+    await consent(pilot, [READ]);
+    const r = await rawPost(t.app, t.grant(pilot), {
+      method: "tools/call",
+      params: { name: "academy_get_session", arguments: {} },
+    });
+    assert.equal(r.status, 403);
+    assert.equal(JSON.parse(r.body).error, "insufficient_scope");
+    // One row that holds them all is a consent, and the same request passes.
+    await consent(pilot, [...BASELINE, READ]);
+    const ok = await rawPost(t.app, t.grant(pilot), {
+      method: "tools/call",
+      params: { name: "academy_get_session", arguments: {} },
+    });
+    assert.equal(ok.status, 200);
   });
 
   it("a consent that cannot be read is a 503, never a pass and never a challenge", async () => {
@@ -757,13 +861,13 @@ it("the per-learner limit answers like a limiter", async () => {
 test("the view's per-read check: each refusal throws its own code, never the document", async () => {
   const PILOT_ID = "view-pilot";
   let clock = INSIDE;
-  /** @type {() => Promise<string[]>} */
-  let consented = async () => [...BASELINE, READ];
+  /** @type {() => Promise<string[][]>} */
+  let consented = async () => [[...BASELINE, READ]];
   const practice = createPracticeMcp({
     runtime: () => ({ service: {}, bank: { getCourse: () => undefined } }),
     pilot: readPilotConfig(PILOT_ENV(PILOT_ID)),
     allowlist: { state: "loaded", course: "course-one", entries: new Map([["q-000000000000", "sha256:x"]]) },
-    consentedScopes: () => consented(),
+    consentRows: () => consented(),
     gate: () => {},
     log: () => {},
     now: () => clock,
@@ -796,11 +900,15 @@ test("the view's per-read check: each refusal throws its own code, never the doc
   };
   assert.equal(await outcome(extra([...BASELINE, READ])), "document", "the control row");
   assert.equal(await outcome(extra(BASELINE)), "insufficient_scope", "the token lacks practice.read");
-  consented = async () => BASELINE;
+  consented = async () => [BASELINE];
   assert.equal(await outcome(extra([...BASELINE, READ])), "insufficient_scope", "the consent was narrowed");
+  // The required scopes split across two consent rows of the pair: no single row holds them, so they are not covered.
+  // Control: decide coverage over the union of the rows (scopesOf in mcp-tools.mjs).
+  consented = async () => [["academy:progress.read", "offline_access"], [READ]];
+  assert.equal(await outcome(extra([...BASELINE, READ])), "insufficient_scope", "split across two rows");
   consented = async () => Promise.reject(new Error("db down"));
   assert.equal(await outcome(extra([...BASELINE, READ])), "unavailable", "the consent read failed");
-  consented = async () => [...BASELINE, READ];
+  consented = async () => [[...BASELINE, READ]];
   assert.equal(await outcome(extra([...BASELINE, READ], "someone-else")), "not_available", "another account");
   clock = new Date("2027-01-08T00:00:00.000Z");
   assert.equal(await outcome(extra([...BASELINE, READ])), "not_available", "the window ended");

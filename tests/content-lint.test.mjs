@@ -103,6 +103,9 @@ const question = (over = {}) => ({
   ...over,
 });
 
+/** A fixture value for `allowlist`: a directory named like the list, which exists but cannot be read as a file. */
+const AS_DIRECTORY = Symbol("a directory where the list should be");
+
 /**
  * Runs the lint against a fixture tree. Returns { ok, output }.
  *
@@ -138,8 +141,11 @@ function lint({
         typeof c === "string" ? c : JSON.stringify(c),
       ),
     );
-    // A string is written as-is (unparseable YAML); anything else as JSON, which is YAML.
-    if (allowlist !== undefined) {
+    // A string is written as-is (unparseable YAML); anything else as JSON, which is YAML. AS_DIRECTORY puts a directory
+    // where the file should be: a list that exists but cannot be read.
+    if (allowlist === AS_DIRECTORY) {
+      mkdirSync(join(dir, "mcp-pilot-allowlist.yaml"));
+    } else if (allowlist !== undefined) {
       writeFileSync(
         join(dir, "mcp-pilot-allowlist.yaml"),
         typeof allowlist === "string" ? allowlist : JSON.stringify(allowlist),
@@ -860,6 +866,14 @@ test("MCP pilot list: no file, zero entries and a current digest all pass", () =
   assert.equal(empty.ok, true, empty.output);
   const current = lint({ allowlist: pilotList([{ id: "q-abcdef123456", disclosure: fixtureDigest() }]) });
   assert.equal(current.ok, true, current.output);
+});
+
+// Only ENOENT is "no file"; any other read error is a failed read, never "no permission and nothing to check".
+// Control: treat every read error as ENOENT (validate-content.mjs).
+test("MCP pilot list: a list that exists but cannot be read fails the lint", () => {
+  const { ok, output } = lint({ allowlist: AS_DIRECTORY });
+  assert.equal(ok, false, output);
+  assert.match(output, /mcp-pilot-allowlist\.yaml: cannot be read/);
 });
 
 test("MCP pilot list: a stale digest fails the lint", () => {

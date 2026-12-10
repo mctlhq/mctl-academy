@@ -334,7 +334,7 @@ describe("T1: production code cannot reach the harness", () => {
       runtime: () => undefined,
       pilot: /** @type {any} */ ({ isPilotPair: () => false }),
       allowlist: { state: "missing", course: "x", entries: new Map() },
-      consentedScopes: async () => [],
+      consentRows: async () => [],
       gate: () => {},
       log: () => {},
     });

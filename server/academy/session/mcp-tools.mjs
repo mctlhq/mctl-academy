@@ -140,8 +140,8 @@ function targetsOf(/** @type {any} */ body) {
  * @param {() => { service: any, bank: any } | undefined} deps.runtime the session runtime, once it exists
  * @param {ReturnType<typeof import("../pilot-config.mjs").readPilotConfig>} deps.pilot
  * @param {import("./content-gate.mjs").Allowlist} deps.allowlist the question list as loaded at boot
- * @param {(userId: string, clientId: string) => Promise<string[]>} deps.consentedScopes every scope the stored consent
- *   of the pair holds; throws when it cannot be read
+ * @param {(userId: string, clientId: string) => Promise<string[][]>} deps.consentRows the scopes of each stored consent
+ *   row of the pair, one array per row; throws when it cannot be read
  * @param {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} deps.gate the content gate (the
  *   `gate` hook of the session service)
  * @param {(line: string) => void} [deps.log] the timing line
@@ -151,7 +151,7 @@ export function createPracticeMcp({
   runtime,
   pilot,
   allowlist,
-  consentedScopes,
+  consentRows,
   gate,
   log = (line) => console.log(line),
   now = () => new Date(),
@@ -193,17 +193,21 @@ export function createPracticeMcp({
   }
 
   /**
-   * The effective scopes (the token's scopes that the stored consent holds too) and the consented ones. Read on every
-   * call; a failed read throws.
+   * Whether the effective scopes cover the read phase, and the consented scopes. The effective scopes are the token's
+   * scopes that one stored consent row also holds: the required scopes are covered only when a single row holds all
+   * of them, as the database's consent rule reads a consent, never when they are split across two rows of the pair.
+   * The union of the rows is only the challenge's scope list. Read on every call; a failed read throws.
    * @param {any} authInfo
+   * @returns {Promise<{ consented: string[], covered: boolean }>}
    */
   async function scopesOf(authInfo) {
-    const consented = await consentedScopes(String(authInfo.extra.userId), String(authInfo.clientId));
+    const rows = await consentRows(String(authInfo.extra.userId), String(authInfo.clientId));
     const token = Array.isArray(authInfo.scopes) ? authInfo.scopes : [];
-    return { consented, effective: token.filter((/** @type {string} */ s) => consented.includes(s)) };
+    const covered = rows.some((row) =>
+      READ_REQUIRED_SCOPES.every((s) => row.includes(s) && token.includes(s)),
+    );
+    return { consented: [...new Set(rows.flat())], covered };
   }
-  const covers = (/** @type {string[]} */ effective) =>
-    READ_REQUIRED_SCOPES.every((s) => effective.includes(s));
 
   /**
    * @param {any} extra
@@ -216,17 +220,17 @@ export function createPracticeMcp({
     if (typeof userId !== "string" || userId === "") return { fail: refusal("unauthorized") };
     // Not eligible (or the window ended): the same answer as for a tool that does not exist.
     if (!eligible(authInfo)) return { fail: refusal("not_available") };
-    /** @type {string[]} */
-    let effective;
+    /** @type {boolean} */
+    let covered;
     try {
-      ({ effective } = await scopesOf(authInfo));
+      ({ covered } = await scopesOf(authInfo));
     } catch {
       // Could not read the consent: a failure, never "no consent".
       return { fail: refusal("unavailable") };
     }
     // The router answers this with the HTTP 403 challenge before the call is dispatched; this is the same check again,
     // for a consent that changed in between.
-    if (!covers(effective)) return { fail: refusal("insufficient_scope") };
+    if (!covered) return { fail: refusal("insufficient_scope") };
     if (limit && !allowed(userId)) return { fail: busy() };
     return { userId, clientId: String(authInfo.clientId) };
   }
@@ -314,8 +318,8 @@ export function createPracticeMcp({
         for (const tool of tools) timing(tool, "unavailable", started);
         throw err;
       }
-      const { consented, effective } = read;
-      if (covers(effective)) return null;
+      const { consented, covered } = read;
+      if (covered) return null;
       for (const tool of tools) timing(tool, "insufficient_scope", started);
       return [...new Set([...MCP_AUTH_INVARIANTS.scopes, ...consented, ...READ_REQUIRED_SCOPES])];
     },
