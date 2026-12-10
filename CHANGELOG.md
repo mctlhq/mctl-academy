@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.154](https://github.com/mctlhq/mctl-academy/compare/0.1.153...0.1.154) (2026-12-10)
+
+
+### Bug Fixes
+
+* **privacy:** say exactly what practice access returns ([2b9f3fe](https://github.com/mctlhq/mctl-academy/commit/2b9f3fe09ad15dbaec047f1666c4715c8313e07e))
+* **privacy:** state the practice access terms ([377fca6](https://github.com/mctlhq/mctl-academy/commit/377fca627f37f3bce9a9306f38e0cb7c8cfa1409))
+* **smoke:** accept earlier versions of the public view ([96b4194](https://github.com/mctlhq/mctl-academy/commit/96b419403804f460655c1093cdc2c0192d028f18))
+* **smoke:** accept earlier versions of the public view ([79c0c2b](https://github.com/mctlhq/mctl-academy/commit/79c0c2bbb56c6d28bf1804aabb7bdf992dc959fc))
+
 ## [0.1.153](https://github.com/mctlhq/mctl-academy/compare/0.1.152...0.1.153) (2026-12-10)
 
 
