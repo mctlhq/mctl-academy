@@ -145,7 +145,9 @@ const vendorKey = rsa();
 const JWKS = {
   keys: [{ ...vendorKey.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }],
 };
-const documents = new Map([CLAUDE, CLAUDE_CODE, CHATGPT, OPENAI_REVIEW, ...PUBLIC_VENDORS].map((d) => [d.client_id, d]));
+const documents = new Map(
+  [CLAUDE, CLAUDE_CODE, CHATGPT, OPENAI_REVIEW, ...PUBLIC_VENDORS].map((d) => [d.client_id, d]),
+);
 documents.set(CHATGPT.jwks_uri, /** @type {any} */ (JWKS));
 /** @type {string[]} */
 const fetched = [];

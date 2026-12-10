@@ -71,10 +71,12 @@ export function academyMcpResourcePlugin(config) {
             const field = authorizationParameterField(ctx);
             const values = await requestedResources(ctx, field);
             const isToken = ctx.path === "/oauth2/token";
-            const params = ctx[field];
+            const input = ctx[field];
+            const params =
+              input && typeof input === "object" ? /** @type {Record<string, unknown>} */ (input) : {};
             const reviewClient =
               config.cimd === true &&
-              params?.client_id === OPENAI_REVIEW_CLIENT_ID &&
+              params.client_id === OPENAI_REVIEW_CLIENT_ID &&
               (params.redirect_uri === OPENAI_REVIEW_REDIRECT_URI ||
                 (isToken && params.grant_type === "refresh_token" && params.redirect_uri === undefined));
 
