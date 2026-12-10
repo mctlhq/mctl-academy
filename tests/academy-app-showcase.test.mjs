@@ -16,7 +16,8 @@ delete process.env.PUBLIC_BASE_URL;
 const { app } = await import("../server/app.mjs");
 const { CATALOG_APP_URI } = await import("../server/academy/catalog-widget.mjs");
 const { CATALOG_APP_HTML } = await import("../server/academy/catalog-branded-widget.mjs");
-const { APP_FRAME_PATH, isShowcaseEnabled, mountAppFrame } = await import("../server/academy/app-frame.mjs");
+const { APP_FRAME_PATH, inlineScripts, isShowcaseEnabled, mountAppFrame } =
+  await import("../server/academy/app-frame.mjs");
 
 test("showcase on: /api/mcp-status reports it with the endpoint it frames", async () => {
   assert.deepEqual(await (await app.request("/api/mcp-status")).json(), {
@@ -52,9 +53,9 @@ test("the frame has its own policy: sandboxed, no network, only the view's scrip
   assert.equal(directives["frame-ancestors"], "'self'");
   assert.equal(directives.sandbox, "allow-scripts");
   assert.equal(directives["connect-src"], undefined, "connect-src must fall back to default-src 'none'");
-  const scripts = [...CATALOG_APP_HTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)];
+  const scripts = inlineScripts(CATALOG_APP_HTML);
   assert.equal(scripts.length, 1, "the view has exactly one script element");
-  const script = scripts[0][1];
+  const script = scripts[0];
   const hash = createHash("sha256").update(script, "utf8").digest("base64");
   assert.equal(directives["script-src"], `'sha256-${hash}'`);
   assert.equal(res.headers.get("x-frame-options"), "SAMEORIGIN");
@@ -96,4 +97,13 @@ test("a same-origin page call of a frame tool is accepted by /mcp, as the home p
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.ok(Array.isArray(body.result.structuredContent.courses));
+});
+
+test("every script element is found, however its tags are written", () => {
+  assert.deepEqual(inlineScripts("<script>a</script>"), ["a"]);
+  assert.deepEqual(inlineScripts('<SCRIPT type="module">b</SCRIPT >'), ["b"]);
+  assert.deepEqual(inlineScripts("<script\n>c</script\t\n bar>"), ["c"]);
+  assert.deepEqual(inlineScripts("<script>d</scriptx></script/>"), ["d</scriptx>"]);
+  assert.deepEqual(inlineScripts("<scripts>no</scripts><script>e</script>"), ["e"]);
+  assert.throws(() => inlineScripts("<script>open"), /not closed/);
 });

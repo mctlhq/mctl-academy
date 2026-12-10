@@ -1,7 +1,7 @@
 /**
  * The site as a first-party MCP Apps host for its own catalogue view
  * (issue #817): the home page frames the very document that /mcp serves as
- * ui://academy/app/1.0.0, so a visitor uses the card an assistant would show,
+ * ui://academy/app/1.1.0, so a visitor uses the card an assistant would show,
  * with no model, account or API key.
  *
  * Off unless ACADEMY_WEB_APP_SHOWCASE is exactly "on", which requires
@@ -26,14 +26,47 @@ export const APP_SHOWCASE_FLAG = "ACADEMY_WEB_APP_SHOWCASE";
 /** Versioned like the resource URI: a changed view is a new path, never a changed one. */
 export const APP_FRAME_PATH = `/app-frame/catalog/${CATALOG_APP_URI.split("/").pop()}`;
 
-/** The inline script of the view, hashed, so it is the only script the frame may run. */
-function inlineScriptHashes(html) {
-  const hashes = [];
-  // Case-insensitive and with any attributes: every script element of the
-  // document is hashed, so none can run unlisted or slip past this list.
-  for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
-    hashes.push(`'sha256-${createHash("sha256").update(match[1], "utf8").digest("base64")}'`);
+/**
+ * The bodies of every script element of a document, found the way an HTML
+ * parser ends one: case-insensitive, with any attributes, closed by the first
+ * "</script" followed by whitespace, "/" or ">". A plain scan, not a regular
+ * expression, so no form of the end tag slips past it. Exported for the test.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function inlineScripts(html) {
+  const lower = html.toLowerCase();
+  const bodies = [];
+  let at = 0;
+  for (;;) {
+    const open = lower.indexOf("<script", at);
+    if (open === -1) return bodies;
+    const after = lower[open + 7];
+    if (after !== ">" && !/\s|\//.test(after ?? "")) {
+      at = open + 7;
+      continue;
+    }
+    const start = lower.indexOf(">", open) + 1;
+    if (start === 0) throw new Error("app frame: an unterminated script start tag");
+    let end = start;
+    for (;;) {
+      end = lower.indexOf("</script", end);
+      if (end === -1) throw new Error("app frame: a script element is not closed");
+      const next = lower[end + 8];
+      if (next === ">" || next === "/" || /\s/.test(next ?? "")) break;
+      end += 8;
+    }
+    bodies.push(html.slice(start, end));
+    at = end + 8;
   }
+}
+
+/** Every script of the view, hashed, so they are the only scripts the frame may run. */
+function inlineScriptHashes(html) {
+  const hashes = inlineScripts(html).map(
+    (body) => `'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`,
+  );
   if (hashes.length === 0) throw new Error("app frame: the catalogue view has no inline script");
   return hashes;
 }
