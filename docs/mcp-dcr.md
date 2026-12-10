@@ -93,6 +93,10 @@ and, for a short time, in the stored authorization code, which expires after
 account deletion. The sweep removes a code that was never redeemed once its
 ledger row is a day old.
 
+A learner who signs in from the authorize link adds a third place: the sign-in
+state in the `verification` table holds the full callback. It expires after
+10 minutes, and better-auth's own cleanup removes expired rows later.
+
 A consent does not expire, and the sweep never deletes one. The client row, and
 the id in it, therefore stays until every learner who allowed the client has
 disconnected it or deleted their account, even if the client has not been used
