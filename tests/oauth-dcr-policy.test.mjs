@@ -11,11 +11,13 @@ import {
 } from "../server/academy/dcr.mjs";
 import { CLIENT_ID_RE, isUrlClientId } from "../server/academy/oauth-client-policy.mjs";
 import {
+  MCP_AUTH_INVARIANTS,
   advertisedAuthMetadata,
   isBlockedAuthPath,
   mcpAuthProviderOptions,
   readMcpAuthConfig,
 } from "../server/academy/mcp-auth.mjs";
+import { SWEEP_LIMITS } from "../server/academy/oauth-ledger-sweep.mjs";
 
 const PORTAL = "https://mcp.mctl.ai/servers-callback";
 // The shape of the portal's admin callback; the account id is a placeholder.
@@ -272,6 +274,9 @@ test("the flag opens /oauth2/register and nothing else", () => {
   assert.equal(extra("http://x.example/cb", "on").config, undefined);
   assert.match(extra("http://x.example/cb", "on").problem ?? "", /ACADEMY_MCP_DCR_REDIRECT_URIS entry 1/);
   assert.deepEqual(extra("http://x.example/cb", undefined), { config: off });
+  for (const own of ["https://academy.example/oauth/consent", "https://academy.example/cb"]) {
+    assert.match(extra(`${DASHBOARD},${own}`, "on").problem ?? "", /entry 2 must not be on Academy's own/);
+  }
   assert.equal(isBlockedAuthPath("/oauth2/register", off), true);
   assert.equal(isBlockedAuthPath("/oauth2/register", on), false);
   for (const p of [
@@ -292,6 +297,17 @@ test("the flag opens /oauth2/register and nothing else", () => {
   assert.equal(optsOn.clientRegistrationDefaultApplicationType, "infer");
   assert.deepEqual(optsOn.clientRegistrationDefaultResources, ["https://academy.example/mcp/me"]);
   assert.equal(isIssuedDcrClientId(optsOn.generateClientId()), true);
+});
+
+test("the sweep removes more registrations than the shared limit lets in", () => {
+  const { registerRateMax, registerTotalRateMax, rateWindowMs } = MCP_AUTH_INVARIANTS;
+  const { SWEEP_INTERVAL_MS, JITTER, DCR_CLIENTS_PER_RUN } = SWEEP_LIMITS;
+  // Fixed windows: an interval between two runs can touch one window more than fits in it.
+  const windows = Math.ceil((SWEEP_INTERVAL_MS * (1 + JITTER)) / rateWindowMs) + 1;
+  assert.ok(registerTotalRateMax * windows < DCR_CLIENTS_PER_RUN);
+  // The provider has a limiter of its own, 5 a minute by default, which is on in production.
+  const { rateLimit } = mcpAuthProviderOptions({ resource: "https://academy.example/mcp/me", dcr: true });
+  assert.deepEqual(rateLimit.register, { window: rateWindowMs / 1000, max: registerRateMax });
 });
 
 test("the advertised metadata carries registration_endpoint only with the flag on", () => {

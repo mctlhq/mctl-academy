@@ -231,6 +231,15 @@ try {
         max: MCP_AUTH_INVARIANTS.registerRateMax,
         store: new Map(),
       });
+      // Addresses are cheap, so the sum over all of them is bounded too. It comes
+      // last: what the other two refuse does not use it up.
+      const registerTotalLimiter = rateLimit({
+        windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
+        max: MCP_AUTH_INVARIANTS.registerTotalRateMax,
+        store: new Map(),
+        keyOf: () => "all",
+        bucketLabel: "the bucket of all registrations together",
+      });
       // /api/auth has no body cap of its own, and this path takes anyone's body.
       const registerBodyLimit = async (c, next) => {
         const text = await readBounded(c.req.raw, MAX_BODY_BYTES);
@@ -243,7 +252,7 @@ try {
         c.req.raw = new Request(c.req.raw, { body: text });
         return next();
       };
-      onAuthPaths(["/oauth2/register"], registerLimiter, registerBodyLimit);
+      onAuthPaths(["/oauth2/register"], registerLimiter, registerBodyLimit, registerTotalLimiter);
       console.log("[mcp-auth] dynamic client registration: on");
     }
   } else {

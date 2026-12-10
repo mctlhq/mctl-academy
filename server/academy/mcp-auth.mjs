@@ -92,6 +92,9 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
   // registers once per connection; the bound keeps an anonymous caller from
   // filling the client table.
   registerRateMax: 10,
+  // Registrations per window from all addresses together. Keep it below what the
+  // ledger sweep removes (DCR_CLIENTS_PER_RUN per run), or the table can grow without end.
+  registerTotalRateMax: 60,
   resourcePath: MCP_ME_PATH,
   resourceCount: 1,
   subjectSource: "user.id",
@@ -266,7 +269,10 @@ export function readMcpAuthConfig(env, { isProduction }) {
       problem: `canonical resource ${JSON.stringify(resource)} does not survive URL normalisation (${JSON.stringify(new URL(resource).href)}); write PUBLIC_BASE_URL in its normalised form`,
     };
   }
-  const extra = env[MCP_DCR_FLAG] === "on" ? readExtraRedirectUris(env[DCR_EXTRA_REDIRECTS_VAR]) : undefined;
+  const extra =
+    env[MCP_DCR_FLAG] === "on"
+      ? readExtraRedirectUris(env[DCR_EXTRA_REDIRECTS_VAR], pub.url.origin)
+      : undefined;
   if (extra?.problem) return { problem: extra.problem };
   return {
     config: Object.freeze({
@@ -321,12 +327,13 @@ export function mcpAuthProviderOptions(config) {
     refreshTokenExpiresIn: inv.refreshTokenTtlSeconds,
     loginPage: inv.loginPage,
     consentPage: inv.consentPage,
-    // The provider's own defaults (20 and 30 a minute per address) would sit
+    // The provider's own defaults (20, 30 and 5 a minute per address) would sit
     // below the app's bound and be just as shared behind a hosted client.
     // Authorize stays at the default: it comes from each user's own browser.
     rateLimit: {
       token: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
       revoke: { window: inv.rateWindowMs / 1000, max: inv.tokenEndpointRateMax },
+      ...(config.dcr ? { register: { window: inv.rateWindowMs / 1000, max: inv.registerRateMax } } : {}),
     },
     // Without these hooks 1.7.29 lets any session manage clients and resources.
     clientPrivileges: async () => inv.sessionClientManagement,

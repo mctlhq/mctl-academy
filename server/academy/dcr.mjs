@@ -69,9 +69,10 @@ export const DCR_EXTRA_REDIRECTS_VAR = "ACADEMY_MCP_DCR_REDIRECT_URIS";
 /**
  * A problem names the entry by position, never by value: the value may carry an account id.
  * @param {string | undefined} value
+ * @param {string} [ownOrigin] Academy's own origin: the consent page never follows an answer to it
  * @returns {{ problem?: string, uris?: readonly string[] }}
  */
-export function readExtraRedirectUris(value) {
+export function readExtraRedirectUris(value, ownOrigin) {
   if (value === undefined || value.trim() === "") return { uris: Object.freeze([]) };
   const uris = value.split(",").map((v) => v.trim());
   if (uris.length > MAX_REDIRECT_URIS) {
@@ -82,6 +83,10 @@ export function readExtraRedirectUris(value) {
     return {
       problem: `${DCR_EXTRA_REDIRECTS_VAR} entry ${bad + 1} must be one exact https: URL in its normalised form, with a path and without userinfo, query, fragment or wildcard`,
     };
+  }
+  const own = uris.findIndex((uri) => new URL(uri).origin === ownOrigin);
+  if (own !== -1) {
+    return { problem: `${DCR_EXTRA_REDIRECTS_VAR} entry ${own + 1} must not be on Academy's own origin` };
   }
   return { uris: Object.freeze(uris) };
 }

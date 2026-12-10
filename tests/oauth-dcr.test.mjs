@@ -399,3 +399,73 @@ test(
     }
   },
 );
+
+test("the sweep keeps a client whose connection commits between its snapshot and its lock", opt, async () => {
+  const r = await register(publicClient(LOOPBACK));
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  const u = await authedUser({ githubLogin: "dcr-sweep-race" });
+  const clientId = r.json.client_id;
+  await authPool.query(
+    `update "oauthClient" set "createdAt" = now() - interval '2 days' where "clientId" = $1`,
+    [clientId],
+  );
+  // The scan that looks for idle clients waits on an advisory lock of this test: by
+  // then its statement has its snapshot, and it has not locked a row yet.
+  const KEY = 787_787;
+  const SCAN = `left(c."clientId", 4) = 'dcr_'`;
+  let held = 0;
+  const pool = {
+    connect: async () => {
+      const client = await authPool.connect();
+      return new Proxy(client, {
+        get(target, prop) {
+          if (prop !== "query") {
+            const v = Reflect.get(target, prop);
+            return typeof v === "function" ? v.bind(target) : v;
+          }
+          return (sql, params) => {
+            if (!sql.includes(SCAN)) return target.query(sql, params);
+            held++;
+            return target.query(
+              sql.replace(
+                SCAN,
+                () => `left(c."clientId" || pg_advisory_xact_lock_shared(${KEY})::text, 4) = 'dcr_'`,
+              ),
+              params,
+            );
+          };
+        },
+      });
+    },
+  };
+  const holder = await authPool.connect();
+  let sweep;
+  try {
+    await holder.query("select pg_advisory_lock($1)", [KEY]);
+    sweep = runLedgerSweep({ pool, limits: { STATEMENT_TIMEOUT_MS: 30_000 }, log: () => {} });
+    sweep.catch(() => {});
+    for (let i = 0; ; i++) {
+      const { rows } = await holder.query(
+        `select 1 from pg_locks where locktype = 'advisory' and not granted and objid = $1
+            and database = (select oid from pg_database where datname = current_database())`,
+        [KEY],
+      );
+      if (rows.length === 1) break;
+      assert.ok(i < 500, "the sweep never reached its scan");
+      await new Promise((done) => setTimeout(done, 10));
+    }
+    await connect(u, clientId, LOOPBACK);
+  } finally {
+    await holder.query("select pg_advisory_unlock($1)", [KEY]);
+    holder.release();
+  }
+  const counts = await sweep;
+  assert.equal(held, 1);
+  assert.equal(counts.errors + counts.busy, 0, JSON.stringify(counts));
+  const left = await authPool.query(
+    `select (select count(*)::int from "oauthClient" where "clientId" = $1) clients,
+            (select count(*)::int from "oauthConsent" where "clientId" = $1) consents`,
+    [clientId],
+  );
+  assert.deepEqual(left.rows[0], { clients: 1, consents: 1 });
+});

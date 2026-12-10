@@ -18,7 +18,8 @@ export const SWEEP_LIMITS = Object.freeze({
   // Dynamically registered clients (ACADEMY_MCP_DCR) that never got a grant.
   // Some hosts register again on every reconnect, so unused ones pile up.
   DCR_IDLE_S: 24 * 3600,
-  DCR_CLIENTS_PER_RUN: 500,
+  // Must exceed what registerTotalRateMax (mcp-auth.mjs) lets in between two runs.
+  DCR_CLIENTS_PER_RUN: 2000,
   SWEEP_INTERVAL_MS: 15 * 60 * SECOND,
   JITTER: 0.2,
   STATEMENT_TIMEOUT_MS: 5 * SECOND,
@@ -106,20 +107,27 @@ export async function runLedgerSweep({ pool, limits = {}, log = console.log } = 
         try {
           await client.query("BEGIN");
           await client.query(`SET LOCAL statement_timeout = '${Math.trunc(l.STATEMENT_TIMEOUT_MS)}ms'`);
-          // A row whose age cannot be read (createdAt NULL) is kept. A client a
-          // grant, consent or token is being written for holds a key-share lock,
-          // so SKIP LOCKED passes it by.
-          const idle = await client.query(
-            `DELETE FROM "oauthClient" WHERE "id" IN (
-               SELECT c."id" FROM "oauthClient" c
-                WHERE left(c."clientId", 4) = 'dcr_'
-                  AND c."createdAt" < now() - $1::interval
-                  AND NOT EXISTS (SELECT 1 FROM "oauthConsent" k WHERE k."clientId" = c."clientId")
+          const unused = `NOT EXISTS (SELECT 1 FROM "oauthConsent" k WHERE k."clientId" = c."clientId")
                   AND NOT EXISTS (SELECT 1 FROM "oauthAccessToken" a WHERE a."clientId" = c."clientId")
                   AND NOT EXISTS (SELECT 1 FROM "oauthRefreshToken" r WHERE r."clientId" = c."clientId")
-                  AND NOT EXISTS (SELECT 1 FROM academy_oauth_grant g WHERE g."clientId" = c."clientId")
-                LIMIT $2 FOR UPDATE SKIP LOCKED)`,
+                  AND NOT EXISTS (SELECT 1 FROM academy_oauth_grant g WHERE g."clientId" = c."clientId")`;
+          // A row whose age cannot be read (createdAt NULL) is kept. A client an
+          // open transaction writes a grant, consent or token for holds a
+          // key-share lock, so SKIP LOCKED passes it by.
+          const locked = await client.query(
+            `SELECT c."id" FROM "oauthClient" c
+                WHERE left(c."clientId", 4) = 'dcr_'
+                  AND c."createdAt" < now() - $1::interval
+                  AND ${unused}
+                LIMIT $2 FOR UPDATE OF c SKIP LOCKED`,
             [`${l.DCR_IDLE_S} seconds`, l.DCR_CLIENTS_PER_RUN],
+          );
+          // Checked again in a statement of its own: one that committed after the
+          // snapshot above but before the lock shows only in a new snapshot, and
+          // the lock lets no further one in.
+          const idle = await client.query(
+            `DELETE FROM "oauthClient" c WHERE c."id" = ANY($1) AND ${unused}`,
+            [locked.rows.map((r) => r.id)],
           );
           await client.query("COMMIT");
           counts.dcrClients = idle.rowCount ?? 0;

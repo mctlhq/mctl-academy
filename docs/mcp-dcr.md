@@ -75,12 +75,22 @@ ACADEMY_MCP_DCR_REDIRECT_URIS=https://dash.cloudflare.com/<account-id>/one/acces
 The value is a comma-separated list of at most `MAX_REDIRECT_URIS` exact
 redirect URIs. It is unset by default, and read only with `ACADEMY_MCP_DCR=on`.
 Each entry must be an `https:` URL in its normalised form, with a path and
-without userinfo, query, fragment or wildcard. Any other value stops the boot;
+without userinfo, query, fragment or wildcard, and not on Academy's own origin,
+whose URLs the consent page never follows. Any other value stops the boot;
 the message names the entry by its position and does not print it. Without this
 variable the portal's registration is refused with `invalid_redirect_uri`.
 
 Each accepted registration logs `dcr_register_accepted` with the allowlist
 entries it matched. A Google id and a URI from the environment are not logged.
+
+### The Google id is stored
+
+The provider compares the redirect URI at authorize and at the token endpoint,
+so the registered URIs are stored as sent, Google's per-user `<id>` included.
+A consent links that client to the learner. The id is kept only in the client
+row, which the sweep deletes once no one is connected through it (see below).
+`PRIVACY.md` discloses this. Do not turn the flag on before the deployed
+`/privacy` page carries that text.
 
 ## What the learner sees
 
@@ -88,20 +98,26 @@ A dynamic client chooses its own name, so anyone can register one called
 "Claude" on an allowlisted portal or Google callback. For a `dcr_` client the
 consent page therefore says that Academy has not checked the name, and shows
 where the answer goes: the host of the callback, or Cursor's whole callback
-URI. The exact allowlist and PKCE do not stop someone from sending a learner an
+URI. A web callback shows only its host: the one part of an allowlisted path
+that a registrant can choose is the opaque Google id, and a learner has nothing
+to compare it with. The exact allowlist and PKCE do not stop someone from sending a learner an
 authorize link, so this line is what the learner has to judge it by.
 
 ## Abuse controls
 
 - **Rate limit.** Each client address may register `registerRateMax` times
-  (10) per rate window. The limiter is the same in-process one the token
-  endpoint uses.
+  (10) per one-minute window. All addresses together may register
+  `registerTotalRateMax` times (60) per window, because addresses are cheap.
+  That is less than the sweep removes, so a flood cannot grow the table without
+  end. A flood can use up the shared limit and so block new registrations while
+  it lasts; apps already registered are not affected. The limiter is the same
+  in-process one the token endpoint uses, so both limits are per replica.
 - **Size caps.** A registration body over 8 KB is refused with 413.
   Registrations also have caps on the number of redirect URIs, on
   URI length and on text field length.
 - **Sweep.** The ledger sweep deletes a dynamic client once it is older than
   24 hours and has no consent, access token, refresh token or grant. It
-  deletes at most 500 per run and skips rows that are locked. A client that
+  deletes at most 2000 per run and skips rows that are locked. A client that
   was registered and then abandoned therefore disappears.
 
 ## Revocation
