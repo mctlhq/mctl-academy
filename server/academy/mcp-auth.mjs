@@ -140,6 +140,16 @@ export const MCP_AUTH_INVARIANTS = deepFreeze({
 });
 
 /**
+ * The path of a request under /api/auth, relative and without a trailing slash.
+ * Parsed, because Bun hands over an absolute-form target as it was sent: there
+ * `/oauth2\register` is one string to Hono and `/oauth2/register` to the provider.
+ * @param {string} requestUrl
+ */
+export function authRelPath(requestUrl) {
+  return new URL(requestUrl).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+}
+
+/**
  * Whether a path under /api/auth answers as unknown. /oauth2/register is open
  * only with ACADEMY_MCP_DCR=on.
  * @param {string} rel the path relative to /api/auth, without a trailing slash

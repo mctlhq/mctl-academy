@@ -49,7 +49,7 @@ import { mountPersonalMcp } from "./academy/mcp-me.mjs";
 import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widget.mjs";
 import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
-import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import { MCP_AUTH_INVARIANTS, authRelPath } from "./academy/mcp-auth.mjs";
 import { MAX_BODY_BYTES, readBounded } from "./academy/mcp-guards.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
 import {
@@ -207,13 +207,22 @@ try {
     // The plan is part of the dashboard card: without it, one warning and a boot.
     if (plan && dashboard) console.log("[mcp] dashboard study plan: on");
     else if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: ACADEMY_MCP_DASHBOARD is not on");
+    // Limits by the path handleAuthRequest serves, not by Hono's match of the
+    // string as sent: the two differ for some spellings (see authRelPath).
+    const onAuthPaths = (rels, ...limits) => {
+      for (const limit of limits) {
+        app.on("POST", "/api/auth/*", (c, next) =>
+          rels.includes(authRelPath(c.req.raw.url)) ? limit(c, next) : next(),
+        );
+      }
+    };
     // The provider's token and revoke endpoints take unauthenticated POSTs.
     const tokenLimiter = rateLimit({
       windowMs: MCP_AUTH_INVARIANTS.rateWindowMs,
       max: MCP_AUTH_INVARIANTS.tokenEndpointRateMax,
       store: new Map(),
     });
-    app.on("POST", ["/api/auth/oauth2/token", "/api/auth/oauth2/revoke"], tokenLimiter);
+    onAuthPaths(["/oauth2/token", "/oauth2/revoke"], tokenLimiter);
     // Registration is unauthenticated with ACADEMY_MCP_DCR=on; with it off the
     // path answers as unknown and needs no limiter.
     if (mcpAuthConfig.dcr === true) {
@@ -234,7 +243,7 @@ try {
         c.req.raw = new Request(c.req.raw, { body: text });
         return next();
       };
-      app.on("POST", "/api/auth/oauth2/register", registerLimiter, registerBodyLimit);
+      onAuthPaths(["/oauth2/register"], registerLimiter, registerBodyLimit);
       console.log("[mcp-auth] dynamic client registration: on");
     }
   } else {

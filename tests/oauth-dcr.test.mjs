@@ -190,6 +190,41 @@ test("no other spelling of the registration path gets past its limits", opt, asy
   }
 });
 
+test("a spelling only the URL parser resolves is held to the same limits", opt, async () => {
+  // Bun passes an absolute-form request target on as sent, backslash included; Request would normalise it.
+  const post = (url, type, body, ip) => {
+    const req = new Request(url, {
+      method: "POST",
+      headers: { "content-type": type, "cf-connecting-ip": ip },
+      body,
+    });
+    Object.defineProperty(req, "url", { value: url });
+    return app.fetch(req);
+  };
+  for (const [name, max, type, body] of /** @type {[string, number, string, string][]} */ ([
+    [
+      "register",
+      MCP_AUTH_INVARIANTS.registerRateMax,
+      "application/json",
+      JSON.stringify(publicClient(PORTAL)),
+    ],
+    ["token", MCP_AUTH_INVARIANTS.tokenEndpointRateMax, "application/x-www-form-urlencoded", "client_id=x"],
+    ["revoke", MCP_AUTH_INVARIANTS.tokenEndpointRateMax, "application/x-www-form-urlencoded", "client_id=x"],
+  ])) {
+    const ip = `192.0.2.${100 + name.length}`;
+    for (let i = 0; i < max; i++) {
+      const res = await post(`${BASE}/api/auth/oauth2/${name}`, type, body, ip);
+      assert.equal(res.status, name === "register" ? 201 : 400, `${name} #${i}`);
+    }
+    for (const url of [`${BASE}/api/auth/oauth2\\${name}`, `${BASE}/api/auth/oauth2/x/../${name}`]) {
+      assert.equal((await post(url, type, body, ip)).status, 429, url);
+    }
+  }
+  const big = JSON.stringify(publicClient(PORTAL, { metadata: { note: "x".repeat(MAX_BODY_BYTES) } }));
+  const res = await post(`${BASE}/api/auth/oauth2\\register`, "application/json", big, flow.nextIp());
+  assert.equal(res.status, 413);
+});
+
 test("refused registrations store nothing", opt, async () => {
   const before = (await authPool.query(`select count(*)::int n from "oauthClient"`)).rows[0].n;
   for (const [body, error] of [

@@ -32,6 +32,7 @@ import {
   readMcpAuthConfig,
   mcpAuthPlugins,
   advertisedAuthMetadata,
+  authRelPath,
   isBlockedAuthPath,
 } from "./academy/mcp-auth.mjs";
 import {
@@ -521,15 +522,14 @@ export function handleAuthRequest(request) {
   // With the provider registered, its client-writing endpoints answer as an
   // unknown /api/auth path: clients are created only server-side.
   if (mcpAuth.config) {
-    const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
-    if (isBlockedAuthPath(rel, mcpAuth.config)) {
+    if (isBlockedAuthPath(authRelPath(request.url), mcpAuth.config)) {
       url.pathname = "/api/auth/__blocked__";
       request = new Request(url, request);
     }
   }
   // One scope per request: what a GitHub sign-in maps is visible to that
   // sign-in's database hooks and to nothing else.
-  const rel = url.pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
+  const rel = authRelPath(request.url);
   const run = (req) => githubSignInScope.run({}, () => auth.handler(req));
   // better-auth's sign-out swallows a failed session delete (a deadlock, #666):
   // it answers 200 and clears the cookies while the row, and so every access

@@ -2,7 +2,9 @@ import "./helpers/client-dist-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeGeneratedFixture } from "./helpers/academy-generated-fixture.mjs";
-import { createThrowawayDb } from "./helpers/oauth-db.mjs";
+import { randomBytes } from "node:crypto";
+import { createThrowawayDb, insertGrant } from "./helpers/oauth-db.mjs";
+import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 
 // ACADEMY_MCP_AUTH=on with ACADEMY_MCP_DCR unset: registration stays closed and
 // a dynamic client left in the table (registered while the flag was on) gets
@@ -21,8 +23,9 @@ for (const level of ["log", "info", "warn", "error", "debug"]) console[level] = 
 
 const { app } = await import("../server/app.mjs");
 const { authPool } = await import("../server/auth.mjs");
+const { hashBearer } = await import("../server/academy/bearer.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
-const { RESOURCE, REDIRECT, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
+const { RESOURCE, REDIRECT, SCOPE, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
 
 after(async () => {
   await authPool.end().catch(() => {});
@@ -87,4 +90,45 @@ test("a stored dynamic client is refused at authorize and token", opt, async () 
   });
   assert.ok(c.loc?.includes("/oauth/consent") || c.params.get("code"), c.loc ?? JSON.stringify(c.json));
   assert.equal(REDIRECT.startsWith("http://127.0.0.1"), true);
+});
+
+test("a live token of a stored dynamic client gets 401 from /mcp/me", opt, async () => {
+  // Identical rows for both clients, so only the dcr_ class can tell the answers apart.
+  const statusFor = async (clientId) => {
+    await flow.createClient(clientId);
+    const { userId } = await authedUser({ githubLogin: `me-${clientId}` });
+    const bearer = randomBytes(24).toString("hex");
+    await authPool.query(
+      `insert into "oauthConsent" (id, "clientId", "userId", scopes, "createdAt", "updatedAt", "academyFence")
+       values ($1, $2, $3, $4, now(), now(), ${FENCE_SQL})`,
+      [`k-${clientId}`, clientId, userId, JSON.stringify([SCOPE])],
+    );
+    const codeId = await insertGrant(authPool, userId, clientId);
+    await authPool.query(
+      `insert into "oauthAccessToken" (id, token, "clientId", "userId", "authorizationCodeId", resources, "expiresAt", "createdAt", scopes)
+       values ($1, $2, $3, $4, $5, $6, now() + interval '15 minutes', now(), $7)`,
+      [
+        `t-${clientId}`,
+        hashBearer(bearer),
+        clientId,
+        userId,
+        codeId,
+        JSON.stringify([RESOURCE]),
+        JSON.stringify([SCOPE]),
+      ],
+    );
+    const res = await app.request("/mcp/me", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "cf-connecting-ip": flow.nextIp(),
+        authorization: `Bearer ${bearer}`,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    return res.status;
+  };
+  assert.equal(await statusFor("operator-live"), 200);
+  assert.equal(await statusFor(`dcr_${"d".repeat(32)}`), 401);
 });
