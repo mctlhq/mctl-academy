@@ -273,6 +273,32 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
+            "text": "The registration of a connected MCP app that registered itself (only where self-registration is enabled): the name and links the app sent, and its callback addresses, where Academy sends the answer to your consent. The callback addresses of a Google custom connector contain an identifier that Google assigned to you"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "So the answer goes only to the address the app registered"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "The app, when it registers"
+          }
+        ],
+        [
+          {
+            "kind": "text",
+            "text": "While the app is connected to any account. After that a periodic job deletes the registration, normally within 20 minutes, or once the registration is 24 hours old if it is younger. Database backups keep it for about 14 days"
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "kind": "text",
             "text": "Your attempts and answers"
           }
         ],
