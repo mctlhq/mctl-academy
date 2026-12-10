@@ -10,6 +10,7 @@ import {
   mcpAuthConfig,
   asServerMetadata,
   zitadelSignIn,
+  reviewerLoginEnabled,
 } from "./auth.mjs";
 import { isAllowlisted, warnIgnoredAllowlistEntries } from "./allowlist.mjs";
 import { attemptsRouter } from "./routes/attempts.mjs";
@@ -306,7 +307,11 @@ if (!webPracticeSessions && sessionService !== undefined) {
 const SIGN_IN_OPTIONS_UNAVAILABLE = { error: "temporarily_unavailable" };
 app.get("/api/sign-in-options", async (c) => {
   const options = mcpAuthConfig
-    ? { zitadel: zitadelSignIn(), connectedApps: true }
+    ? {
+        zitadel: zitadelSignIn(),
+        connectedApps: true,
+        ...(reviewerLoginEnabled ? { reviewerLogin: true } : {}),
+      }
     : { zitadel: zitadelSignIn() };
   // The answer depends on who asks only while the switch is on; the session read is for that case alone. A lookup
   // that throws is not "signed out": answering the baseline would tell a listed user the switch is off.
@@ -323,7 +328,9 @@ app.get("/api/sign-in-options", async (c) => {
     pilotPractice = typeof id === "string" && webPracticeUsers.users.has(id);
   }
   // A non-listed answer equals the baseline, headers included (R27): no-store is added for the listed user only.
-  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !pilotPractice) return c.json(options);
+  // The reviewer-login option is the same for every caller, so it keeps its own no-store independently.
+  if (!studyPlanWeb && !webPracticeSessions && !webMockSessions && !pilotPractice && !reviewerLoginEnabled)
+    return c.json(options);
   c.header("Cache-Control", "no-store");
   return c.json({
     ...options,
@@ -575,6 +582,17 @@ app.get(LLMS_TXT_PATH, (c) =>
     "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
   }),
 );
+
+// OpenAI checks this origin directly. Keep the exact configured bytes and
+// avoid caching an old challenge or a 404 while the domain is being verified.
+app.get("/.well-known/openai-apps-challenge", (c) => {
+  const token = process.env.ACADEMY_OPENAI_APPS_CHALLENGE;
+  return c.text(token || "Not Found", token ? 200 : 404, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+  });
+});
 
 // Static frontend assets from client/dist, then index.html for everything
 // else -- 200 for the router's pages and catalog courses (with the course's

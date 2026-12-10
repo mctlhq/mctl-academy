@@ -27,6 +27,7 @@
   "GET /api/admin/stats",
   "ALL /api/*",
   "GET /llms.txt",
+  "GET /.well-known/openai-apps-challenge",
   "ALL /*",
   "GET /*"
 ]

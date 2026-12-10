@@ -124,7 +124,17 @@ const HERMES = {
   response_types: ["code"],
   token_endpoint_auth_method: "none",
 };
-const PUBLIC_VENDORS = [GROK, CURSOR, VSCODE, ANTIGRAVITY, TOWN, HERMES];
+// Served on 2026-12-09.
+const GLAMA = {
+  client_id: "https://glama.ai/api/app/mcp/oauth/client-metadata.json",
+  client_name: "Glama",
+  client_uri: "https://glama.ai/",
+  grant_types: ["authorization_code", "refresh_token"],
+  redirect_uris: ["https://glama.ai/api/app/mcp/oauth/callback"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+const PUBLIC_VENDORS = [GROK, CURSOR, VSCODE, ANTIGRAVITY, TOWN, HERMES, GLAMA];
 const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
 const vendorKey = rsa();
 const JWKS = {
@@ -222,6 +232,10 @@ test("only trusted vendor metadata URLs are accepted", () => {
     "https://agentspodium.com/oauth/mcp/clients/pod-1/a/b.json",
     "https://agentspodium.com/oauth/mcp/clients/../x.json",
     "https://agentspodium.com/oauth/mcp/clients/Pod/x.json",
+    "https://glama.ai/api/app/mcp/oauth/callback",
+    "https://glama.ai/api/app/mcp/oauth/client-metadata.json/x",
+    "https://www.glama.ai/api/app/mcp/oauth/client-metadata.json",
+    "https://glama.ai/oauth/client-metadata.json",
     "https://claude.ai/oauth/client.json",
     "https://claude.ai.evil.example/oauth/x",
     "https://evil.claude.ai/oauth/x",
@@ -315,6 +329,7 @@ for (const { doc, redirectUri } of [
   { doc: ANTIGRAVITY, redirectUri: ANTIGRAVITY.redirect_uris[0] },
   { doc: TOWN, redirectUri: TOWN.redirect_uris[0] },
   { doc: HERMES, redirectUri: HERMES.redirect_uris[0] },
+  { doc: GLAMA, redirectUri: GLAMA.redirect_uris[0] },
 ]) {
   test(`${doc.client_name} connects as a public client via ${redirectUri}`, opt, async () => {
     const u = await authedUser({

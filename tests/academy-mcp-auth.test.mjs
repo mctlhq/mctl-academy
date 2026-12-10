@@ -95,6 +95,7 @@ describe("T2 invariants and the seam", () => {
         "https://antigravity.google",
         "https://www.town.com",
         "https://agentspodium.com",
+        "https://glama.ai",
       ],
       cimdTokenEndpointAuthMethods: ["none", "private_key_jwt"],
       codeChallengeMethods: ["S256"],
