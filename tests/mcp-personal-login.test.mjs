@@ -31,7 +31,7 @@ const { initDb } = await import("../server/db.mjs");
 if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { app } = await import("../server/app.mjs");
-const { authedUser } = await import("./helpers/auth-test-helper.mjs");
+const { authedUser, oauthResourceSeeded } = await import("./helpers/auth-test-helper.mjs");
 const { BASE, RESOURCE, OFFLINE_SCOPE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
 const login = await import("../scripts/lib/mcp-personal-login.mjs");
 const kit = await import("../scripts/lib/mcp-personal-pilot.mjs");
@@ -160,6 +160,7 @@ test(
     const server = login.startCallbackServer({ port: 0, path: "/callback", state, timeoutMs: 10000 });
     const port = await server.listening;
     const redirectUri = `http://127.0.0.1:${port}/callback`;
+    await oauthResourceSeeded();
     await authPool.query(
       `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
        "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")

@@ -23,6 +23,9 @@ export function makeFlow({ app, authPool }) {
   const secrets = new Set();
   /** A public client that must go through the consent page (skipConsent false). */
   async function createClient(clientId, { skipConsent = false } = {}) {
+    // Imported here, not at the top: it loads server/auth.mjs, which must wait for the suite's environment.
+    const { oauthResourceSeeded } = await import("./auth-test-helper.mjs");
+    await oauthResourceSeeded();
     await authPool.query(
       `insert into "oauthClient" (id, "clientId", "redirectUris", "tokenEndpointAuthMethod", "skipConsent",
          "requirePKCE", scopes, "grantTypes", "responseTypes", "createdAt", "updatedAt")

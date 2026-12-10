@@ -23,8 +23,11 @@ if (!db.skip) await initDb();
 const { authPool } = await import("../server/auth.mjs");
 const { waitForConnection } = await import("../server/academy/oauth-client-store.mjs");
 const { app } = await import("../server/app.mjs");
-const { authedUser } = await import("./helpers/auth-test-helper.mjs");
+const { authedUser, oauthResourceSeeded } = await import("./helpers/auth-test-helper.mjs");
 const { REDIRECT, OFFLINE_SCOPE, RESOURCE, makeFlow } = await import("./helpers/mcp-oauth-flow.mjs");
+
+// The CLI runs in its own process and refuses an empty oauthResource.
+if (!db.skip) await oauthResourceSeeded();
 
 after(async () => {
   await authPool.end().catch(() => {});
