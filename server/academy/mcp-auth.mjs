@@ -7,7 +7,7 @@
  * later tasks plug `oauthProvider` into; they must read their values from
  * MCP_AUTH_INVARIANTS and the validated config, never from new literals.
  */
-import { generateDcrClientId } from "./dcr.mjs";
+import { DCR_EXTRA_REDIRECTS_VAR, generateDcrClientId, readExtraRedirectUris } from "./dcr.mjs";
 
 export const MCP_AUTH_FLAG = "ACADEMY_MCP_AUTH";
 export const MCP_ME_PATH = "/mcp/me";
@@ -215,7 +215,7 @@ function readUrl(env, name, isProduction) {
 }
 
 /**
- * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean, practice?: boolean, dcr?: boolean }> }}
+ * @returns {{ problem?: string, config?: Readonly<{ publicBaseUrl: string, authBaseUrl: string, issuerOrigin: string, resource: string, cimd?: boolean, practice?: boolean, dcr?: boolean, dcrRedirectUris?: readonly string[] }> }}
  *   {} when the flag is off, { problem } on a misconfiguration, { config } when valid.
  */
 export function readMcpAuthConfig(env, { isProduction }) {
@@ -256,6 +256,8 @@ export function readMcpAuthConfig(env, { isProduction }) {
       problem: `canonical resource ${JSON.stringify(resource)} does not survive URL normalisation (${JSON.stringify(new URL(resource).href)}); write PUBLIC_BASE_URL in its normalised form`,
     };
   }
+  const extra = env[MCP_DCR_FLAG] === "on" ? readExtraRedirectUris(env[DCR_EXTRA_REDIRECTS_VAR]) : undefined;
+  if (extra?.problem) return { problem: extra.problem };
   return {
     config: Object.freeze({
       publicBaseUrl: pub.value,
@@ -263,7 +265,7 @@ export function readMcpAuthConfig(env, { isProduction }) {
       issuerOrigin: pub.url.origin,
       resource,
       ...(env[MCP_CIMD_FLAG] === "on" ? { cimd: true } : {}),
-      ...(env[MCP_DCR_FLAG] === "on" ? { dcr: true } : {}),
+      ...(extra ? { dcr: true, dcrRedirectUris: extra.uris } : {}),
       ...(env[MCP_PRACTICE_FLAG] === "on" ? { practice: true } : {}),
     }),
   };
@@ -301,7 +303,7 @@ export function mcpAuthProviderOptions(config) {
           allowUnauthenticatedClientRegistration: true,
           generateClientId: generateDcrClientId,
           // RFC 8252: a loopback or private-use redirect makes a native client,
-          // so Claude Code and Cursor need not send application_type.
+          // so Cursor need not send application_type.
           clientRegistrationDefaultApplicationType: "infer",
         }
       : {}),
@@ -335,7 +337,7 @@ export function mcpAuthProviderOptions(config) {
  * @param {{ oauthProvider?: (options: ReturnType<typeof mcpAuthProviderOptions>) => P,
  *           resourcePlugin?: (config: { resource: string }) => R,
  *           cimdPlugin?: () => any,
- *           dcrPlugin?: (config: { dcr?: boolean }) => any }} [deps]
+ *           dcrPlugin?: (config: { dcr?: boolean, dcrRedirectUris?: readonly string[] }) => any }} [deps]
  * @returns {(P | R)[]}
  */
 export function mcpAuthPlugins(mcpAuthConfig, { oauthProvider, resourcePlugin, cimdPlugin, dcrPlugin } = {}) {

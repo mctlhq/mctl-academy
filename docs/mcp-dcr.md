@@ -2,8 +2,8 @@
 
 With `ACADEMY_MCP_DCR=on` (and `ACADEMY_MCP_AUTH=on`), a host that can only
 register dynamically (RFC 7591) can connect to the personal endpoint. These
-hosts are Cursor, Gemini and other Google custom connectors, Notion, Rayrun
-and the mcp.mctl.ai portal. The owner chose them on 2026-12-06. Hosts that
+hosts are the mcp.mctl.ai portal, the Cursor desktop app and Google custom
+connectors. The owner limited the list to them on 2026-12-10. Hosts that
 publish a client metadata document keep using CIMD (`docs/mcp-cimd.md`).
 
 The flag is off by default. With it off, `registration_endpoint` is absent from
@@ -18,16 +18,19 @@ Registration is unauthenticated, so the server fixes everything a client gets
 - `token_endpoint_auth_method` must be `none`. An absent value is refused,
   because RFC 7591 defaults it to `client_secret_basic`. No secret is ever
   issued, and PKCE S256 is required as for every client.
-- The request may not carry `client_secret`, `jwks`, `jwks_uri`, `contacts`,
-  `software_statement`, `resources`, `require_pkce`, `skip_consent` or the
-  logout fields.
+- Only these fields reach the provider: `redirect_uris`,
+  `token_endpoint_auth_method`, `grant_types`, `response_types`, `scope`,
+  `application_type` (`web` or `native`) and the text fields below. Any other
+  field is dropped, as RFC 7591 section 2 asks.
+- A field that would change what the client is gets a refusal instead:
+  `client_secret`, `jwks`, `jwks_uri`, `contacts`, `software_statement`,
+  `resources`, `subject_type`, `require_pkce`, `skip_consent`,
+  `dpop_bound_access_tokens` and the logout fields.
 - `grant_types` is a subset of `authorization_code` and `refresh_token`.
   `response_types` may only be `code`. `scope` is a subset of the server's
-  scopes.
+  baseline scopes; a practice scope is refused here and at authorize.
 - The request may list 1 to `MAX_REDIRECT_URIS` redirect URIs. Each one must
-  match `DCR_REDIRECT_ALLOWLIST` or be a loopback URI. A loopback URI is
-  `http://127.0.0.1`, `[::1]` or `localhost`, with an explicit port and a
-  path. Loopback and private-use schemes register as `native` clients.
+  be on the allowlist below; one that is not refuses the whole registration.
 - The text fields (`client_name`, `client_uri` and the like) have a length cap.
 
 The client is linked to the one resource, `/mcp/me`. Its id is `dcr_` followed
@@ -37,34 +40,50 @@ class to a public client with no discovery, keys, owner or consent skip.
 
 ## Redirect allowlist
 
-| Host | Entry |
+| Host | Redirect URIs |
 | --- | --- |
-| Cursor | `https://www.cursor.com/agents/mcp/oauth/callback`, `cursor://anysphere.cursor-mcp/oauth/callback` |
-| Google custom connectors | `https://oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/user_bound_custom-mcp-*` |
-| Notion | `https://app.notion.com/*` |
-| Rayrun | `https://ray.run/*` |
-| mcp.mctl.ai portal | `https://mcp.mctl.ai/servers-callback` |
+| mcp.mctl.ai portal | `https://mcp.mctl.ai/servers-callback`, plus its dashboard callback from the environment (below) |
+| Cursor desktop | `http://localhost:8787/callback`, `https://www.cursor.com/agents/mcp/oauth/callback`, `cursor://anysphere.cursor-mcp/oauth/callback` |
+| Google custom connectors | `https://oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/user_bound_custom-mcp-<id>` |
 
-An entry that ends in `*` is a prefix, as in mctl-api's
-`OAUTH_ALLOWED_REDIRECT_URIS`. A URI matches a prefix only if it is already in
-normalised form and contains no `/..` segment. Fragments, userinfo, whitespace
-and URIs longer than `MAX_URI_LENGTH` are refused.
+A URI is compared as an exact string. The one variable part is Google's `<id>`:
+Google assigns it per user, so it cannot be listed, and it must be a single
+path segment of at most 128 letters, digits, `_` or `-`. There is no entry for a
+whole host, and no other loopback URI is accepted. Cursor and Google send all
+their callbacks in one registration, so every one of them has to be listed.
 
-The Notion and Rayrun entries cover their whole host, because nobody has
-recorded their exact callbacks. Each accepted registration logs
-`dcr_register_accepted` with its redirect URIs. Narrow these two entries to the
-observed paths once they appear.
+A client with a loopback or private-use callback registers as `native`. For
+such a client the provider ignores the loopback port at authorize (RFC 8252
+section 7.3), so Cursor's callback may come back on another port of `localhost`.
 
-One entry is deliberately missing: the Cloudflare dashboard MCP portal
-callback. It contains the Cloudflare account id, and this repository is public.
-Adding it needs an owner decision.
+### The portal's dashboard callback
+
+In automatic mode the portal's admin sign-in registers two callbacks:
+`servers-callback` and one on the Cloudflare dashboard. The second contains the
+Cloudflare account id, and this repository is public, so it is read from the
+environment:
+
+```
+ACADEMY_MCP_DCR_REDIRECT_URIS=https://dash.cloudflare.com/<account-id>/one/access-controls/ai-controls/mcp-server/oauth-callback/<server-id>
+```
+
+The value is a comma-separated list of at most `MAX_REDIRECT_URIS` exact
+redirect URIs. It is unset by default, and read only with `ACADEMY_MCP_DCR=on`.
+Each entry must be an `https:` URL in its normalised form, with a path and
+without userinfo, query, fragment or wildcard. Any other value stops the boot;
+the message names the entry by its position and does not print it. Without this
+variable the portal's registration is refused with `invalid_redirect_uri`.
+
+Each accepted registration logs `dcr_register_accepted` with the allowlist
+entries it matched. A Google id and a URI from the environment are not logged.
 
 ## Abuse controls
 
 - **Rate limit.** Each client address may register `registerRateMax` times
   (10) per rate window. The limiter is the same in-process one the token
   endpoint uses.
-- **Size caps.** Registrations have caps on the number of redirect URIs, on
+- **Size caps.** A registration body over 8 KB is refused with 413.
+  Registrations also have caps on the number of redirect URIs, on
   URI length and on text field length.
 - **Sweep.** The ledger sweep deletes a dynamic client once it is older than
   24 hours and has no consent, access token, refresh token or grant. It
@@ -89,8 +108,8 @@ To roll back, unset `ACADEMY_MCP_DCR` or set it to anything other than `on`,
 then redeploy. That has these effects:
 
 - registration closes and the metadata stops advertising it;
-- every stored `dcr_` client is refused at authorize, token, revoke and
-  consent;
+- every stored `dcr_` client is refused at authorize, token, revoke, consent
+  and continue;
 - the bearer check refuses tokens already issued to dynamic clients, so users
   connected through them are cut off immediately.
 

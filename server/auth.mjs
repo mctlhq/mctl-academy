@@ -456,7 +456,7 @@ export const auth = betterAuth({
       cimdPlugin: () => cimd(academyCimdOptions()),
       // The parameter is annotated so the arrow is not context-sensitive: an
       // untyped one defers inference and loses the provider's endpoints from auth.api.
-      dcrPlugin: (/** @type {{ dcr?: boolean }} */ config) =>
+      dcrPlugin: (/** @type {{ dcr?: boolean, dcrRedirectUris?: readonly string[] }} */ config) =>
         academyDcrPlugin(config, { createAuthMiddleware, APIError }),
     }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),

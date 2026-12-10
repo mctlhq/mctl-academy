@@ -50,6 +50,7 @@ import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widg
 import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log.mjs";
 import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS } from "./academy/mcp-auth.mjs";
+import { MAX_BODY_BYTES, readBounded } from "./academy/mcp-guards.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
 import {
   MOCK_SESSIONS_FLAG,
@@ -221,7 +222,19 @@ try {
         max: MCP_AUTH_INVARIANTS.registerRateMax,
         store: new Map(),
       });
-      app.on("POST", "/api/auth/oauth2/register", registerLimiter);
+      // /api/auth has no body cap of its own, and this path takes anyone's body.
+      const registerBodyLimit = async (c, next) => {
+        const text = await readBounded(c.req.raw, MAX_BODY_BYTES);
+        if (text === null) {
+          return c.json(
+            { error: "invalid_client_metadata", error_description: "request body too large" },
+            413,
+          );
+        }
+        c.req.raw = new Request(c.req.raw, { body: text });
+        return next();
+      };
+      app.on("POST", "/api/auth/oauth2/register", registerLimiter, registerBodyLimit);
       console.log("[mcp-auth] dynamic client registration: on");
     }
   } else {

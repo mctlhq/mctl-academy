@@ -6,6 +6,9 @@
  * existing constraints already forbid a secret and every non-public method on a
  * non-discovered client; this one also keeps a dcr_ id out of the CIMD and
  * operator shapes and ties it to an index the sweep can use.
+ *
+ * The note in 1755200000000 that name, uri and icon are operator-set does not
+ * hold for this class: there they are whatever the caller sent, length-capped.
  */
 export const shorthands = undefined;
 

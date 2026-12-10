@@ -12,6 +12,10 @@ if (db.url) process.env.DATABASE_URL = db.url;
 process.env.ACADEMY_MCP = "on";
 process.env.ACADEMY_MCP_AUTH = "on";
 process.env.ACADEMY_MCP_DCR = "on";
+// The shape of the portal's admin callback; the account id is a placeholder.
+const DASHBOARD =
+  "https://dash.cloudflare.com/ACCOUNT_ID/one/access-controls/ai-controls/mcp-server/oauth-callback/academy";
+process.env.ACADEMY_MCP_DCR_REDIRECT_URIS = DASHBOARD;
 process.env.PUBLIC_BASE_URL = "http://localhost:8080";
 process.env.BETTER_AUTH_URL = "http://localhost:8080";
 process.env.GITHUB_CLIENT_ID ||= "ci-dummy-client-id";
@@ -27,6 +31,7 @@ const { authPool } = await import("../server/auth.mjs");
 const { createBearerVerifier, hashBearer } = await import("../server/academy/bearer.mjs");
 const { isIssuedDcrClientId } = await import("../server/academy/dcr.mjs");
 const { MCP_AUTH_INVARIANTS } = await import("../server/academy/mcp-auth.mjs");
+const { MAX_BODY_BYTES } = await import("../server/academy/mcp-guards.mjs");
 const { runLedgerSweep } = await import("../server/academy/oauth-ledger-sweep.mjs");
 const { authedUser } = await import("./helpers/auth-test-helper.mjs");
 const { BASE, OFFLINE_SCOPE, RESOURCE, makeFlow, pkce } = await import("./helpers/mcp-oauth-flow.mjs");
@@ -47,9 +52,22 @@ async function register(body, ip = `203.0.113.${(ipSeq++ % 250) + 1}`) {
   });
   return { status: res.status, json: await res.json().catch(() => ({})) };
 }
-const publicClient = (redirect, extra = {}) => ({
+const PORTAL = "https://mcp.mctl.ai/servers-callback";
+const LOOPBACK = "http://localhost:8787/callback";
+const CURSOR = [
+  LOOPBACK,
+  "https://www.cursor.com/agents/mcp/oauth/callback",
+  "cursor://anysphere.cursor-mcp/oauth/callback",
+];
+const GOOGLE = ["", "-sandbox", "-test"].flatMap((env) =>
+  ["r", "a"].map(
+    (kind) => `https://oauth-redirect${env}.googleusercontent.com/${kind}/user_bound_custom-mcp-abc`,
+  ),
+);
+/** @param {string | string[]} redirects */
+const publicClient = (redirects, extra = {}) => ({
   client_name: "Test host",
-  redirect_uris: [redirect],
+  redirect_uris: [redirects].flat(),
   token_endpoint_auth_method: "none",
   grant_types: ["authorization_code", "refresh_token"],
   response_types: ["code"],
@@ -95,19 +113,20 @@ test("the AS metadata advertises the registration endpoint and only public clien
   assert.deepEqual(m.token_endpoint_auth_methods_supported, ["none"]);
 });
 
-for (const redirect of [
-  "https://www.cursor.com/agents/mcp/oauth/callback",
-  "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-abc",
-  "https://app.notion.com/oauth/callback",
-  "https://ray.run/oauth/callback",
-  "https://mcp.mctl.ai/servers-callback",
-  "http://127.0.0.1:33418/callback",
-]) {
-  test(`a host on ${redirect} registers and connects`, opt, async () => {
-    const r = await register(publicClient(redirect));
+// Each host with the set of callbacks it sends in one registration, and the type the server infers.
+for (const [host, redirects, type] of /** @type {[string, string[], string][]} */ ([
+  ["the portal", [PORTAL, DASHBOARD], "web"],
+  ["cursor desktop", CURSOR, "native"],
+  ["cursor scheme only", [CURSOR[2]], "native"],
+  ["google", GOOGLE, "web"],
+])) {
+  test(`${host} registers its callbacks and connects on each`, opt, async () => {
+    const logFrom = logged.length;
+    const r = await register(publicClient(redirects));
     assert.equal(r.status, 201, JSON.stringify(r.json));
     assert.equal(isIssuedDcrClientId(r.json.client_id), true, r.json.client_id);
     assert.equal(r.json.client_secret, undefined);
+    assert.equal(r.json.application_type, type);
     assert.equal(r.json.token_endpoint_auth_method, "none");
     const row = (
       await authPool.query(
@@ -119,44 +138,72 @@ for (const redirect of [
     assert.deepEqual([row.k, row.m, row.d], [null, "none", null]);
     assert.notEqual(row.s, true);
     assert.deepEqual([...row.scopes].sort(), [...MCP_AUTH_INVARIANTS.scopes].sort());
-    const u = await authedUser({ githubLogin: `dcr-${new URL(redirect).hostname.replace(/\W+/g, "-")}` });
-    const t = await connect(u, r.json.client_id, redirect);
-    assert.equal((await tools(t.access_token)).status, 200);
-    assert.ok(logged.some((l) => l.includes("dcr_register_accepted") && l.includes(redirect)));
+    const u = await authedUser({ githubLogin: `dcr-${host.replace(/\W+/g, "-")}` });
+    for (const redirect of redirects) {
+      const t = await connect(u, r.json.client_id, redirect);
+      assert.equal((await tools(t.access_token)).status, 200, redirect);
+    }
+    const lines = logged.slice(logFrom).filter((l) => l.includes("dcr_register_accepted"));
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(logged.slice(logFrom).join("\n"), /ACCOUNT_ID|user_bound_custom-mcp-abc/);
   });
 }
 
-test("the private-use Cursor scheme registers as a native client without saying so", opt, async () => {
-  const r = await register(publicClient("cursor://anysphere.cursor-mcp/oauth/callback"));
+test("an unknown registration field is dropped and an oversized body is refused", opt, async () => {
+  const r = await register(
+    publicClient(PORTAL, { metadata: { note: "unlisted" }, enable_end_session: true }),
+  );
   assert.equal(r.status, 201, JSON.stringify(r.json));
-  assert.equal(r.json.application_type, "native");
+  const row = (await authPool.query(`select * from "oauthClient" where "clientId" = $1`, [r.json.client_id]))
+    .rows[0];
+  assert.doesNotMatch(JSON.stringify(row), /unlisted/);
+  assert.notEqual(row.enableEndSession, true);
+
+  const big = publicClient(PORTAL, { metadata: { note: "x".repeat(MAX_BODY_BYTES) } });
+  const before = (await authPool.query(`select count(*)::int n from "oauthClient"`)).rows[0].n;
+  const refused = await register(big);
+  assert.equal(refused.status, 413, JSON.stringify(refused.json));
+  assert.equal(refused.json.error, "invalid_client_metadata");
+  // Chunked, so no content-length says how large it is.
+  const chunked = await app.request(
+    "/api/auth/oauth2/register",
+    /** @type {any} */ ({
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": flow.nextIp() },
+      body: new Blob([JSON.stringify(big)]).stream(),
+      duplex: "half",
+    }),
+  );
+  assert.equal(chunked.status, 413);
+  const afterCount = (await authPool.query(`select count(*)::int n from "oauthClient"`)).rows[0].n;
+  assert.equal(afterCount, before);
+});
+
+test("no other spelling of the registration path gets past its limits", opt, async () => {
+  for (const path of ["register/", "%72egister", "/register", "register//", "x/../register;a"]) {
+    const res = await app.request(`/api/auth/oauth2/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": flow.nextIp() },
+      body: JSON.stringify(publicClient(PORTAL)),
+    });
+    assert.notEqual(res.status, 201, path);
+  }
 });
 
 test("refused registrations store nothing", opt, async () => {
   const before = (await authPool.query(`select count(*)::int n from "oauthClient"`)).rows[0].n;
   for (const [body, error] of [
     [publicClient("https://evil.example/cb"), "invalid_redirect_uri"],
+    [publicClient([PORTAL, "http://127.0.0.1:9/cb"]), "invalid_redirect_uri"],
     [
-      publicClient("http://127.0.0.1:9/cb", { token_endpoint_auth_method: "client_secret_basic" }),
+      publicClient(LOOPBACK, { token_endpoint_auth_method: "client_secret_basic" }),
       "invalid_client_metadata",
     ],
-    [
-      { ...publicClient("http://127.0.0.1:9/cb"), token_endpoint_auth_method: undefined },
-      "invalid_client_metadata",
-    ],
-    [
-      publicClient("http://127.0.0.1:9/cb", { jwks_uri: "https://evil.example/jwks" }),
-      "invalid_client_metadata",
-    ],
-    [publicClient("http://127.0.0.1:9/cb", { scope: "openid email" }), "invalid_scope"],
-    [
-      publicClient("http://127.0.0.1:9/cb", { resources: ["https://evil.example/mcp"] }),
-      "invalid_client_metadata",
-    ],
-    [
-      publicClient("http://127.0.0.1:9/cb", { grant_types: ["client_credentials"] }),
-      "invalid_client_metadata",
-    ],
+    [{ ...publicClient(LOOPBACK), token_endpoint_auth_method: undefined }, "invalid_client_metadata"],
+    [publicClient(LOOPBACK, { jwks_uri: "https://evil.example/jwks" }), "invalid_client_metadata"],
+    [publicClient(LOOPBACK, { scope: "openid email" }), "invalid_scope"],
+    [publicClient(LOOPBACK, { resources: ["https://evil.example/mcp"] }), "invalid_client_metadata"],
+    [publicClient(LOOPBACK, { grant_types: ["client_credentials"] }), "invalid_client_metadata"],
   ]) {
     const r = await register(body);
     assert.equal(r.status, 400, JSON.stringify(body));
@@ -167,7 +214,7 @@ test("refused registrations store nothing", opt, async () => {
 });
 
 test("authorize refuses a redirect URI the client did not register", opt, async () => {
-  const r = await register(publicClient("https://mcp.mctl.ai/servers-callback"));
+  const r = await register(publicClient(PORTAL));
   assert.equal(r.status, 201);
   const u = await authedUser({ githubLogin: "dcr-wrong-redirect" });
   const a = await flow.authorize(u.cookie, r.json.client_id, {
@@ -176,21 +223,21 @@ test("authorize refuses a redirect URI the client did not register", opt, async 
     code_challenge_method: "S256",
   });
   assert.equal(a.params.get("code"), null);
-  assert.ok(!a.loc || !a.loc.startsWith("https://www.cursor.com"), a.loc ?? "");
+  assert.ok(!a.loc || new URL(a.loc, BASE).origin === BASE, a.loc ?? "");
 });
 
 test("registration is rate limited per client address", opt, async () => {
   const ip = "192.0.2.77";
   const statuses = [];
   for (let i = 0; i <= MCP_AUTH_INVARIANTS.registerRateMax; i++) {
-    statuses.push((await register(publicClient("http://127.0.0.1:9/cb"), ip)).status);
+    statuses.push((await register(publicClient(LOOPBACK), ip)).status);
   }
   assert.equal(statuses.filter((s) => s === 201).length, MCP_AUTH_INVARIANTS.registerRateMax);
   assert.equal(statuses.at(-1), 429);
 });
 
 test("revoke in Connected apps and operator disable cut a dynamic client off", opt, async () => {
-  const redirect = "http://127.0.0.1:4545/cb";
+  const redirect = LOOPBACK;
   const r = await register(publicClient(redirect));
   const u = await authedUser({ githubLogin: "dcr-revoke" });
   const t = await connect(u, r.json.client_id, redirect);
@@ -213,7 +260,7 @@ test("revoke in Connected apps and operator disable cut a dynamic client off", o
 });
 
 test("with DCR off the bearer check refuses a dynamic client's token", opt, async () => {
-  const redirect = "http://127.0.0.1:4546/cb";
+  const redirect = LOOPBACK;
   const r = await register(publicClient(redirect));
   const u = await authedUser({ githubLogin: "dcr-flag-off-bearer" });
   const t = await connect(u, r.json.client_id, redirect);
@@ -242,11 +289,11 @@ test("the database holds the dcr_ class to a public client", opt, async () => {
 });
 
 test("the sweep removes idle dynamic clients and keeps used and fresh ones", opt, async () => {
-  const idle = await register(publicClient("http://127.0.0.1:4547/cb"));
-  const fresh = await register(publicClient("http://127.0.0.1:4548/cb"));
-  const used = await register(publicClient("http://127.0.0.1:4549/cb"));
+  const idle = await register(publicClient(LOOPBACK));
+  const fresh = await register(publicClient(LOOPBACK));
+  const used = await register(publicClient(LOOPBACK));
   const u = await authedUser({ githubLogin: "dcr-sweep" });
-  await connect(u, used.json.client_id, "http://127.0.0.1:4549/cb");
+  await connect(u, used.json.client_id, LOOPBACK);
   await authPool.query(
     `update "oauthClient" set "createdAt" = now() - interval '2 days' where "clientId" = any($1)`,
     [[idle.json.client_id, used.json.client_id]],
@@ -267,7 +314,7 @@ test(
   async () => {
     const { randomUUID } = await import("node:crypto");
     for (const kind of ["consent", "grant", "access", "refresh"]) {
-      const reg = await register(publicClient("http://127.0.0.1:4550/cb"));
+      const reg = await register(publicClient(LOOPBACK));
       const clientId = reg.json.client_id;
       const u = await authedUser({ githubLogin: `dcr-keep-${kind}` });
       const { userId } = u;

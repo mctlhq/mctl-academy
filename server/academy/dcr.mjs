@@ -1,17 +1,17 @@
 /**
  * Dynamic Client Registration (RFC 7591) for the personal endpoint, behind
- * ACADEMY_MCP_DCR=on. For hosts that only register dynamically (Cursor, Gemini
- * custom connectors, Notion, Rayrun, the mcp.mctl.ai portal). Unauthenticated
+ * ACADEMY_MCP_DCR=on. For hosts that only register dynamically (the mcp.mctl.ai
+ * portal, the Cursor desktop app, Google custom connectors). Unauthenticated
  * registration is allowed, so everything a registration may ask for is fixed
  * here: a public PKCE client, the one resource, the server's scopes, and redirect
- * URIs on `DCR_REDIRECT_ALLOWLIST` or on loopback.
+ * URIs named in advance (`matchDcrRedirectUri`).
  *
  * A dynamic client is recognised by its id alone: `generateClientId` gives it
  * the `dcr_` prefix, which neither an operator id (`CLIENT_ID_RE`, no
  * underscore) nor a CIMD id (an https URL) can carry, and migration
  * 1756100000000 holds that class to a public client without discovery. With the
  * flag off the bearer check refuses its tokens and the guard below refuses it at
- * authorize, token and revoke, so turning the flag off cuts such clients off at
+ * every path of `DCR_GUARDED_PATHS`, so turning the flag off cuts such clients off at
  * once, as for CIMD.
  */
 import { randomBytes } from "node:crypto";
@@ -37,70 +37,104 @@ export function isIssuedDcrClientId(value) {
 }
 
 /**
- * Redirect URIs a dynamic client may register. An entry is an exact URI, or a
- * prefix when it ends in `*` (the semantics of mctl-api's
- * OAUTH_ALLOWED_REDIRECT_URIS). Added only by a reviewed PR; the owner chose
- * these hosts on 2026-12-06.
- *
- * Left out: the Cloudflare dashboard portal callback, because it carries the
- * account id and this repository is public.
+ * Redirect URIs a dynamic client may register, compared as exact strings. Added
+ * only by a reviewed PR; the owner limited the hosts to these on 2026-12-10.
  */
 export const DCR_REDIRECT_ALLOWLIST = Object.freeze([
-  // Cursor: the hosted agent callback and the desktop app's private-use scheme.
+  // The mcp.mctl.ai portal. Its admin sign-in also registers a Cloudflare
+  // dashboard callback, which carries the account id: DCR_EXTRA_REDIRECTS_VAR.
+  "https://mcp.mctl.ai/servers-callback",
+  // The Cursor desktop app sends all three in one registration, and one refused
+  // URI refuses the whole registration.
+  "http://localhost:8787/callback",
   "https://www.cursor.com/agents/mcp/oauth/callback",
   "cursor://anysphere.cursor-mcp/oauth/callback",
-  // Gemini and other Google custom connectors, scoped to the per-user path.
-  "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*",
-  "https://oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*",
-  "https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-*",
-  "https://oauth-redirect-sandbox.googleusercontent.com/a/user_bound_custom-mcp-*",
-  "https://oauth-redirect-test.googleusercontent.com/r/user_bound_custom-mcp-*",
-  "https://oauth-redirect-test.googleusercontent.com/a/user_bound_custom-mcp-*",
-  // Notion and Rayrun: host-wide, as on tg.mctl.ai and alice, because their
-  // exact callbacks were never recorded. Accepted registrations are logged so
-  // these can be narrowed to the observed path.
-  "https://app.notion.com/*",
-  "https://ray.run/*",
-  // The mcp.mctl.ai portal.
-  "https://mcp.mctl.ai/servers-callback",
 ]);
 
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
-// eslint-disable-next-line no-control-regex
-const CONTROL_RE = /[\u0000-\u001f\u007f\s]/;
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+/**
+ * Google custom connectors: the last path segment is an id Google assigns per
+ * user, so no exact string can be listed. Everything before it is fixed, and the
+ * id is one segment of plain characters. Google registers the six variants together.
+ */
+const GOOGLE_REDIRECT_RE =
+  /^https:\/\/oauth-redirect(?:-sandbox|-test)?\.googleusercontent\.com\/[ra]\/user_bound_custom-mcp-[A-Za-z0-9_-]{1,128}$/;
 
-/** @param {unknown} uri @returns {boolean} */
-export function isAllowedDcrRedirectUri(uri, allowlist = DCR_REDIRECT_ALLOWLIST) {
-  if (typeof uri !== "string" || uri === "" || uri.length > MAX_URI_LENGTH) return false;
-  if (CONTROL_RE.test(uri) || uri.includes("#")) return false;
-  let url;
+/**
+ * More exact redirect URIs, comma-separated, for a callback that must not be in
+ * this public repository. Read only with ACADEMY_MCP_DCR=on; unset by default.
+ */
+export const DCR_EXTRA_REDIRECTS_VAR = "ACADEMY_MCP_DCR_REDIRECT_URIS";
+
+/**
+ * A problem names the entry by position, never by value: the value may carry an account id.
+ * @param {string | undefined} value
+ * @returns {{ problem?: string, uris?: readonly string[] }}
+ */
+export function readExtraRedirectUris(value) {
+  if (value === undefined || value.trim() === "") return { uris: Object.freeze([]) };
+  const uris = value.split(",").map((v) => v.trim());
+  if (uris.length > MAX_REDIRECT_URIS) {
+    return { problem: `${DCR_EXTRA_REDIRECTS_VAR} may list at most ${MAX_REDIRECT_URIS} redirect URIs` };
+  }
+  const bad = uris.findIndex((uri) => !isExactHttpsCallback(uri));
+  if (bad !== -1) {
+    return {
+      problem: `${DCR_EXTRA_REDIRECTS_VAR} entry ${bad + 1} must be one exact https: URL in its normalised form, with a path and without userinfo, query, fragment or wildcard`,
+    };
+  }
+  return { uris: Object.freeze(uris) };
+}
+
+/** @param {string} uri */
+function isExactHttpsCallback(uri) {
+  if (uri.length > MAX_URI_LENGTH || /[*?#]/.test(uri)) return false;
   try {
-    url = new URL(uri);
+    const url = new URL(uri);
+    return (
+      url.protocol === "https:" && url.href === uri && !url.username && !url.password && url.pathname !== "/"
+    );
   } catch {
     return false;
   }
-  if (url.username || url.password) return false;
-  // Loopback (RFC 8252 7.3): a native client on the user's own machine, with an
-  // explicit port and a path. Claude Code and MCP Inspector register this way.
-  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) {
-    return url.port !== "" && url.pathname !== "/" && !url.search && url.href === uri;
-  }
-  for (const entry of allowlist) {
-    if (entry.endsWith("*")) {
-      const prefix = entry.slice(0, -1);
-      // The prefix must survive normalisation unchanged, so "../" cannot climb
-      // out of it and a different spelling of the host cannot match.
-      if (uri.startsWith(prefix) && url.href === uri && !url.pathname.includes("/..")) return true;
-    } else if (uri === entry) {
-      return true;
-    }
-  }
-  return false;
 }
 
+/**
+ * Which allowlist entry admits a redirect URI, or null. The answer is safe to
+ * log: it never carries a per-user Google id or a configured URI.
+ * @param {unknown} uri
+ * @param {readonly string[]} [extra] the URIs of DCR_EXTRA_REDIRECTS_VAR
+ * @returns {string | null}
+ */
+export function matchDcrRedirectUri(uri, extra = []) {
+  if (typeof uri !== "string") return null;
+  if (DCR_REDIRECT_ALLOWLIST.includes(uri)) return uri;
+  if (GOOGLE_REDIRECT_RE.test(uri)) return "google-custom-connector";
+  return extra.includes(uri) ? DCR_EXTRA_REDIRECTS_VAR : null;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const ALLOWED_GRANTS = new Set(["authorization_code", "refresh_token"]);
+const TEXT_FIELDS = [
+  "client_name",
+  "client_uri",
+  "logo_uri",
+  "tos_uri",
+  "policy_uri",
+  "software_id",
+  "software_version",
+];
+/** The only fields the provider ever sees. Any other is dropped, as RFC 7591 section 2 asks. */
+const PASSED_FIELDS = new Set([
+  "redirect_uris",
+  "token_endpoint_auth_method",
+  "grant_types",
+  "response_types",
+  "scope",
+  "application_type",
+  ...TEXT_FIELDS,
+]);
+/** Refused rather than dropped: a client that asks for one of these would not get what it expects. */
 const FORBIDDEN_FIELDS = [
   "client_secret",
   "client_secret_expires_at",
@@ -109,9 +143,11 @@ const FORBIDDEN_FIELDS = [
   "contacts",
   "software_statement",
   "backchannel_logout_uri",
+  "backchannel_logout_session_required",
   "post_logout_redirect_uris",
   "resources",
   "subject_type",
+  "dpop_bound_access_tokens",
   "require_pkce",
   "skip_consent",
 ];
@@ -120,9 +156,10 @@ const FORBIDDEN_FIELDS = [
  * Policy for one registration body. Returns null when it may be passed to the
  * provider, or `{ error, description }` for a 400.
  * @param {unknown} body
+ * @param {readonly string[]} [extraRedirectUris] the URIs of DCR_EXTRA_REDIRECTS_VAR
  * @returns {null | { error: "invalid_client_metadata" | "invalid_redirect_uri" | "invalid_scope", description: string }}
  */
-export function checkDcrRegistration(body) {
+export function checkDcrRegistration(body, extraRedirectUris = []) {
   const bad = (description) => ({ error: /** @type {const} */ ("invalid_client_metadata"), description });
   if (!body || typeof body !== "object" || Array.isArray(body)) return bad("body must be a JSON object");
   const b = /** @type {Record<string, unknown>} */ (body);
@@ -147,7 +184,7 @@ export function checkDcrRegistration(body) {
     };
   }
   for (const u of uris) {
-    if (!isAllowedDcrRedirectUri(u)) {
+    if (matchDcrRedirectUri(u, extraRedirectUris) === null) {
       return {
         error: "invalid_redirect_uri",
         description: "redirect URI is not allowed for dynamic registration",
@@ -171,15 +208,10 @@ export function checkDcrRegistration(body) {
       return { error: "invalid_scope", description: "scope is not offered by this server" };
     }
   }
-  for (const f of [
-    "client_name",
-    "client_uri",
-    "logo_uri",
-    "tos_uri",
-    "policy_uri",
-    "software_id",
-    "software_version",
-  ]) {
+  if (b.application_type !== undefined && b.application_type !== "web" && b.application_type !== "native") {
+    return bad("application_type must be web or native");
+  }
+  for (const f of TEXT_FIELDS) {
     const v = b[f];
     if (v !== undefined && (typeof v !== "string" || v.length > MAX_URI_LENGTH || CONTROL_CHAR_RE.test(v))) {
       return bad(`${f} must be a string of at most ${MAX_URI_LENGTH} characters`);
@@ -188,7 +220,10 @@ export function checkDcrRegistration(body) {
   return null;
 }
 
-/** Where a request names its client: the parsed body for POST token and revoke, the query otherwise. */
+/**
+ * Where a request names its client: the parsed body for POST token and revoke,
+ * the signed query in `oauth_query` for consent and continue, the query otherwise.
+ */
 function requestClientIds(ctx) {
   const ids = [];
   for (const src of [ctx.query, ctx.body]) {
@@ -196,6 +231,8 @@ function requestClientIds(ctx) {
     if (Array.isArray(v)) ids.push(...v);
     else if (v !== undefined) ids.push(v);
   }
+  const signed = ctx.body && typeof ctx.body === "object" ? ctx.body.oauth_query : undefined;
+  if (typeof signed === "string") ids.push(...new URLSearchParams(signed).getAll("client_id"));
   return ids.map((v) => (typeof v === "string" ? v : String(v)));
 }
 
@@ -214,7 +251,7 @@ export const DCR_PLUGIN_ID = "academy-mcp-dcr";
  * dynamic client. The library is passed in, so this file keeps no better-auth
  * import of its own beyond the shared helpers.
  *
- * @param {{ dcr?: boolean }} config
+ * @param {{ dcr?: boolean, dcrRedirectUris?: readonly string[] }} config
  * @param {{ createAuthMiddleware: any, APIError: any, log?: (line: string) => void }} lib
  */
 export function academyDcrPlugin(config, { createAuthMiddleware, APIError, log = console.log }) {
@@ -223,7 +260,7 @@ export function academyDcrPlugin(config, { createAuthMiddleware, APIError, log =
     before.push({
       matcher: (ctx) => ctx.path === "/oauth2/register",
       handler: createAuthMiddleware(async (ctx) => {
-        const problem = checkDcrRegistration(ctx.body);
+        const problem = checkDcrRegistration(ctx.body, config.dcrRedirectUris);
         if (problem) {
           log(
             JSON.stringify({
@@ -235,13 +272,13 @@ export function academyDcrPlugin(config, { createAuthMiddleware, APIError, log =
           );
           throw new APIError("BAD_REQUEST", { error: problem.error, error_description: problem.description });
         }
-        // Redirect URIs are allowlisted, so this line names hosts and paths of
-        // vendors, never of a learner. It is how the host-wide entries are narrowed.
+        // In place: what a hook returns is merged into the body, so a field cannot be taken out that way.
+        for (const key of Object.keys(ctx.body)) if (!PASSED_FIELDS.has(key)) delete ctx.body[key];
         log(
           JSON.stringify({
             level: "info",
             msg: "dcr_register_accepted",
-            redirect_uris: ctx.body.redirect_uris,
+            redirects: ctx.body.redirect_uris.map((u) => matchDcrRedirectUri(u, config.dcrRedirectUris)),
           }),
         );
       }),

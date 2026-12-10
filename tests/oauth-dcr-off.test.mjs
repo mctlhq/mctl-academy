@@ -33,7 +33,7 @@ const flow = makeFlow({ app, authPool });
 
 test("registration answers exactly like any other blocked path", opt, async () => {
   const body = JSON.stringify({
-    redirect_uris: ["http://127.0.0.1:9/cb"],
+    redirect_uris: ["https://mcp.mctl.ai/servers-callback"],
     token_endpoint_auth_method: "none",
   });
   const req = (path) =>
