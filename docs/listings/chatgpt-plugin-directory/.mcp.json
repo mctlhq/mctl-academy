@@ -10,7 +10,9 @@
             "tokenUrl": "https://academy.mctl.ai/api/auth/oauth2/token",
             "client": {
               "mode": "cimd"
-            }
+            },
+            "resource": "https://academy.mctl.ai/mcp/me",
+            "defaultScopes": ["academy:progress.read", "offline_access"]
           }
         }
       }
