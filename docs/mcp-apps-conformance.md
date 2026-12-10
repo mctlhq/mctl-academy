@@ -8,7 +8,7 @@ quoted in YAML (`"on"`); anything else is off. `ACADEMY_MCP_APPS=on` without
 
 | Item | Value |
 | --- | --- |
-| Resource | `ui://academy/app/1.0.0`, `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
+| Resource | `ui://academy/app/1.1.0` linked by both tools, `1.0.0` still served; `text/html;profile=mcp-app`; immutable, every byte change gets a new version |
 | Source | `server/academy/catalog-widget.html`, hand-written, shipped as is; SHA-256 pinned per URI in the server test |
 | Linked tools | `academy_catalog`, `academy_course` on anonymous `/mcp` only |
 | CSP metadata | empty `connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`; `prefersBorder` |
@@ -143,6 +143,28 @@ remount without a result. No schema validation error, no CSP violation, no
 request from the iframe; a mutated view that fetches turned the CSP check red.
 The harness is not part of the repository. Not covered: the double-iframe proxy
 of web hosts, any commercial host, and the two timeouts (unit-tested only).
+
+## Catalogue version 1.1.0: the MCTL palette
+
+`ui://academy/app/1.1.0` (`server/academy/catalog-branded-widget.html`, SHA-256
+pinned in `tests/academy-mcp-apps.test.mjs`) is linked by `academy_catalog` and
+`academy_course` instead of `1.0.0`; `1.0.0` stays served unchanged for hosts
+that cached the earlier tool list. It sends the same messages and requests as
+`1.0.0` and draws the same nodes, restyled: the MCTL palette as the fallback,
+the host's standard style variables (`--color-text-*`, `--color-background-*`,
+`--color-border-primary`, `--border-radius-*`, `--font-*`) taking precedence,
+a bar for each domain's weight and the primary actions in the card's own
+accent. For a host that shows the card at a fixed height it keeps a thin
+scrollbar in view and a "Scroll for more" fade at the bottom until the end is
+reached, since overlay scrollbars hide that the card is cut off. The site's home page frames this version (`/app-frame/catalog/1.1.0`)
+and hands it the page's palette, but no font: web fonts do not load under the
+frame's `default-src 'none'`. A link to the page the frame is on (Open
+Academy on the home page) scrolls to the course list instead of a no-op push.
+
+Reference host: `NOT_RUN`. CI runs every case of
+`client/src/__tests__/catalogWidget.test.ts` against both versions. ChatGPT and
+Claude have not been observed with this version; as with the dashboard, a
+connector may keep rendering `1.0.0` until its tool list is refreshed.
 
 ## Dashboard version 1.0.1: hosts that do not answer
 

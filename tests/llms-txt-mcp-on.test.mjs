@@ -17,7 +17,7 @@ for (const flag of ["ACADEMY_MCP_AUTH", "ACADEMY_MCP_APPS", "ACADEMY_MCP_DASHBOA
 process.env.ACADEMY_MCP_GENERATED_DIR = writeGeneratedFixture();
 const { app } = await import("../server/app.mjs");
 
-const PUBLIC_ONLY = { catalog: true, personal: false };
+const PUBLIC_ONLY = { catalog: true, personal: false, showcase: false };
 
 test("ACADEMY_MCP only: the public endpoint is mounted, the personal one is not", async () => {
   assert.deepEqual(await (await app.request("/api/mcp-status")).json(), PUBLIC_ONLY);

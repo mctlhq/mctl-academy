@@ -14,7 +14,7 @@ for (const flag of ["ACADEMY_MCP", "ACADEMY_MCP_AUTH", "ACADEMY_MCP_APPS", "ACAD
 }
 const { app } = await import("../server/app.mjs");
 
-const NONE = { catalog: false, personal: false };
+const NONE = { catalog: false, personal: false, showcase: false };
 
 test("flags off: neither MCP endpoint is mounted, and the status says so", async () => {
   assert.deepEqual(await (await app.request("/api/mcp-status")).json(), NONE);

@@ -1,9 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const html = readFileSync(resolve(process.cwd(), "../server/academy/catalog-widget.html"), "utf8");
+// Every served version of the view: 1.1.0 is 1.0.0 restyled, so the same
+// messages must give the same card and the same requests in both.
+const VERSIONS = [
+  ["1.0.0", "catalog-widget.html"],
+  ["1.1.0", "catalog-branded-widget.html"],
+] as const;
+const readView = (file: string) => readFileSync(resolve(process.cwd(), "../server/academy", file), "utf8");
+let html = "";
 
 type Message = { jsonrpc: string; id?: number; method?: string; params?: unknown; result?: unknown };
 
@@ -63,7 +70,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("catalogue view", () => {
+describe.each(VERSIONS)("catalogue view %s", (_version, file) => {
+  beforeAll(() => {
+    html = readView(file);
+  });
+
   it("performs the MCP Apps handshake", async () => {
     const sent = await boot();
     expect(sent[0]).toMatchObject({ method: "ui/initialize", params: { protocolVersion: "2026-01-26" } });

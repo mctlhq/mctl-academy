@@ -4,6 +4,8 @@ import { RouterLink } from "vue-router";
 import { MButton } from "@mctlhq/ui";
 import CourseGrid from "../components/CourseGrid.vue";
 import McpConnect from "../components/McpConnect.vue";
+import McpAppFrame from "../components/McpAppFrame.vue";
+import { mcpShowcaseAvailability } from "../services/mcpStatus";
 import { calculateProgressStats } from "../services/progressStore";
 import { allQuestions, questionsForCourse } from "../services/contentBundle";
 import { courseCatalog, domainTitlesFor, findCourse } from "../services/courseCatalog";
@@ -42,6 +44,10 @@ const ctaCourse = computed(() =>
 const ctaPath = computed(() =>
   ctaCourse.value ? `/practice?course=${encodeURIComponent(ctaCourse.value.id)}` : "/practice",
 );
+
+// The live app is shown only when the server says it frames one (GET /api/mcp-status);
+// McpConnect above reads that status on mount.
+const showcaseLive = computed(() => mcpShowcaseAvailability.value === "live");
 
 const availableCourses = computed(() => courseCatalog.filter((c) => c.available));
 const upcomingCourses = computed(() => courseCatalog.filter((c) => !c.available));
@@ -102,55 +108,52 @@ const benefits = [
 
 <template>
   <section class="home-screen page-shell">
-    <header class="home-hero">
-      <p class="section-marker">Free · open source · no sign-up needed to start</p>
-      <h1>Practice questions for AI cloud certifications, each one checked against its source.</h1>
-      <p class="home-lead">
-        Every question is written from public product documentation, reviewed independently, and cites the
-        page that supports its answer. Pick a course, practice, review your mistakes, then try a timed mock
-        exam.
-      </p>
-
-      <div class="home-cta">
-        <MButton v-if="ctaCourse" :as="RouterLink" :to="ctaPath">
-          <span class="cta-label"
-            >{{ showContinue ? "Continue" : "Start practicing" }}: {{ ctaCourse.title }}&nbsp;<span
-              aria-hidden="true"
-              >→</span
-            ></span
-          >
-        </MButton>
-        <MButton as="a" href="#home-courses-title" variant="ghost">Browse all courses</MButton>
-      </div>
-      <p v-if="ctaCourse" class="home-cta-note">
-        Practice, Mock exam and Mistakes in the header use the course selected there. Pick another course
-        below or in the switcher at any time.
-      </p>
-
-      <dl class="home-facts" aria-label="Academy at a glance">
-        <div>
-          <dt>Courses available</dt>
-          <dd>{{ availableCourses.length }}</dd>
-        </div>
-        <div>
-          <dt>Published questions</dt>
-          <dd>{{ totalQuestions }}</dd>
-        </div>
-        <div>
-          <dt>Documentation pages cited</dt>
-          <dd>{{ citedPages }}</dd>
-        </div>
-      </dl>
-
-      <aside class="home-cert-note" aria-label="About certification">
-        <p>
-          <strong>Preparing for a certification exam?</strong>
-          Each course follows the published domains of a related certification, so working through it may help
-          you prepare. It does not reproduce the exam, does not predict a result, and is not a substitute for
-          the vendor's own preparation material.
+    <div class="home-hero-grid">
+      <header class="home-hero">
+        <p class="section-marker">Free · open source · no sign-up needed to start</p>
+        <p class="home-tagline" aria-hidden="true">Learn anywhere.<br />Progress everywhere.</p>
+        <h1>Practice questions for AI cloud certifications, each one checked against its source.</h1>
+        <p class="home-lead">
+          Practise here on the site, or connect your AI assistant over MCP. Every question is written from
+          public product documentation, reviewed independently, and cites the page that supports its answer.
         </p>
+
+        <div class="home-cta">
+          <MButton v-if="ctaCourse" :as="RouterLink" :to="ctaPath">
+            <span class="cta-label"
+              >{{ showContinue ? "Continue" : "Start practicing" }}: {{ ctaCourse.title }}&nbsp;<span
+                aria-hidden="true"
+                >→</span
+              ></span
+            >
+          </MButton>
+          <MButton as="a" href="#home-courses-title" variant="ghost">Browse all courses</MButton>
+        </div>
+        <p v-if="ctaCourse" class="home-cta-note">
+          Practice, Mock exam and Mistakes in the header use the course selected there. Pick another course
+          below or in the switcher at any time.
+        </p>
+
+        <dl class="home-facts" aria-label="Academy at a glance">
+          <div>
+            <dt>Courses available</dt>
+            <dd>{{ availableCourses.length }}</dd>
+          </div>
+          <div>
+            <dt>Published questions</dt>
+            <dd>{{ totalQuestions }}</dd>
+          </div>
+          <div>
+            <dt>Documentation pages cited</dt>
+            <dd>{{ citedPages }}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <aside class="home-hero-mcp" aria-label="Connect your AI assistant">
+        <McpConnect />
       </aside>
-    </header>
+    </div>
 
     <RouterLink v-if="showContinue && currentCourse" to="/practice" class="home-continue">
       <span class="home-continue-label">Continue where you left off</span>
@@ -161,6 +164,24 @@ const benefits = [
       </span>
       <strong>Continue&nbsp;<span aria-hidden="true">→</span></strong>
     </RouterLink>
+
+    <section v-if="showcaseLive" class="home-app" aria-labelledby="home-app-title" data-testid="home-app">
+      <div class="home-app-copy">
+        <p class="section-marker">MCP App</p>
+        <h2 id="home-app-title" class="section-heading">Try the Academy app</h2>
+        <p>
+          This is the card ChatGPT and Claude show when you ask about the courses. Here it runs with no
+          assistant, account or API key: choose a course to see its domains.
+        </p>
+        <p>
+          In your assistant, ask: <q>List the MCTL Academy courses.</q> The same app answers there, read-only.
+        </p>
+        <MButton :as="RouterLink" to="/mcp-guide" variant="ghost" size="sm"
+          >Connect your assistant&nbsp;<span aria-hidden="true">→</span></MButton
+        >
+      </div>
+      <McpAppFrame class="home-app-frame" />
+    </section>
 
     <section class="home-courses" aria-labelledby="home-courses-title">
       <div class="home-section-head">
@@ -177,42 +198,156 @@ const benefits = [
       <CourseGrid :courses="upcomingCourses" />
     </section>
 
-    <section class="home-steps" aria-labelledby="home-steps-title">
-      <h2 id="home-steps-title" class="section-heading">How it works</h2>
-      <ol class="step-list">
-        <li v-for="(step, i) in steps" :key="step.title">
-          <span class="step-index" aria-hidden="true">{{ String(i + 1).padStart(2, "0") }}</span>
-          <h3>{{ step.title }}</h3>
-          <p>{{ step.body }}</p>
-        </li>
-      </ol>
-    </section>
+    <aside class="home-cert-note" aria-label="About certification">
+      <p>
+        <strong>Preparing for a certification exam?</strong>
+        Each course follows the published domains of a related certification, so working through it may help
+        you prepare. It does not reproduce the exam, does not predict a result, and is not a substitute for
+        the vendor's own preparation material.
+      </p>
+    </aside>
 
-    <section class="home-about" aria-labelledby="home-about-title">
-      <h2 id="home-about-title" class="section-heading">About MCTL Academy</h2>
-      <div class="about-grid">
-        <article v-for="a in about" :key="a.title">
-          <h3>{{ a.title }}</h3>
-          <p>{{ a.body }}</p>
-        </article>
-      </div>
-      <h3 class="about-sub">Why practise here</h3>
-      <ul class="about-benefits">
-        <li v-for="b in benefits" :key="b">{{ b }}</li>
-      </ul>
-    </section>
+    <div class="home-more">
+      <details class="home-steps">
+        <summary><h2 id="home-steps-title" class="section-heading">How it works</h2></summary>
+        <ol class="step-list">
+          <li v-for="(step, i) in steps" :key="step.title">
+            <span class="step-index" aria-hidden="true">{{ String(i + 1).padStart(2, "0") }}</span>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.body }}</p>
+          </li>
+        </ol>
+      </details>
 
-    <section class="home-mcp" aria-labelledby="home-mcp-title">
-      <h2 id="home-mcp-title" class="section-heading">Connect via MCP</h2>
-      <McpConnect />
-    </section>
+      <details class="home-about">
+        <summary><h2 id="home-about-title" class="section-heading">About MCTL Academy</h2></summary>
+        <div class="about-grid">
+          <article v-for="a in about" :key="a.title">
+            <h3>{{ a.title }}</h3>
+            <p>{{ a.body }}</p>
+          </article>
+        </div>
+        <h3 class="about-sub">Why practise here</h3>
+        <ul class="about-benefits">
+          <li v-for="b in benefits" :key="b">{{ b }}</li>
+        </ul>
+      </details>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.home-about,
-.home-mcp {
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  align-items: start;
+  gap: 2.5rem;
+}
+
+.home-tagline {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.1rem, 5vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.home-app {
+  scroll-margin-top: 6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 2rem;
   margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--surface-line);
+}
+
+.home-app-copy {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.home-app-copy p {
+  margin: 0;
+  color: var(--surface-fg-muted);
+  line-height: 1.55;
+}
+
+.home-app-copy .section-marker {
+  margin: 0;
+  color: var(--accent-text);
+}
+
+.home-app-copy h2 {
+  margin: 0;
+}
+
+/* Two disclosures stacked full width: opening one never moves the other
+   into another row. The marker is our own, inside the summary, so it is
+   always visible and turns when the section opens. */
+.home-more {
+  margin-top: 3rem;
+  border-bottom: 1px solid var(--surface-line);
+}
+
+.home-more details {
+  border-top: 1px solid var(--surface-line);
+}
+
+.home-more summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.95rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.home-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-more summary::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--accent-text);
+  border-bottom: 2px solid var(--accent-text);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.home-more details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.home-more summary:hover h2 {
+  color: var(--surface-fg);
+}
+
+.home-more summary h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.home-more details[open] {
+  padding-bottom: 1.5rem;
+}
+
+.home-more .about-grid,
+.home-more .step-list {
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 900px) {
+  .home-hero-grid,
+  .home-app {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
 }
 
 .about-grid {
@@ -267,13 +402,14 @@ const benefits = [
 }
 
 .home-hero {
-  max-width: 62rem;
+  min-width: 0;
 }
 
 .home-hero h1 {
-  margin: 0 0 0.9rem;
-  font-size: clamp(1.5rem, 3.2vw, 2.35rem);
-  line-height: 1.15;
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.35;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -412,10 +548,6 @@ const benefits = [
   gap: 1rem;
 }
 
-.home-steps {
-  margin-top: 3.5rem;
-}
-
 .step-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -479,10 +611,6 @@ const benefits = [
 
   .home-courses {
     margin-top: 2rem;
-  }
-
-  .home-steps {
-    margin-top: 2.5rem;
   }
 }
 </style>

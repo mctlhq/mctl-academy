@@ -44,6 +44,7 @@ import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
 import { mountAcademyMcp } from "./academy/mcp.mjs";
+import { mountAppFrame } from "./academy/app-frame.mjs";
 import { mountPersonalMcp } from "./academy/mcp-me.mjs";
 import { isDashboardEnabled, isStudyPlanEnabled } from "./academy/dashboard-widget.mjs";
 import { isRequestLogEnabled, REQUEST_LOG_FLAG } from "./academy/mcp-request-log.mjs";
@@ -131,7 +132,13 @@ try {
 let catalogMcpMounted = false;
 // The one mount state, read by GET /api/mcp-status and by /llms.txt, so the
 // file cannot name an endpoint the status reports as off.
-const mcpMountState = () => ({ catalog: catalogMcpMounted, personal: Boolean(mcpAuthConfig) });
+// showcase: the home page's first-party frame of the catalogue view (issue #817).
+let appShowcaseMounted = false;
+const mcpMountState = () => ({
+  catalog: catalogMcpMounted,
+  personal: Boolean(mcpAuthConfig),
+  showcase: appShowcaseMounted,
+});
 // Opt-in local MCP adapter (anonymous, read-only catalogue). Off unless
 // ACADEMY_MCP=on; when on, a missing or corrupt generated artefact is fatal
 // at boot, like the catalogue above. Registered before the static/SPA
@@ -210,6 +217,9 @@ try {
     if (plan) console.warn("[boot] ACADEMY_MCP_STUDY_PLAN=on ignored: /mcp/me is not mounted");
   }
   catalogMcpMounted = mountAcademyMcp(app, () => academyCatalog);
+  // After /mcp, whose flags it requires; a showcase flag without them is fatal like a view without its endpoint.
+  appShowcaseMounted = mountAppFrame(app);
+  if (appShowcaseMounted) console.log("[mcp] web app showcase: on");
   // Diagnostic only, off by default: the boot line is the evidence of it in a pod.
   if (requestLog && (personalMounted || catalogMcpMounted)) console.log("[mcp] request log: on");
   else if (requestLog) console.warn(`[boot] ${REQUEST_LOG_FLAG}=on ignored: no MCP endpoint is mounted`);

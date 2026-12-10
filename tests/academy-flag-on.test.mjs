@@ -63,7 +63,7 @@ test("flag on, auth off: /api/mcp-status reports the catalog on and the personal
   const res = await app.request("/api/mcp-status");
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await res.json(), { catalog: true, personal: false });
+  assert.deepEqual(await res.json(), { catalog: true, personal: false, showcase: false });
 });
 
 test("flag on, auth off: the OAuth surface stays absent", async () => {
