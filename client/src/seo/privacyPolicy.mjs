@@ -253,7 +253,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "So the app you allowed can read your progress, and so you can disconnect it"
+            "text": "So the app you allowed can read your progress and, with practice access, read your practice sessions and, if you also allowed it, record answers in them, and so you can disconnect it"
           }
         ],
         [
@@ -628,7 +628,7 @@ export const PRIVACY_POLICY = [
       [
         {
           "kind": "text",
-          "text": "It cannot read your answers, the questions, your e-mail address, your name or any account id."
+          "text": "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id."
         }
       ],
       [
@@ -656,8 +656,56 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
+        "text": "Disconnecting takes effect on the app's next request. Deleting your account removes every connection immediately. Academy sends no e-mail address, name, answer (except with practice access) or token to an app, stores only hashes of the tokens it issues, writes no token, consent request or answer to its logs, and never uses an app's token to call any other service."
       }
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "content": [
+      {
+        "kind": "text",
+        "text": "Practice access (limited trial)"
+      }
+    ]
+  },
+  {
+    "type": "paragraph",
+    "content": [
+      {
+        "kind": "text",
+        "text": "An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately, and you can deny it. If you allow it:"
+      }
+    ]
+  },
+  {
+    "type": "list",
+    "items": [
+      [
+        {
+          "kind": "text",
+          "text": "It can read your practice sessions: the question you are on and its options, and after you answer the correct option, the explanations and the source titles and links."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "If you also allow the write part, it can start and end practice sessions and record answers in your name. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Answers recorded through an app cannot be removed separately. They stay until you clear your history or delete your account; backups keep them for about 14 days more. Disconnecting the app does not remove them."
+        }
+      ]
     ]
   },
   {

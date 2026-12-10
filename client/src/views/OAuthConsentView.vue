@@ -8,6 +8,7 @@ import {
   COPY_CANNOT_READ,
   COPY_DISCONNECT,
   COPY_LEAVES_ACADEMY,
+  COPY_PRACTICE_KEPT,
   COPY_PRACTICE_READS,
   COPY_PRACTICE_REMAINS,
   COPY_PRACTICE_WRITES,
@@ -235,6 +236,7 @@ async function decide(accept: boolean) {
           <p>{{ COPY_PRACTICE_READS }}</p>
           <p v-if="wantsPracticeWrite">{{ COPY_PRACTICE_WRITES }}</p>
           <p>{{ COPY_PRACTICE_REMAINS }}</p>
+          <p>{{ COPY_PRACTICE_KEPT }}</p>
         </template>
         <p v-else>{{ COPY_CANNOT_READ }}</p>
         <p>{{ COPY_LEAVES_ACADEMY }}</p>
