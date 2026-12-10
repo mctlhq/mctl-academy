@@ -23,7 +23,7 @@ jobs:
       pull-requests: write
     with:
       # Same paths the Claude reviewer skips: deterministic gates cover them.
-      skip_paths: '^(content/(questions|lessons|sources)/|content/discovery-state\\.yaml$|client/src/(content-bundle|course-catalog)\\.json$|docs/content/[^/]+-review\\.json$)'
+      skip_paths: '^(content/(questions|lessons|sources)/|content/discovery-state\.yaml$|client/src/(content-bundle|course-catalog)\.json$|docs/content/[^/]+-review\.json$)'
       conventions: |
         Also look for weakening of the content evidence gate
         (scripts/validate-content.mjs, content/schemas/), attempt-immutability
