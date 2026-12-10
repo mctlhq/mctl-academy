@@ -87,8 +87,16 @@ entries it matched. A Google id and a URI from the environment are not logged.
 
 The provider compares the redirect URI at authorize and at the token endpoint,
 so the registered URIs are stored as sent, Google's per-user `<id>` included.
-A consent links that client to the learner. The id is kept only in the client
-row, which the sweep deletes once no one is connected through it (see below).
+A consent links that client to the learner. The id is kept in the client row
+and, for a short time, in the stored authorization code, which expires after
+10 minutes. Redeeming the code deletes its row, and so does a disconnect or an
+account deletion. The sweep removes a code that was never redeemed once its
+ledger row is a day old.
+
+A consent does not expire, and the sweep never deletes one. The client row, and
+the id in it, therefore stays until every learner who allowed the client has
+disconnected it or deleted their account, even if the client has not been used
+and its tokens have expired. Then the sweep deletes the row (see below).
 `PRIVACY.md` discloses this. Do not turn the flag on before the deployed
 `/privacy` page carries that text.
 
@@ -100,8 +108,9 @@ consent page therefore says that Academy has not checked the name, and shows
 where the answer goes: the host of the callback, or Cursor's whole callback
 URI. A web callback shows only its host: the one part of an allowlisted path
 that a registrant can choose is the opaque Google id, and a learner has nothing
-to compare it with. The exact allowlist and PKCE do not stop someone from sending a learner an
-authorize link, so this line is what the learner has to judge it by.
+to compare it with. The exact allowlist and PKCE do not stop someone from
+sending a learner an authorize link, so this line is what the learner has to
+judge it by.
 
 ## Abuse controls
 

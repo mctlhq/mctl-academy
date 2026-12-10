@@ -291,7 +291,7 @@ export const PRIVACY_POLICY = [
         [
           {
             "kind": "text",
-            "text": "While the app is connected to any account. After that a periodic job deletes the registration, normally within 20 minutes, or once the registration is 24 hours old if it is younger. Database backups keep it for about 14 days"
+            "text": "Until every learner who allowed the app has disconnected it or deleted their account. This does not end by itself: the registration is kept even if the app has not been used and its tokens have expired. After that, or if no one allowed the app, a periodic job deletes the registration, normally within 20 minutes, or once the registration is 24 hours old if it is younger. Database backups keep it for about 14 days"
           }
         ]
       ],
