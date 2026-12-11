@@ -37,7 +37,8 @@
     "plugin:oauth-provider",
     "plugin:academy-mcp-resource",
     "plugin:academy-mcp-dcr",
-    "plugin:academy-oauth-fence"
+    "plugin:academy-oauth-fence",
+    "plugin:academy-token-refusal-log"
   ],
   "secret": "[redacted]",
   "socialProviders": {},

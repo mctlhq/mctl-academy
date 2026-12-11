@@ -39,6 +39,15 @@ const ALLOWED_KEYS = new Set([
   "client_version",
   "ui_extension",
   "extensions",
+  // oauth_token_refused (token-refusal-log.mjs): why /oauth2/token refused a
+  // client. The provider's fixed refusal text, the grant type from a fixed set,
+  // how the client authenticated, and the names of the fields present. Never a
+  // value of a code, verifier, secret, assertion or Authorization header.
+  "error",
+  "description",
+  "grant_type",
+  "client_auth",
+  "fields",
 ]);
 
 /** @param {Record<string, unknown>} entry */

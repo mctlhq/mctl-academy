@@ -82,6 +82,7 @@ test("T12 flag-on fixture differs from base only by the appended oauth-provider 
     "plugin:academy-mcp-resource",
     "plugin:academy-mcp-dcr",
     "plugin:academy-oauth-fence",
+    "plugin:academy-token-refusal-log",
   ]);
   const { verification, ...hooks } = on.databaseHooks;
   assert.deepEqual(verification, { create: { before: "fn:before" } });
@@ -107,6 +108,7 @@ test("T12 with ZITADEL configured the seam's plugins follow generic-oauth", () =
     "plugin:academy-mcp-resource",
     "plugin:academy-mcp-dcr",
     "plugin:academy-oauth-fence",
+    "plugin:academy-token-refusal-log",
   ]);
   const { verification, ...hooks } = on.databaseHooks;
   assert.deepEqual(verification, { create: { before: "fn:before" } });
