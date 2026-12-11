@@ -195,6 +195,7 @@ test("a form that URLSearchParams would decode leniently is unreadable", () => {
   assert.equal(parseForm("client%FFid=x"), null, "invalid UTF-8 becomes U+FFFD");
   assert.equal(parseForm("client_id=%FF"), null);
   assert.equal(parseForm(null), null);
+  assert.equal(parseForm("?client_id=x"), null, "a leading ? would be dropped and rename the field");
   assert.equal(parseForm("client_id=a%20b")?.get("client_id"), "a b");
   assert.equal(
     parseForm("client_id%EF%BF%BD=x")?.get("client_id\uFFFD"),
@@ -259,6 +260,22 @@ test("the provider gets exactly the bytes sent, read or not", async () => {
     });
     assert.equal((await res.json()).length, body.length, `size ${size}`);
   }
+});
+
+test("peekBody: a body declared larger than the limit is not read or waited for", async () => {
+  const stream = new ReadableStream({ start() {} }); // never yields
+  const req = new Request("http://x/", {
+    method: "POST",
+    headers: { "content-length": "100000" },
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  const t0 = performance.now();
+  const peeked = await peekBody(req, 8 * 1024);
+  assert.ok(performance.now() - t0 < 500, "no wait");
+  assert.deepEqual(peeked, { text: null, body: null });
+  assert.equal(req.bodyUsed, false, "the original body is left for the provider");
 });
 
 test("peekBody: a missing body that declared a length is unreadable", async () => {

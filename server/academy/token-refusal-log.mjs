@@ -88,6 +88,8 @@ async function readBodyBounded(msg, max) {
 export async function peekBody(req, max) {
   const declared = req.headers.get("content-length");
   if (!req.body) return { text: declared === null || declared === "0" ? "" : null, body: null };
+  // Too large by its own account: not read at all, so it costs no wait.
+  if (declared !== null && Number(declared) > max) return { text: null, body: null };
   const reader = req.body.getReader();
   /** @type {Uint8Array[]} */
   const chunks = [];
@@ -378,7 +380,8 @@ async function logRefusal({ log, authorization, isForm, requestText, responseCop
  * @param {string | null} text
  */
 export function parseForm(text) {
-  if (text === null || BAD_PERCENT.test(text)) return null;
+  // URLSearchParams drops one leading "?", which would rename the first field.
+  if (text === null || text.startsWith("?") || BAD_PERCENT.test(text)) return null;
   // Strict decoding of every piece: an escape that is not valid UTF-8 throws,
   // while a literal U+FFFD sent as %EF%BF%BD stays a readable value.
   try {
