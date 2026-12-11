@@ -1322,13 +1322,15 @@ describe("T8: the consent lock and the token re-read inside the write transactio
 });
 
 // The projection names its fields: one the service may add later does not reach a host by itself.
-// Control: spread `f` into the result (projectFeedbackForMcp).
+// The answer's timestamp is not on PRIVACY.md's list of what an app receives, so it is not passed either.
+// Controls: spread `f` into the result; pass `attemptedAt` through (projectFeedbackForMcp).
 test("projectFeedbackForMcp passes the named fields only", () => {
   const out = projectFeedbackForMcp({
     position: 0,
     questionId: "q",
     correct: true,
     secret: 1,
+    attemptedAt: "2026-12-11T22:00:00.000Z",
     options: [{ id: "a", text: "t", explanation: "e", correct: true }],
     sources: [{ title: "T", url: "u", excerpt: "x" }],
   });
