@@ -85,12 +85,31 @@ test("Basic and assertion requests are told apart without their values", async (
     client_id: "https://chatgpt.com/oauth/client.json?x=1",
     client_assertion: "the.assertion.jwt",
   });
-  const [basic, assertion] = lines.map((l) => JSON.parse(l));
+  await post(app, { grant_type: "the-secret-value", client_id: "the-secret-value" });
+  const [basic, assertion, smuggled] = lines.map((l) => JSON.parse(l));
+  assert.equal(smuggled.grant_type, "other");
+  assert.equal(smuggled.client, "unknown:len16");
+  assert.equal(basic.description, "other", "free text from the provider is not echoed");
   assert.equal(basic.client_auth, "client_secret_basic");
   assert.equal(basic.client, "absent");
   assert.equal(assertion.client_auth, "client_assertion");
-  assert.equal(assertion.client, "url:https://chatgpt.com/oauth/client.json");
+  assert.equal(assertion.client, "unknown-url:len41", "an untrusted or query-carrying URL is not printed");
   for (const l of lines) for (const s of SECRETS) assert.ok(!l.includes(s));
+});
+
+test("a 400 JSON answer that parses but is not an OAuth error is logged as unreadable", async () => {
+  for (const raw of ["42", '""', "null", "[]", '{"error":42}']) {
+    const lines = [];
+    const app = new Hono();
+    app.post(
+      "/api/auth/oauth2/token",
+      tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+      () => new Response(raw, { status: 400, headers: { "content-type": "application/json" } }),
+    );
+    await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
+    assert.equal(lines.length, 1, raw);
+    assert.equal(JSON.parse(lines[0]).error, "unreadable", raw);
+  }
 });
 
 test("other answers are not logged", async () => {
@@ -120,7 +139,7 @@ test("a 400 JSON answer that cannot be read is still logged, as unreadable", asy
   const entry = JSON.parse(lines[0]);
   assert.equal(entry.error, "unreadable");
   assert.equal(entry.description, undefined);
-  assert.equal(entry.client, "c");
+  assert.equal(entry.client, "unknown:len1");
   assert.ok(!lines[0].includes("the-code-value"));
 });
 
@@ -139,9 +158,13 @@ test("client ids are reduced to what is safe to print", () => {
   assert.equal(describeClientId(undefined), "absent");
   assert.equal(describeClientId(""), "absent");
   assert.equal(describeClientId("openai-platform-review"), "openai-platform-review");
+  assert.equal(
+    describeClientId("https://chatgpt.com/oauth/client.json"),
+    "https://chatgpt.com/oauth/client.json",
+  );
   assert.equal(describeClientId("dcr_" + "a".repeat(32)), "dcr");
-  assert.equal(describeClientId("has space <script>"), "other");
-  assert.equal(describeClientId("https://u:p@evil.example/p?q#f"), "url:https://evil.example/p");
+  assert.equal(describeClientId("some-other-client"), "unknown:len17");
+  assert.equal(describeClientId("https://u:p@evil.example/p?q#f"), "unknown-url:len30");
 });
 
 test("client authentication is read from the header and the body", () => {
@@ -158,13 +181,18 @@ test("client authentication is read from the header and the body", () => {
   assert.equal(describeClientAuth(f({ client_assertion_type: "t" }), "Basic x"), "client_assertion");
 });
 
-test("provider text is cut and limited to printable ASCII", () => {
-  assert.equal(safeDescription("a\nb\u0000c"), "a?b?c");
-  assert.equal(safeDescription("ab ".repeat(200)).length, 200);
+test("only the provider's fixed refusals are printed", () => {
   assert.equal(safeDescription(undefined), undefined);
-  assert.equal(
-    safeDescription("bad assertion eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0 here"),
-    "bad assertion [redacted] here",
-  );
   assert.equal(safeDescription("client not found"), "client not found");
+  assert.equal(
+    safeDescription("client registered for none cannot use client_secret_post"),
+    "client registered for none cannot use client_secret_post",
+  );
+  assert.equal(
+    safeDescription("client assertion exp is too far in the future (max 300s)"),
+    "client assertion exp is too far in the future (max 300s)",
+  );
+  assert.equal(safeDescription("rejected secret the-secret-value"), "other");
+  assert.equal(safeDescription("unsupported assertion signing algorithm: the-secret-value"), "other");
+  assert.equal(safeDescription("client not found the-secret-value"), "other");
 });

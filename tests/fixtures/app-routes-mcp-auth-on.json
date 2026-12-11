@@ -6,6 +6,7 @@
   "ALL /mcp/me/*",
   "ALL /mcp/me/*",
   "POST /api/auth/*",
+  "POST /api/auth/*",
   "ALL /mcp/*",
   "ALL /mcp/*",
   "POST /api/auth/*",

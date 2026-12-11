@@ -11,12 +11,53 @@
  * reduced to what is safe to print. The code, verifier, secret, assertion and
  * any Authorization value are never written.
  */
-import { describeRefusedClientId } from "./cimd.mjs";
+import { isTrustedClientIdUrl } from "./cimd.mjs";
 import { isDcrClientId } from "./dcr.mjs";
+import { OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
 import { MAX_BODY_BYTES, readBounded } from "./mcp-guards.mjs";
 import { emitLog } from "./runtime-report.mjs";
 
-const SLUG = /^[A-Za-z0-9._-]{1,64}$/;
+/** Client ids this server issues by hand (scripts/oauth-client.mjs): public, safe to print. */
+const KNOWN_CLIENT_IDS = new Set([OPENAI_REVIEW_PUBLIC_CLIENT_ID]);
+const GRANT_TYPES = new Set([
+  "authorization_code",
+  "refresh_token",
+  "client_credentials",
+  "urn:ietf:params:oauth:grant-type:device_code",
+  "urn:ietf:params:oauth:grant-type:token-exchange",
+  "urn:ietf:params:oauth:grant-type:jwt-bearer",
+]);
+/**
+ * The provider's client-authentication refusals, as fixed text. A description
+ * that matches none of them is logged as "other": text the provider builds from
+ * request input (an assertion's alg, say) never reaches the log.
+ */
+const KNOWN_DESCRIPTIONS = [
+  /^client not found$/,
+  /^client is disabled$/,
+  /^client registered for (none|client_secret_basic|client_secret_post|private_key_jwt) cannot use (none|client_secret_basic|client_secret_post|private_key_jwt)$/,
+  /^client registered for (private_key_jwt) must use client_assertion$/,
+  /^client secret must be provided$/,
+  /^public client, client secret should not be received$/,
+  /^invalid client_secret$/,
+  /^invalid authorization header format$/,
+  /^unsupported authorization scheme$/,
+  /^client_assertion and client_assertion_type must both be provided$/,
+  /^Missing required client credentials$/,
+  /^Client ID mismatch$/,
+  /^client_id is required$/,
+  /^client is not registered for private_key_jwt authentication$/,
+  /^client assertion (signature verification failed|has expired|must include exp claim|must include jti claim|jti has already been used|aud does not match the endpoint|must contain sub or iss claim identifying the client)$/,
+  /^client assertion (exp is too far in the future|iat is too far in the past) \(max \d{1,6}s\)$/,
+  /^client_id in body does not match assertion sub\/iss$/,
+  /^unsupported client_assertion_type$/,
+  /^malformed client assertion: invalid JWT (header|payload)$/,
+  /^jwks_uri must (use HTTPS|not contain credentials|not include a fragment component|not point to a private or reserved address)$/,
+  /^client jwks_uri is not trusted$/,
+  /^failed to fetch client JWKS$/,
+  /^client has no JWKS configured$/,
+  /^client discovery does not provide a metadata resource transport$/,
+];
 /**
  * Schemes named in the log; any other header, and one without a space after its
  * first word, is logged by kind only, so a bare credential never reaches the log.
@@ -31,8 +72,6 @@ const KNOWN_SCHEMES = new Set([
   "vapid",
   "aws4-hmac-sha256",
 ]);
-/** A run long enough to be a credential, an assertion or a code. */
-const TOKEN_RUN = /[A-Za-z0-9_\-.~+/=]{24,}/g;
 /** Fields whose presence (never value) helps to tell the causes apart. */
 const PRESENCE_FIELDS = Object.freeze([
   "client_secret",
@@ -46,17 +85,21 @@ const PRESENCE_FIELDS = Object.freeze([
 ]);
 
 /**
- * A client id as it may appear in a log: a URL as origin and path, an issued
- * dynamic id by its kind only, a short slug as is, anything else by its kind.
+ * A client id as it may appear in a log. Only ids that are public by
+ * construction are printed: those this server issues by hand and the document
+ * URLs of trusted CIMD vendors. Anything else is a value the request chose,
+ * which may be a credential sent in the wrong field, so it is logged by kind
+ * and length only.
  * @param {unknown} value
  */
 export function describeClientId(value) {
   if (value === undefined || value === null || value === "") return "absent";
   if (typeof value !== "string") return "not-a-string";
-  if (/^https?:\/\//i.test(value)) return `url:${describeRefusedClientId(value)}`;
+  if (KNOWN_CLIENT_IDS.has(value)) return value;
+  if (isTrustedClientIdUrl(value)) return value;
   if (isDcrClientId(value)) return "dcr";
-  if (SLUG.test(value)) return value;
-  return "other";
+  const kind = /^https?:\/\//i.test(value) ? "unknown-url" : "unknown";
+  return `${kind}:len${Math.min(value.length, 9999)}`;
 }
 
 /**
@@ -78,16 +121,10 @@ export function describeClientAuth(form, authorization) {
   return "none";
 }
 
-/**
- * Server text from the provider, made safe to print: printable ASCII, any run
- * long enough to be a reflected credential replaced, 200 characters.
- */
+/** The provider's description when it is one of its fixed refusals, else "other". */
 export function safeDescription(value) {
   if (typeof value !== "string") return undefined;
-  return value
-    .replace(/[^\x20-\x7e]/g, "?")
-    .replace(TOKEN_RUN, "[redacted]")
-    .slice(0, 200);
+  return KNOWN_DESCRIPTIONS.some((re) => re.test(value)) ? value : "other";
 }
 
 /**
@@ -109,7 +146,7 @@ export function tokenRefusalEntry({ form, authorization, status, body }) {
     return entry;
   }
   const grant = form.get("grant_type");
-  entry.grant_type = grant && SLUG.test(grant) ? grant : grant ? "other" : "absent";
+  entry.grant_type = grant ? (GRANT_TYPES.has(grant) ? grant : "other") : "absent";
   entry.client_auth = describeClientAuth(form, authorization);
   entry.client = describeClientId(form.get("client_id"));
   entry.client_ids = form.getAll("client_id").length;
@@ -146,7 +183,15 @@ export function tokenRefusalLog(log = emitLog) {
       } catch {
         body = null;
       }
-      if (body !== null && body?.error !== "invalid_client") return;
+      // Parsed but not an OAuth error object: as unreadable as a parse failure.
+      if (
+        body === null ||
+        typeof body !== "object" ||
+        Array.isArray(body) ||
+        typeof body.error !== "string"
+      ) {
+        body = null;
+      } else if (body.error !== "invalid_client") return;
       log(tokenRefusalEntry({ form, authorization, status: res.status, body }));
     } catch {
       // Observability only.
