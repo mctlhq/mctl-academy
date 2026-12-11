@@ -27,19 +27,21 @@ const KNOWN_CLIENT_IDS = new Set([
   "https://chatgpt.com/oauth/client.json",
 ]);
 /**
- * Reads a clone of a request or response up to `max` bytes; null past it. The clone is a
- * branch of a tee, whose cancel() settles only once the other branch is
+ * Reads a cloned request or response up to `max` bytes; null past it. A clone
+ * is a branch of a tee, whose cancel() settles only once the other branch is
  * cancelled too, so it is cancelled without being awaited: awaiting it would
  * hang until the client has read the original.
  * @param {Request | Response} msg
  * @param {number} max
  */
-async function readCloneBounded(msg, max) {
+async function readBodyBounded(msg, max) {
   const declared = msg.headers.get("content-length");
-  if (declared !== null && Number(declared) > max) return null;
-  const clone = msg.clone();
-  if (!clone.body) return "";
-  const reader = clone.body.getReader();
+  if (declared !== null && Number(declared) > max) {
+    msg.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!msg.body) return "";
+  const reader = msg.body.getReader();
   const chunks = [];
   let size = 0;
   for (;;) {
@@ -206,44 +208,79 @@ export function tokenRefusalEntry({ form, authorization, status, body }) {
  */
 export function tokenRefusalLog(log = emitLog) {
   return async (c, next) => {
-    let form = null;
     const authorization = c.req.raw.headers.get("authorization");
+    const isForm = mediaType(c.req.raw.headers.get("content-type")) === "application/x-www-form-urlencoded";
+    // Cloned before the provider reads the original; read only afterwards.
+    let requestCopy = null;
     try {
-      if (mediaType(c.req.raw.headers.get("content-type")) === "application/x-www-form-urlencoded") {
-        const text = await readCloneBounded(c.req.raw, MAX_BODY_BYTES);
-        // A stray "%" is decoded leniently by URLSearchParams, so a mangled
-        // field name would read as absent; such a body is logged as unreadable.
-        if (text !== null && !BAD_PERCENT.test(text)) form = new URLSearchParams(text);
-      }
+      requestCopy = isForm ? c.req.raw.clone() : null;
     } catch {
-      form = null;
+      requestCopy = null;
     }
     await next();
+    let responseCopy = null;
     try {
       const res = c.res;
       if (res.status !== 400 && res.status !== 401) return;
       if (mediaType(res.headers.get("content-type")) !== "application/json") return;
-      let body = null;
-      try {
-        // Bounded: the line is diagnostics, and an error body is small.
-        const text = await readCloneBounded(res, MAX_BODY_BYTES);
-        body = text === null ? null : JSON.parse(text);
-      } catch {
-        body = null;
-      }
-      // Parsed but not an OAuth error object: as unreadable as a parse failure.
-      if (
-        body === null ||
-        typeof body !== "object" ||
-        Array.isArray(body) ||
-        typeof body.error !== "string" ||
-        !ERROR_CODE.test(body.error)
-      ) {
-        body = null;
-      } else if (body.error !== "invalid_client") return;
-      log(tokenRefusalEntry({ form, authorization, status: res.status, body }));
+      responseCopy = res.clone();
     } catch {
-      // Observability only.
+      return;
     }
+    // Off the response path: a slow or stalled body delays the log line, never
+    // the answer to the client.
+    void logRefusal({ log, authorization, requestCopy, responseCopy });
   };
+}
+
+/**
+ * @param {{ log: (e: Record<string, unknown>) => void, authorization: string | null,
+ *   requestCopy: Request | null, responseCopy: Response }} input
+ */
+async function logRefusal({ log, authorization, requestCopy, responseCopy }) {
+  try {
+    let body = null;
+    try {
+      // Bounded: the line is diagnostics, and an error body is small.
+      const text = await readBodyBounded(responseCopy, MAX_BODY_BYTES);
+      body = text === null ? null : JSON.parse(text);
+    } catch {
+      body = null;
+    }
+    // Parsed but not an OAuth error object: as unreadable as a parse failure.
+    if (
+      body === null ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      typeof body.error !== "string" ||
+      !ERROR_CODE.test(body.error)
+    ) {
+      body = null;
+    } else if (body.error !== "invalid_client") return;
+    let form = null;
+    if (requestCopy) {
+      try {
+        form = parseForm(await readBodyBounded(requestCopy, MAX_BODY_BYTES));
+      } catch {
+        form = null;
+      }
+    }
+    log(tokenRefusalEntry({ form, authorization, status: responseCopy.status, body }));
+  } catch {
+    // Observability only.
+  }
+}
+
+/**
+ * A form body as the log may read it, or null. URLSearchParams decodes
+ * leniently: a stray "%" stays literal and an invalid UTF-8 sequence becomes
+ * U+FFFD, so a mangled field name would read as absent. Such a body is
+ * unreadable instead.
+ * @param {string | null} text
+ */
+export function parseForm(text) {
+  if (text === null || BAD_PERCENT.test(text)) return null;
+  const form = new URLSearchParams(text);
+  for (const [k, v] of form) if (k.includes("\uFFFD") || v.includes("\uFFFD")) return null;
+  return form;
 }

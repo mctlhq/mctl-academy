@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
 import {
+  parseForm,
   describeClientAuth,
   describeClientId,
   mediaType,
@@ -34,12 +35,17 @@ function appAnswering(status, body, lines) {
   return app;
 }
 
-function post(app, fields, headers = {}) {
-  return app.request("/api/auth/oauth2/token", {
+/** The line is written off the response path: give it a turn to land. */
+const flush = () => new Promise((r) => setTimeout(r, 30));
+
+async function post(app, fields, headers = {}) {
+  const res = await app.request("/api/auth/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
     body: new URLSearchParams(fields).toString(),
   });
+  await flush();
+  return res;
 }
 
 test("an invalid_client answer is logged with the request's shape and no secret", async () => {
@@ -139,16 +145,19 @@ test("media types are compared case-insensitively and exactly", async () => {
     headers: { "content-type": "APPLICATION/X-WWW-FORM-URLENCODED; charset=UTF-8" },
     body: "grant_type=authorization_code&client_id=openai-platform-review",
   });
+  await flush();
   await app.request("/api/auth/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencodedjson" },
     body: '{"client_id":"openai-platform-review"}',
   });
+  await flush();
   await app.request("/api/auth/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: "grant_type=authorization_code&client%ZZid=openai-platform-review",
   });
+  await flush();
   const [form, notForm, malformed] = lines.map((l) => JSON.parse(l));
   assert.equal(malformed.request, "unreadable", "malformed percent-encoding is not read as a form");
   assert.equal(form.client, "openai-platform-review");
@@ -175,7 +184,50 @@ test("an oversized streamed request body is skipped and the handler still reads 
     duplex: "half",
   });
   assert.equal((await res.json()).echoed_grant, "authorization_code", "the handler got the whole body");
+  await flush();
   assert.equal(JSON.parse(lines[0]).request, "unreadable");
+});
+
+test("a form that URLSearchParams would decode leniently is unreadable", () => {
+  assert.equal(parseForm("client%ZZid=x"), null);
+  assert.equal(parseForm("client%FFid=x"), null, "invalid UTF-8 becomes U+FFFD");
+  assert.equal(parseForm("client_id=%FF"), null);
+  assert.equal(parseForm(null), null);
+  assert.equal(parseForm("client_id=a%20b")?.get("client_id"), "a b");
+});
+
+test("a request body that stalls never delays the answer", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    (c) => c.json({ error: "invalid_client", error_description: "client not found" }, 400),
+  );
+  /** @type {ReadableStreamDefaultController<Uint8Array> | undefined} */
+  let controller;
+  const stream = new ReadableStream({
+    start(ctl) {
+      controller = ctl;
+      ctl.enqueue(new TextEncoder().encode("grant_type=authorization_code&client_id=openai-platform-review"));
+    },
+  });
+  const answered = app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  const res = await Promise.race([
+    answered,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("the answer waited for the body")), 2000)),
+  ]);
+  assert.equal(res.status, 400);
+  assert.deepEqual(lines, [], "nothing logged while the body is still open");
+  controller?.close();
+  await flush();
+  assert.equal(JSON.parse(lines[0]).client, "openai-platform-review");
 });
 
 test("other answers are not logged", async () => {
