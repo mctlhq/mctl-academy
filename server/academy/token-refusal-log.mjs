@@ -35,12 +35,16 @@ const KNOWN_CLIENT_IDS = new Set([
  * @param {number} max
  */
 async function readBodyBounded(msg, max) {
-  const declared = msg.headers.get("content-length");
-  if (declared !== null && Number(declared) > max) {
+  const declared = declaredLength(msg.headers);
+  if (Number.isNaN(declared)) {
     msg.body?.cancel().catch(() => {});
     return null;
   }
-  if (!msg.body) return declared === null || declared === "0" ? "" : null;
+  if (declared !== null && declared > max) {
+    msg.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!msg.body) return declared === null || declared === 0 ? "" : null;
   const reader = msg.body.getReader();
   // Past the deadline the reader itself is cancelled (the stream is locked to
   // it), which also settles the pending read; the result is null either way.
@@ -65,7 +69,7 @@ async function readBodyBounded(msg, max) {
       chunks.push(value);
     }
     // A body shorter than it declared was cut off: unreadable, not complete.
-    if (declared !== null && Number(declared) !== size) return null;
+    if (declared !== null && declared !== size) return null;
     // Fatal: invalid UTF-8 is an unreadable body, not one with U+FFFD in it.
     return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
   })();
@@ -86,10 +90,12 @@ async function readBodyBounded(msg, max) {
  * @returns {Promise<{ text: string | null, body: ReadableStream<Uint8Array> | null }>}
  */
 export async function peekBody(req, max) {
-  const declared = req.headers.get("content-length");
-  if (!req.body) return { text: declared === null || declared === "0" ? "" : null, body: null };
-  // Too large by its own account: not read at all, so it costs no wait.
-  if (declared !== null && Number(declared) > max) return { text: null, body: null };
+  const declared = declaredLength(req.headers);
+  // A malformed length, or one too large by its own account: not read at all,
+  // so it costs no wait, and the body is left untouched for the provider.
+  if (Number.isNaN(declared)) return { text: null, body: null };
+  if (!req.body) return { text: declared === null || declared === 0 ? "" : null, body: null };
+  if (declared !== null && declared > max) return { text: null, body: null };
   const reader = req.body.getReader();
   /** @type {Uint8Array[]} */
   const chunks = [];
@@ -102,7 +108,10 @@ export async function peekBody(req, max) {
     timer = setTimeout(() => resolve("deadline"), READ_DEADLINE_MS);
   });
   try {
-    while (size <= max) {
+    const stopAt = performance.now() + READ_DEADLINE_MS;
+    for (let reads = 0; size <= max; reads++) {
+      // Reads that resolve at once (empty chunks) would starve the timer.
+      if (reads >= MAX_READS || performance.now() >= stopAt) break;
       pending = reader.read();
       const r = await Promise.race([pending, deadline]);
       if (r === "deadline") break;
@@ -118,7 +127,7 @@ export async function peekBody(req, max) {
     clearTimeout(timer);
   }
   let text = null;
-  if (done && size <= max && (declared === null || Number(declared) === size)) {
+  if (done && size <= max && (declared === null || declared === size)) {
     try {
       text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
     } catch {
@@ -143,6 +152,20 @@ export async function peekBody(req, max) {
   });
   return { text, body };
 }
+
+/**
+ * A Content-Length as a number: null when absent, NaN when it is not a plain
+ * decimal (RFC 9110 8.6), which callers treat as unreadable.
+ * @param {Headers} headers
+ */
+export function declaredLength(headers) {
+  const v = headers.get("content-length");
+  if (v === null) return null;
+  return /^\d{1,15}$/.test(v.trim()) ? Number(v.trim()) : NaN;
+}
+
+/** Reads a peek gives up after: empty chunks never advance the byte count. */
+const MAX_READS = 256;
 
 /** How long the log waits for a copied body; past it the body is unreadable. */
 export const READ_DEADLINE_MS = 2000;

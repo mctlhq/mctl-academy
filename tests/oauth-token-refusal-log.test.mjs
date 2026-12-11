@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Hono } from "hono";
 import {
   READ_DEADLINE_MS,
+  declaredLength,
   peekBody,
   parseForm,
   describeClientAuth,
@@ -276,6 +277,41 @@ test("peekBody: a body declared larger than the limit is not read or waited for"
   assert.ok(performance.now() - t0 < 500, "no wait");
   assert.deepEqual(peeked, { text: null, body: null });
   assert.equal(req.bodyUsed, false, "the original body is left for the provider");
+});
+
+test("peekBody: a stream of empty chunks gives up instead of starving the handler", async () => {
+  const stream = new ReadableStream({
+    pull(ctl) {
+      ctl.enqueue(new Uint8Array(0));
+    },
+  });
+  const req = new Request("http://x/", {
+    method: "POST",
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  const peeked = await Promise.race([
+    peekBody(req, 8 * 1024),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("peek never returned")), READ_DEADLINE_MS + 1000),
+    ),
+  ]);
+  assert.equal(peeked.text, null);
+});
+
+test("peekBody: a malformed Content-Length is unreadable and left untouched", async () => {
+  for (const len of ["0x0", "1e3", "-1", "", "12, 12"]) {
+    const req = new Request("http://x/", {
+      method: "POST",
+      headers: { "content-length": len },
+      body: "",
+    });
+    assert.deepEqual(await peekBody(req, 100), { text: null, body: null }, len);
+  }
+  assert.ok(Number.isNaN(declaredLength(new Headers({ "content-length": "0x0" }))));
+  assert.equal(declaredLength(new Headers({ "content-length": " 42 " })), 42);
+  assert.equal(declaredLength(new Headers()), null);
 });
 
 test("peekBody: a missing body that declared a length is unreadable", async () => {
