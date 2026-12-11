@@ -101,6 +101,24 @@ export function describeClientAuth(body, authorization) {
   return "none";
 }
 
+/**
+ * The client id of an HTTP Basic header (RFC 6749 2.3.1: form-encoded, then
+ * base64), or undefined. The secret part is never returned.
+ * @param {string | null} authorization
+ */
+export function basicClientId(authorization) {
+  const m = /^\s*basic\s+(\S+)\s*$/i.exec(authorization ?? "");
+  if (!m) return undefined;
+  try {
+    const decoded = Buffer.from(m[1], "base64").toString("utf8");
+    const colon = decoded.indexOf(":");
+    if (colon < 0) return undefined;
+    return decodeURIComponent(decoded.slice(0, colon).replace(/\+/g, " "));
+  } catch {
+    return undefined;
+  }
+}
+
 /** @param {unknown} value */
 export function describeDescription(value) {
   if (typeof value !== "string") return "absent";
@@ -115,10 +133,8 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
   if (!isAPIError(returned)) return null;
   const err = /** @type {{ body?: Record<string, unknown>, statusCode?: number }} */ (returned);
   if (err.body?.error !== "invalid_client") return null;
-  const params =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? /** @type {Record<string, unknown>} */ (body)
-      : {};
+  const readable = body !== null && typeof body === "object" && !Array.isArray(body);
+  const params = readable ? /** @type {Record<string, unknown>} */ (body) : {};
   const grant = params.grant_type;
   return {
     level: "warn",
@@ -129,8 +145,10 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
     grant_type:
       grant === undefined ? "absent" : typeof grant === "string" && GRANT_TYPES.has(grant) ? grant : "other",
     client_auth: describeClientAuth(params, authorization),
-    client: describeClientId(params.client_id),
+    client: describeClientId(params.client_id ?? basicClientId(authorization)),
     fields: PRESENCE_FIELDS.filter((f) => params[f] !== undefined),
+    // The provider had no parsed body to give: the fields above say nothing.
+    ...(readable ? {} : { request: "unreadable" }),
   };
 }
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APIError } from "better-auth/api";
 import {
+  basicClientId,
   describeClientAuth,
   describeClientId,
   describeDescription,
@@ -92,6 +93,31 @@ test("a 401 refusal keeps its status", () => {
   assert.equal(entry?.status, 401);
   assert.equal(entry?.client_auth, "client_secret_basic");
   assert.equal(entry?.client, "absent");
+});
+
+test("an unreadable body is said to be unreadable", () => {
+  for (const body of [undefined, null, "x", ["a"]]) {
+    const entry = tokenRefusalEntry({ returned: refusal("client not found"), body, authorization: null });
+    assert.equal(entry?.request, "unreadable", String(body));
+    assert.doesNotThrow(() => formatLogLine(/** @type {Record<string, unknown>} */ (entry)));
+  }
+  const ok = tokenRefusalEntry({ returned: refusal("client not found"), body: {}, authorization: null });
+  assert.equal(ok?.request, undefined);
+});
+
+test("a client id sent by HTTP Basic is described, its secret never", () => {
+  const header = "Basic " + Buffer.from("openai-platform-review:the-secret-value").toString("base64");
+  const entry = tokenRefusalEntry({
+    returned: refusal("invalid client_secret"),
+    body: {},
+    authorization: header,
+  });
+  const line = formatLogLine(/** @type {Record<string, unknown>} */ (entry));
+  assert.equal(JSON.parse(line).client, "openai-platform-review");
+  assert.ok(!line.includes("the-secret-value"));
+  assert.equal(basicClientId("Basic " + Buffer.from("a%20b:s").toString("base64")), "a b");
+  assert.equal(basicClientId("Basic !!!"), undefined);
+  assert.equal(basicClientId("Bearer x"), undefined);
 });
 
 test("client ids", () => {

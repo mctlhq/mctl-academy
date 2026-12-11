@@ -48,6 +48,7 @@ const ALLOWED_KEYS = new Set([
   "grant_type",
   "client_auth",
   "fields",
+  "request",
 ]);
 
 /** @param {Record<string, unknown>} entry */
