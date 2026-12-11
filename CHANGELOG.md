@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.157](https://github.com/mctlhq/mctl-academy/compare/0.1.156...0.1.157) (2026-12-11)
+
+
+### Bug Fixes
+
+* **mcp-auth:** accept only canonical Basic and no marker collision ([b942129](https://github.com/mctlhq/mctl-academy/commit/b94212912281d1279476b63c2219cf6ebb2d39dc))
+* **mcp-auth:** log no defaults for an unread body or bad Basic ([d1ff02b](https://github.com/mctlhq/mctl-academy/commit/d1ff02bda8d992946bb0d02a5acaac6579631ff9))
+* **mcp-auth:** log token refusals from a better-auth after-hook ([d823df7](https://github.com/mctlhq/mctl-academy/commit/d823df7487e21cb5e33059eb18d2fcc374c40bf2))
+* **mcp-auth:** log token refusals from a better-auth after-hook ([28ce95d](https://github.com/mctlhq/mctl-academy/commit/28ce95d69bfc85904d78804fe3b1e21d05091928))
+* **mcp-auth:** mark an unparsed body and read a Basic client id ([1a4e9b0](https://github.com/mctlhq/mctl-academy/commit/1a4e9b0e5f05a38d79a3ee7f5670220967951f77))
+
 ## [0.1.156](https://github.com/mctlhq/mctl-academy/compare/0.1.155...0.1.156) (2026-12-10)
 
 
