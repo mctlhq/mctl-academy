@@ -25,15 +25,14 @@ Live at [academy.mctl.ai](https://academy.mctl.ai). Sign in with GitHub, then
 Practice or take a Mock exam — progress, mistakes, and per-question votes are
 saved to your account.
 
-Five courses have a published question bank: **Agentic AI Builder**, **AI
-CloudOps Engineer**, **AI Leader**, **Agentic Web Search** and **Physical AI**.
-**AI Infrastructure Engineer** and **AI Solutions Architect** are course maps
-only so far (domains, weights and objectives, no questions yet) and are shown
-as "Coming soon". A September evidence
-audit quarantined 52 Builder items whose excerpts did not establish their answers;
-see the [per-question audit](docs/content/builder-evidence-audit.md). Builder Practice
-remains available, but its full Mock is unavailable until the domain shortfalls
-are repaired and reviewed. Current counts and shortfalls can be inspected with
+All seven courses have a published question bank. A full Mock opens only when
+every domain has enough questions for the course's weighting: **AI
+Infrastructure Engineer** and **AI Solutions Architect** offer Practice only
+until their domain shortfalls are filled. A September evidence audit
+quarantined 52 Builder items whose excerpts did not establish their answers;
+see the [per-question audit](docs/content/builder-evidence-audit.md). The
+Builder bank has since been rebuilt and its full Mock is available again.
+Current counts and shortfalls can be inspected with
 `npm run report:content-quality`. The CloudOps and
 Leader banks were re-authored from scratch in August 2026 after their original
 source citations turned out to be fabricated
