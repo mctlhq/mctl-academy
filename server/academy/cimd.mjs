@@ -123,6 +123,17 @@ export async function preferPublicReviewClient(response) {
   headers.delete("content-length");
   const same = () => new Response(bytes, { status: response.status, headers });
   if (size > MAX_DOCUMENT_BYTES) return same();
+  // Shorter than it declared: cut off, so a failed fetch, not a document. An
+  // encoded body is decoded on read, so its length is the encoded one: skipped.
+  const encoding = (response.headers.get("content-encoding") ?? "identity").trim().toLowerCase();
+  if (
+    encoding === "identity" &&
+    Number.isFinite(declared) &&
+    response.headers.has("content-length") &&
+    declared !== size
+  ) {
+    throw new Error("metadata document ended before its declared length");
+  }
   let doc;
   try {
     doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));

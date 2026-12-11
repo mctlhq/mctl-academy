@@ -498,6 +498,12 @@ test("the review document is public only when it lists none; others pass unchang
   assert.equal(await notJson.text(), "not json");
   const big = await preferPublicReviewClient(new Response("x".repeat(6000), { status: 200 }));
   assert.ok((await big.text()).length > 5120, "an oversize body is left for the library to refuse");
+  const cut = new Response(JSON.stringify(OPENAI_REVIEW), { headers: { "content-length": "4000" } });
+  await assert.rejects(preferPublicReviewClient(cut), /declared length/);
+  const gz = new Response(JSON.stringify(OPENAI_REVIEW), {
+    headers: { "content-length": "40", "content-encoding": "gzip" },
+  });
+  assert.equal((await (await preferPublicReviewClient(gz)).json()).token_endpoint_auth_method, "none");
   const missing = new Response("no", { status: 404 });
   assert.equal(await preferPublicReviewClient(missing), missing);
   // Only the review document goes through the rewrite.
