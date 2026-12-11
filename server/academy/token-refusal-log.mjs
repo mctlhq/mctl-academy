@@ -57,6 +57,32 @@ async function readBodyBounded(msg, max) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/** How long the log waits for a copied body; past it the body is unreadable. */
+export const READ_DEADLINE_MS = 2000;
+
+/**
+ * The read, or null once READ_DEADLINE_MS has passed: a body that stays open
+ * must not keep a confirmed refusal from being logged. The copy is cancelled,
+ * not awaited (see readBodyBounded).
+ * @param {Promise<string | null>} read
+ * @param {Request | Response} copy
+ */
+async function withDeadline(read, copy) {
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      copy.body?.cancel().catch(() => {});
+      resolve(null);
+    }, READ_DEADLINE_MS);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([read.catch(() => null), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** A "%" not followed by two hex digits: malformed form encoding. */
 const BAD_PERCENT = /%(?![0-9A-Fa-f]{2})/;
 
@@ -223,26 +249,33 @@ export function tokenRefusalLog(log = emitLog) {
       const res = c.res;
       if (res.status !== 400 && res.status !== 401) return;
       if (mediaType(res.headers.get("content-type")) !== "application/json") return;
-      responseCopy = res.clone();
+      try {
+        responseCopy = res.clone();
+      } catch {
+        // A locked body: logged as unreadable like any other failed read.
+        responseCopy = null;
+      }
     } catch {
       return;
     }
     // Off the response path: a slow or stalled body delays the log line, never
     // the answer to the client.
-    void logRefusal({ log, authorization, requestCopy, responseCopy });
+    void logRefusal({ log, authorization, requestCopy, responseCopy, status: c.res.status });
   };
 }
 
 /**
  * @param {{ log: (e: Record<string, unknown>) => void, authorization: string | null,
- *   requestCopy: Request | null, responseCopy: Response }} input
+ *   requestCopy: Request | null, responseCopy: Response | null, status: number }} input
  */
-async function logRefusal({ log, authorization, requestCopy, responseCopy }) {
+async function logRefusal({ log, authorization, requestCopy, responseCopy, status }) {
   try {
     let body = null;
     try {
       // Bounded: the line is diagnostics, and an error body is small.
-      const text = await readBodyBounded(responseCopy, MAX_BODY_BYTES);
+      const text = responseCopy
+        ? await withDeadline(readBodyBounded(responseCopy, MAX_BODY_BYTES), responseCopy)
+        : null;
       body = text === null ? null : JSON.parse(text);
     } catch {
       body = null;
@@ -260,12 +293,12 @@ async function logRefusal({ log, authorization, requestCopy, responseCopy }) {
     let form = null;
     if (requestCopy) {
       try {
-        form = parseForm(await readBodyBounded(requestCopy, MAX_BODY_BYTES));
+        form = parseForm(await withDeadline(readBodyBounded(requestCopy, MAX_BODY_BYTES), requestCopy));
       } catch {
         form = null;
       }
     }
-    log(tokenRefusalEntry({ form, authorization, status: responseCopy.status, body }));
+    log(tokenRefusalEntry({ form, authorization, status, body }));
   } catch {
     // Observability only.
   }

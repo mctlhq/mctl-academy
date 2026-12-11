@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
 import {
+  READ_DEADLINE_MS,
   parseForm,
   describeClientAuth,
   describeClientId,
@@ -228,6 +229,56 @@ test("a request body that stalls never delays the answer", async () => {
   controller?.close();
   await flush();
   assert.equal(JSON.parse(lines[0]).client, "openai-platform-review");
+});
+
+test("a request body that never closes is logged as unreadable after the deadline", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    (c) => c.json({ error: "invalid_client", error_description: "client not found" }, 400),
+  );
+  const stream = new ReadableStream({
+    start(ctl) {
+      ctl.enqueue(new TextEncoder().encode("grant_type=authorization_code&client_id=x"));
+    },
+  });
+  const res = await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  assert.equal(res.status, 400);
+  await new Promise((r) => setTimeout(r, READ_DEADLINE_MS + 300));
+  assert.equal(lines.length, 1, "the confirmed refusal is logged");
+  const entry = JSON.parse(lines[0]);
+  assert.equal(entry.description, "client not found");
+  assert.equal(entry.request, "unreadable");
+});
+
+test("a response whose body cannot be cloned is still logged, as unreadable", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () => {
+      const res = new Response('{"error":"invalid_client"}', {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      });
+      res.body?.getReader(); // locks the body: clone() throws
+      return res;
+    },
+  );
+  await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
+  assert.equal(lines.length, 1);
+  const entry = JSON.parse(lines[0]);
+  assert.equal(entry.error, "unreadable");
+  assert.equal(entry.status, 401);
 });
 
 test("other answers are not logged", async () => {
