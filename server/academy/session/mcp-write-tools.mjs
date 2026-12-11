@@ -169,7 +169,8 @@ export function requireReceipt({ receipts, bank, now, who, args }) {
 
 /**
  * The feedback an AI host may receive: the named fields of the service's projection and no other, with each source cut
- * to its title and link (R24, D3-P).
+ * to its title and link (R24, D3-P). The time of the answer is not one of them: PRIVACY.md names what an app receives
+ * after each recorded answer, and the answer's timestamp is not on that list.
  *
  * @param {any} f the `feedback` of a submit
  */
@@ -194,7 +195,6 @@ export function projectFeedbackForMcp(f) {
     ...(Array.isArray(f.sources)
       ? { sources: f.sources.map((/** @type {any} */ s) => ({ title: s.title, url: s.url })) }
       : {}),
-    ...(f.attemptedAt !== undefined ? { attemptedAt: f.attemptedAt } : {}),
     ...(f.contentChanged === true ? { contentChanged: true } : {}),
   };
 }
