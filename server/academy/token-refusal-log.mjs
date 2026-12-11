@@ -94,7 +94,7 @@ export async function peekBody(req, max) {
   const chunks = [];
   let size = 0;
   let done = false;
-  /** @type {Promise<ReadableStreamDefaultReadResult<any>> | null} */
+  /** @type {Promise<any> | null} */
   let pending = null;
   let timer;
   const deadline = new Promise((resolve) => {
