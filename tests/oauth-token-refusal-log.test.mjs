@@ -281,6 +281,24 @@ test("a response whose body cannot be cloned is still logged, as unreadable", as
   assert.equal(entry.status, 401);
 });
 
+test("a JSON answer with invalid UTF-8 is unreadable, not a readable non-refusal", async () => {
+  const lines = [];
+  const app = new Hono();
+  const bytes = Buffer.concat([
+    Buffer.from('{"error":"invalid_grant","error_description":"x'),
+    Buffer.from([0xff]),
+    Buffer.from('"}'),
+  ]);
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () => new Response(bytes, { status: 400, headers: { "content-type": "application/json" } }),
+  );
+  await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
+  assert.equal(lines.length, 1);
+  assert.equal(JSON.parse(lines[0]).error, "unreadable");
+});
+
 test("other answers are not logged", async () => {
   /** @type {Array<{ status: number, body: Record<string, string> }>} */
   const cases = [

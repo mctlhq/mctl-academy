@@ -42,46 +42,41 @@ async function readBodyBounded(msg, max) {
   }
   if (!msg.body) return "";
   const reader = msg.body.getReader();
-  const chunks = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-/** How long the log waits for a copied body; past it the body is unreadable. */
-export const READ_DEADLINE_MS = 2000;
-
-/**
- * The read, or null once READ_DEADLINE_MS has passed: a body that stays open
- * must not keep a confirmed refusal from being logged. The copy is cancelled,
- * not awaited (see readBodyBounded).
- * @param {Promise<string | null>} read
- * @param {Request | Response} copy
- */
-async function withDeadline(read, copy) {
+  // Past the deadline the reader itself is cancelled (the stream is locked to
+  // it), which also settles the pending read; the result is null either way.
   let timer;
   const deadline = new Promise((resolve) => {
     timer = setTimeout(() => {
-      copy.body?.cancel().catch(() => {});
+      reader.cancel().catch(() => {});
       resolve(null);
     }, READ_DEADLINE_MS);
     timer.unref?.();
   });
+  const read = (async () => {
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+    // Fatal: invalid UTF-8 is an unreadable body, not one with U+FFFD in it.
+    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+  })();
   try {
     return await Promise.race([read.catch(() => null), deadline]);
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** How long the log waits for a copied body; past it the body is unreadable. */
+export const READ_DEADLINE_MS = 2000;
 
 /** A "%" not followed by two hex digits: malformed form encoding. */
 const BAD_PERCENT = /%(?![0-9A-Fa-f]{2})/;
@@ -273,9 +268,7 @@ async function logRefusal({ log, authorization, requestCopy, responseCopy, statu
     let body = null;
     try {
       // Bounded: the line is diagnostics, and an error body is small.
-      const text = responseCopy
-        ? await withDeadline(readBodyBounded(responseCopy, MAX_BODY_BYTES), responseCopy)
-        : null;
+      const text = responseCopy ? await readBodyBounded(responseCopy, MAX_BODY_BYTES) : null;
       body = text === null ? null : JSON.parse(text);
     } catch {
       body = null;
@@ -293,7 +286,7 @@ async function logRefusal({ log, authorization, requestCopy, responseCopy, statu
     let form = null;
     if (requestCopy) {
       try {
-        form = parseForm(await withDeadline(readBodyBounded(requestCopy, MAX_BODY_BYTES), requestCopy));
+        form = parseForm(await readBodyBounded(requestCopy, MAX_BODY_BYTES));
       } catch {
         form = null;
       }
