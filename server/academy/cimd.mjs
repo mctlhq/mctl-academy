@@ -102,8 +102,9 @@ const MAX_DOCUMENT_BYTES = 5120;
  */
 export async function preferPublicReviewClient(response) {
   if (response.status !== 200 || !response.body) return response;
+  // Content-Length is not a size test here: an encoded body states its wire
+  // length. The read below caps the decoded bytes instead.
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_DOCUMENT_BYTES) return response;
   const reader = response.body.getReader();
   const chunks = [];
   let size = 0;

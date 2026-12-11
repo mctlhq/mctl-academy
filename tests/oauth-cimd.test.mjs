@@ -504,6 +504,10 @@ test("the review document is public only when it lists none; others pass unchang
     headers: { "content-length": "40", "content-encoding": "gzip" },
   });
   assert.equal((await (await preferPublicReviewClient(gz)).json()).token_endpoint_auth_method, "none");
+  const gzBig = new Response(JSON.stringify(OPENAI_REVIEW), {
+    headers: { "content-length": "5200", "content-encoding": "gzip" },
+  });
+  assert.equal((await (await preferPublicReviewClient(gzBig)).json()).token_endpoint_auth_method, "none");
   const missing = new Response("no", { status: 404 });
   assert.equal(await preferPublicReviewClient(missing), missing);
   // Only the review document goes through the rewrite.
