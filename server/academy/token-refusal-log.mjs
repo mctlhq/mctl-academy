@@ -40,7 +40,7 @@ async function readBodyBounded(msg, max) {
     msg.body?.cancel().catch(() => {});
     return null;
   }
-  if (!msg.body) return "";
+  if (!msg.body) return declared === null || declared === "0" ? "" : null;
   const reader = msg.body.getReader();
   // Past the deadline the reader itself is cancelled (the stream is locked to
   // it), which also settles the pending read; the result is null either way.
@@ -75,6 +75,73 @@ async function readBodyBounded(msg, max) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Reads the start of a request body, up to `max` bytes, the end of the body or
+ * READ_DEADLINE_MS, whichever comes first, and returns the text when the whole
+ * body was read (else null) together with a stream that yields exactly the
+ * original bytes: those already read, then the rest from the same reader.
+ * @param {Request} req
+ * @param {number} max
+ * @returns {Promise<{ text: string | null, body: ReadableStream<Uint8Array> | null }>}
+ */
+export async function peekBody(req, max) {
+  const declared = req.headers.get("content-length");
+  if (!req.body) return { text: declared === null || declared === "0" ? "" : null, body: null };
+  const reader = req.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let size = 0;
+  let done = false;
+  /** @type {Promise<ReadableStreamDefaultReadResult<any>> | null} */
+  let pending = null;
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve("deadline"), READ_DEADLINE_MS);
+    timer.unref?.();
+  });
+  try {
+    while (size <= max) {
+      pending = reader.read();
+      const r = await Promise.race([pending, deadline]);
+      if (r === "deadline") break;
+      pending = null;
+      if (r.done) {
+        done = true;
+        break;
+      }
+      chunks.push(r.value);
+      size += r.value.byteLength;
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  let text = null;
+  if (done && size <= max && (declared === null || Number(declared) === size)) {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+    } catch {
+      text = null;
+    }
+  }
+  const queue = [...chunks];
+  const body = new ReadableStream({
+    async pull(controller) {
+      if (queue.length) return controller.enqueue(queue.shift());
+      if (done) return controller.close();
+      const r = await (pending ?? reader.read());
+      pending = null;
+      if (r.done) {
+        done = true;
+        controller.close();
+      } else controller.enqueue(r.value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+  return { text, body };
 }
 
 /** How long the log waits for a copied body; past it the body is unreadable. */
@@ -233,12 +300,24 @@ export function tokenRefusalLog(log = emitLog) {
   return async (c, next) => {
     const authorization = c.req.raw.headers.get("authorization");
     const isForm = mediaType(c.req.raw.headers.get("content-type")) === "application/x-www-form-urlencoded";
-    // Cloned before the provider reads the original; read only afterwards.
-    let requestCopy = null;
-    try {
-      requestCopy = isForm ? c.req.raw.clone() : null;
-    } catch {
-      requestCopy = null;
+    // Read once, bounded, and handed on: the provider gets a stream of what was
+    // read followed by the rest, so nothing is cloned or buffered twice.
+    /** @type {string | null} */
+    let requestText = null;
+    if (isForm) {
+      try {
+        const peeked = await peekBody(c.req.raw, MAX_BODY_BYTES);
+        requestText = peeked.text;
+        if (peeked.body) {
+          c.req.raw = new Request(c.req.raw, {
+            body: peeked.body,
+            // @ts-ignore required by Node for a stream body
+            duplex: "half",
+          });
+        }
+      } catch {
+        requestText = null;
+      }
     }
     await next();
     let responseCopy = null;
@@ -257,15 +336,15 @@ export function tokenRefusalLog(log = emitLog) {
     }
     // Off the response path: a slow or stalled body delays the log line, never
     // the answer to the client.
-    void logRefusal({ log, authorization, requestCopy, responseCopy, status: c.res.status });
+    void logRefusal({ log, authorization, isForm, requestText, responseCopy, status: c.res.status });
   };
 }
 
 /**
  * @param {{ log: (e: Record<string, unknown>) => void, authorization: string | null,
- *   requestCopy: Request | null, responseCopy: Response | null, status: number }} input
+ *   isForm: boolean, requestText: string | null, responseCopy: Response | null, status: number }} input
  */
-async function logRefusal({ log, authorization, requestCopy, responseCopy, status }) {
+async function logRefusal({ log, authorization, isForm, requestText, responseCopy, status }) {
   try {
     let body = null;
     try {
@@ -285,14 +364,7 @@ async function logRefusal({ log, authorization, requestCopy, responseCopy, statu
     ) {
       body = null;
     } else if (body.error !== "invalid_client") return;
-    let form = null;
-    if (requestCopy) {
-      try {
-        form = parseForm(await readBodyBounded(requestCopy, MAX_BODY_BYTES));
-      } catch {
-        form = null;
-      }
-    }
+    const form = isForm ? parseForm(requestText) : null;
     log(tokenRefusalEntry({ form, authorization, status, body }));
   } catch {
     // Observability only.

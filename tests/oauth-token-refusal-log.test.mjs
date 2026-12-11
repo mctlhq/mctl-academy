@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Hono } from "hono";
 import {
   READ_DEADLINE_MS,
+  peekBody,
   parseForm,
   describeClientAuth,
   describeClientId,
@@ -202,7 +203,7 @@ test("a form that URLSearchParams would decode leniently is unreadable", () => {
   );
 });
 
-test("a request body that stalls never delays the answer", async () => {
+test("a request body that stalls delays the answer by at most the deadline", async () => {
   const lines = [];
   const app = new Hono();
   app.post(
@@ -210,11 +211,8 @@ test("a request body that stalls never delays the answer", async () => {
     tokenRefusalLog((e) => lines.push(formatLogLine(e))),
     (c) => c.json({ error: "invalid_client", error_description: "client not found" }, 400),
   );
-  /** @type {ReadableStreamDefaultController<Uint8Array> | undefined} */
-  let controller;
   const stream = new ReadableStream({
     start(ctl) {
-      controller = ctl;
       ctl.enqueue(new TextEncoder().encode("grant_type=authorization_code&client_id=openai-platform-review"));
     },
   });
@@ -227,13 +225,47 @@ test("a request body that stalls never delays the answer", async () => {
   });
   const res = await Promise.race([
     answered,
-    new Promise((_, reject) => setTimeout(() => reject(new Error("the answer waited for the body")), 2000)),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("the answer waited past the deadline")), READ_DEADLINE_MS + 1000),
+    ),
   ]);
   assert.equal(res.status, 400);
-  assert.deepEqual(lines, [], "nothing logged while the body is still open");
-  controller?.close();
   await flush();
-  assert.equal(JSON.parse(lines[0]).client, "openai-platform-review");
+  assert.equal(JSON.parse(lines[0]).request, "unreadable");
+});
+
+test("the provider gets exactly the bytes sent, read or not", async () => {
+  for (const size of [10, 8 * 1024, 8 * 1024 + 1, 100000]) {
+    const app = new Hono();
+    app.post(
+      "/api/auth/oauth2/token",
+      tokenRefusalLog(() => {}),
+      async (c) => c.json({ length: (await c.req.text()).length }),
+    );
+    const body = "grant_type=authorization_code&pad=" + "x".repeat(size);
+    const chunks = body.match(/[\s\S]{1,1000}/g) ?? [];
+    const stream = new ReadableStream({
+      start(ctl) {
+        for (const ch of chunks) ctl.enqueue(new TextEncoder().encode(ch));
+        ctl.close();
+      },
+    });
+    const res = await app.request("/api/auth/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: stream,
+      // @ts-ignore Node needs it for a stream body
+      duplex: "half",
+    });
+    assert.equal((await res.json()).length, body.length, `size ${size}`);
+  }
+});
+
+test("peekBody: a missing body that declared a length is unreadable", async () => {
+  const req = new Request("http://x/", { method: "POST", headers: { "content-length": "10" } });
+  assert.deepEqual(await peekBody(req, 100), { text: null, body: null });
+  const empty = new Request("http://x/", { method: "POST" });
+  assert.deepEqual(await peekBody(empty, 100), { text: "", body: null });
 });
 
 test("a request body that never closes is logged as unreadable after the deadline", async () => {
