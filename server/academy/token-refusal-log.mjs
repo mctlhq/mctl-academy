@@ -13,7 +13,7 @@
  */
 import { isDcrClientId } from "./dcr.mjs";
 import { OPENAI_REVIEW_CLIENT_ID, OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
-import { MAX_BODY_BYTES, readBounded } from "./mcp-guards.mjs";
+import { MAX_BODY_BYTES } from "./mcp-guards.mjs";
 import { emitLog } from "./runtime-report.mjs";
 
 /**
@@ -26,6 +26,38 @@ const KNOWN_CLIENT_IDS = new Set([
   OPENAI_REVIEW_CLIENT_ID,
   "https://chatgpt.com/oauth/client.json",
 ]);
+/**
+ * Reads a clone of a request or response up to `max` bytes; null past it. The clone is a
+ * branch of a tee, whose cancel() settles only once the other branch is
+ * cancelled too, so it is cancelled without being awaited: awaiting it would
+ * hang until the client has read the original.
+ * @param {Request | Response} msg
+ * @param {number} max
+ */
+async function readCloneBounded(msg, max) {
+  const declared = msg.headers.get("content-length");
+  if (declared !== null && Number(declared) > max) return null;
+  const clone = msg.clone();
+  if (!clone.body) return "";
+  const reader = clone.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** A "%" not followed by two hex digits: malformed form encoding. */
+const BAD_PERCENT = /%(?![0-9A-Fa-f]{2})/;
+
 /** An OAuth error code (RFC 6749 5.2): anything else is not an error object. */
 const ERROR_CODE = /^[a-z][a-z_]{0,63}$/;
 
@@ -178,8 +210,10 @@ export function tokenRefusalLog(log = emitLog) {
     const authorization = c.req.raw.headers.get("authorization");
     try {
       if (mediaType(c.req.raw.headers.get("content-type")) === "application/x-www-form-urlencoded") {
-        const text = await readBounded(c.req.raw.clone(), MAX_BODY_BYTES);
-        if (text !== null) form = new URLSearchParams(text);
+        const text = await readCloneBounded(c.req.raw, MAX_BODY_BYTES);
+        // A stray "%" is decoded leniently by URLSearchParams, so a mangled
+        // field name would read as absent; such a body is logged as unreadable.
+        if (text !== null && !BAD_PERCENT.test(text)) form = new URLSearchParams(text);
       }
     } catch {
       form = null;
@@ -191,7 +225,9 @@ export function tokenRefusalLog(log = emitLog) {
       if (mediaType(res.headers.get("content-type")) !== "application/json") return;
       let body = null;
       try {
-        body = await res.clone().json();
+        // Bounded: the line is diagnostics, and an error body is small.
+        const text = await readCloneBounded(res, MAX_BODY_BYTES);
+        body = text === null ? null : JSON.parse(text);
       } catch {
         body = null;
       }

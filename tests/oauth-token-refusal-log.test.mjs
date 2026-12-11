@@ -99,7 +99,16 @@ test("Basic and assertion requests are told apart without their values", async (
 });
 
 test("a 400 JSON answer that parses but is not an OAuth error is logged as unreadable", async () => {
-  for (const raw of ["42", '""', "null", "[]", '{"error":42}', '{"error":""}', '{"error":"Not A Code"}']) {
+  for (const raw of [
+    '{"error":"invalid_client","pad":"' + "x".repeat(9000) + '"}',
+    "42",
+    '""',
+    "null",
+    "[]",
+    '{"error":42}',
+    '{"error":""}',
+    '{"error":"Not A Code"}',
+  ]) {
     const lines = [];
     const app = new Hono();
     app.post(
@@ -135,11 +144,38 @@ test("media types are compared case-insensitively and exactly", async () => {
     headers: { "content-type": "application/x-www-form-urlencodedjson" },
     body: '{"client_id":"openai-platform-review"}',
   });
-  const [form, notForm] = lines.map((l) => JSON.parse(l));
+  await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=authorization_code&client%ZZid=openai-platform-review",
+  });
+  const [form, notForm, malformed] = lines.map((l) => JSON.parse(l));
+  assert.equal(malformed.request, "unreadable", "malformed percent-encoding is not read as a form");
   assert.equal(form.client, "openai-platform-review");
   assert.equal(notForm.request, "unreadable");
   assert.equal(mediaType(" Text/HTML ; x=1"), "text/html");
   assert.equal(mediaType(null), "");
+});
+
+test("an oversized streamed request body is skipped and the handler still reads it", async () => {
+  const lines = [];
+  const app = appAnswering(400, { error: "invalid_client", error_description: "client not found" }, lines);
+  const big = "grant_type=authorization_code&client_id=c&pad=" + "x".repeat(20000);
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(big));
+      controller.close();
+    },
+  });
+  const res = await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  assert.equal((await res.json()).echoed_grant, "authorization_code", "the handler got the whole body");
+  assert.equal(JSON.parse(lines[0]).request, "unreadable");
 });
 
 test("other answers are not logged", async () => {
