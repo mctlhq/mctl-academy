@@ -421,6 +421,8 @@ test("client authentication is read from the header and the body", () => {
   assert.equal(describeClientAuth(f({ client_secret: "" }), null), "client_secret_post_empty");
   assert.equal(describeClientAuth(f({ client_secret: "s" }), null), "client_secret_post");
   assert.equal(describeClientAuth(f({}), "Bearer abc"), "header:bearer");
+  assert.equal(describeClientAuth(f({ client_id: "c" }), ""), "header:empty");
+  assert.equal(describeClientAuth(f({ client_id: "c" }), "   "), "header:empty");
   assert.equal(describeClientAuth(f({}), "@@@ abc"), "header:other");
   assert.equal(describeClientAuth(f({}), "Custom abc"), "header:other");
   // A bare credential without a scheme is never echoed.

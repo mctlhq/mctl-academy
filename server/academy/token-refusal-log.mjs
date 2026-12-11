@@ -50,7 +50,6 @@ async function readBodyBounded(msg, max) {
       reader.cancel().catch(() => {});
       resolve(null);
     }, READ_DEADLINE_MS);
-    timer.unref?.();
   });
   const read = (async () => {
     const chunks = [];
@@ -99,7 +98,6 @@ export async function peekBody(req, max) {
   let timer;
   const deadline = new Promise((resolve) => {
     timer = setTimeout(() => resolve("deadline"), READ_DEADLINE_MS);
-    timer.unref?.();
   });
   try {
     while (size <= max) {
@@ -246,6 +244,7 @@ export function describeClientId(value) {
  */
 export function describeClientAuth(form, authorization) {
   if (form.has("client_assertion") || form.has("client_assertion_type")) return "client_assertion";
+  if (authorization !== null && authorization.trim() === "") return "header:empty";
   if (authorization) {
     const parts = authorization.trim().split(/\s+/);
     if (parts.length < 2) return "header:no-scheme";
