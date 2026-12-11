@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.158](https://github.com/mctlhq/mctl-academy/compare/0.1.157...0.1.158) (2026-12-11)
+
+
+### Bug Fixes
+
+* **mcp:** keep the answer time out of MCP feedback ([f616a21](https://github.com/mctlhq/mctl-academy/commit/f616a21cd70819c3f15b5de1a340635f5e8c3bf2))
+* **mcp:** keep the answer time out of MCP feedback ([9127fec](https://github.com/mctlhq/mctl-academy/commit/9127fec2d4f2de3a204fbe89e16fbcf25e33f5b1))
+
 ## [0.1.157](https://github.com/mctlhq/mctl-academy/compare/0.1.156...0.1.157) (2026-12-11)
 
 
