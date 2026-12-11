@@ -1,10 +1,10 @@
 # Community catalog submissions
 
-**Status on 2026-12-10:**
+**Status on 2026-12-11:**
 
 - mcp.so: submitted, https://github.com/chatmcp/mcpso/issues/9423
 - Docker MCP Catalog: submitted, https://github.com/docker/mcp-registry/pull/8569
-- awesome-remote-mcp-servers: draft
+- awesome-remote-mcp-servers: submitted, https://github.com/punkpeye/awesome-remote-mcp-servers/pull/7952
 - GitHub MCP Registry: draft
 
 Each one is a public post in someone else's repository, so the owner approves it
@@ -23,8 +23,7 @@ Education, between "Laplace's Mini World" and "Moshid".
 
 Before opening it (both are conditions in its `CONTRIBUTING.md`):
 
-- our website links to the Glama connector page; `/mcp-guide` does, once the
-  release that adds the link is live;
+- our website links to the Glama connector page; `/mcp-guide` does since 0.1.156;
 - the account that opens the pull request has starred the repository.
 
 Title: `Add MCTL Academy to Education`
