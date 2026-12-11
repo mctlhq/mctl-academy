@@ -52,6 +52,7 @@ import { createBearerVerifier } from "./academy/bearer.mjs";
 import { MCP_AUTH_INVARIANTS, authRelPath } from "./academy/mcp-auth.mjs";
 import { MAX_BODY_BYTES, readBounded } from "./academy/mcp-guards.mjs";
 import { startLedgerSweep } from "./academy/oauth-ledger-sweep.mjs";
+import { tokenRefusalLog } from "./academy/token-refusal-log.mjs";
 import {
   MOCK_SESSIONS_FLAG,
   isMockSessionsEnabled,
@@ -223,6 +224,8 @@ try {
       store: new Map(),
     });
     onAuthPaths(["/oauth2/token", "/oauth2/revoke"], tokenLimiter);
+    // Why a client was refused at the code exchange; the request log says only invalid_client.
+    onAuthPaths(["/oauth2/token"], tokenRefusalLog());
     // Registration is unauthenticated with ACADEMY_MCP_DCR=on; with it off the
     // path answers as unknown and needs no limiter.
     if (mcpAuthConfig.dcr === true) {
