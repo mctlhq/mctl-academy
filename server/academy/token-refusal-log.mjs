@@ -100,6 +100,8 @@ export async function peekBody(req, max) {
   // A malformed length, or one too large by its own account: not read at all,
   // so it costs no wait, and the body is left untouched for the provider.
   if (Number.isNaN(declared)) return { text: null, body: null };
+  // Already read from or locked: what is left is not the whole form.
+  if (req.bodyUsed || req.body?.locked) return { text: null, body: null };
   if (!req.body) return { text: declared === null || declared === 0 ? "" : null, body: null };
   if (declared !== null && declared > max) return { text: null, body: null };
   const reader = req.body.getReader();
@@ -394,7 +396,9 @@ async function logRefusal({ log, authorization, isForm, requestText, responseCop
     try {
       // Bounded: the line is diagnostics, and an error body is small.
       const text = responseCopy ? await readBodyBounded(responseCopy, MAX_BODY_BYTES) : null;
-      body = text === null ? null : JSON.parse(text);
+      // JSON.parse keeps the last of repeated keys; more than one "error" key
+      // is ambiguous, so such a body is unreadable.
+      body = text === null || (text.match(/"error"\s*:/g) ?? []).length > 1 ? null : JSON.parse(text);
     } catch {
       body = null;
     }

@@ -109,6 +109,7 @@ test("Basic and assertion requests are told apart without their values", async (
 
 test("a 400 JSON answer that parses but is not an OAuth error is logged as unreadable", async () => {
   for (const raw of [
+    '{"error":"invalid_client","error":"invalid_grant"}',
     '{"error":"invalid_client","pad":"' + "x".repeat(9000) + '"}',
     "42",
     '""',
@@ -369,6 +370,14 @@ test("readBodyBounded-backed response read gives up on a stream of empty chunks"
   assert.equal(lines.length, 1);
   assert.equal(JSON.parse(lines[0]).error, "unreadable");
   res.body?.cancel().catch(() => {});
+});
+
+test("peekBody: a body already read from is unreadable and left as is", async () => {
+  const req = new Request("http://x/", { method: "POST", body: "client_id=x&grant_type=y" });
+  const r = req.body?.getReader();
+  await r?.read();
+  r?.releaseLock();
+  assert.deepEqual(await peekBody(req, 100), { text: null, body: null });
 });
 
 test("peekBody: a missing body that declared a length is unreadable", async () => {
