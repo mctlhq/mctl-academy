@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import {
   describeClientAuth,
   describeClientId,
+  mediaType,
   safeDescription,
   tokenRefusalEntry,
   tokenRefusalLog,
@@ -98,7 +99,7 @@ test("Basic and assertion requests are told apart without their values", async (
 });
 
 test("a 400 JSON answer that parses but is not an OAuth error is logged as unreadable", async () => {
-  for (const raw of ["42", '""', "null", "[]", '{"error":42}']) {
+  for (const raw of ["42", '""', "null", "[]", '{"error":42}', '{"error":""}', '{"error":"Not A Code"}']) {
     const lines = [];
     const app = new Hono();
     app.post(
@@ -110,6 +111,35 @@ test("a 400 JSON answer that parses but is not an OAuth error is logged as unrea
     assert.equal(lines.length, 1, raw);
     assert.equal(JSON.parse(lines[0]).error, "unreadable", raw);
   }
+});
+
+test("media types are compared case-insensitively and exactly", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () =>
+      new Response('{"error":"invalid_client"}', {
+        status: 401,
+        headers: { "content-type": "Application/JSON; charset=utf-8" },
+      }),
+  );
+  await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "APPLICATION/X-WWW-FORM-URLENCODED; charset=UTF-8" },
+    body: "grant_type=authorization_code&client_id=openai-platform-review",
+  });
+  await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencodedjson" },
+    body: '{"client_id":"openai-platform-review"}',
+  });
+  const [form, notForm] = lines.map((l) => JSON.parse(l));
+  assert.equal(form.client, "openai-platform-review");
+  assert.equal(notForm.request, "unreadable");
+  assert.equal(mediaType(" Text/HTML ; x=1"), "text/html");
+  assert.equal(mediaType(null), "");
 });
 
 test("other answers are not logged", async () => {

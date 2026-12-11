@@ -11,14 +11,29 @@
  * reduced to what is safe to print. The code, verifier, secret, assertion and
  * any Authorization value are never written.
  */
-import { isTrustedClientIdUrl } from "./cimd.mjs";
 import { isDcrClientId } from "./dcr.mjs";
-import { OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
+import { OPENAI_REVIEW_CLIENT_ID, OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
 import { MAX_BODY_BYTES, readBounded } from "./mcp-guards.mjs";
 import { emitLog } from "./runtime-report.mjs";
 
-/** Client ids this server issues by hand (scripts/oauth-client.mjs): public, safe to print. */
-const KNOWN_CLIENT_IDS = new Set([OPENAI_REVIEW_PUBLIC_CLIENT_ID]);
+/**
+ * Client ids that are public by construction, safe to print: the one issued by
+ * hand for the OpenAI Platform review (scripts/oauth-client.mjs) and the
+ * ChatGPT CIMD documents. cimd.mjs is not imported: it opens connections.
+ */
+const KNOWN_CLIENT_IDS = new Set([
+  OPENAI_REVIEW_PUBLIC_CLIENT_ID,
+  OPENAI_REVIEW_CLIENT_ID,
+  "https://chatgpt.com/oauth/client.json",
+]);
+/** An OAuth error code (RFC 6749 5.2): anything else is not an error object. */
+const ERROR_CODE = /^[a-z][a-z_]{0,63}$/;
+
+/** The media type of a Content-Type value, lowercased, without parameters. */
+export function mediaType(value) {
+  return (value ?? "").split(";", 1)[0].trim().toLowerCase();
+}
+
 const GRANT_TYPES = new Set([
   "authorization_code",
   "refresh_token",
@@ -86,8 +101,7 @@ const PRESENCE_FIELDS = Object.freeze([
 
 /**
  * A client id as it may appear in a log. Only ids that are public by
- * construction are printed: those this server issues by hand and the document
- * URLs of trusted CIMD vendors. Anything else is a value the request chose,
+ * construction are printed (KNOWN_CLIENT_IDS). Anything else is a value the request chose,
  * which may be a credential sent in the wrong field, so it is logged by kind
  * and length only.
  * @param {unknown} value
@@ -96,7 +110,6 @@ export function describeClientId(value) {
   if (value === undefined || value === null || value === "") return "absent";
   if (typeof value !== "string") return "not-a-string";
   if (KNOWN_CLIENT_IDS.has(value)) return value;
-  if (isTrustedClientIdUrl(value)) return value;
   if (isDcrClientId(value)) return "dcr";
   const kind = /^https?:\/\//i.test(value) ? "unknown-url" : "unknown";
   return `${kind}:len${Math.min(value.length, 9999)}`;
@@ -164,8 +177,7 @@ export function tokenRefusalLog(log = emitLog) {
     let form = null;
     const authorization = c.req.raw.headers.get("authorization");
     try {
-      const type = c.req.raw.headers.get("content-type") ?? "";
-      if (/^application\/x-www-form-urlencoded\b/i.test(type)) {
+      if (mediaType(c.req.raw.headers.get("content-type")) === "application/x-www-form-urlencoded") {
         const text = await readBounded(c.req.raw.clone(), MAX_BODY_BYTES);
         if (text !== null) form = new URLSearchParams(text);
       }
@@ -176,7 +188,7 @@ export function tokenRefusalLog(log = emitLog) {
     try {
       const res = c.res;
       if (res.status !== 400 && res.status !== 401) return;
-      if (!res.headers.get("content-type")?.includes("application/json")) return;
+      if (mediaType(res.headers.get("content-type")) !== "application/json") return;
       let body = null;
       try {
         body = await res.clone().json();
@@ -188,7 +200,8 @@ export function tokenRefusalLog(log = emitLog) {
         body === null ||
         typeof body !== "object" ||
         Array.isArray(body) ||
-        typeof body.error !== "string"
+        typeof body.error !== "string" ||
+        !ERROR_CODE.test(body.error)
       ) {
         body = null;
       } else if (body.error !== "invalid_client") return;
