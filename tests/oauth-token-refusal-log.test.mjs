@@ -195,6 +195,11 @@ test("a form that URLSearchParams would decode leniently is unreadable", () => {
   assert.equal(parseForm("client_id=%FF"), null);
   assert.equal(parseForm(null), null);
   assert.equal(parseForm("client_id=a%20b")?.get("client_id"), "a b");
+  assert.equal(
+    parseForm("client_id%EF%BF%BD=x")?.get("client_id\uFFFD"),
+    "x",
+    "valid UTF-8 for U+FFFD is readable",
+  );
 });
 
 test("a request body that stalls never delays the answer", async () => {
@@ -293,6 +298,30 @@ test("a JSON answer with invalid UTF-8 is unreadable, not a readable non-refusal
     "/api/auth/oauth2/token",
     tokenRefusalLog((e) => lines.push(formatLogLine(e))),
     () => new Response(bytes, { status: 400, headers: { "content-type": "application/json" } }),
+  );
+  await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
+  assert.equal(lines.length, 1);
+  assert.equal(JSON.parse(lines[0]).error, "unreadable");
+});
+
+test("a body cut off before its declared length is unreadable", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () => {
+      const stream = new ReadableStream({
+        start(ctl) {
+          ctl.enqueue(new TextEncoder().encode('{"error":"invalid_grant"}'));
+          ctl.close();
+        },
+      });
+      return new Response(stream, {
+        status: 400,
+        headers: { "content-type": "application/json", "content-length": "100" },
+      });
+    },
   );
   await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
   assert.equal(lines.length, 1);

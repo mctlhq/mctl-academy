@@ -65,6 +65,8 @@ async function readBodyBounded(msg, max) {
       }
       chunks.push(value);
     }
+    // A body shorter than it declared was cut off: unreadable, not complete.
+    if (declared !== null && Number(declared) !== size) return null;
     // Fatal: invalid UTF-8 is an unreadable body, not one with U+FFFD in it.
     return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
   })();
@@ -299,14 +301,19 @@ async function logRefusal({ log, authorization, requestCopy, responseCopy, statu
 
 /**
  * A form body as the log may read it, or null. URLSearchParams decodes
- * leniently: a stray "%" stays literal and an invalid UTF-8 sequence becomes
+ * leniently: a stray "%" stays literal and an invalid UTF-8 escape becomes
  * U+FFFD, so a mangled field name would read as absent. Such a body is
  * unreadable instead.
  * @param {string | null} text
  */
 export function parseForm(text) {
   if (text === null || BAD_PERCENT.test(text)) return null;
-  const form = new URLSearchParams(text);
-  for (const [k, v] of form) if (k.includes("\uFFFD") || v.includes("\uFFFD")) return null;
-  return form;
+  // Strict decoding of every piece: an escape that is not valid UTF-8 throws,
+  // while a literal U+FFFD sent as %EF%BF%BD stays a readable value.
+  try {
+    for (const piece of text.split(/[&=]/)) decodeURIComponent(piece.replace(/\+/g, " "));
+  } catch {
+    return null;
+  }
+  return new URLSearchParams(text);
 }
