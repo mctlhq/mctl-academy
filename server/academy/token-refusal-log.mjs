@@ -58,7 +58,13 @@ async function readBodyBounded(msg, max) {
   const read = (async () => {
     const chunks = [];
     let size = 0;
-    for (;;) {
+    const stopAt = performance.now() + READ_DEADLINE_MS;
+    for (let reads = 0; ; reads++) {
+      // Reads that resolve at once (empty chunks) would starve the timer.
+      if (reads >= MAX_READS || performance.now() >= stopAt) {
+        reader.cancel().catch(() => {});
+        return null;
+      }
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
@@ -101,6 +107,8 @@ export async function peekBody(req, max) {
   const chunks = [];
   let size = 0;
   let done = false;
+  /** @type {unknown} */
+  let failure = null;
   /** @type {Promise<any> | null} */
   let pending = null;
   let timer;
@@ -113,7 +121,18 @@ export async function peekBody(req, max) {
       // Reads that resolve at once (empty chunks) would starve the timer.
       if (reads >= MAX_READS || performance.now() >= stopAt) break;
       pending = reader.read();
-      const r = await Promise.race([pending, deadline]);
+      // Kept for the replay stream; a rejection nobody awaits must not surface
+      // as an unhandled rejection.
+      pending.catch(() => {});
+      let r;
+      try {
+        r = await Promise.race([pending, deadline]);
+      } catch (err) {
+        // The replay stream ends with the same error, after the bytes read.
+        failure = err ?? new Error("body read failed");
+        pending = null;
+        break;
+      }
       if (r === "deadline") break;
       pending = null;
       if (r.done) {
@@ -138,6 +157,7 @@ export async function peekBody(req, max) {
   const body = new ReadableStream({
     async pull(controller) {
       if (queue.length) return controller.enqueue(queue.shift());
+      if (failure !== null) return controller.error(failure);
       if (done) return controller.close();
       const r = await (pending ?? reader.read());
       pending = null;

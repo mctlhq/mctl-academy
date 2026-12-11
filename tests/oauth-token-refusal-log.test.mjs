@@ -314,6 +314,63 @@ test("peekBody: a malformed Content-Length is unreadable and left untouched", as
   assert.equal(declaredLength(new Headers()), null);
 });
 
+test("a body that errors after a chunk reaches the provider as the same error", async () => {
+  let seen = null;
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog(() => {}),
+    async (c) => {
+      try {
+        await c.req.text();
+        seen = "read";
+      } catch (err) {
+        seen = String(err?.message ?? err);
+      }
+      return c.json({ error: "invalid_request" }, 400);
+    },
+  );
+  let n = 0;
+  const stream = new ReadableStream({
+    pull(ctl) {
+      if (n++ === 0) ctl.enqueue(new TextEncoder().encode("grant_type=authorization_code"));
+      else ctl.error(new Error("upload broke"));
+    },
+  });
+  const res = await app.request("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: stream,
+    // @ts-ignore Node needs it for a stream body
+    duplex: "half",
+  });
+  assert.equal(res.status, 400);
+  assert.equal(seen, "upload broke", "the provider sees the upload's own error");
+});
+
+test("readBodyBounded-backed response read gives up on a stream of empty chunks", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () => {
+      const stream = new ReadableStream({
+        pull(ctl) {
+          ctl.enqueue(new Uint8Array(0));
+        },
+      });
+      return new Response(stream, { status: 400, headers: { "content-type": "application/json" } });
+    },
+  );
+  const res = await post(app, { grant_type: "authorization_code", client_id: "openai-platform-review" });
+  assert.equal(res.status, 400);
+  await new Promise((r) => setTimeout(r, READ_DEADLINE_MS + 300));
+  assert.equal(lines.length, 1);
+  assert.equal(JSON.parse(lines[0]).error, "unreadable");
+  res.body?.cancel().catch(() => {});
+});
+
 test("peekBody: a missing body that declared a length is unreadable", async () => {
   const req = new Request("http://x/", { method: "POST", headers: { "content-length": "10" } });
   assert.deepEqual(await peekBody(req, 100), { text: null, body: null });
