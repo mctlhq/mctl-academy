@@ -530,3 +530,31 @@ test("directory reviewer can sign in and authorize the personal read-only MCP to
   );
   for (const tool of result.tools) assert.equal(tool.annotations.readOnlyHint, true, tool.name);
 });
+
+test("an invalid_client refusal at /oauth2/token writes one oauth_token_refused line", opt, async (t) => {
+  const lines = [];
+  const original = console.log;
+  console.log = (...args) => {
+    lines.push(args.join(" "));
+  };
+  t.after(() => {
+    console.log = original;
+  });
+  const r = await token({
+    grant_type: "authorization_code",
+    code: "the-code-value",
+    client_id: "no-such-client",
+    redirect_uri: `${BASE}/cb`,
+    code_verifier: "the-verifier-value-0123456789012345678901234",
+    resource: RESOURCE,
+  });
+  console.log = original;
+  assert.equal(r.json.error, "invalid_client", JSON.stringify(r.json));
+  const refused = lines.filter((l) => l.includes('"oauth_token_refused"'));
+  assert.equal(refused.length, 1, lines.join("\n"));
+  const entry = JSON.parse(refused[0]);
+  assert.equal(entry.description, "client not found");
+  assert.equal(entry.client, "unknown:len14");
+  assert.equal(entry.client_auth, "none");
+  assert.ok(!refused[0].includes("the-code-value") && !refused[0].includes("the-verifier-value"));
+});

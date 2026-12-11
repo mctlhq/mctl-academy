@@ -8,6 +8,7 @@ import { cimd } from "@better-auth/cimd";
 import { REVIEWER_EMAIL, REVIEWER_ID } from "./academy/reviewer.mjs";
 import { academyCimdOptions } from "./academy/cimd.mjs";
 import { academyDcrPlugin } from "./academy/dcr.mjs";
+import { tokenRefusalLogPlugin } from "./academy/token-refusal-log.mjs";
 import pg from "pg";
 import { TRUSTED_IP_HEADER } from "./middleware/rate-limit.mjs";
 import { dbSslConfig } from "./db-ssl.mjs";
@@ -461,6 +462,8 @@ export const auth = betterAuth({
         academyDcrPlugin(config, { createAuthMiddleware, APIError }),
     }),
     ...(mcpAuth.config ? [oauthFencePlugin(currentOauthStamp)] : []),
+    // After the provider: logs why /oauth2/token refused a client (invalid_client).
+    ...(mcpAuth.config ? [tokenRefusalLogPlugin()] : []),
     // After the provider: its own before-hook verifies the signature of `oauth_query` first.
     ...(practiceScope
       ? [
