@@ -92,13 +92,16 @@ test("a 401 refusal keeps its status", () => {
   });
   assert.equal(entry?.status, 401);
   assert.equal(entry?.client_auth, "client_secret_basic");
-  assert.equal(entry?.client, "absent");
+  assert.equal(entry?.client, "basic:unreadable");
 });
 
 test("an unreadable body is said to be unreadable", () => {
   for (const body of [undefined, null, "x", ["a"]]) {
     const entry = tokenRefusalEntry({ returned: refusal("client not found"), body, authorization: null });
     assert.equal(entry?.request, "unreadable", String(body));
+    assert.equal(entry?.grant_type, undefined, "no default field values for an unread body");
+    assert.equal(entry?.client_auth, undefined);
+    assert.equal(entry?.fields, undefined);
     assert.doesNotThrow(() => formatLogLine(/** @type {Record<string, unknown>} */ (entry)));
   }
   const ok = tokenRefusalEntry({ returned: refusal("client not found"), body: {}, authorization: null });
@@ -116,7 +119,16 @@ test("a client id sent by HTTP Basic is described, its secret never", () => {
   assert.equal(JSON.parse(line).client, "openai-platform-review");
   assert.ok(!line.includes("the-secret-value"));
   assert.equal(basicClientId("Basic " + Buffer.from("a%20b:s").toString("base64")), "a b");
-  assert.equal(basicClientId("Basic !!!"), undefined);
+  assert.equal(basicClientId("Basic !!!"), "basic:unreadable");
+  assert.equal(basicClientId("Basic "), "basic:unreadable");
+  assert.equal(basicClientId("Basic " + Buffer.from("nocolon").toString("base64")), "basic:unreadable");
+  assert.equal(basicClientId(null), undefined);
+  const bad = tokenRefusalEntry({
+    returned: refusal("invalid authorization header format", "UNAUTHORIZED"),
+    body: {},
+    authorization: "Basic ",
+  });
+  assert.equal(bad?.client, "basic:unreadable");
   assert.equal(basicClientId("Bearer x"), undefined);
 });
 

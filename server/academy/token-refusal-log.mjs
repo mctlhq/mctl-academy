@@ -101,21 +101,26 @@ export function describeClientAuth(body, authorization) {
   return "none";
 }
 
+/** A Basic header that names no client id the log can read. */
+export const BASIC_UNREADABLE = "basic:unreadable";
+
 /**
  * The client id of an HTTP Basic header (RFC 6749 2.3.1: form-encoded, then
- * base64), or undefined. The secret part is never returned.
+ * base64): undefined without a Basic header, BASIC_UNREADABLE when the header
+ * cannot be decoded. The secret part is never returned.
  * @param {string | null} authorization
  */
 export function basicClientId(authorization) {
-  const m = /^\s*basic\s+(\S+)\s*$/i.exec(authorization ?? "");
-  if (!m) return undefined;
+  if (authorization === null || !/^\s*basic(\s|$)/i.test(authorization)) return undefined;
+  const m = /^\s*basic\s+([A-Za-z0-9+/]+={0,2})\s*$/i.exec(authorization);
+  if (!m) return BASIC_UNREADABLE;
   try {
-    const decoded = Buffer.from(m[1], "base64").toString("utf8");
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(m[1], "base64"));
     const colon = decoded.indexOf(":");
-    if (colon < 0) return undefined;
+    if (colon < 0) return BASIC_UNREADABLE;
     return decodeURIComponent(decoded.slice(0, colon).replace(/\+/g, " "));
   } catch {
-    return undefined;
+    return BASIC_UNREADABLE;
   }
 }
 
@@ -133,23 +138,35 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
   if (!isAPIError(returned)) return null;
   const err = /** @type {{ body?: Record<string, unknown>, statusCode?: number }} */ (returned);
   if (err.body?.error !== "invalid_client") return null;
-  const readable = body !== null && typeof body === "object" && !Array.isArray(body);
-  const params = readable ? /** @type {Record<string, unknown>} */ (body) : {};
-  const grant = params.grant_type;
-  return {
+  const basic = basicClientId(authorization);
+  /** @type {Record<string, unknown>} */
+  const entry = {
     level: "warn",
     msg: "oauth_token_refused",
     status: err.statusCode,
     error: "invalid_client",
     description: describeDescription(err.body?.error_description),
-    grant_type:
-      grant === undefined ? "absent" : typeof grant === "string" && GRANT_TYPES.has(grant) ? grant : "other",
-    client_auth: describeClientAuth(params, authorization),
-    client: describeClientId(params.client_id ?? basicClientId(authorization)),
-    fields: PRESENCE_FIELDS.filter((f) => params[f] !== undefined),
-    // The provider had no parsed body to give: the fields above say nothing.
-    ...(readable ? {} : { request: "unreadable" }),
   };
+  const readable = body !== null && typeof body === "object" && !Array.isArray(body);
+  if (!readable) {
+    // No parsed body: nothing is said about its fields, rather than defaults.
+    entry.request = "unreadable";
+    if (basic !== undefined) entry.client = basic === BASIC_UNREADABLE ? basic : describeClientId(basic);
+    return entry;
+  }
+  const params = /** @type {Record<string, unknown>} */ (body);
+  const grant = params.grant_type;
+  entry.grant_type =
+    grant === undefined ? "absent" : typeof grant === "string" && GRANT_TYPES.has(grant) ? grant : "other";
+  entry.client_auth = describeClientAuth(params, authorization);
+  entry.client =
+    params.client_id !== undefined || basic === undefined
+      ? describeClientId(params.client_id)
+      : basic === BASIC_UNREADABLE
+        ? basic
+        : describeClientId(basic);
+  entry.fields = PRESENCE_FIELDS.filter((f) => params[f] !== undefined);
+  return entry;
 }
 
 /**
