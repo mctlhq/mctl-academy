@@ -90,9 +90,10 @@ export function describeClientAuth(body, authorization) {
   if (authorization !== null) {
     const parts = authorization.trim().split(/\s+/);
     if (parts[0] === "") return "header:empty";
-    if (parts.length < 2) return "header:no-scheme";
     const scheme = parts[0].toLowerCase();
-    if (scheme === "basic") return "client_secret_basic";
+    // A Basic header with no credentials is still Basic, as `client` says.
+    if (scheme === "basic") return parts.length < 2 ? "client_secret_basic_empty" : "client_secret_basic";
+    if (parts.length < 2) return "header:no-scheme";
     return KNOWN_SCHEMES.has(scheme) ? `header:${scheme}` : "header:other";
   }
   if (body.client_secret !== undefined) {
@@ -101,27 +102,42 @@ export function describeClientAuth(body, authorization) {
   return "none";
 }
 
-/** A Basic header that names no client id the log can read. */
-export const BASIC_UNREADABLE = "basic:unreadable";
-
 /**
  * The client id of an HTTP Basic header (RFC 6749 2.3.1: form-encoded, then
- * base64): undefined without a Basic header, BASIC_UNREADABLE when the header
- * cannot be decoded. The secret part is never returned.
+ * base64). `{ ok: false }` when the header is Basic but names no readable,
+ * non-empty client id: not canonical base64, not UTF-8, no colon, an empty id
+ * or bad percent-encoding. Undefined without a Basic header. The secret part
+ * is never returned.
  * @param {string | null} authorization
+ * @returns {{ ok: true, id: string } | { ok: false } | undefined}
  */
 export function basicClientId(authorization) {
   if (authorization === null || !/^\s*basic(\s|$)/i.test(authorization)) return undefined;
   const m = /^\s*basic\s+([A-Za-z0-9+/]+={0,2})\s*$/i.exec(authorization);
-  if (!m) return BASIC_UNREADABLE;
+  if (!m) return { ok: false };
   try {
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(m[1], "base64"));
+    const bytes = Buffer.from(m[1], "base64");
+    // Node decodes loose base64 ("Og" as ":"); only the canonical form counts.
+    if (bytes.toString("base64") !== m[1]) return { ok: false };
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const colon = decoded.indexOf(":");
-    if (colon < 0) return BASIC_UNREADABLE;
-    return decodeURIComponent(decoded.slice(0, colon).replace(/\+/g, " "));
+    if (colon <= 0) return { ok: false };
+    const id = decodeURIComponent(decoded.slice(0, colon).replace(/\+/g, " "));
+    return id === "" ? { ok: false } : { ok: true, id };
   } catch {
-    return BASIC_UNREADABLE;
+    return { ok: false };
   }
+}
+
+/**
+ * The `client` value for a Basic header; undefined without one. A real id is
+ * described like any other, so it cannot collide with "basic:unreadable".
+ * @param {string | null} authorization
+ */
+function describeBasicClient(authorization) {
+  const basic = basicClientId(authorization);
+  if (basic === undefined) return undefined;
+  return basic.ok ? describeClientId(basic.id) : "basic:unreadable";
 }
 
 /** @param {unknown} value */
@@ -138,7 +154,7 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
   if (!isAPIError(returned)) return null;
   const err = /** @type {{ body?: Record<string, unknown>, statusCode?: number }} */ (returned);
   if (err.body?.error !== "invalid_client") return null;
-  const basic = basicClientId(authorization);
+  const basic = describeBasicClient(authorization);
   /** @type {Record<string, unknown>} */
   const entry = {
     level: "warn",
@@ -151,7 +167,7 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
   if (!readable) {
     // No parsed body: nothing is said about its fields, rather than defaults.
     entry.request = "unreadable";
-    if (basic !== undefined) entry.client = basic === BASIC_UNREADABLE ? basic : describeClientId(basic);
+    if (basic !== undefined) entry.client = basic;
     return entry;
   }
   const params = /** @type {Record<string, unknown>} */ (body);
@@ -160,11 +176,7 @@ export function tokenRefusalEntry({ returned, body, authorization }) {
     grant === undefined ? "absent" : typeof grant === "string" && GRANT_TYPES.has(grant) ? grant : "other";
   entry.client_auth = describeClientAuth(params, authorization);
   entry.client =
-    params.client_id !== undefined || basic === undefined
-      ? describeClientId(params.client_id)
-      : basic === BASIC_UNREADABLE
-        ? basic
-        : describeClientId(basic);
+    params.client_id !== undefined || basic === undefined ? describeClientId(params.client_id) : basic;
   entry.fields = PRESENCE_FIELDS.filter((f) => params[f] !== undefined);
   return entry;
 }

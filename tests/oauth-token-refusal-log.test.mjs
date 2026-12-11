@@ -118,18 +118,30 @@ test("a client id sent by HTTP Basic is described, its secret never", () => {
   const line = formatLogLine(/** @type {Record<string, unknown>} */ (entry));
   assert.equal(JSON.parse(line).client, "openai-platform-review");
   assert.ok(!line.includes("the-secret-value"));
-  assert.equal(basicClientId("Basic " + Buffer.from("a%20b:s").toString("base64")), "a b");
-  assert.equal(basicClientId("Basic !!!"), "basic:unreadable");
-  assert.equal(basicClientId("Basic "), "basic:unreadable");
-  assert.equal(basicClientId("Basic " + Buffer.from("nocolon").toString("base64")), "basic:unreadable");
-  assert.equal(basicClientId(null), undefined);
-  const bad = tokenRefusalEntry({
-    returned: refusal("invalid authorization header format", "UNAUTHORIZED"),
-    body: {},
-    authorization: "Basic ",
+  assert.deepEqual(basicClientId("Basic " + Buffer.from("a%20b:s").toString("base64")), {
+    ok: true,
+    id: "a b",
   });
-  assert.equal(bad?.client, "basic:unreadable");
+  for (const bad of [
+    "Basic !!!",
+    "Basic ",
+    "Basic Og",
+    "Basic " + Buffer.from("nocolon").toString("base64"),
+    "Basic " + Buffer.from(":secret").toString("base64"),
+    "Basic " + Buffer.from("%ZZ:s").toString("base64"),
+  ]) {
+    assert.deepEqual(basicClientId(bad), { ok: false }, bad);
+    const e = tokenRefusalEntry({ returned: refusal("invalid client_secret"), body: {}, authorization: bad });
+    assert.equal(e?.client, "basic:unreadable", bad);
+  }
+  assert.equal(basicClientId(null), undefined);
   assert.equal(basicClientId("Bearer x"), undefined);
+  // A real id that spells the marker is described, not taken for it.
+  const spoof = "Basic " + Buffer.from("basic%3Aunreadable:s").toString("base64");
+  const e = tokenRefusalEntry({ returned: refusal("invalid client_secret"), body: {}, authorization: spoof });
+  assert.equal(e?.client, "unknown:len16");
+  assert.equal(describeClientAuth({}, "Basic "), "client_secret_basic_empty");
+  assert.equal(describeClientAuth({}, "Basic abc"), "client_secret_basic");
 });
 
 test("client ids", () => {
