@@ -107,6 +107,23 @@ test("other answers are not logged", async () => {
   }
 });
 
+test("a 400 JSON answer that cannot be read is still logged, as unreadable", async () => {
+  const lines = [];
+  const app = new Hono();
+  app.post(
+    "/api/auth/oauth2/token",
+    tokenRefusalLog((e) => lines.push(formatLogLine(e))),
+    () => new Response("{not json", { status: 400, headers: { "content-type": "application/json" } }),
+  );
+  await post(app, { grant_type: "authorization_code", client_id: "c", code: "the-code-value" });
+  assert.equal(lines.length, 1);
+  const entry = JSON.parse(lines[0]);
+  assert.equal(entry.error, "unreadable");
+  assert.equal(entry.description, undefined);
+  assert.equal(entry.client, "c");
+  assert.ok(!lines[0].includes("the-code-value"));
+});
+
 test("a body that is not a form is logged as unreadable", () => {
   const entry = tokenRefusalEntry({
     form: null,
@@ -133,12 +150,21 @@ test("client authentication is read from the header and the body", () => {
   assert.equal(describeClientAuth(f({ client_secret: "" }), null), "client_secret_post_empty");
   assert.equal(describeClientAuth(f({ client_secret: "s" }), null), "client_secret_post");
   assert.equal(describeClientAuth(f({}), "Bearer abc"), "header:bearer");
-  assert.equal(describeClientAuth(f({}), "@@@ abc"), "header:unparsable");
+  assert.equal(describeClientAuth(f({}), "@@@ abc"), "header:other");
+  assert.equal(describeClientAuth(f({}), "Custom abc"), "header:other");
+  // A bare credential without a scheme is never echoed.
+  assert.equal(describeClientAuth(f({}), "skabc123"), "header:no-scheme");
+  assert.equal(describeClientAuth(f({}), "  skabc123  "), "header:no-scheme");
   assert.equal(describeClientAuth(f({ client_assertion_type: "t" }), "Basic x"), "client_assertion");
 });
 
 test("provider text is cut and limited to printable ASCII", () => {
   assert.equal(safeDescription("a\nb\u0000c"), "a?b?c");
-  assert.equal(safeDescription("x".repeat(500)).length, 200);
+  assert.equal(safeDescription("ab ".repeat(200)).length, 200);
   assert.equal(safeDescription(undefined), undefined);
+  assert.equal(
+    safeDescription("bad assertion eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0 here"),
+    "bad assertion [redacted] here",
+  );
+  assert.equal(safeDescription("client not found"), "client not found");
 });

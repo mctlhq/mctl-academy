@@ -17,7 +17,22 @@ import { MAX_BODY_BYTES, readBounded } from "./mcp-guards.mjs";
 import { emitLog } from "./runtime-report.mjs";
 
 const SLUG = /^[A-Za-z0-9._-]{1,64}$/;
-const SCHEME = /^[A-Za-z][A-Za-z0-9._~+-]{0,31}$/;
+/**
+ * Schemes named in the log; any other header, and one without a space after its
+ * first word, is logged by kind only, so a bare credential never reaches the log.
+ */
+const KNOWN_SCHEMES = new Set([
+  "bearer",
+  "dpop",
+  "digest",
+  "negotiate",
+  "hoba",
+  "mutual",
+  "vapid",
+  "aws4-hmac-sha256",
+]);
+/** A run long enough to be a credential, an assertion or a code. */
+const TOKEN_RUN = /[A-Za-z0-9_\-.~+/=]{24,}/g;
 /** Fields whose presence (never value) helps to tell the causes apart. */
 const PRESENCE_FIELDS = Object.freeze([
   "client_secret",
@@ -52,19 +67,27 @@ export function describeClientId(value) {
 export function describeClientAuth(form, authorization) {
   if (form.has("client_assertion") || form.has("client_assertion_type")) return "client_assertion";
   if (authorization) {
-    const scheme = authorization.trim().split(/\s+/, 1)[0] ?? "";
-    if (/^basic$/i.test(scheme)) return "client_secret_basic";
-    return SCHEME.test(scheme) ? `header:${scheme.toLowerCase()}` : "header:unparsable";
+    const parts = authorization.trim().split(/\s+/);
+    if (parts.length < 2) return "header:no-scheme";
+    const scheme = parts[0].toLowerCase();
+    if (scheme === "basic") return "client_secret_basic";
+    return KNOWN_SCHEMES.has(scheme) ? `header:${scheme}` : "header:other";
   }
   if (form.has("client_secret"))
     return form.get("client_secret") ? "client_secret_post" : "client_secret_post_empty";
   return "none";
 }
 
-/** Server text from the provider, made safe to print: printable ASCII, 200 characters. */
+/**
+ * Server text from the provider, made safe to print: printable ASCII, any run
+ * long enough to be a reflected credential replaced, 200 characters.
+ */
 export function safeDescription(value) {
   if (typeof value !== "string") return undefined;
-  return value.replace(/[^\x20-\x7e]/g, "?").slice(0, 200);
+  return value
+    .replace(/[^\x20-\x7e]/g, "?")
+    .replace(TOKEN_RUN, "[redacted]")
+    .slice(0, 200);
 }
 
 /**
@@ -76,8 +99,10 @@ export function tokenRefusalEntry({ form, authorization, status, body }) {
     level: "warn",
     msg: "oauth_token_refused",
     status,
-    error: "invalid_client",
-    description: safeDescription(body?.error_description),
+    // body null: a 400/401 JSON answer that could not be read; it may or may not
+    // be invalid_client, and the line says so rather than staying silent.
+    error: body ? "invalid_client" : "unreadable",
+    description: body ? safeDescription(body.error_description) : undefined,
   };
   if (!form) {
     entry.request = "unreadable";
@@ -115,8 +140,13 @@ export function tokenRefusalLog(log = emitLog) {
       const res = c.res;
       if (res.status !== 400 && res.status !== 401) return;
       if (!res.headers.get("content-type")?.includes("application/json")) return;
-      const body = await res.clone().json();
-      if (body?.error !== "invalid_client") return;
+      let body = null;
+      try {
+        body = await res.clone().json();
+      } catch {
+        body = null;
+      }
+      if (body !== null && body?.error !== "invalid_client") return;
       log(tokenRefusalEntry({ form, authorization, status: res.status, body }));
     } catch {
       // Observability only.
