@@ -853,6 +853,17 @@ test("an independent course may use its own title in its public text", () => {
   assert.equal(ok, true, output);
 });
 
+test("rejects an independent course whose public notices do not say it is independent", () => {
+  for (const patch of [
+    { summary: "MCTL training track. Not a certification. Ship a workload." },
+    { disclaimer: { short: "Not a certification; no vendor endorses it." } },
+  ]) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, JSON.stringify(patch));
+    assert.match(output, /independent-track\.yaml/);
+  }
+});
+
 test("rejects an independent course that carries prepares_for", () => {
   const { ok, output } = lint({
     extraCourses: [{ ...INDEPENDENT_COURSE, prepares_for: "Independent Track Engineer" }],

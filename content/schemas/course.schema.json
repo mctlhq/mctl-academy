@@ -21,10 +21,12 @@
         "not": { "required": ["prepares_for"] },
         "required": ["summary", "disclaimer"],
         "properties": {
-          "summary": { "pattern": "[Nn]ot a certification" },
+          "summary": { "allOf": [{ "pattern": "[Nn]ot a certification" }, { "pattern": "[Ii]ndependent" }] },
           "disclaimer": {
             "required": ["short"],
-            "properties": { "short": { "pattern": "[Nn]ot a certification" } }
+            "properties": {
+              "short": { "allOf": [{ "pattern": "[Nn]ot a certification" }, { "pattern": "[Ii]ndependent" }] }
+            }
           }
         }
       },

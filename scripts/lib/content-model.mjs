@@ -211,13 +211,19 @@ export function receiptProblems(question, receipts) {
  * Reads every *.yaml in content/<dir>, returning { file, name, data } records.
  * A file that will not parse is reported through onError rather than thrown,
  * so a single broken file cannot hide the rest of the tree from the lint.
+ *
+ * A missing directory reads as empty unless `required`, which makes it throw.
+ * `onList` receives the file names of the one listing that is then loaded, so a
+ * caller can compare what was listed with what was loaded.
  */
-export function loadYamlDir(contentDir, dir, onError = null) {
+export function loadYamlDir(contentDir, dir, onError = null, { required = false, onList = null } = {}) {
   const path = join(contentDir, dir);
-  if (!existsSync(path)) return [];
-  return readdirSync(path)
+  if (!required && !existsSync(path)) return [];
+  const names = readdirSync(path)
     .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
-    .sort()
+    .sort();
+  onList?.(names);
+  return names
     .map((f) => {
       const file = `content/${dir}/${f}`;
       try {
@@ -507,10 +513,19 @@ export function isEligibleForBundle(question, sourcesById, receipts = null) {
  * for every exclusion. The bundle builder emits `eligible`; the lint uses the
  * same call to report a published question whose evidence disagrees.
  */
-export function partitionQuestions(contentDir, onError = null, reviewDir = defaultReviewDir(contentDir)) {
+export function partitionQuestions(
+  contentDir,
+  onError = null,
+  reviewDir = defaultReviewDir(contentDir),
+  { requireQuestionsDir = false } = {},
+) {
   const sourcesById = loadSources(contentDir, onError);
   const receipts = loadReviewReceipts(reviewDir, onError);
-  const entries = loadYamlDir(contentDir, "questions", onError);
+  let listed = 0;
+  const entries = loadYamlDir(contentDir, "questions", onError, {
+    required: requireQuestionsDir,
+    onList: (names) => (listed = names.length),
+  });
 
   const eligible = [];
   const excluded = [];
@@ -521,7 +536,7 @@ export function partitionQuestions(contentDir, onError = null, reviewDir = defau
     else excluded.push({ file, data, reasons });
   }
 
-  return { eligible, excluded, sourcesById, receipts, total: entries.length };
+  return { eligible, excluded, sourcesById, receipts, total: entries.length, listed };
 }
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;

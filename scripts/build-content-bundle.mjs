@@ -36,7 +36,7 @@
  * skipped unless ACADEMY_SERVER_GENERATED_DIR names an isolated directory.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
@@ -64,26 +64,24 @@ const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
     : join(ROOT, "client", "public", "sitemap.xml");
 
 // The published count below decides whether an independent course is public at
-// all, so the question directory must be listable in full before any count is
-// used. A missing or unreadable directory fails the build; an empty directory
-// that was listed is a real zero. (loadYamlDir alone reads a missing directory
-// as "no questions", which is right for the lint but not for this rule.)
-let questionFiles;
+// all, so the question directory must be listable: a missing or unreadable one
+// fails the build, and an empty directory that was listed is a real zero. The
+// directory is listed once, inside the loader, so no second read can disagree.
+let partition;
 try {
-  questionFiles = readdirSync(join(CONTENT, "questions")).filter((f) => /\.ya?ml$/.test(f));
+  partition = partitionQuestions(CONTENT, (file, msg) => console.warn(`warn  ${file}: ${msg}`), undefined, {
+    requireQuestionsDir: true,
+  });
 } catch (e) {
-  console.error(`ERROR: cannot list ${join(CONTENT, "questions")}: ${e.message}`);
+  console.error(`ERROR: cannot load questions from ${join(CONTENT, "questions")}: ${e.message}`);
   process.exit(1);
 }
-
-const { eligible, excluded, total, sourcesById } = partitionQuestions(CONTENT, (file, msg) =>
-  console.warn(`warn  ${file}: ${msg}`),
-);
+const { eligible, excluded, total, listed, sourcesById } = partition;
 
 // A file that was listed but not loaded (unreadable, unparseable, empty, or
 // gone by the time it was read) must not count as zero.
-if (total !== questionFiles.length) {
-  console.error(`ERROR: loaded ${total} of ${questionFiles.length} question files`);
+if (total !== listed) {
+  console.error(`ERROR: loaded ${total} of ${listed} question files`);
   process.exit(1);
 }
 

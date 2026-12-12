@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HASH = "a".repeat(64);
@@ -81,6 +81,7 @@ function build({
   server = false,
   noQuestionsDir = false,
   rawQuestionFiles = /** @type {Record<string, string>} */ ({}),
+  countListings = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
@@ -109,11 +110,30 @@ function build({
       ...(server ? { ACADEMY_SERVER_GENERATED_DIR: serverDir } : {}),
     };
 
-    execFileSync("node", [join(ROOT, "scripts", "build-content-bundle.mjs")], {
+    // Preloaded into the build: records every listing of the question directory.
+    const listingLog = join(dir, "listings.log");
+    const preload = join(dir, "count-listings.mjs");
+    writeFileSync(
+      preload,
+      [
+        'import fs from "node:fs";',
+        'import { syncBuiltinESMExports } from "node:module";',
+        "const real = fs.readdirSync;",
+        "fs.readdirSync = (path, ...rest) => {",
+        `  if (String(path) === ${JSON.stringify(join(dir, "questions"))}) fs.appendFileSync(${JSON.stringify(listingLog)}, "x");`,
+        "  return real(path, ...rest);",
+        "};",
+        "syncBuiltinESMExports();",
+      ].join("\n"),
+    );
+    const nodeArgs = countListings ? ["--import", pathToFileURL(preload).href] : [];
+
+    execFileSync("node", [...nodeArgs, join(ROOT, "scripts", "build-content-bundle.mjs")], {
       env,
       stdio: "ignore",
     });
     return {
+      listings: countListings ? readFileSync(listingLog, "utf8").length : null,
       bundle: JSON.parse(readFileSync(out, "utf8")),
       catalog: JSON.parse(readFileSync(catalogOut, "utf8")),
       sitemap: sitemap ? readFileSync(sitemapOut, "utf8") : null,
@@ -406,6 +426,11 @@ test("a question file that cannot be loaded fails the build instead of counting 
   ]) {
     assert.throws(() => build({ courses: [independentCourse()], rawQuestionFiles: { [name]: text } }), name);
   }
+});
+
+test("the question directory is listed once, so no second read can disagree", () => {
+  const { listings } = build({ courses: [course(), independentCourse()], countListings: true });
+  assert.equal(listings, 1);
 });
 
 test("an empty, listed question directory is a real zero", () => {
