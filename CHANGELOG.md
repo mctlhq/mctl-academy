@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.163](https://github.com/mctlhq/mctl-academy/compare/0.1.162...0.1.163) (2026-12-12)
+
+
+### Features
+
+* **pilot:** add Claude alongside ChatGPT from C instead of swapping ([51797bf](https://github.com/mctlhq/mctl-academy/commit/51797bf6eb10b5e31501bb7890c71f0c9f785860))
+* **pilot:** add Claude alongside ChatGPT from C instead of swapping ([b8f386f](https://github.com/mctlhq/mctl-academy/commit/b8f386fc8477ae4319bc1a964da05e64d06595c1))
+
+
+### Bug Fixes
+
+* **mcp:** keep the card honest while Start runs and for a keyless null ([af8dfc6](https://github.com/mctlhq/mctl-academy/commit/af8dfc61c3ffa03e269bda44d8f46e8c7ddd9658))
+* **mcp:** tell a gone session from no open session (view 1.3.0) ([4fb0502](https://github.com/mctlhq/mctl-academy/commit/4fb0502991da5c3c3704b80b4d1dc68ce2eced18))
+* **mcp:** tell a gone session from no open session (view 1.3.0) ([d7ca457](https://github.com/mctlhq/mctl-academy/commit/d7ca4573897f02a37cfed6bf3ac7507690990f07))
+* **pilot:** check boot lines by shape, not by URL substring ([25f10b2](https://github.com/mctlhq/mctl-academy/commit/25f10b2772d1bf604bb243f2c350a41aea32f0c3))
+
 ## [0.1.162](https://github.com/mctlhq/mctl-academy/compare/0.1.161...0.1.162) (2026-12-12)
 
 
