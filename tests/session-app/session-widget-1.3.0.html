@@ -406,11 +406,11 @@
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Null: no open session. An error with a course key: an unknown session id; with none: another course.
+            // With the course key: null is no open session, an error an unknown session id. Without it: another course.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
-              const note = S.courseId ? "" : "Practice is not available for this course.";
-              return gone(meta, none ? "No practice session is open." : note);
+              const open = none ? "No practice session is open." : "";
+              return gone(meta, S.courseId ? open : "Practice is not available for this course.");
             }
             return unreadable("The practice session could not be read.");
           }
@@ -979,7 +979,7 @@
 
         function emptyNodes() {
           const nodes = [element("h1", "Practice")];
-          nodes.push(element("p", S.notice || "No practice session is open."));
+          nodes.push(element("p", S.notice || WORKING[S.flight] || "No practice session is open."));
           const can = canCall && S.answerable && S.courseId;
           if (can) {
             nodes.push(actions(button("Start practice", start, !!S.flight, true)));

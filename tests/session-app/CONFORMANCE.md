@@ -21,11 +21,11 @@ View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-
 shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
 fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
 View 1.3.0 (served by /mcp/me from the next release): `tests/session-app/session-widget-1.3.0.html`, URI
-`ui://academy/session/1.3.0`, SHA-256 `b098c4daead29cdaba9c3646259f42645a9bda42bb290f47e627cd06d292a918` (41,490 B raw,
-10,123 B gzip; same budgets). It is 1.2.0 plus one reading: a delivered `not_found` error that keeps the course key
+`ui://academy/session/1.3.0`, SHA-256 `27e22946fa6f621da21b2de18470e2e68dc6bb1ab592481cc04c66f2c5d28f30` (41,516 B raw,
+10,137 B gzip; same budgets). It is 1.2.0 plus one reading: a delivered `not_found` error that keeps the course key
 came from an unknown session id (a lookup by the pilot course with no session is a null snapshot since 1.1.0), so it
 says "That practice session no longer exists." instead of "No practice session is open."; without the key it is
-another course, as before. The 1.1.0 suite and two 1.3.0 cases run on it (`client/src/__tests__/sessionWidget13.test.ts`).
+another course, as before, null snapshot included. While Start is in flight the card with no session says "Starting practice…" instead of falling back to "No practice session is open.". The 1.1.0 suite and three 1.3.0 cases run on it (`client/src/__tests__/sessionWidget13.test.ts`).
 The harness and `tests/session-app-harness.test.mjs` serve and pin 1.3.0; 1.2.0 stays pinned in its file.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in

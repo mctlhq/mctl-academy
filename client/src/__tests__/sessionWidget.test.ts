@@ -377,9 +377,22 @@ describe.runIf(isV13)("1.3.0: a delivered not_found reads by its course key", ()
     deliver({ error: { code: "not_found" } }, {}, { isError: true });
     expect(page()).toContain("Practice is not available for this course.");
     expect(button("Start practice")).toBeUndefined();
+    // A null snapshot without the course key reads as 1.2.0 did. Control: let `none` win over the course key.
+    deliver({ snapshot: null }, LIVE);
+    expect(page()).toContain("Practice is not available for this course.");
     deliver({ snapshot: null }, { ...LIVE, ...course });
     expect(page()).toContain("No practice session is open.");
     expect(calls(sent)).toHaveLength(0);
+  });
+
+  it("while Start is in flight the card says it is starting, not that no session is open", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, { ...LIVE, ...course }, { isError: true });
+    button("Start practice")!.click();
+    // Control: drop WORKING[S.flight] from emptyNodes.
+    expect(page()).toContain("Starting practice…");
+    expect(page()).not.toContain("No practice session is open.");
+    expect(calls(sent)).toHaveLength(1);
   });
 });
 
