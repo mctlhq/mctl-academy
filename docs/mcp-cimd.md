@@ -15,6 +15,11 @@ id is typed and no operator registers anything. Off by default.
   - `https://chatgpt.com/oauth/client.json` (ChatGPT): `private_key_jwt`.
     ChatGPT uses this stable URL because the server returns `iss` on
     authorization responses (RFC 9207);
+  - `https://chatgpt.com/oauth/codex/client.json` (Codex desktop app and CLI):
+    a native public client, PKCE only, with loopback callbacks on any port
+    (RFC 8252). Its sign-ins of 2026-12-12 stopped at `invalid_client`
+    ("client_id URL is not permitted by the server's fetch policy") until this
+    entry;
   - The OpenAI Platform directory scanner uses the one callback-specific
     document named by `OPENAI_REVIEW_CLIENT_ID` in `server/academy/mcp-auth.mjs`.
     When the scanner omits OAuth parameters, its connection defaults to

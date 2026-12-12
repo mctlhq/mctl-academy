@@ -20,8 +20,9 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
 /**
  * Where each vendor publishes its documents; keeps a request from probing other
  * paths. ChatGPT sends the stable URL to a server that returns `iss`
- * (RFC 9207), as this one does. The Platform review connection is the only
- * allowed callback-specific document. Grok
+ * (RFC 9207), as this one does; Codex (desktop app and CLI) publishes its own
+ * native-client document with loopback callbacks. The Platform review
+ * connection is the only allowed callback-specific document. Grok
  * publishes one document for grok.com and console.x.ai; Cursor one for its
  * agents and bot on www.cursor.com, on the bare origin. Hermes Agent publishes
  * one document per pod and server on AgentsPodium, which owns the callbacks.
@@ -29,7 +30,7 @@ export const cimdTransport = { fetch: fetchClientMetadataResource };
  */
 const METADATA_PATHS = Object.freeze({
   "https://claude.ai": /^\/oauth\/[a-z0-9-]+-client-metadata$/,
-  "https://chatgpt.com": /^\/oauth\/client\.json$/,
+  "https://chatgpt.com": /^\/oauth\/(codex\/)?client\.json$/,
   "https://grok.com": /^\/oauth\/mcp-client\.json$/,
   "https://cursor.com": /^\/oauth\/mcp-client\.json$/,
   "https://vscode.dev": /^\/oauth\/client-metadata\.json$/,
