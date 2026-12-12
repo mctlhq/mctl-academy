@@ -241,6 +241,58 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       expect(rows.rows[0].n).toBe(2);
     });
 
+    test("the card height the host is told never shrinks and stops at the ceiling (view 1.2.0)", async ({
+      page,
+    }) => {
+      const c = await card(page, { era });
+      await c.mount();
+      await c.frame.locator("button", { hasText: "Continue" }).click();
+      for (let n = 0; n < 2; n += 1) {
+        await c.frame.locator("label").first().click();
+        await c.frame.locator("button", { hasText: "Check answer" }).click();
+        await expect(heading(c)).toHaveText(/^(Correct|Not correct)$/);
+        await c.frame.locator("button", { hasText: /^(Next|See summary)$/ }).click();
+      }
+      await expect(heading(c)).toHaveText("Practice complete");
+      const heights = (await c.log())
+        .filter((m) => m.method === "ui/notifications/size-changed")
+        .map((m) => m.params.height);
+      expect(heights.length).toBeGreaterThan(1);
+      for (let i = 1; i < heights.length; i += 1) expect(heights[i]).toBeGreaterThanOrEqual(heights[i - 1]);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(560);
+    });
+
+    test("a card taller than the ceiling reports exactly 560 and scrolls (view 1.2.0)", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const c = await card(page, { era });
+      await c.mount();
+      await c.frame.locator("button", { hasText: "Continue" }).click();
+      await c.frame.locator("label").first().click();
+      await c.frame.locator("button", { hasText: "Check answer" }).click();
+      await expect(heading(c)).toHaveText(/^(Correct|Not correct)$/);
+      const natural = await c.frame.locator("main").evaluate((m) => m.scrollHeight);
+      expect(natural).toBeGreaterThan(560);
+      await expect
+        .poll(async () =>
+          (await c.log())
+            .filter((m) => m.method === "ui/notifications/size-changed")
+            .map((m) => m.params.height)
+            .at(-1),
+        )
+        .toBe(560);
+      // A host that applies the reported height: the last action is reached by scrolling the card.
+      await page.evaluate(() => {
+        document.getElementById("card").style.height = "560px";
+      });
+      const last = c.frame.locator("button", { hasText: /^(Next|See summary)$/ });
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+      const widths = (await c.log())
+        .filter((m) => m.method === "ui/notifications/size-changed")
+        .map((m) => m.params.width);
+      expect(new Set(widths).size).toBe(1);
+    });
+
     test("no request and no CSP violation from the iframe, under connect-src 'none'", async ({ page }) => {
       const c = await card(page, { era });
       await c.mount();

@@ -6,7 +6,7 @@ been run, and the authorization steps of #746 do not exist yet.
 View: `tests/session-app/session-widget.html`, URI `ui://academy/session/1.0.0`, SHA-256
 `a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c` (40,817 B raw, 10,187 B gzip; budgets 40,960 and
 12,288). The pin lives in `tests/session-app-harness.test.mjs`; a changed byte is a new version of the URI.
-View 1.1.0 (issue #746, served by /mcp/me): `tests/session-app/session-widget-1.1.0.html`, URI
+View 1.1.0 (issue #746, served by /mcp/me in 0.1.160 and 0.1.161): `tests/session-app/session-widget-1.1.0.html`, URI
 `ui://academy/session/1.1.0`, SHA-256 `7337f485c6cfeafa5f79bda8489a76a30c68ec7535ede8d7351da72370d408bc` (40,959 B raw,
 10,181 B gzip; same budgets). It is 1.0.0 plus one reading: a successful result whose `snapshot` is null is "no
 practice session is open", delivered or read by course. academy_get_session answers no open session of a course that
@@ -15,6 +15,11 @@ chatgpt.com: a progress error and the session `not_found` both came back as bare
 rendered its view). The 1.0.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget11.test.ts`), with three
 1.1.0 cases. The harness and `tests/session-app-harness.test.mjs` now serve and pin 1.1.0; 1.0.0 stays pinned in
 `tests/session-app-view-2.test.mjs`.
+View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-1.2.0.html`, URI
+`ui://academy/session/1.2.0`, SHA-256 `b10ca3ea9851d110ad1ed19b415150d751f9506e48dfa64c1d792b2ab8828377` (41,491 B raw, 10,069 B gzip; raw budget raised to
+45,056 for the palette CSS, gzip budget unchanged). It is 1.1.0 in the MCTL palette, and the height it reports never
+shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
+fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).
