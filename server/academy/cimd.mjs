@@ -85,9 +85,96 @@ function isTrustedAndLogged(clientIdUrl) {
   return ok;
 }
 
+/** The library's own cap on a metadata document; past it, it refuses the document. */
+const MAX_DOCUMENT_BYTES = 5120;
+
+/**
+ * The OpenAI Platform review document declares `token_endpoint_auth_method:
+ * private_key_jwt` but also lists "none" as supported, and the Platform
+ * exchanges its code with no client assertion. Registered as declared, every
+ * exchange fails with "client registered for private_key_jwt cannot use none".
+ * For that one document, when the document itself lists "none", it is
+ * registered as a public client: PKCE S256 and its exact callback still bind
+ * the code, as for the hand-issued review client. Any other document, and a
+ * response that is not a complete JSON object, passes through unchanged.
+ * @param {Response} response
+ * @returns {Promise<Response>}
+ */
+export async function preferPublicReviewClient(response) {
+  if (response.status !== 200 || !response.body) return response;
+  // Content-Length is not a size test here: an encoded body states its wire
+  // length. The read below caps the decoded bytes instead.
+  const declared = Number(response.headers.get("content-length"));
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.byteLength;
+    // Over the cap: hand back what was read, which the library then refuses.
+    if (size > MAX_DOCUMENT_BYTES) {
+      reader.cancel().catch(() => {});
+      break;
+    }
+  }
+  const bytes = Buffer.concat(chunks);
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  const same = () => new Response(bytes, { status: response.status, headers });
+  if (size > MAX_DOCUMENT_BYTES) return same();
+  // Shorter than it declared: cut off, so a failed fetch, not a document. An
+  // encoded body is decoded on read, so its length is the encoded one: skipped.
+  const encoding = (response.headers.get("content-encoding") ?? "identity").trim().toLowerCase();
+  if (
+    encoding === "identity" &&
+    Number.isFinite(declared) &&
+    response.headers.has("content-length") &&
+    declared !== size
+  ) {
+    throw new Error("metadata document ended before its declared length");
+  }
+  let doc;
+  try {
+    doc = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return same();
+  }
+  if (
+    !doc ||
+    typeof doc !== "object" ||
+    Array.isArray(doc) ||
+    doc.token_endpoint_auth_method !== "private_key_jwt" ||
+    !Array.isArray(doc.token_endpoint_auth_methods_supported) ||
+    !doc.token_endpoint_auth_methods_supported.includes("none")
+  ) {
+    return same();
+  }
+  const rest = { ...doc };
+  delete rest.jwks;
+  delete rest.jwks_uri;
+  delete rest.token_endpoint_auth_signing_alg;
+  return new Response(JSON.stringify({ ...rest, token_endpoint_auth_method: "none" }), {
+    status: response.status,
+    headers,
+  });
+}
+
+/** @param {string | URL | Request} input */
+function requestUrl(input) {
+  return String(input instanceof Request ? input.url : input);
+}
+
 export function academyCimdOptions() {
   return {
-    fetchClientMetadataResource: (input, init) => cimdTransport.fetch(input, init),
+    fetchClientMetadataResource: async (
+      /** @type {string | URL | Request} */ input,
+      /** @type {RequestInit} */ init,
+    ) => {
+      const response = await cimdTransport.fetch(input, init);
+      return requestUrl(input) === OPENAI_REVIEW_CLIENT_ID ? preferPublicReviewClient(response) : response;
+    },
     metadataProfile: /** @type {const} */ ("mcp-2026-07-28"),
     isMetadataDocumentUrlAllowed: isTrustedAndLogged,
   };

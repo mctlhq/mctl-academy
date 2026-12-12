@@ -154,8 +154,13 @@ const fetched = [];
 
 const { app } = await import("../server/app.mjs");
 const { authPool } = await import("../server/auth.mjs");
-const { academyCimdOptions, cimdTransport, describeRefusedClientId, isTrustedClientIdUrl } =
-  await import("../server/academy/cimd.mjs");
+const {
+  academyCimdOptions,
+  cimdTransport,
+  describeRefusedClientId,
+  isTrustedClientIdUrl,
+  preferPublicReviewClient,
+} = await import("../server/academy/cimd.mjs");
 const { advertisedAuthMetadata } = await import("../server/academy/mcp-auth.mjs");
 const { validateCreateSpec } = await import("../server/academy/oauth-client-policy.mjs");
 const { createClient } = await import("../server/academy/oauth-client-store.mjs");
@@ -465,8 +470,8 @@ test("OpenAI review defaults to the Academy resource and read-only scope", opt, 
   };
   const wrongResource = await flow.token({ ...exchange, resource: "https://example.org/mcp" });
   assert.equal(wrongResource.json.error, "invalid_target");
-  const sign = () => signed(assertion({ iss: clientId, sub: clientId }));
-  const token = await flow.token({ ...exchange, ...sign() });
+  // The review document lists "none", and the Platform exchanges with no assertion.
+  const token = await flow.token(exchange);
   assert.equal(token.status, 200, JSON.stringify(token.json));
   assert.equal(token.json.scope, OFFLINE_SCOPE);
   assert.equal((await tools(token.json.access_token)).status, 200);
@@ -475,10 +480,42 @@ test("OpenAI review defaults to the Academy resource and read-only scope", opt, 
     grant_type: "refresh_token",
     client_id: clientId,
     refresh_token: token.json.refresh_token,
-    ...sign(),
   });
   assert.equal(refreshed.status, 200, JSON.stringify(refreshed.json));
   assert.equal((await tools(refreshed.json.access_token)).status, 200);
+});
+
+test("the review document is public only when it lists none; others pass unchanged", async () => {
+  const body = (d) => Response.json(d);
+  const pub = await (await preferPublicReviewClient(body(OPENAI_REVIEW))).json();
+  assert.equal(pub.token_endpoint_auth_method, "none");
+  assert.equal(pub.jwks_uri, undefined);
+  assert.equal(pub.token_endpoint_auth_signing_alg, undefined);
+  assert.deepEqual(pub.redirect_uris, OPENAI_REVIEW.redirect_uris);
+  const strict = { ...OPENAI_REVIEW, token_endpoint_auth_methods_supported: ["private_key_jwt"] };
+  assert.deepEqual(await (await preferPublicReviewClient(body(strict))).json(), strict);
+  const notJson = await preferPublicReviewClient(new Response("not json", { status: 200 }));
+  assert.equal(await notJson.text(), "not json");
+  const big = await preferPublicReviewClient(new Response("x".repeat(6000), { status: 200 }));
+  assert.ok((await big.text()).length > 5120, "an oversize body is left for the library to refuse");
+  const cut = new Response(JSON.stringify(OPENAI_REVIEW), { headers: { "content-length": "4000" } });
+  await assert.rejects(preferPublicReviewClient(cut), /declared length/);
+  const gz = new Response(JSON.stringify(OPENAI_REVIEW), {
+    headers: { "content-length": "40", "content-encoding": "gzip" },
+  });
+  assert.equal((await (await preferPublicReviewClient(gz)).json()).token_endpoint_auth_method, "none");
+  const gzBig = new Response(JSON.stringify(OPENAI_REVIEW), {
+    headers: { "content-length": "5200", "content-encoding": "gzip" },
+  });
+  assert.equal((await (await preferPublicReviewClient(gzBig)).json()).token_endpoint_auth_method, "none");
+  const missing = new Response("no", { status: 404 });
+  assert.equal(await preferPublicReviewClient(missing), missing);
+  // Only the review document goes through the rewrite.
+  const options = academyCimdOptions();
+  const stable = await (await options.fetchClientMetadataResource(CHATGPT.client_id, {})).json();
+  assert.equal(stable.token_endpoint_auth_method, "private_key_jwt");
+  const review = await (await options.fetchClientMetadataResource(OPENAI_REVIEW.client_id, {})).json();
+  assert.equal(review.token_endpoint_auth_method, "none");
 });
 
 test("the provided OpenAI review client uses its exact callback and PKCE", opt, async () => {
