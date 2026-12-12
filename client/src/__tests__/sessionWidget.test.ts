@@ -336,6 +336,19 @@ describe.runIf(isV11)("1.1.0: no open session, delivered or read, as a result", 
     expect(status()).toBe("No practice session is open.");
     expect(button("Start practice")).toBeDefined();
   });
+
+  // A get by a course outside the pilot is not_found with no course key (and no flag): the card says practice is
+  // not available, not that no session is open. Control: drop the courseId test from fromDelivered's notice.
+  it("a delivered not_found with no course key says practice is not available, with no Start", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, {}, { isError: true });
+    expect(page()).toContain("Practice is not available for this course.");
+    expect(page()).not.toContain("No practice session is open.");
+    expect(button("Start practice")).toBeUndefined();
+    deliver({ error: { code: "not_found" } }, course, { isError: true });
+    expect(page()).toContain("No practice session is open.");
+    expect(calls(sent)).toHaveLength(0);
+  });
 });
 
 describe("T2: no call without activation", () => {

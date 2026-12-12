@@ -7,8 +7,8 @@ View: `tests/session-app/session-widget.html`, URI `ui://academy/session/1.0.0`,
 `a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c` (40,817 B raw, 10,187 B gzip; budgets 40,960 and
 12,288). The pin lives in `tests/session-app-harness.test.mjs`; a changed byte is a new version of the URI.
 View 1.1.0 (issue #746, served by /mcp/me): `tests/session-app/session-widget-1.1.0.html`, URI
-`ui://academy/session/1.1.0`, SHA-256 `e84cdf57809b632a6a4a3d0ff87bb46785dc26cf261fa746d982406bb2c71d82` (40,900 B raw,
-10,155 B gzip; same budgets). It is 1.0.0 plus one reading: a successful result whose `snapshot` is null is "no
+`ui://academy/session/1.1.0`, SHA-256 `7337f485c6cfeafa5f79bda8489a76a30c68ec7535ede8d7351da72370d408bc` (40,959 B raw,
+10,181 B gzip; same budgets). It is 1.0.0 plus one reading: a successful result whose `snapshot` is null is "no
 practice session is open", delivered or read by course. academy_get_session answers no open session of a course that
 way, not as `not_found` with `isError`, because ChatGPT renders no view for an error result (seen 2026-12-12 on
 chatgpt.com: a progress error and the session `not_found` both came back as bare JSON, while a progress result

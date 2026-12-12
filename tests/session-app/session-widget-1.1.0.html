@@ -237,7 +237,7 @@
           );
         }
 
-        // Anything not exactly readable is unreadable, never an empty or finished session.
+        // Not exactly readable means unreadable, never an empty or finished session.
         function readSnapshot(s) {
           if (!isObj(s) || !text(s.sessionId) || !text(s.mode) || !COURSE_ID.test(s.courseId)) return null;
           if (s.status !== "active" && s.status !== "finished") return null;
@@ -331,7 +331,7 @@
           return typeof c === "string" && COURSE_ID.test(c) ? c : null;
         }
 
-        // A snapshot read or delivered. The stage follows the session; the rest of the screen is dropped.
+        // A snapshot read or delivered; the rest of the screen is dropped.
         function adopt(snap, meta, fresh, notice) {
           const keep = S.summary && S.summary.sessionId === snap.sessionId ? S.summary : null;
           S = blank();
@@ -373,7 +373,10 @@
               S.stage = "empty";
               S.answerable = meta[ANSWERABLE] === true;
               S.courseId = courseOf(meta, null);
-              S.notice = "No practice session is open.";
+              // No course key: a course outside the pilot.
+              S.notice = S.courseId
+                ? "No practice session is open."
+                : "Practice is not available for this course.";
               return;
             }
             return unreadable("The practice session could not be read.");
@@ -426,7 +429,7 @@
         };
 
         // One call per activation, one in flight, no retry without the learner. `spec` is
-        // { kind, name, args, retryable, ok(r) -> boolean }; a retry sends it again, unchanged.
+        // { kind, name, args, retryable, ok(r) -> boolean }; a retry resends it unchanged.
         function perform(spec) {
           if (S.flight || !active) return;
           acted = true;
@@ -660,7 +663,7 @@
           perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey() }));
         }
 
-        // The next screen comes from the snapshot the server returned with the feedback: no call.
+        // The next screen comes from the feedback's snapshot: no call.
         function next() {
           if (S.stage !== "feedback" || S.flight) return;
           const held = S.held;
@@ -780,7 +783,7 @@
             return nodes;
           }
           if (!form) {
-            // Read-only or out of date: the question as text, and one way to read the current state.
+            // Read-only or stale: the question as text, and a way to reload.
             if (item !== null) {
               const list = element("ul");
               for (const o of item.options) list.append(rich(element("li"), o.text));
