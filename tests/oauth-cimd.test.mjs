@@ -51,6 +51,19 @@ const CHATGPT = {
   token_endpoint_auth_signing_alg: "RS256",
   jwks_uri: "https://chatgpt.com/oauth/jwks.json",
 };
+// Served on 2026-12-12.
+const CODEX = {
+  client_id: "https://chatgpt.com/oauth/codex/client.json",
+  client_uri: "https://chatgpt.com/codex",
+  application_type: "native",
+  redirect_uris: ["http://127.0.0.1/callback", "http://localhost/callback"],
+  token_endpoint_auth_method: "none",
+  token_endpoint_auth_methods_supported: ["none"],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  client_name: "Codex",
+  logo_uri: "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+};
 const OPENAI_REVIEW = {
   ...CHATGPT,
   client_id: "https://chatgpt.com/oauth/t9G_22qaMzvR/client.json",
@@ -139,7 +152,7 @@ const GLAMA = {
   response_types: ["code"],
   token_endpoint_auth_method: "none",
 };
-const PUBLIC_VENDORS = [GROK, CURSOR, VSCODE, ANTIGRAVITY, TOWN, HERMES, GLAMA];
+const PUBLIC_VENDORS = [CODEX, GROK, CURSOR, VSCODE, ANTIGRAVITY, TOWN, HERMES, GLAMA];
 const rsa = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
 const vendorKey = rsa();
 const JWKS = {
@@ -228,6 +241,9 @@ test("only trusted vendor metadata URLs are accepted", () => {
   for (const bad of [
     "https://evil.example/oauth/x",
     "https://chatgpt.com/oauth/abc123/client.json",
+    "https://chatgpt.com/oauth/codex/x/client.json",
+    "https://chatgpt.com/oauth/codexclient.json",
+    "https://chatgpt.com/oauth/codex/client.json/x",
     "https://chatgpt.com/oauth/jwks.json",
     "https://chatgpt.com/oauth/x-client-metadata",
     "https://grok.com/oauth/client.json",
@@ -376,6 +392,29 @@ test("Claude Code connects on a loopback port its document does not name", opt, 
   const u = await authedUser({ githubLogin: "cimd-code" });
   const t = await connect(u, CLAUDE_CODE.client_id, "http://localhost:8765/callback");
   assert.equal((await tools(t.access_token)).status, 200);
+});
+
+test("Codex connects on a loopback port its document does not name", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-codex-loopback" });
+  const t = await connect(u, CODEX.client_id, "http://127.0.0.1:63836/callback");
+  assert.equal((await tools(t.access_token)).status, 200);
+  const row = (
+    await authPool.query(
+      `select "tokenEndpointAuthMethod" m, "clientSecret" k from "oauthClient" where "clientId" = $1`,
+      [CODEX.client_id],
+    )
+  ).rows[0];
+  assert.deepEqual([row.m, row.k], ["none", null]);
+});
+
+test("Codex cannot use a loopback callback on another path", opt, async () => {
+  const u = await authedUser({ githubLogin: "cimd-codex-badpath" });
+  const a = await flow.authorize(u.cookie, CODEX.client_id, {
+    redirect_uri: "http://127.0.0.1:63836/other",
+    code_challenge: pkce().challenge,
+    code_challenge_method: "S256",
+  });
+  assert.equal(a.params.get("code"), null);
 });
 
 test("an untrusted client_id is neither fetched nor stored", opt, async () => {
