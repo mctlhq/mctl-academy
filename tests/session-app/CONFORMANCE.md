@@ -26,7 +26,12 @@ View 1.3.0 (served by /mcp/me from the next release): `tests/session-app/session
 came from an unknown session id (a lookup by the pilot course with no session is a null snapshot since 1.1.0), so it
 says "That practice session no longer exists." instead of "No practice session is open."; without the key it is
 another course, as before, null snapshot included. While Start is in flight the card with no session says "Starting practice…" instead of falling back to "No practice session is open.". The 1.1.0 suite and three 1.3.0 cases run on it (`client/src/__tests__/sessionWidget13.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.3.0; 1.2.0 stays pinned in its file.
+View 1.4.0 (served by /mcp/me from the next release): `tests/session-app/session-widget-1.4.0.html`, URI
+`ui://academy/session/1.4.0`, SHA-256 `ee14ed3d75f36c32745aeebc1ae56f6c2f6c8cda55cf658236a6928bdc2e9b19` (41,773 B raw,
+10,158 B gzip; same budgets). It is 1.3.0 plus Back on the results list of a finished session: it hides the list
+and returns to the summary, where Show results is offered again, with no tool call. The 1.1.0 and 1.3.0 cases and
+one 1.4.0 case run on it (`client/src/__tests__/sessionWidget14.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.4.0; 1.2.0 and 1.3.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV13 = viewFile === "session-widget-1.3.0.html";
+const isV14 = viewFile === "session-widget-1.4.0.html";
+const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
 const isV11 = isV13 || viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
@@ -393,6 +394,34 @@ describe.runIf(isV13)("1.3.0: a delivered not_found reads by its course key", ()
     expect(page()).toContain("Starting practice…");
     expect(page()).not.toContain("No practice session is open.");
     expect(calls(sent)).toHaveLength(1);
+  });
+});
+
+// 1.4.0: Back on the results list. Control: drop the Back button from summaryNodes.
+describe.runIf(isV14)("1.4.0: Back returns from the results list to the summary", () => {
+  it("hides the list without a tool call, and Show results fetches it again", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    expect(button("Back")).toBeUndefined();
+    button("Show results")!.click();
+    const summary = {
+      ...finished(),
+      finishedAt: "2026-12-10T12:00:00.000Z",
+      score: { correct: 2, denominator: 3 },
+    };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    const items = [{ position: 0, questionId: "q-synth0000000", status: "skipped" }];
+    await answer(calls(sent)[0], { structuredContent: { summary, items, nextCursor: null } });
+    expect(document.querySelectorAll("#view li")).toHaveLength(1);
+    expect(button("Show results")).toBeUndefined();
+    button("Back")!.click();
+    expect(calls(sent)).toHaveLength(1);
+    expect(document.querySelectorAll("#view li")).toHaveLength(0);
+    expect(button("Back")).toBeUndefined();
+    expect(page()).toContain("Answered 3 of 3");
+    button("Show results")!.click();
+    expect(calls(sent)).toHaveLength(2);
+    expect(calls(sent)[1].params.arguments).toEqual({ sessionId: SID, cursor: 0, limit: 10 });
   });
 });
 
