@@ -80,6 +80,17 @@
       .bad {
         color: var(--bad);
       }
+      button.src {
+        all: unset;
+        color: var(--accent-text);
+        text-decoration: underline;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      button.src:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       .notice {
         border: 1px solid var(--line);
         border-radius: var(--radius);
@@ -704,6 +715,19 @@
           perform(resultsSpec({ sessionId: S.snap.sessionId, cursor, limit: 10 }));
         }
 
+        function hideResults() {
+          if (S.flight || !S.items) return;
+          S.items = null;
+          S.next = null;
+          // A failed page of the hidden list is not retried: Show results starts it again from page 0.
+          if (S.retry && S.retry.kind === "results") {
+            S.retry = null;
+            S.notice = "";
+          }
+          say("");
+          render(true);
+        }
+
         function retry() {
           const spec = S.unknown || S.retry;
           if (!spec || S.flight) return;
@@ -758,6 +782,26 @@
             }, showUrl);
           });
           return node;
+        }
+
+        // A source: a link to its https page when the host opens links, else its title and address as text.
+        function sourceNodes(s) {
+          let url = null;
+          try {
+            if (typeof s.url === "string" && new URL(s.url).protocol === "https:") url = s.url;
+          } catch {}
+          const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
+          if (!url || !canOpen) return plain();
+          // A button, not an anchor: no href, so no middle-click, new tab or drag opens the page around the host.
+          const node = element("button", s.title, "src");
+          node.type = "button";
+          node.addEventListener("click", () => {
+            const showUrl = () => node.replaceWith(...plain());
+            request("ui/open-link", { url }).then((r) => {
+              if (r && r.isError) showUrl();
+            }, showUrl);
+          });
+          return [node];
         }
 
         function webNodes() {
@@ -915,7 +959,7 @@
                   const ul = element("ul");
                   for (const s of sources) {
                     const li = element("li");
-                    li.append(element("span", s.title));
+                    li.append(...sourceNodes(s));
                     if (text(s.excerpt)) li.append(element("span", s.excerpt, "muted"));
                     ul.append(li);
                   }
@@ -971,6 +1015,7 @@
           if (canCall && S.items && S.next !== null) {
             more.push(button("More results", () => showResults(S.next), !!S.flight));
           }
+          if (S.items) more.push(button("Back", hideResults, !!S.flight));
           if (more.length) nodes.push(actions(...more));
           if (S.retry) nodes.push(...recoveryNodes());
           nodes.push(...webNodes());
@@ -1104,7 +1149,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.3.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.4.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

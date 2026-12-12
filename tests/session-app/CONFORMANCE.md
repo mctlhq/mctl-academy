@@ -20,13 +20,21 @@ View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-
 45,056 for the palette CSS, gzip budget unchanged). It is 1.1.0 in the MCTL palette, and the height it reports never
 shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
 fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
-View 1.3.0 (served by /mcp/me from the next release): `tests/session-app/session-widget-1.3.0.html`, URI
+View 1.3.0 (served by /mcp/me since 0.1.163): `tests/session-app/session-widget-1.3.0.html`, URI
 `ui://academy/session/1.3.0`, SHA-256 `27e22946fa6f621da21b2de18470e2e68dc6bb1ab592481cc04c66f2c5d28f30` (41,516 B raw,
 10,137 B gzip; same budgets). It is 1.2.0 plus one reading: a delivered `not_found` error that keeps the course key
 came from an unknown session id (a lookup by the pilot course with no session is a null snapshot since 1.1.0), so it
 says "That practice session no longer exists." instead of "No practice session is open."; without the key it is
 another course, as before, null snapshot included. While Start is in flight the card with no session says "Starting practice…" instead of falling back to "No practice session is open.". The 1.1.0 suite and three 1.3.0 cases run on it (`client/src/__tests__/sessionWidget13.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.3.0; 1.2.0 stays pinned in its file.
+View 1.4.0 (served by /mcp/me from the next release after 0.1.163): `tests/session-app/session-widget-1.4.0.html`, URI
+`ui://academy/session/1.4.0`, SHA-256 `f93900b0e3bff63ac0d5acada72da29f1a8aa4b5b8f7deaa707ab0ec92cd3b21` (43,234 B raw,
+10,539 B gzip; same budgets). It is 1.3.0 plus Back on the results list of a finished session: it hides the list
+and returns to the summary, where Show results is offered again, with no tool call; a failed page of the hidden
+list leaves no Try again behind. A feedback source with an https
+address is a link-styled button (no anchor, no href) that asks the host to open it (`ui/open-link`, only when the host declares `openLinks`); otherwise its address is
+shown as text under its title. The 1.1.0 and 1.3.0 cases and
+four 1.4.0 cases run on it (`client/src/__tests__/sessionWidget14.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.4.0; 1.2.0 and 1.3.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

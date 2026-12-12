@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.3.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.4.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.3.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.4.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -19,12 +19,16 @@
  * `not_found` error by its course key. Since 1.1.0 no open session of the pilot course is a null snapshot, so an
  * error that keeps the key comes from an unknown session id: "That practice session no longer exists.", not "No
  * practice session is open.". Without the key it came from another course, as before.
+ *
+ * 1.4.0 (pinned at tests/session-app/session-widget-1.4.0.html; 1.3.0 stays pinned there too) adds Back to the
+ * results list of a finished session: it hides the list and returns to the summary, with no tool call. A feedback source
+ * with an https address is a link the host opens (`ui/open-link`, only with `openLinks`), else its address is shown.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.3.0";
+export const SESSION_APP_URI = "ui://academy/session/1.4.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "27e22946fa6f621da21b2de18470e2e68dc6bb1ab592481cc04c66f2c5d28f30";
+export const SESSION_APP_SHA256 = "f93900b0e3bff63ac0d5acada72da29f1a8aa4b5b8f7deaa707ab0ec92cd3b21";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

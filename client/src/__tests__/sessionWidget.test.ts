@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV13 = viewFile === "session-widget-1.3.0.html";
+const isV14 = viewFile === "session-widget-1.4.0.html";
+const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
 const isV11 = isV13 || viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
@@ -396,6 +397,100 @@ describe.runIf(isV13)("1.3.0: a delivered not_found reads by its course key", ()
   });
 });
 
+// 1.4.0: Back on the results list. Control: drop the Back button from summaryNodes.
+describe.runIf(isV14)("1.4.0: Back returns from the results list to the summary", () => {
+  it("after a failed More results, Back drops its retry: no Try again, Show results starts at page 0", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    button("Show results")!.click();
+    const summary = {
+      ...finished(),
+      finishedAt: "2026-12-10T12:00:00.000Z",
+      score: { correct: 2, denominator: 3 },
+    };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    const items = [{ position: 0, questionId: "q-synth0000000", status: "skipped" }];
+    await answer(calls(sent)[0], { structuredContent: { summary, items, nextCursor: 10 } });
+    button("More results")!.click();
+    await answer(calls(sent)[1], { structuredContent: { summary: { sessionId: SID }, items: [] } });
+    expect(button("Try again")).toBeDefined();
+    // Control: keep S.retry in hideResults.
+    button("Back")!.click();
+    expect(button("Try again")).toBeUndefined();
+    expect(page()).not.toContain("That could not be read");
+    button("Show results")!.click();
+    expect(calls(sent)[2].params.arguments).toEqual({ sessionId: SID, cursor: 0, limit: 10 });
+  });
+
+  it("hides the list without a tool call, and Show results fetches it again", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    expect(button("Back")).toBeUndefined();
+    button("Show results")!.click();
+    const summary = {
+      ...finished(),
+      finishedAt: "2026-12-10T12:00:00.000Z",
+      score: { correct: 2, denominator: 3 },
+    };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    const items = [{ position: 0, questionId: "q-synth0000000", status: "skipped" }];
+    await answer(calls(sent)[0], { structuredContent: { summary, items, nextCursor: null } });
+    expect(document.querySelectorAll("#view li")).toHaveLength(1);
+    expect(button("Show results")).toBeUndefined();
+    button("Back")!.click();
+    expect(calls(sent)).toHaveLength(1);
+    expect(document.querySelectorAll("#view li")).toHaveLength(0);
+    expect(button("Back")).toBeUndefined();
+    expect(page()).toContain("Answered 3 of 3");
+    button("Show results")!.click();
+    expect(calls(sent)).toHaveLength(2);
+    expect(calls(sent)[1].params.arguments).toEqual({ sessionId: SID, cursor: 0, limit: 10 });
+  });
+});
+
+// 1.4.0: a source is a link to its https page. Control: render every source as plain text (sourceNodes).
+describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
+  const sources = [
+    { title: "Https source", url: "https://example.test/doc" },
+    { title: "Http source", url: "http://example.test/plain" },
+    { title: "No address", url: "not a url" },
+  ];
+
+  it("with openLinks: an https source opens through the host; others stay text", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
+    const links = Array.from(document.querySelectorAll<HTMLButtonElement>("#view button.src"));
+    expect(links.map((a) => a.textContent)).toEqual(["Https source"]);
+    // No anchor at all: nothing the browser could open around the host (middle-click, new tab, drag).
+    expect(document.querySelector("#view a[href]")).toBeNull();
+    // Only an https address is used at all: another scheme leaves the title alone.
+    expect(page()).toContain("Http source");
+    expect(page()).not.toContain("http://example.test/plain");
+    links[0].click();
+    const open = sent.find((m) => m.method === "ui/open-link")!;
+    expect(open.params).toEqual({ url: "https://example.test/doc" });
+    // A refused link leaves its address to copy.
+    await answer(open, { isError: true });
+    expect(document.querySelector("#view button.src")).toBeNull();
+    expect(page()).toContain("https://example.test/doc");
+  });
+
+  it("without openLinks: no link, the address is shown", async () => {
+    const sent = await boot({ serverTools: {} });
+    deliver({ snapshot: snapshot() });
+    button("Continue")!.click();
+    await answer(calls(sent)[0], { structuredContent: { snapshot: snapshot() }, _meta: LIVE });
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
+    expect(document.querySelector("#view a, #view button.src")).toBeNull();
+    expect(page()).toContain("https://example.test/doc");
+    expect(sent.find((m) => m.method === "ui/open-link")).toBeUndefined();
+  });
+});
+
 describe("T2: no call without activation", () => {
   it("select alone submits nothing; one activation is one call; one in flight", async () => {
     const sent = await liveCard();
@@ -517,7 +612,10 @@ describe("feedback, summary and results", () => {
     expect(page()).toContain("(correct answer)");
     expect(page()).toContain("Because a <u>so</u>");
     expect(page()).toContain("Synthetic source");
-    expect(document.querySelector("#view a, #view u")).toBeNull();
+    expect(document.querySelector("#view u")).toBeNull();
+    // 1.4.0 makes an https source a link (its own cases below); markup in the text is never one.
+    expect(document.querySelectorAll("#view a")).toHaveLength(0);
+    expect(document.querySelectorAll("#view button.src")).toHaveLength(isV14 ? 1 : 0);
     button("Next")!.click();
     expect(calls(sent)).toHaveLength(2);
     expect(page()).toContain("Which setting1 is <b>right</b>?");
