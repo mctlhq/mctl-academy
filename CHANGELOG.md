@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.161](https://github.com/mctlhq/mctl-academy/compare/0.1.160...0.1.161) (2026-12-12)
+
+
+### Bug Fixes
+
+* **mcp:** say practice is unavailable for a course off the pilot ([1330b4a](https://github.com/mctlhq/mctl-academy/commit/1330b4a4a169bf9060cf220cd6b589a965c538a3))
+* **mcp:** show the practice card when no session is open ([143a8e7](https://github.com/mctlhq/mctl-academy/commit/143a8e76ea78b4be8ad72b618cef3abe952b8d93))
+
 ## [0.1.160](https://github.com/mctlhq/mctl-academy/compare/0.1.159...0.1.160) (2026-12-12)
 
 
