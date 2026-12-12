@@ -21,13 +21,14 @@
  * practice session is open.". Without the key it came from another course, as before.
  *
  * 1.4.0 (pinned at tests/session-app/session-widget-1.4.0.html; 1.3.0 stays pinned there too) adds Back to the
- * results list of a finished session: it hides the list and returns to the summary, with no tool call.
+ * results list of a finished session: it hides the list and returns to the summary, with no tool call. A feedback source
+ * with an https address is a link the host opens (`ui/open-link`, only with `openLinks`), else its address is shown.
  */
 import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.4.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "ee14ed3d75f36c32745aeebc1ae56f6c2f6c8cda55cf658236a6928bdc2e9b19";
+export const SESSION_APP_SHA256 = "0a7d6051f7f73a975f35bfd859ba03fe585e83a6723417b0d6e4baa027cf74fb";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

@@ -80,6 +80,12 @@
       .bad {
         color: var(--bad);
       }
+      a.src {
+        color: var(--accent-text);
+        text-decoration: underline;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
       .notice {
         border: 1px solid var(--line);
         border-radius: var(--radius);
@@ -768,6 +774,26 @@
           return node;
         }
 
+        // A source: a link to its https page when the host opens links, else its title and address as text.
+        function sourceNodes(s) {
+          let url = null;
+          try {
+            if (typeof s.url === "string" && new URL(s.url).protocol === "https:") url = s.url;
+          } catch {}
+          const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
+          if (!url || !canOpen) return plain();
+          const node = element("a", s.title, "src");
+          node.href = url;
+          node.addEventListener("click", (e) => {
+            e.preventDefault();
+            const showUrl = () => node.replaceWith(...plain());
+            request("ui/open-link", { url }).then((r) => {
+              if (r && r.isError) showUrl();
+            }, showUrl);
+          });
+          return [node];
+        }
+
         function webNodes() {
           if (!canOpen) return [element("p", "To keep practising, open Academy in your browser.", "muted")];
           const path = S.courseId && COURSE_ID.test(S.courseId) ? "practice?course=" + S.courseId : "";
@@ -923,7 +949,7 @@
                   const ul = element("ul");
                   for (const s of sources) {
                     const li = element("li");
-                    li.append(element("span", s.title));
+                    li.append(...sourceNodes(s));
                     if (text(s.excerpt)) li.append(element("span", s.excerpt, "muted"));
                     ul.append(li);
                   }
