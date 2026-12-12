@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.164](https://github.com/mctlhq/mctl-academy/compare/0.1.163...0.1.164) (2026-12-12)
+
+
+### Features
+
+* **agents:** issue-758-p0-fde-1-course-definition-objective-blu ([68e72c2](https://github.com/mctlhq/mctl-academy/commit/68e72c2942d573cd87f09c127fa7eeedd85b82e0))
+
+
+### Bug Fixes
+
+* **pilot:** ask for practice read and write on one consent page ([a94e172](https://github.com/mctlhq/mctl-academy/commit/a94e172657cf325fd9338a8db3d4b89a86e261b9))
+* **pilot:** ask for practice read and write on one consent page ([f3095da](https://github.com/mctlhq/mctl-academy/commit/f3095dae98c770cef832f6efac42b3cad01ce622))
+* **session:** add Back to the practice results list (view 1.4.0) ([0459688](https://github.com/mctlhq/mctl-academy/commit/045968863547f7a7ae33493a49aa8b82c316a8e7))
+* **session:** drop a failed results page's retry on Back ([fb25dc3](https://github.com/mctlhq/mctl-academy/commit/fb25dc36529733e2d1653c27eeadd5378f8aa796))
+* **session:** list each feedback source once in the MCP projection ([824c703](https://github.com/mctlhq/mctl-academy/commit/824c70345dd7c35022bd1ebe748e03700c3e1132))
+* **session:** list each feedback source once in the MCP projection ([39ab778](https://github.com/mctlhq/mctl-academy/commit/39ab778f87a82799854f80cac7110ece0149fe10))
+* **session:** make feedback sources open their page (view 1.4.0) ([50fffee](https://github.com/mctlhq/mctl-academy/commit/50fffee5ecbee51acba6007634e5138527ac3784))
+* **session:** open feedback sources only through the host ([ae5d986](https://github.com/mctlhq/mctl-academy/commit/ae5d986383608ea225100fc1caa7ba4b09024b21))
+* **session:** results Back and clickable sources (view 1.4.0) ([d7a3b0e](https://github.com/mctlhq/mctl-academy/commit/d7a3b0e5c9ff9d85e29d4dae3e929304698e2c41))
+
 ## [0.1.163](https://github.com/mctlhq/mctl-academy/compare/0.1.162...0.1.163) (2026-12-12)
 
 
