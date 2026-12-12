@@ -2,7 +2,7 @@
 
 MCTL Academy's first submission uses the personal read-only connection at
 `https://academy.mctl.ai/mcp/me`. It follows the
-[Claude listing](https://claude.ai/directory/mctl-academy) and its
+[Claude listing](https://claude.ai/directory/connectors/mctl-academy) and its
 [submission packet](claude-connectors-directory.md). The ChatGPT custom
 connection was validated before this submission. An imported draft still
 needs its own domain verification, OAuth connection and tool scan.

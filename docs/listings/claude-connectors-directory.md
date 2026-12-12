@@ -2,7 +2,7 @@
 
 **Status:** published on 2026-12-09 as `mctl-academy`: submitted, approved
 the same day without reviewer comments, then published. Public listing:
-`https://claude.ai/directory/mctl-academy`; manage it at
+`https://claude.ai/directory/connectors/mctl-academy`; manage it at
 `claude.ai/directory/manage/mctl-academy`. Edits to a published listing go
 through review before they replace it; questions go to
 directory@anthropic.com. The portal had no field for carousel screenshots at
