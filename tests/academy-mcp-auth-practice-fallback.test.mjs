@@ -9,8 +9,8 @@ import { practiceFallbackFromEnv, storedTokenId } from "../server/academy/practi
 import { DAY } from "../server/academy/pilot-config.mjs";
 
 // T7 (issue #746, R16): the consent-request fallback. With ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK exactly `on`, an
-// authorize of the pilot pair gains academy:practice.read inside the window, and academy:practice.write only once
-// the stored consent holds the read scope and the write phase is effective. Nobody else gains anything. With the flag
+// authorize of the pilot pair gains academy:practice.read inside the window, and academy:practice.write with it once
+// the write phase is effective, on the same consent page (one Allow). Nobody else gains anything. With the flag
 // off nothing is added (tests/academy-mcp-auth-practice-gate.test.mjs boots that way). Every real-provider case runs
 // on a pinned clock (Date only), never the real one, so a run that crosses UTC midnight decides nothing differently:
 // READ_PHASE (today, before W), WRITE_PHASE, or past the window.
@@ -197,38 +197,37 @@ test(
   }),
 );
 
-test("T7 practice.write only after a stored read grant and in the write phase", opt, async () => {
-  const { pilot } = await setup();
-  // Write phase, nothing stored yet: the read scope only.
-  const first = await at(WRITE_PHASE, async () => {
-    const r = await authorize(pilot.cookie);
-    assert.equal(r.path, "/oauth/consent", r.loc);
-    assert.equal(r.scope, `${PROGRESS} ${READ}`);
-    // Granting it finishes the flow: the re-run after the consent page adds nothing more.
-    const done = await consent(pilot.cookie, r.query);
-    assert.ok(done.searchParams.get("code"), done.toString());
-    return r;
-  });
-  assert.ok(first);
-  assert.deepEqual(await storedScopes(PILOT_ID), [PROGRESS, READ]);
+test(
+  "T7 one consent page asks for practice.read and, in the write phase, practice.write with it",
+  opt,
+  async () => {
+    const { pilot } = await setup();
+    // Read phase (today, before W), nothing stored: the read scope only.
+    await at(READ_PHASE, async () => {
+      const r = await authorize(pilot.cookie);
+      assert.equal(r.path, "/oauth/consent", r.loc);
+      assert.equal(r.scope, `${PROGRESS} ${READ}`);
+    });
 
-  // Read phase (today, before W): the stored read grant is not enough, the phase is not the write phase.
-  await at(READ_PHASE, async () => {
-    const read = await authorize(pilot.cookie);
-    assert.ok(read.code, `covered by the stored consent, a code at once: ${read.loc}`);
-    assert.equal(read.scope, `${PROGRESS} ${READ}`);
-  });
+    // Write phase, nothing stored yet: both practice scopes on one consent page, and one Allow grants both.
+    await at(WRITE_PHASE, async () => {
+      const r = await authorize(pilot.cookie);
+      assert.equal(r.path, "/oauth/consent", r.loc);
+      assert.equal(r.scope, `${PROGRESS} ${READ} ${WRITE}`);
+      // Granting it finishes the flow: the re-run after the consent page adds nothing more.
+      const done = await consent(pilot.cookie, r.query);
+      assert.ok(done.searchParams.get("code"), done.toString());
+    });
+    assert.deepEqual(await storedScopes(PILOT_ID), [PROGRESS, READ, WRITE]);
 
-  // Write phase with the read grant stored: the write scope is asked for, on the consent page.
-  await at(WRITE_PHASE, async () => {
-    const r = await authorize(pilot.cookie);
-    assert.equal(r.path, "/oauth/consent", r.loc);
-    assert.equal(r.scope, `${PROGRESS} ${READ} ${WRITE}`);
-    const done = await consent(pilot.cookie, r.query);
-    assert.ok(done.searchParams.get("code"), done.toString());
-  });
-  assert.deepEqual(await storedScopes(PILOT_ID), [PROGRESS, READ, WRITE]);
-});
+    // The stored consent covers the next authorize: a code at once, no second consent page.
+    await at(WRITE_PHASE, async () => {
+      const again = await authorize(pilot.cookie);
+      assert.ok(again.code, `covered by the stored consent, a code at once: ${again.loc}`);
+      assert.equal(again.scope, `${PROGRESS} ${READ} ${WRITE}`);
+    });
+  },
+);
 
 test("T7 outside the window the pilot pair gains nothing either", opt, async () => {
   const { pilot } = await setup();

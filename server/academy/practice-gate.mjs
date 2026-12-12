@@ -42,11 +42,11 @@
  * provider would fall back to: the client's registered scopes, else the provider's own, else every practice scope.
  *
  * The consent-request fallback (R16, ACADEMY_MCP_PRACTICE_CONSENT_FALLBACK exactly `on`): for the pilot pair only, an
- * authorize gains `academy:practice.read` in the read phase, and `academy:practice.write` only when the stored consent
- * already holds the read scope and the write phase is effective. It is applied before the provider decides whether
- * consent is needed, so the consent page names what is added; it is not applied to the re-run that follows the
- * consent page, where the learner has just decided on the scopes shown, nor to a prompt=none request, which is no
- * consent request.
+ * authorize gains `academy:practice.read` inside the window, and `academy:practice.write` with it once the write phase
+ * is effective, so one consent page names both and the learner allows once (amended 2026-12-12). It is applied
+ * before the provider decides whether consent is needed, so the consent page names what is added; it is not applied
+ * to the re-run that follows the consent page, where the learner has just decided on the scopes shown, nor to a
+ * prompt=none request, which is no consent request.
  *
  * Anything that cannot be read is a refusal, never a pass: a session lookup that throws on a request for a practice
  * scope, a repeated `scope` or `client_id` (which the provider might read differently from this check), a stored row
@@ -96,23 +96,16 @@ export function allowsPracticeScopes({ scopes, userId, clientId }, { pilot, flag
 /**
  * The scopes the consent-request fallback adds (R16), in order. Pure.
  *
- * @param {{ scopes: string[], userId?: unknown, clientId?: unknown, storedScopes: string[] }} request
+ * @param {{ scopes: string[], userId?: unknown, clientId?: unknown }} request
  * @param {{ pilot: ReturnType<typeof import("./pilot-config.mjs").readPilotConfig>,
  *           flags: { read: boolean, write: boolean }, fallback: boolean, now: Date }} deps
  * @returns {string[]}
  */
-export function fallbackScopes({ scopes, userId, clientId, storedScopes }, { pilot, flags, fallback, now }) {
+export function fallbackScopes({ scopes, userId, clientId }, { pilot, flags, fallback, now }) {
   if (fallback !== true || flags.read !== true || !pilot.isPilotPair({ userId, clientId }, now)) return [];
   const added = [];
   if (!scopes.includes(READ_SCOPE)) added.push(READ_SCOPE);
-  if (
-    !scopes.includes(WRITE_SCOPE) &&
-    storedScopes.includes(READ_SCOPE) &&
-    flags.write === true &&
-    pilot.writeOpen(now)
-  ) {
-    added.push(WRITE_SCOPE);
-  }
+  if (!scopes.includes(WRITE_SCOPE) && flags.write === true && pilot.writeOpen(now)) added.push(WRITE_SCOPE);
   return added;
 }
 
@@ -362,21 +355,8 @@ export function practiceScopePlugin({
     if (fallback && !silent && relPath(ctx.request?.url) !== "/oauth2/consent") {
       const t = now();
       if (flags.read === true && pilot.isPilotPair({ userId: user.id, clientId }, t)) {
-        let stored;
-        try {
-          stored = await ctx.context.adapter.findOne({
-            model: "oauthConsent",
-            where: [
-              { field: "clientId", value: clientId },
-              { field: "userId", value: user.id },
-            ],
-          });
-        } catch {
-          // The stored grant could not be read: not "no grant".
-          return refuseAuthorization(ctx, params, { json: wantsJson(ctx) });
-        }
         const added = fallbackScopes(
-          { scopes, userId: user.id, clientId, storedScopes: asStringArray(stored?.scopes) },
+          { scopes, userId: user.id, clientId },
           { pilot, flags, fallback, now: t },
         );
         if (added.length > 0) {

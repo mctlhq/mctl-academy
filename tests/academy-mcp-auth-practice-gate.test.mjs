@@ -280,17 +280,6 @@ test("the hook: stored state that cannot be read is a refusal at every point, ne
     );
   }
 
-  // The fallback: the pilot pair's stored consent that cannot be read is a refusal, not "nothing stored".
-  const consentDown = async (/** @type {any} */ args) => {
-    if (args.model === "oauthConsent") throw new Error("db down");
-    return client;
-  };
-  await assert.rejects(
-    () => hook({ fallback: true }).handler(authorizeCtx("academy:progress.read", consentDown)),
-    refusedTo,
-    "fallback with an unreadable consent",
-  );
-
   // With the fallback on, the session is read on a baseline authorize too: a throw there refuses only a request for a
   // practice scope; the baseline goes on as the provider would handle it, with nothing added.
   const sessionDown = hook({ fallback: true, getUser: down });
