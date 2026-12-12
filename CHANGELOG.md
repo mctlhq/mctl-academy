@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.159](https://github.com/mctlhq/mctl-academy/compare/0.1.158...0.1.159) (2026-12-12)
+
+
+### Bug Fixes
+
+* **mcp-auth:** cap the review document on decoded bytes only ([61d0b55](https://github.com/mctlhq/mctl-academy/commit/61d0b557d26b8fdabd468cb274d563f9c7f113b3))
+* **mcp-auth:** register the OpenAI review document as public ([fcf98e7](https://github.com/mctlhq/mctl-academy/commit/fcf98e76965616408f3a1025af5b70ef57d77aaa))
+* **mcp-auth:** treat a cut-off review document as a failed fetch ([dd93da5](https://github.com/mctlhq/mctl-academy/commit/dd93da50742fc1abfaf814ad2d4ea8659e69fd8a))
+
 ## [0.1.158](https://github.com/mctlhq/mctl-academy/compare/0.1.157...0.1.158) (2026-12-11)
 
 
