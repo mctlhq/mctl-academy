@@ -406,15 +406,11 @@
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
+            // Null: no open session. An error with a course key: an unknown session id; with none: another course.
             if (code === "not_found") {
-              S = blank();
-              S.stage = "empty";
-              S.answerable = meta[ANSWERABLE] === true;
               S.courseId = courseOf(meta, null);
-              S.notice = S.courseId
-                ? "No practice session is open."
-                : "Practice is not available for this course.";
-              return;
+              const note = S.courseId ? "" : "Practice is not available for this course.";
+              return gone(meta, none ? "No practice session is open." : note);
             }
             return unreadable("The practice session could not be read.");
           }
@@ -1108,7 +1104,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.2.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.3.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

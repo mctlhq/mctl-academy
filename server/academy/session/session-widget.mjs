@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.2.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.3.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.2.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.3.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -14,12 +14,17 @@
  * the MCTL palette of the catalogue card (accent primary actions, the picked and the right or wrong option marked),
  * and the height it reports to the host only grows, up to 560 px, past which the card scrolls: in ChatGPT the card
  * jumped up and down between a question and its feedback. It sends the same messages and draws the same nodes.
+ *
+ * 1.3.0 (pinned at tests/session-app/session-widget-1.3.0.html; 1.2.0 stays pinned there too) reads a delivered
+ * `not_found` error by its course key. Since 1.1.0 no open session of the pilot course is a null snapshot, so an
+ * error that keeps the key comes from an unknown session id: "That practice session no longer exists.", not "No
+ * practice session is open.". Without the key it came from another course, as before.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.2.0";
+export const SESSION_APP_URI = "ui://academy/session/1.3.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "b10ca3ea9851d110ad1ed19b415150d751f9506e48dfa64c1d792b2ab8828377";
+export const SESSION_APP_SHA256 = "b098c4daead29cdaba9c3646259f42645a9bda42bb290f47e627cd06d292a918";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({
