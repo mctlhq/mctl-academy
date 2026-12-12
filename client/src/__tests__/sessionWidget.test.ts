@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV11 = viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
+const isV13 = viewFile === "session-widget-1.3.0.html";
+const isV11 = isV13 || viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
 // JSON.parse is typed any: the shape of a wire message is the test's own business.
@@ -346,8 +347,52 @@ describe.runIf(isV11)("1.1.0: no open session, delivered or read, as a result", 
     expect(page()).not.toContain("No practice session is open.");
     expect(button("Start practice")).toBeUndefined();
     deliver({ error: { code: "not_found" } }, course, { isError: true });
+    // 1.3.0 reads an error that keeps the course key as a gone session (its own cases below).
+    expect(page()).toContain(
+      isV13 ? "That practice session no longer exists." : "No practice session is open.",
+    );
+    expect(calls(sent)).toHaveLength(0);
+  });
+});
+
+// 1.3.0: since 1.1.0 a lookup by the pilot course with no session is a null snapshot, so a delivered not_found error
+// that keeps the course key comes from an unknown session id: that session is gone, which is not "no session is open".
+// Control: pass "No practice session is open." for every not_found in fromDelivered.
+describe.runIf(isV13)("1.3.0: a delivered not_found reads by its course key", () => {
+  const course = { "ai.mctl.academy/course": { id: "course-one", title: "C" } };
+
+  it("with the course key: the session no longer exists, and Start starts the course", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, { ...LIVE, ...course }, { isError: true });
+    expect(page()).toContain("That practice session no longer exists.");
+    expect(page()).not.toContain("No practice session is open.");
+    button("Start practice")!.click();
+    await flushPromises();
+    expect(calls(sent)[0].params.name).toBe("academy_start_session");
+    expect(calls(sent)[0].params.arguments.courseId).toBe("course-one");
+  });
+
+  it("without it: practice is not available, with no Start; a null snapshot is still no open session", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, {}, { isError: true });
+    expect(page()).toContain("Practice is not available for this course.");
+    expect(button("Start practice")).toBeUndefined();
+    // A null snapshot without the course key reads as 1.2.0 did. Control: let `none` win over the course key.
+    deliver({ snapshot: null }, LIVE);
+    expect(page()).toContain("Practice is not available for this course.");
+    deliver({ snapshot: null }, { ...LIVE, ...course });
     expect(page()).toContain("No practice session is open.");
     expect(calls(sent)).toHaveLength(0);
+  });
+
+  it("while Start is in flight the card says it is starting, not that no session is open", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, { ...LIVE, ...course }, { isError: true });
+    button("Start practice")!.click();
+    // Control: drop WORKING[S.flight] from emptyNodes.
+    expect(page()).toContain("Starting practice…");
+    expect(page()).not.toContain("No practice session is open.");
+    expect(calls(sent)).toHaveLength(1);
   });
 });
 
