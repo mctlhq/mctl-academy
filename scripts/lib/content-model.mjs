@@ -148,11 +148,11 @@ export function defaultReviewDir(contentDir) {
  * decisions and so does this loader, otherwise a recorded rejection could be
  * overridden by appending an approval.
  */
-export function loadReviewReceipts(reviewDir, onError = null) {
+export function loadReviewReceipts(reviewDir, onError = null, { required = false } = {}) {
   const receipts = new Map();
   const seen = new Set();
   const conflicts = new Set();
-  if (!existsSync(reviewDir)) return receipts;
+  if (!required && !existsSync(reviewDir)) return receipts;
   for (const f of readdirSync(reviewDir)
     .filter((name) => name.endsWith("-review.json"))
     .sort()) {
@@ -169,11 +169,16 @@ export function loadReviewReceipts(reviewDir, onError = null) {
       continue;
     }
     for (const entry of receipt.questions) {
-      if (typeof entry?.id !== "string") continue;
+      if (typeof entry?.id !== "string") {
+        if (onError) onError(file, "review receipt entry names no question id");
+        continue;
+      }
       const key = `${receipt.reviewer}|${entry.id}`;
       if (seen.has(key)) {
         conflicts.add(key);
-        if (onError) onError(file, `more than one receipt entry for ${entry.id} by ${receipt.reviewer}`);
+        // A policy conflict in files that were read, not a failed read.
+        const msg = `more than one receipt entry for ${entry.id} by ${receipt.reviewer}`;
+        if (onError) onError(file, msg, { policy: true });
         continue;
       }
       seen.add(key);
@@ -227,7 +232,9 @@ export function loadYamlDir(contentDir, dir, onError = null, { required = false,
     .map((f) => {
       const file = `content/${dir}/${f}`;
       try {
-        return { file, name: f, data: parseYaml(readFileSync(join(path, f), "utf8")) };
+        const data = parseYaml(readFileSync(join(path, f), "utf8"));
+        if (!data && onError) onError(file, "empty document");
+        return { file, name: f, data };
       } catch (e) {
         if (onError) onError(file, `unparseable YAML: ${e.message}`);
         return null;
@@ -237,10 +244,11 @@ export function loadYamlDir(contentDir, dir, onError = null, { required = false,
 }
 
 /** Canonical course metadata, keyed by course id. */
-export function loadCourses(contentDir, onError = null) {
+export function loadCourses(contentDir, onError = null, { required = false } = {}) {
   const courses = new Map();
-  for (const { data } of loadYamlDir(contentDir, "courses", onError)) {
+  for (const { file, data } of loadYamlDir(contentDir, "courses", onError, { required })) {
     if (data?.id) courses.set(data.id, data);
+    else if (onError) onError(file, "course record has no id");
   }
   return courses;
 }
@@ -423,10 +431,11 @@ export function resolveScope({ contentDir, course = null, objectives = null, cou
 }
 
 /** Sources keyed by id, for evidence resolution. */
-export function loadSources(contentDir, onError = null) {
+export function loadSources(contentDir, onError = null, { required = false } = {}) {
   const sources = new Map();
-  for (const { data } of loadYamlDir(contentDir, "sources", onError)) {
+  for (const { file, data } of loadYamlDir(contentDir, "sources", onError, { required })) {
     if (data?.id) sources.set(data.id, data);
+    else if (onError) onError(file, "source record has no id");
   }
   return sources;
 }
@@ -517,13 +526,13 @@ export function partitionQuestions(
   contentDir,
   onError = null,
   reviewDir = defaultReviewDir(contentDir),
-  { requireQuestionsDir = false } = {},
+  { requireInputs = false } = {},
 ) {
-  const sourcesById = loadSources(contentDir, onError);
-  const receipts = loadReviewReceipts(reviewDir, onError);
+  const sourcesById = loadSources(contentDir, onError, { required: requireInputs });
+  const receipts = loadReviewReceipts(reviewDir, onError, { required: requireInputs });
   let listed = 0;
   const entries = loadYamlDir(contentDir, "questions", onError, {
-    required: requireQuestionsDir,
+    required: requireInputs,
     onList: (names) => (listed = names.length),
   });
 

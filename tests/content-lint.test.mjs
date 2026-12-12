@@ -828,9 +828,12 @@ const INDEPENDENT_COURSE = {
   id: "independent-track",
   track: "independent",
   title: "Independent Track Engineer",
-  description: "An independent track that prepares for no certification.",
+  description: "An independent track. Not a certification; no employer or vendor endorses it.",
   summary: "Independent MCTL training track. Not a certification. Ship a workload.",
-  disclaimer: { short: "Independent track. Not a certification; no vendor endorses it." },
+  disclaimer: {
+    short: "Independent track. Not a certification; no employer or vendor endorses it.",
+    full: "Independent track. Not a certification; no employer or vendor endorses it. It confers no credential. It is not affiliated with, endorsed by, or sponsored by any vendor.",
+  },
   mock: { question_count: 40, time_limit_minutes: 80, disclose_bank_size: true },
   domains: [15, 20, 15, 15, 10, 10, 10, 5].map((weight, i) => ({
     id: `domain-${i + 1}`,
@@ -848,7 +851,12 @@ test("accepts an eight-domain independent course with no prepares_for", () => {
 
 test("an independent course may use its own title in its public text", () => {
   const { ok, output } = lint({
-    extraCourses: [{ ...INDEPENDENT_COURSE, summary: "Independent Track Engineer, not a certification." }],
+    extraCourses: [
+      {
+        ...INDEPENDENT_COURSE,
+        summary: "Independent MCTL training track. Not a certification. Independent Track Engineer.",
+      },
+    ],
   });
   assert.equal(ok, true, output);
 });
@@ -904,6 +912,44 @@ test("rejects an independent course without the non-certification notice or disc
     "summary without the notice": { summary: "Ship a workload." },
     "no disclaimer": { disclaimer: undefined },
     "disclaimer without the notice": { disclaimer: { short: "Independent track." } },
+  };
+  for (const [name, patch] of Object.entries(cases)) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, name);
+    assert.match(output, /independent-track\.yaml/, name);
+  }
+});
+
+test("rejects an independent course whose notices omit a required statement", () => {
+  const { description, disclaimer } = INDEPENDENT_COURSE;
+  const drop = (text, phrase) => {
+    assert.ok(text.includes(phrase), phrase);
+    return text.replace(phrase, "");
+  };
+  const cases = {
+    "no description": { description: undefined },
+    "description without endorsement": {
+      description: drop(description, "no employer or vendor endorses it"),
+    },
+    "no full disclaimer": { disclaimer: { short: disclaimer.short } },
+    "full without the credential sentence": {
+      disclaimer: { ...disclaimer, full: drop(disclaimer.full, "It confers no credential.") },
+    },
+    "full without endorsement": {
+      disclaimer: { ...disclaimer, full: drop(disclaimer.full, "no employer or vendor endorses it") },
+    },
+    "full without non-affiliation": {
+      disclaimer: {
+        ...disclaimer,
+        full: drop(disclaimer.full, "not affiliated with, endorsed by, or sponsored by any vendor"),
+      },
+    },
+    "short without endorsement": {
+      disclaimer: { ...disclaimer, short: drop(disclaimer.short, "no employer or vendor endorses it") },
+    },
+    "summary without the fixed sentence": {
+      summary: "Independent training track. Not a certification. Ship a workload.",
+    },
   };
   for (const [name, patch] of Object.entries(cases)) {
     const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });

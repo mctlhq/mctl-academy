@@ -36,7 +36,7 @@
  * skipped unless ACADEMY_SERVER_GENERATED_DIR names an isolated directory.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
@@ -67,16 +67,41 @@ const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
 // all, so the question directory must be listable: a missing or unreadable one
 // fails the build, and an empty directory that was listed is a real zero. The
 // directory is listed once, inside the loader, so no second read can disagree.
+const readFailures = [];
+const onLoadError = (file, msg, { policy = false } = {}) => {
+  console.warn(`warn  ${file}: ${msg}`);
+  if (!policy) readFailures.push(`${file}: ${msg}`);
+};
 let partition;
+let courses;
 try {
-  partition = partitionQuestions(CONTENT, (file, msg) => console.warn(`warn  ${file}: ${msg}`), undefined, {
-    requireQuestionsDir: true,
-  });
+  partition = partitionQuestions(CONTENT, onLoadError, undefined, { requireInputs: true });
+  courses = loadCourses(CONTENT, onLoadError, { required: true });
 } catch (e) {
-  console.error(`ERROR: cannot load questions from ${join(CONTENT, "questions")}: ${e.message}`);
+  console.error(`ERROR: cannot load content: ${e.message}`);
+  process.exit(1);
+}
+if (readFailures.length) {
+  console.error(`ERROR: ${readFailures.length} content input(s) could not be read:`);
+  for (const failure of readFailures) console.error(`  - ${failure}`);
   process.exit(1);
 }
 const { eligible, excluded, total, listed, sourcesById } = partition;
+
+// A file that parses but is not a question record cannot be counted for any
+// course, so it is a failed read too, not a smaller bank. The full schema check
+// is the lint's job; this is only what counting needs.
+const STATUSES = JSON.parse(readFileSync(join(ROOT, "content", "schemas", "question.schema.json"), "utf8"))
+  .properties.status.enum;
+const notRecords = [...eligible, ...excluded].filter(
+  ({ data }) =>
+    typeof data?.id !== "string" || typeof data.course_id !== "string" || !STATUSES.includes(data.status),
+);
+if (notRecords.length) {
+  console.error(`ERROR: ${notRecords.length} question file(s) are not a question record:`);
+  for (const { file } of notRecords) console.error(`  - ${file}`);
+  process.exit(1);
+}
 
 // A file that was listed but not loaded (unreadable, unparseable, empty, or
 // gone by the time it was read) must not count as zero.
@@ -85,7 +110,6 @@ if (total !== listed) {
   process.exit(1);
 }
 
-const courses = loadCourses(CONTENT, (file, msg) => console.warn(`warn  ${file}: ${msg}`));
 const objectiveTitles = new Map();
 for (const course of courses.values()) {
   for (const domain of course.domains ?? []) {

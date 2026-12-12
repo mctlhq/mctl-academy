@@ -82,6 +82,7 @@ function build({
   noQuestionsDir = false,
   rawQuestionFiles = /** @type {Record<string, string>} */ ({}),
   countListings = false,
+  mutate = /** @type {(dir: string) => void} */ (() => {}),
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
@@ -99,6 +100,7 @@ function build({
     for (const q of questions) writeFileSync(join(dir, "questions", `${q.id}.yaml`), JSON.stringify(q));
     for (const [name, text] of Object.entries(rawQuestionFiles))
       writeFileSync(join(dir, "questions", name), text);
+    mutate(dir);
 
     const env = {
       ...process.env,
@@ -431,6 +433,48 @@ test("a question file that cannot be loaded fails the build instead of counting 
 test("the question directory is listed once, so no second read can disagree", () => {
   const { listings } = build({ courses: [course(), independentCourse()], countListings: true });
   assert.equal(listings, 1);
+});
+
+test("an input that cannot be read fails the build instead of shrinking it", () => {
+  const put = (sub, name, text) => (dir) => writeFileSync(join(dir, sub, name), text);
+  const gone = (sub) => (dir) => rmSync(join(dir, sub), { recursive: true });
+  const cases = {
+    "unparseable source": put("sources", "broken.yaml", "a: ["),
+    "empty source": put("sources", "empty.yaml", ""),
+    "source without an id": put("sources", "noid.yaml", "url: x"),
+    "missing sources directory": gone("sources"),
+    "unparseable receipt": put("reviews", "broken-review.json", "{"),
+    "malformed receipt": put("reviews", "shape-review.json", "{}"),
+    "receipt entry without an id": put("reviews", "noid-review.json", '{"reviewer":"r","questions":[{}]}'),
+    "missing reviews directory": gone("reviews"),
+    "unparseable course": put("courses", "broken.yaml", "a: ["),
+    "empty course": put("courses", "empty.yaml", ""),
+    "course without an id": put("courses", "noid.yaml", "title: x"),
+    "missing courses directory": gone("courses"),
+    "question that is a scalar": put("questions", "scalar.yaml", "oops"),
+    "question that is a list": put("questions", "list.yaml", "- a\n- b"),
+    "question without a status": put("questions", "cut.yaml", "id: q-cut\ncourse_id: independent-track"),
+    "question with an unknown status": put(
+      "questions",
+      "typo.yaml",
+      "id: q-t\ncourse_id: x\nstatus: publised",
+    ),
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    assert.throws(() => build({ courses: [course()], mutate }), name);
+  }
+});
+
+test("a duplicate receipt entry is a content conflict, not a failed read", () => {
+  const receipt = '{"reviewer":"r","questions":[{"id":"q-one"}]}';
+  const { catalog } = build({
+    courses: [course()],
+    mutate: (dir) => {
+      writeFileSync(join(dir, "reviews", "a-review.json"), receipt);
+      writeFileSync(join(dir, "reviews", "b-review.json"), receipt);
+    },
+  });
+  assert.equal(catalog.length, 1);
 });
 
 test("an empty, listed question directory is a real zero", () => {

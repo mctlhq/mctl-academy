@@ -2,11 +2,11 @@ schema_version: 1
 id: forward-deployed-ai-engineer
 track: independent
 title: "Forward-Deployed AI Engineer"
-description: "An independent mctl Academy career-preparation track for engineers who take AI systems from customer discovery to measurable production deployment. It is not a certification and does not prepare for any vendor exam. Scenario questions on scoping and sizing, system design, retrieval and document pipelines, agents and MCP integration, evaluation, security, production operations and handoff."
+description: "An independent mctl Academy career-preparation track for engineers who take AI systems from customer discovery to measurable production deployment. It is not a certification and does not prepare for any vendor exam. No employer or vendor endorses it. Scenario questions on scoping and sizing, system design, retrieval and document pipelines, agents and MCP integration, evaluation, security, production operations and handoff."
 summary: "Independent MCTL training track. Not a certification. Take AI systems from a customer problem to a measured production deployment."
 disclaimer:
   short: "Independent mctl Academy track. Not a certification; no employer or vendor endorses it."
-  full: "mctl Academy is an independent study tool. This track was designed by mctl Academy. It is not a certification, it does not reproduce or predict any employer's interview or any exam, and completing it confers no credential."
+  full: "mctl Academy is an independent study tool. This track was designed by mctl Academy. It is not a certification, it does not reproduce or predict any employer's interview or any exam, and completing it confers no credential. No employer or vendor endorses it, and it is not affiliated with, endorsed by, or sponsored by Nebius or any other certification vendor."
 
 mock:
   question_count: 40

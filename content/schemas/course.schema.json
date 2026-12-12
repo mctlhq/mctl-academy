@@ -19,13 +19,15 @@
       "if": { "required": ["track"], "properties": { "track": { "const": "independent" } } },
       "then": {
         "not": { "required": ["prepares_for"] },
-        "required": ["summary", "disclaimer"],
+        "required": ["summary", "description", "disclaimer"],
         "properties": {
-          "summary": { "allOf": [{ "pattern": "[Nn]ot a certification" }, { "pattern": "[Ii]ndependent" }] },
+          "summary": { "pattern": "^Independent MCTL training track\\. Not a certification\\." },
+          "description": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }] },
           "disclaimer": {
-            "required": ["short"],
+            "required": ["short", "full"],
             "properties": {
-              "short": { "allOf": [{ "pattern": "[Nn]ot a certification" }, { "pattern": "[Ii]ndependent" }] }
+              "short": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }] },
+              "full": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }, { "pattern": "[Cc]onfers no credential" }, { "pattern": "[Nn]ot affiliated with, endorsed by, or sponsored by" }] }
             }
           }
         }
