@@ -12,7 +12,8 @@
  *
  * Fail-closed, per value and never per element: nothing is trimmed, defaulted or partly accepted. A malformed value is
  * `invalid`, and any invalid pilot value turns the whole pilot off. There is no wildcard and no login matching: the
- * pilot is the token's user id compared exactly with one id, and the token's client id compared exactly with one URL.
+ * pilot is the token's user id compared exactly with one id, and the token's client id compared exactly with one of
+ * at most two configured URLs.
  *
  * The window is one 30-day span for both hosts, `start(D) <= now < start(D) + 30 * DAY`, computed from the clock passed
  * to each check, never at boot. chatgpt.com is open for the whole window; claude.ai joins it from `start(C)`, and never

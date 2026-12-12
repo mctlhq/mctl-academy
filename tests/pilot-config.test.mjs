@@ -315,7 +315,8 @@ describe("T2 fail-closed parsing, one row at a time", () => {
     await assertPilotOff({ ...base, [name]: CLAUDE }, name, "invalid", CHATGPT);
     const both = readPilotConfig({ ...withC, [name]: CLAUDE });
     assert.equal(both.states[name], "ok");
-    assert.ok(pilotBootLines(both).every((l) => !l.includes(CLAUDE)));
+    // A boot line is the name and the state only: no value can hide in it.
+    for (const l of pilotBootLines(both)) assert.match(l, /^\[boot\] [A-Z_]+: [a-z() ]+$/);
     // Exact compare on the second id too.
     const after = at("2027-01-21T00:00:00.000Z");
     assert.equal(
