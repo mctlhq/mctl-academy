@@ -714,6 +714,11 @@
           if (S.flight || !S.items) return;
           S.items = null;
           S.next = null;
+          // A failed page of the hidden list is not retried: Show results starts it again from page 0.
+          if (S.retry && S.retry.kind === "results") {
+            S.retry = null;
+            S.notice = "";
+          }
           say("");
           render(true);
         }

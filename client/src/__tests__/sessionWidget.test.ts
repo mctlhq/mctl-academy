@@ -399,6 +399,29 @@ describe.runIf(isV13)("1.3.0: a delivered not_found reads by its course key", ()
 
 // 1.4.0: Back on the results list. Control: drop the Back button from summaryNodes.
 describe.runIf(isV14)("1.4.0: Back returns from the results list to the summary", () => {
+  it("after a failed More results, Back drops its retry: no Try again, Show results starts at page 0", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    button("Show results")!.click();
+    const summary = {
+      ...finished(),
+      finishedAt: "2026-12-10T12:00:00.000Z",
+      score: { correct: 2, denominator: 3 },
+    };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    const items = [{ position: 0, questionId: "q-synth0000000", status: "skipped" }];
+    await answer(calls(sent)[0], { structuredContent: { summary, items, nextCursor: 10 } });
+    button("More results")!.click();
+    await answer(calls(sent)[1], { structuredContent: { summary: { sessionId: SID }, items: [] } });
+    expect(button("Try again")).toBeDefined();
+    // Control: keep S.retry in hideResults.
+    button("Back")!.click();
+    expect(button("Try again")).toBeUndefined();
+    expect(page()).not.toContain("That could not be read");
+    button("Show results")!.click();
+    expect(calls(sent)[2].params.arguments).toEqual({ sessionId: SID, cursor: 0, limit: 10 });
+  });
+
   it("hides the list without a tool call, and Show results fetches it again", async () => {
     const sent = await boot();
     deliver({ snapshot: finished() });
