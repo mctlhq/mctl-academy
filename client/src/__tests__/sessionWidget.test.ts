@@ -10,14 +10,22 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV14 = viewFile === "session-widget-1.4.0.html";
+const isV15 = viewFile === "session-widget-1.5.0.html";
+const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
 const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
 const isV11 = isV13 || viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
 // JSON.parse is typed any: the shape of a wire message is the test's own business.
 type Loose = ReturnType<typeof JSON.parse>;
-type Message = { jsonrpc: string; id?: number; method?: string; params?: Loose; result?: unknown };
+type Message = {
+  jsonrpc: string;
+  id?: number;
+  method?: string;
+  params?: Loose;
+  result?: unknown;
+  auto?: boolean;
+};
 
 const ANSWERABLE = "ai.mctl.academy/answerable";
 const SID = "11111111-1111-4111-8111-111111111111";
@@ -116,7 +124,11 @@ const deliver = (structuredContent: unknown, meta: object | null = LIVE, extra: 
 
 async function boot(hostCapabilities: object = { serverTools: {}, openLinks: {} }) {
   const sent: Message[] = [];
-  vi.spyOn(window, "postMessage").mockImplementation(((m: Message) => void sent.push(m)) as never);
+  // A tool call sent outside any DOM event is the card's own: the 1.5.0 recheck. The cases count the learner's.
+  vi.spyOn(window, "postMessage").mockImplementation(((m: Message) => {
+    if (m.method === "tools/call" && !window.event) m.auto = true;
+    sent.push(m);
+  }) as never);
   const doc = new DOMParser().parseFromString(html, "text/html");
   const script = doc.querySelector("script")!.textContent!;
   doc.querySelector("script")!.remove();
@@ -133,7 +145,8 @@ const status = () => document.getElementById("status")!.textContent;
 const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>("#view button"));
 const button = (label: string) => buttons().find((b) => b.textContent === label);
 const radios = () => Array.from(document.querySelectorAll<HTMLInputElement>("#view input[type=radio]"));
-const calls = (sent: Message[]) => sent.filter((m) => m.method === "tools/call");
+const calls = (sent: Message[]) => sent.filter((m) => m.method === "tools/call" && !m.auto);
+const rechecks = (sent: Message[]) => sent.filter((m) => m.method === "tools/call" && m.auto);
 const answer = async (message: Message, result: object) => {
   fromHost({ id: message.id, result });
   await flushPromises();
@@ -1353,5 +1366,75 @@ describe("hosts and lifecycle", () => {
     );
     expect(page()).toBe("");
     expect(calls(sent)).toHaveLength(0);
+  });
+});
+
+// 1.5.0: ChatGPT hands the view no structured refusal, so the card reads the session once after a write of unknown
+// outcome. Control: drop the recheck call in perform().
+describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
+  const receipt = "ai.mctl.academy/viewReceipt";
+  const hidden = { isError: true, content: [{ type: "text", text: '{"error":{"code":"stale_item"}}' }] };
+  const read = (snap: Loose, meta: object = LIVE) => ({ structuredContent: { snapshot: snap }, _meta: meta });
+  const submitUnknown = async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], hidden);
+    expect(rechecks(sent)).toHaveLength(1);
+    expect(rechecks(sent)[0].params).toEqual({ name: "academy_get_session", arguments: { sessionId: SID } });
+    return sent;
+  };
+
+  it("shows a session that finished elsewhere", async () => {
+    const sent = await submitUnknown();
+    await answer(rechecks(sent)[0], read(finished()));
+    expect(heading()).toBe("Practice complete");
+    expect(status()).toBe("This practice session has ended.");
+    expect(button("Retry")).toBeUndefined();
+    expect(calls(sent)).toHaveLength(2);
+  });
+
+  it("shows where a session that moved on is now", async () => {
+    const sent = await submitUnknown();
+    await answer(rechecks(sent)[0], read(snapshot({ sessionVersion: 2, currentItem: item(1) })));
+    expect(status()).toBe("The session has moved on. This is where it is now.");
+    expect(page()).toContain("setting1");
+    expect(button("Retry")).toBeUndefined();
+  });
+
+  it("takes the fresh receipt into Retry on an unmoved session, and changes nothing when the read fails", async () => {
+    const sent = await boot();
+    deliver({ snapshot: snapshot() });
+    button("Continue")!.click();
+    await answer(calls(sent)[0], read(snapshot(), { ...LIVE, [receipt]: "old" }));
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], hidden);
+    const first = calls(sent)[1].params.arguments;
+    expect(first.viewReceipt).toBe("old");
+    await answer(rechecks(sent)[0], read(snapshot(), { ...LIVE, [receipt]: "fresh" }));
+    expect(page()).toContain("could not confirm");
+    button("Retry")!.click();
+    expect(calls(sent)[2].params.arguments).toEqual({ ...first, viewReceipt: "fresh" });
+    await answer(calls(sent)[2], hidden);
+    await fail(rechecks(sent)[1], { code: -32000, message: "no" });
+    expect(page()).toContain("could not confirm");
+    expect(button("Retry")).toBeDefined();
+    expect(rechecks(sent)).toHaveLength(2);
+  });
+
+  it("ignores a read that answers after the learner acted", async () => {
+    const sent = await submitUnknown();
+    button("Retry")!.click();
+    await answer(rechecks(sent)[0], read(finished()));
+    expect(heading()).toBe("Practice question");
+  });
+
+  it("reads nothing after a Start of unknown outcome", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "Course" } });
+    button("Start practice")!.click();
+    await answer(calls(sent)[0], hidden);
+    expect(rechecks(sent)).toHaveLength(0);
   });
 });

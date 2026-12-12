@@ -497,6 +497,35 @@
               lost(spec);
             }
             render(true);
+            if (S.unknown === spec && spec.kind !== "start") recheck(S, spec);
+          });
+        }
+
+        // A write of unknown outcome: read the session once. A host may hide why it was refused.
+        function recheck(state, spec) {
+          const sessionId = spec.args.sessionId;
+          call("academy_get_session", { sessionId }).then((out) => {
+            if (!active || S !== state || S.unknown !== spec || S.flight) return;
+            const r = classify(out);
+            if (r.t === "auth") {
+              clearAll();
+              say("This view needs to be reconnected.");
+              return render(true);
+            }
+            const snap = r.t === "ok" ? readSnapshot(r.data.snapshot) : null;
+            if (!snap || snap.sessionId !== sessionId) return;
+            const over = snap.status === "finished";
+            if (over || snap.sessionVersion !== spec.args.expectedSessionVersion) {
+              const moved = "The session has moved on. This is where it is now.";
+              adopt(snap, r.meta, true, over ? "This practice session has ended." : moved);
+              say(S.notice);
+              return render(true);
+            }
+            const receipt = r.meta[RECEIPT];
+            if (spec.args.viewReceipt && typeof receipt === "string" && receipt.length <= 256) {
+              spec.args = Object.assign({}, spec.args, { viewReceipt: receipt });
+              S.receipt = receipt;
+            }
           });
         }
 
@@ -1149,7 +1178,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.4.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.5.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

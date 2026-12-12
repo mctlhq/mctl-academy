@@ -34,7 +34,15 @@ list leaves no Try again behind. A feedback source with an https
 address is a link-styled button (no anchor, no href) that asks the host to open it (`ui/open-link`, only when the host declares `openLinks`); otherwise its address is
 shown as text under its title. The 1.1.0 and 1.3.0 cases and
 four 1.4.0 cases run on it (`client/src/__tests__/sessionWidget14.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.4.0; 1.2.0 and 1.3.0 stay pinned in their files.
+View 1.5.0 (served by /mcp/me from the next release after 0.1.164): `tests/session-app/session-widget-1.5.0.html`, URI
+`ui://academy/session/1.5.0`, SHA-256 `c6918862d965a858d283a8bca08e178122b1348b9387fea0aa4845179f59b0bc` (44,682 B raw,
+10,836 B gzip; same budgets). It is 1.4.0 plus one read after a submit, skip or finish of unknown outcome. Seen on
+2026-12-12 on chatgpt.com (#747): a submit the server refused (`stale_item`, an expired view receipt) read as "We
+could not confirm that this went through". A session that moved on or finished is adopted; an unmoved one keeps Retry,
+which then carries the fresh receipt (the receipt is not part of the action hash). The read is made once and is ignored
+if the learner acted meanwhile; a failed read changes nothing. The 1.4.0 cases and four 1.5.0 cases run on it
+(`client/src/__tests__/sessionWidget15.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.5.0; 1.2.0 to 1.4.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).
