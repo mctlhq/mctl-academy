@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.164](https://github.com/mctlhq/mctl-academy/compare/0.1.163...0.1.164) (2026-12-12)
+
+
+### Features
+
+* **agents:** issue-758-p0-fde-1-course-definition-objective-blu ([68e72c2](https://github.com/mctlhq/mctl-academy/commit/68e72c2942d573cd87f09c127fa7eeedd85b82e0))
+
 ## [0.1.163](https://github.com/mctlhq/mctl-academy/compare/0.1.162...0.1.163) (2026-12-12)
 
 
