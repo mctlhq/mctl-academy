@@ -36,7 +36,7 @@
  * skipped unless ACADEMY_SERVER_GENERATED_DIR names an isolated directory.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
@@ -87,21 +87,6 @@ if (readFailures.length) {
   process.exit(1);
 }
 const { eligible, excluded, total, listed, sourcesById } = partition;
-
-// A file that parses but is not a question record cannot be counted for any
-// course, so it is a failed read too, not a smaller bank. The full schema check
-// is the lint's job; this is only what counting needs.
-const STATUSES = JSON.parse(readFileSync(join(ROOT, "content", "schemas", "question.schema.json"), "utf8"))
-  .properties.status.enum;
-const notRecords = [...eligible, ...excluded].filter(
-  ({ data }) =>
-    typeof data?.id !== "string" || typeof data.course_id !== "string" || !STATUSES.includes(data.status),
-);
-if (notRecords.length) {
-  console.error(`ERROR: ${notRecords.length} question file(s) are not a question record:`);
-  for (const { file } of notRecords) console.error(`  - ${file}`);
-  process.exit(1);
-}
 
 // A file that was listed but not loaded (unreadable, unparseable, empty, or
 // gone by the time it was read) must not count as zero.

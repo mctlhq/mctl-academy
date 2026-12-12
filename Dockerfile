@@ -15,6 +15,11 @@ RUN --mount=type=secret,id=github_token \
     sh -c 'cd client && bun install --frozen-lockfile'
 
 COPY . .
+# The full content lint gates the image: the bundle builder withholds defective
+# items quietly, so a bad record would otherwise only shrink the catalog. It is
+# a step here rather than part of the builder because the Source drift workflow
+# builds a quarantined tree that the lint may reject until a human has acted.
+RUN bun run scripts/validate-content.mjs
 RUN bun run scripts/build-content-bundle.mjs
 RUN cd client && bun run build
 

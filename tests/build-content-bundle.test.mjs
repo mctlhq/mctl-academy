@@ -451,14 +451,6 @@ test("an input that cannot be read fails the build instead of shrinking it", () 
     "empty course": put("courses", "empty.yaml", ""),
     "course without an id": put("courses", "noid.yaml", "title: x"),
     "missing courses directory": gone("courses"),
-    "question that is a scalar": put("questions", "scalar.yaml", "oops"),
-    "question that is a list": put("questions", "list.yaml", "- a\n- b"),
-    "question without a status": put("questions", "cut.yaml", "id: q-cut\ncourse_id: independent-track"),
-    "question with an unknown status": put(
-      "questions",
-      "typo.yaml",
-      "id: q-t\ncourse_id: x\nstatus: publised",
-    ),
   };
   for (const [name, mutate] of Object.entries(cases)) {
     assert.throws(() => build({ courses: [course()], mutate }), name);
@@ -475,6 +467,15 @@ test("a duplicate receipt entry is a content conflict, not a failed read", () =>
     },
   });
   assert.equal(catalog.length, 1);
+});
+
+test("the image build runs the full content lint before building the bundle", () => {
+  const steps = readFileSync(join(ROOT, "Dockerfile"), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("RUN "));
+  const lint = steps.indexOf("RUN bun run scripts/validate-content.mjs");
+  const bundle = steps.indexOf("RUN bun run scripts/build-content-bundle.mjs");
+  assert.ok(lint >= 0 && bundle > lint, steps.join("\n"));
 });
 
 test("an empty, listed question directory is a real zero", () => {
