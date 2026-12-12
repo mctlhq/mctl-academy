@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.162](https://github.com/mctlhq/mctl-academy/compare/0.1.161...0.1.162) (2026-12-12)
+
+
+### Bug Fixes
+
+* **mcp:** keep hover contrast, a stable width and a tested ceiling ([66a08b9](https://github.com/mctlhq/mctl-academy/commit/66a08b90bb55844b88800ad88b84dc1d2f26fb53))
+* **mcp:** style the practice card and stop its height from jumping ([34ed9f3](https://github.com/mctlhq/mctl-academy/commit/34ed9f3f1d7bdbc761fb93e79a37611ea55e7e5d))
+* **mcp:** style the practice card and stop its height from jumping ([7b37b3f](https://github.com/mctlhq/mctl-academy/commit/7b37b3f78267b02c4085416a5eaa1202d43e4365))
+* **mcp:** visible scrollbar thumb and the iframe width in size reports ([34af326](https://github.com/mctlhq/mctl-academy/commit/34af3266033b9ffe7edb7d3494438ac3420890a5))
+
 ## [0.1.161](https://github.com/mctlhq/mctl-academy/compare/0.1.160...0.1.161) (2026-12-12)
 
 
