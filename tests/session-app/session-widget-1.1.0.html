@@ -195,8 +195,7 @@
         let acted = false;
         const pending = new Map();
 
-        // Everything the card knows. `fresh` means the snapshot was read by this card from a call it made
-        // itself; a delivered result is never fresh, whatever it says.
+        // Everything the card knows. `fresh`: read by this card's own call; a delivered result never is.
         let S = blank();
         function blank() {
           return {
@@ -521,6 +520,7 @@
             ok(r) {
               if (r.data.snapshot === null) {
                 gone(r.meta, "No practice session is open.");
+                say(S.notice);
                 return true;
               }
               const snap = readSnapshot(r.data.snapshot);

@@ -332,6 +332,8 @@ describe.runIf(isV11)("1.1.0: no open session, delivered or read, as a result", 
     expect(read.params.arguments).toEqual({ courseId: "course-one" });
     await answer(read, { structuredContent: { snapshot: null }, _meta: { ...LIVE, ...course } });
     expect(page()).toContain("No practice session is open.");
+    // The live status says the read is over. Control: drop say() from getSpec's null branch.
+    expect(status()).toBe("No practice session is open.");
     expect(button("Start practice")).toBeDefined();
   });
 });

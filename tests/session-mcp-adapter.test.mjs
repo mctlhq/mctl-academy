@@ -780,15 +780,18 @@ describe("T12 (reads): the mock policy on", () => {
 describe("T13 (reads): the course key is the list's course, not the requested one", () => {
   // Every other T13 row requests the list's own course, so this is the row that tells the two apart.
   // Control: take the course key from args.courseId (courseMeta in mcp-tools.mjs).
-  it("a get by another course answers no open session with the list's course key", async () => {
+  it("a get by another course answers not_found with the list's course key", async () => {
     const bank = mockBankOf([courseM(), mockCourse("course-n", [{ need: 1, bank: 2 }])]);
     const service = createSessionService({ pool, bank, random: seeded(5) });
     const pilot = await account();
     const t = setup({ user: pilot, runtime: { service, bank, course: "course-m" } });
     await consent(pilot, [...BASELINE, READ]);
     const c = await ERAS.modern(t.app, URL_, t.grant(pilot));
+    // Not the null-snapshot result: that would draw a card offering Start for course-m to a caller who asked about
+    // course-n. Control: drop the course comparison from isNoOpenSession (mcp-tools.mjs).
     const r = await call(c, "academy_get_session", { courseId: "course-n" });
-    assert.deepEqual(r.structuredContent, { snapshot: null });
+    assert.equal(r.isError, true);
+    assert.equal(r.structuredContent.error.code, "not_found");
     assert.deepEqual(r._meta[COURSE_KEY], { id: "course-m", title: bank.getCourse("course-m").title });
   });
 });
