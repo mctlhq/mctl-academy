@@ -332,8 +332,7 @@
           return typeof c === "string" && COURSE_ID.test(c) ? c : null;
         }
 
-        // A snapshot read by the card or delivered by the host. The stage follows the session; the
-        // selection, the key and the held feedback belong to the screen being left and are dropped.
+        // A snapshot read or delivered. The stage follows the session; the rest of the screen is dropped.
         function adopt(snap, meta, fresh, notice) {
           const keep = S.summary && S.summary.sessionId === snap.sessionId ? S.summary : null;
           S = blank();
@@ -364,8 +363,9 @@
         function fromDelivered(params) {
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
-          if (isObj(params) && params.isError === true) {
-            const code = isObj(data) && isObj(data.error) ? data.error.code : null;
+          const none = isObj(data) && data.snapshot === null;
+          if (isObj(params) && (params.isError === true || none)) {
+            const code = none ? "not_found" : isObj(data) && isObj(data.error) ? data.error.code : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
@@ -426,8 +426,8 @@
           results: "Loading results…",
         };
 
-        // One call per activation, at most one in flight, nothing retried without the learner. `spec` is
-        // { kind, name, args, retryable, ok(r) -> boolean }, and it is what a retry sends again, unchanged.
+        // One call per activation, one in flight, no retry without the learner. `spec` is
+        // { kind, name, args, retryable, ok(r) -> boolean }; a retry sends it again, unchanged.
         function perform(spec) {
           if (S.flight || !active) return;
           acted = true;
@@ -519,6 +519,10 @@
             args,
             retryable: false,
             ok(r) {
+              if (r.data.snapshot === null) {
+                gone(r.meta, "No practice session is open.");
+                return true;
+              }
               const snap = readSnapshot(r.data.snapshot);
               if (!snap) return false;
               adopt(snap, r.meta, true);
@@ -1066,7 +1070,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.0.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.1.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

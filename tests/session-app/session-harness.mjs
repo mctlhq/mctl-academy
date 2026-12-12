@@ -21,11 +21,11 @@ import { createPersonalMcpRouter } from "../../server/academy/mcp-me.mjs";
 import { READ_ONLY, ok } from "../../server/academy/mcp-result.mjs";
 import { SessionError } from "../../server/academy/session/service.mjs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.0.0";
+export const SESSION_APP_URI = "ui://academy/session/1.1.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
 export const ANSWERABLE_KEY = "ai.mctl.academy/answerable";
 export const COURSE_KEY = "ai.mctl.academy/course";
-export const SESSION_VIEW_URL = new URL("./session-widget.html", import.meta.url);
+export const SESSION_VIEW_URL = new URL("./session-widget-1.1.0.html", import.meta.url);
 export const SESSION_APP_HTML = readFileSync(SESSION_VIEW_URL, "utf8");
 
 /** Empty allowlists: the host applies its default-src 'none' baseline. */

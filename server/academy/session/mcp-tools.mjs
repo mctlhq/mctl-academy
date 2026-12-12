@@ -104,6 +104,21 @@ function refusal(code, extra = {}) {
   };
 }
 
+/**
+ * Whether a refusal of academy_get_session means only that the learner has no open session of the course asked for:
+ * `not_found` on a lookup by course, with no snapshot. A lookup by session id that finds nothing is not this.
+ * @param {unknown} err @param {any} args
+ */
+export function isNoOpenSession(err, args) {
+  return (
+    err instanceof SessionError &&
+    err.code === "not_found" &&
+    err.snapshot === undefined &&
+    typeof args?.courseId === "string" &&
+    args?.sessionId === undefined
+  );
+}
+
 /** The shape the view reads for an unreadable limit: a failed result with only text, which it shows as busy. */
 const busy = () => ({
   isError: true,
@@ -447,7 +462,14 @@ export function createPracticeMcp({
         },
         handler(
           "academy_get_session",
-          (svc, userId, args, hooks) => svc.get(userId, args, { channel: "mcp", hooks }),
+          (svc, userId, args, hooks) =>
+            svc.get(userId, args, { channel: "mcp", hooks }).catch((/** @type {unknown} */ err) => {
+              // No open session of the course is an answer, not a failure: `snapshot: null`, so a host that renders
+              // no view for an error (ChatGPT) still shows the card and its Start. An unknown session id, and every
+              // other refusal, stays an error.
+              if (isNoOpenSession(err, args)) return { snapshot: null };
+              throw err;
+            }),
           (p) => ({ snapshot: p.snapshot }),
           true,
         ),
