@@ -30,6 +30,7 @@
         color-scheme: dark;
       }
       html {
+        scrollbar-gutter: stable;
         scrollbar-width: thin;
         scrollbar-color: var(--line) transparent;
       }
@@ -177,7 +178,7 @@
       }
       button.primary:hover:not(:disabled) {
         color: var(--accent-fg);
-        background: color-mix(in srgb, var(--accent) 88%, black);
+        background: color-mix(in srgb, var(--accent) 85%, var(--fg));
       }
       button:disabled {
         opacity: 0.6;

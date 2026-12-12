@@ -262,6 +262,26 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       expect(Math.max(...heights)).toBeLessThanOrEqual(560);
     });
 
+    test("a card taller than the ceiling reports exactly 560 and scrolls (view 1.2.0)", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const c = await card(page, { era });
+      await c.mount();
+      await c.frame.locator("button", { hasText: "Continue" }).click();
+      await c.frame.locator("label").first().click();
+      await c.frame.locator("button", { hasText: "Check answer" }).click();
+      await expect(heading(c)).toHaveText(/^(Correct|Not correct)$/);
+      const natural = await c.frame.locator("main").evaluate((m) => m.scrollHeight);
+      expect(natural).toBeGreaterThan(560);
+      await expect
+        .poll(async () =>
+          (await c.log())
+            .filter((m) => m.method === "ui/notifications/size-changed")
+            .map((m) => m.params.height)
+            .at(-1),
+        )
+        .toBe(560);
+    });
+
     test("no request and no CSP violation from the iframe, under connect-src 'none'", async ({ page }) => {
       const c = await card(page, { era });
       await c.mount();
