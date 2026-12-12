@@ -280,6 +280,17 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
             .at(-1),
         )
         .toBe(560);
+      // A host that applies the reported height: the last action is reached by scrolling the card.
+      await page.evaluate(() => {
+        document.getElementById("card").style.height = "560px";
+      });
+      const last = c.frame.locator("button", { hasText: /^(Next|See summary)$/ });
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+      const widths = (await c.log())
+        .filter((m) => m.method === "ui/notifications/size-changed")
+        .map((m) => m.params.width);
+      expect(new Set(widths).size).toBe(1);
     });
 
     test("no request and no CSP violation from the iframe, under connect-src 'none'", async ({ page }) => {

@@ -32,7 +32,7 @@
       html {
         scrollbar-gutter: stable;
         scrollbar-width: thin;
-        scrollbar-color: var(--line) transparent;
+        scrollbar-color: var(--muted) transparent;
       }
       body {
         margin: 0;
@@ -1051,7 +1051,7 @@
         function reportSize() {
           if (!ready || !active) return;
           const main = document.querySelector("main");
-          const width = document.documentElement.clientWidth;
+          const width = window.innerWidth;
           main.style.minHeight = "";
           floor = Math.min(MAX_HEIGHT, Math.max(floor, Math.ceil(main.getBoundingClientRect().height)));
           main.style.minHeight = floor + "px";
