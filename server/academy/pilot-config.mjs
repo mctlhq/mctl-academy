@@ -7,6 +7,7 @@
  *   ACADEMY_MCP_PILOT_CLAUDE_FROM (C) env    YYYY-MM-DD, D < C <= D+29                        missing: ChatGPT only; bad: pilot off
  *   ACADEMY_MCP_PILOT_USER            Vault  one Academy user id                              missing/bad: pilot off
  *   ACADEMY_MCP_PILOT_CLIENT          Vault  one exact client id URL (chatgpt.com or claude.ai) missing/bad: pilot off
+ *   ACADEMY_MCP_PILOT_CLAUDE_CLIENT   Vault  one exact client id URL on claude.ai, needs C     missing: none; bad: pilot off
  *   ACADEMY_WEB_PRACTICE_SESSIONS_USERS Vault  ids joined by `,`                               missing/bad: no one
  *
  * Fail-closed, per value and never per element: nothing is trimmed, defaulted or partly accepted. A malformed value is
@@ -14,8 +15,10 @@
  * pilot is the token's user id compared exactly with one id, and the token's client id compared exactly with one URL.
  *
  * The window is one 30-day span for both hosts, `start(D) <= now < start(D) + 30 * DAY`, computed from the clock passed
- * to each check, never at boot. Before `start(C)` (or always, without C) the allowed host is chatgpt.com; from it,
- * claude.ai. The client's origin must be the allowed host at that instant.
+ * to each check, never at boot. chatgpt.com is open for the whole window; claude.ai joins it from `start(C)`, and never
+ * without C (amendment of 2026-12-12: Claude is added alongside ChatGPT, not swapped in for it). A configured client id
+ * is the pilot's at an instant when its origin is open then: ACADEMY_MCP_PILOT_CLIENT, and the optional second id
+ * ACADEMY_MCP_PILOT_CLAUDE_CLIENT, which lets one deployment carry the ChatGPT and the Claude client together.
  */
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
 import { isTrustedClientIdUrl } from "./cimd.mjs";
@@ -31,10 +34,11 @@ export const PILOT_VARS = Object.freeze({
   claudeFrom: "ACADEMY_MCP_PILOT_CLAUDE_FROM",
   user: "ACADEMY_MCP_PILOT_USER",
   client: "ACADEMY_MCP_PILOT_CLIENT",
+  claudeClient: "ACADEMY_MCP_PILOT_CLAUDE_CLIENT",
 });
 export const WEB_USERS_VAR = "ACADEMY_WEB_PRACTICE_SESSIONS_USERS";
 /** Values that come from Vault through an ExternalSecret: their missing state names the sync as a cause. */
-const VAULT_VARS = new Set([PILOT_VARS.user, PILOT_VARS.client, WEB_USERS_VAR]);
+const VAULT_VARS = new Set([PILOT_VARS.user, PILOT_VARS.client, PILOT_VARS.claudeClient, WEB_USERS_VAR]);
 
 export const CHATGPT_ORIGIN = "https://chatgpt.com";
 export const CLAUDE_ORIGIN = "https://claude.ai";
@@ -140,10 +144,12 @@ export function readPilotConfig(env) {
   const client = env[PILOT_VARS.client];
   const origin = pilotClientOrigin(client);
   // A claude.ai client with C unset could never be allowed: invalid, not a quiet ChatGPT-only pilot.
-  state(
-    PILOT_VARS.client,
-    origin !== null && (origin !== CLAUDE_ORIGIN || states[PILOT_VARS.claudeFrom] === "ok"),
-  );
+  const cOk = states[PILOT_VARS.claudeFrom] === "ok";
+  state(PILOT_VARS.client, origin !== null && (origin !== CLAUDE_ORIGIN || cOk));
+
+  // The second client id is optional, but when set it must be a claude.ai client and C must be set, by the same rule.
+  const claudeClient = env[PILOT_VARS.claudeClient];
+  state(PILOT_VARS.claudeClient, pilotClientOrigin(claudeClient) === CLAUDE_ORIGIN && cOk);
 
   // Required values must be `ok`; optional ones (W, C) may be missing but never invalid.
   const valid =
@@ -151,34 +157,41 @@ export function readPilotConfig(env) {
     states[PILOT_VARS.user] === "ok" &&
     states[PILOT_VARS.client] === "ok" &&
     states[PILOT_VARS.writeFrom] !== "invalid" &&
-    states[PILOT_VARS.claudeFrom] !== "invalid";
+    states[PILOT_VARS.claudeFrom] !== "invalid" &&
+    states[PILOT_VARS.claudeClient] !== "invalid";
 
   const startMs = valid ? /** @type {number} */ (d) : null;
   const endMs = startMs === null ? null : startMs + WINDOW_DAYS * DAY;
   const writeMs = valid && states[PILOT_VARS.writeFrom] === "ok" ? w : null;
   const claudeMs = valid && states[PILOT_VARS.claudeFrom] === "ok" ? c : null;
   const pilotUser = valid ? /** @type {string} */ (user) : null;
-  const pilotClient = valid ? /** @type {string} */ (client) : null;
-  const pilotOrigin = valid ? origin : null;
+  /** Every configured client id with its origin: one, or two with the Claude client. */
+  const clients = !valid
+    ? []
+    : [
+        [client, origin],
+        ...(states[PILOT_VARS.claudeClient] === "ok" ? [[claudeClient, CLAUDE_ORIGIN]] : []),
+      ];
 
   /** @param {Date} now */
   const inWindow = (now) => {
     const t = now.getTime();
     return startMs !== null && endMs !== null && startMs <= t && t < endMs;
   };
-  /** The host whose client may be the pilot's at this instant. @param {Date} now */
-  const allowedOrigin = (now) =>
-    claudeMs !== null && now.getTime() >= claudeMs ? CLAUDE_ORIGIN : CHATGPT_ORIGIN;
+  /** The hosts whose clients may be the pilot's at this instant: ChatGPT always, Claude from start(C). @param {Date} now */
+  const allowedOrigins = (now) =>
+    claudeMs !== null && now.getTime() >= claudeMs ? [CHATGPT_ORIGIN, CLAUDE_ORIGIN] : [CHATGPT_ORIGIN];
 
   return Object.freeze({
     states: Object.freeze({ ...states }),
     /** Every value parsed, and the required ones are present: the pilot can be on at some instant. */
     valid,
     inWindow,
-    allowedOrigin,
+    allowedOrigins,
     /**
-     * The pilot pair at this instant: the token's user id and client id are exactly the configured ones, the client's
-     * origin is the allowed host, and the instant is inside the window. No lookup, no login, no wildcard.
+     * The pilot pair at this instant: the token's user id is exactly the configured one, its client id exactly one of
+     * the configured ones, that client's origin is open, and the instant is inside the window. No lookup, no login, no
+     * wildcard.
      *
      * @param {{ userId?: unknown, clientId?: unknown }} who
      * @param {Date} now
@@ -188,8 +201,7 @@ export function readPilotConfig(env) {
       typeof userId === "string" &&
       typeof clientId === "string" &&
       userId === pilotUser &&
-      clientId === pilotClient &&
-      pilotOrigin === allowedOrigin(now) &&
+      clients.some(([id, o]) => clientId === id && allowedOrigins(now).includes(/** @type {string} */ (o))) &&
       inWindow(now),
     /** Writes are allowed by the dates: W is set and reached, inside the window. @param {Date} now */
     writeOpen: (now) => writeMs !== null && now.getTime() >= writeMs && inWindow(now),

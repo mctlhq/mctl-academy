@@ -1229,6 +1229,7 @@ test(
 test("the boot: with the latch on, one line per pilot value, its name and state, never its value", () => {
   const lines = bootWarnings.filter((l) => l.startsWith("[boot] ACADEMY_MCP_PILOT_"));
   assert.deepEqual(lines.sort(), [
+    "[boot] ACADEMY_MCP_PILOT_CLAUDE_CLIENT: missing (unset or not synced)",
     "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: missing",
     "[boot] ACADEMY_MCP_PILOT_CLIENT: ok",
     "[boot] ACADEMY_MCP_PILOT_START: ok",

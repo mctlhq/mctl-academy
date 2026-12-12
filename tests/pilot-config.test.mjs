@@ -66,32 +66,39 @@ describe("T1 window boundaries", () => {
     assert.equal(readPilotConfig(without(base, "ACADEMY_MCP_PILOT_WRITE_FROM")).writeOpen(INSIDE), false);
   });
 
-  test("C: the ChatGPT client until start(C) exclusive, the Claude client from it, never both", () => {
-    const chatgpt = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
-    const claude = readPilotConfig({
+  test("C: ChatGPT for the whole window, Claude added from start(C) inclusive, both at once", () => {
+    const both = readPilotConfig({
+      ...base,
+      ACADEMY_MCP_PILOT_CLAUDE_FROM: C,
+      ACADEMY_MCP_PILOT_CLAUDE_CLIENT: CLAUDE,
+    });
+    const claudeOnly = readPilotConfig({
       ...base,
       ACADEMY_MCP_PILOT_CLAUDE_FROM: C,
       ACADEMY_MCP_PILOT_CLIENT: CLAUDE,
     });
     const before = at("2027-01-19T23:59:59.999Z");
     const from = at("2027-01-20T00:00:00.000Z");
-    assert.equal(chatgpt.allowedOrigin(before), "https://chatgpt.com");
-    assert.equal(chatgpt.allowedOrigin(from), "https://claude.ai");
-    assert.equal(chatgpt.isPilotPair({ userId: USER, clientId: CHATGPT }, before), true);
-    assert.equal(chatgpt.isPilotPair({ userId: USER, clientId: CHATGPT }, from), false);
-    assert.equal(claude.isPilotPair({ userId: USER, clientId: CLAUDE }, before), false);
-    assert.equal(claude.isPilotPair({ userId: USER, clientId: CLAUDE }, from), true);
-    assert.equal(
-      claude.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-02-02T23:59:59.999Z")),
-      true,
-    );
-    assert.equal(
-      claude.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-02-03T00:00:00.000Z")),
-      false,
-    );
-    // Without C the host is ChatGPT for the whole window.
+    const last = at("2027-02-02T23:59:59.999Z");
+    const end = at("2027-02-03T00:00:00.000Z");
+    assert.deepEqual(both.allowedOrigins(before), ["https://chatgpt.com"]);
+    assert.deepEqual(both.allowedOrigins(from), ["https://chatgpt.com", "https://claude.ai"]);
+    // Amendment of 2026-12-12: ChatGPT stays the pilot's after C. Control: open only claude.ai from C.
+    for (const now of [before, from, last]) {
+      assert.equal(both.isPilotPair({ userId: USER, clientId: CHATGPT }, now), true, now.toISOString());
+    }
+    assert.equal(both.isPilotPair({ userId: USER, clientId: CLAUDE }, before), false);
+    assert.equal(both.isPilotPair({ userId: USER, clientId: CLAUDE }, from), true);
+    assert.equal(both.isPilotPair({ userId: USER, clientId: CLAUDE }, last), true);
+    for (const id of [CHATGPT, CLAUDE])
+      assert.equal(both.isPilotPair({ userId: USER, clientId: id }, end), false);
+    // A claude.ai id in ACADEMY_MCP_PILOT_CLIENT is still only the pilot's from C, and ChatGPT is not configured then.
+    assert.equal(claudeOnly.isPilotPair({ userId: USER, clientId: CLAUDE }, before), false);
+    assert.equal(claudeOnly.isPilotPair({ userId: USER, clientId: CLAUDE }, from), true);
+    assert.equal(claudeOnly.isPilotPair({ userId: USER, clientId: CHATGPT }, from), false);
+    // Without C: ChatGPT for the whole window, and never claude.ai.
     const noC = readPilotConfig(base);
-    assert.equal(noC.allowedOrigin(at("2027-02-02T23:59:59.999Z")), "https://chatgpt.com");
+    assert.deepEqual(noC.allowedOrigins(last), ["https://chatgpt.com"]);
   });
 });
 
@@ -144,6 +151,7 @@ describe("T2 fail-closed parsing, one row at a time", () => {
     const cfg = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C });
     assert.equal(cfg.valid, true);
     assert.deepEqual(pilotBootLines(cfg).sort(), [
+      "[boot] ACADEMY_MCP_PILOT_CLAUDE_CLIENT: missing (unset or not synced)",
       "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: ok",
       "[boot] ACADEMY_MCP_PILOT_CLIENT: ok",
       "[boot] ACADEMY_MCP_PILOT_START: ok",
@@ -284,10 +292,48 @@ describe("T2 fail-closed parsing, one row at a time", () => {
     assert.equal(cfg.isPilotPair({ userId: USER, clientId: undefined }, INSIDE), false);
   });
 
+  test("ACADEMY_MCP_PILOT_CLAUDE_CLIENT: optional; when set, one exact claude.ai client id, and C must be set", async () => {
+    const name = "ACADEMY_MCP_PILOT_CLAUDE_CLIENT";
+    const withC = { ...base, ACADEMY_MCP_PILOT_CLAUDE_FROM: C };
+    const none = readPilotConfig(withC);
+    assert.equal(none.states[name], "missing");
+    assert.equal(none.valid, true);
+    assert.equal(none.isPilotPair({ userId: USER, clientId: CLAUDE }, at("2027-01-21T00:00:00.000Z")), false);
+    for (const bad of [
+      "",
+      "*",
+      CHATGPT,
+      `${CLAUDE},${CLAUDE}`,
+      ` ${CLAUDE}`,
+      "http://claude.ai/oauth/academy-client-metadata",
+      "https://claude.ai/oauth/academy-client-metadata?x=1",
+      "https://claude.ai.evil.example/oauth/academy-client-metadata",
+    ]) {
+      await assertPilotOff({ ...withC, [name]: bad }, name, "invalid", CHATGPT);
+    }
+    // Set without C: invalid (it could never be allowed), and the whole pilot is off, ChatGPT included.
+    await assertPilotOff({ ...base, [name]: CLAUDE }, name, "invalid", CHATGPT);
+    const both = readPilotConfig({ ...withC, [name]: CLAUDE });
+    assert.equal(both.states[name], "ok");
+    assert.ok(pilotBootLines(both).every((l) => !l.includes(CLAUDE)));
+    // Exact compare on the second id too.
+    const after = at("2027-01-21T00:00:00.000Z");
+    assert.equal(
+      both.isPilotPair({ userId: USER, clientId: "https://claude.ai/oauth/other-client-metadata" }, after),
+      false,
+    );
+    assert.equal(both.isPilotPair({ userId: "someone-else", clientId: CLAUDE }, after), false);
+    // The OAuth decision follows: practice scopes for either client after C, for Claude not before it.
+    assert.equal(decide({ pilot: both, now: after }, READ_WRITE, CLAUDE), true);
+    assert.equal(decide({ pilot: both, now: after }, READ_WRITE, CHATGPT), true);
+    assert.equal(decide({ pilot: both, now: INSIDE }, READ, CLAUDE), false);
+  });
+
   test("nothing set at all: every line missing, no one eligible, no practice scope", async () => {
     const cfg = readPilotConfig({});
     assert.equal(cfg.valid, false);
     assert.deepEqual(pilotBootLines(cfg).sort(), [
+      "[boot] ACADEMY_MCP_PILOT_CLAUDE_CLIENT: missing (unset or not synced)",
       "[boot] ACADEMY_MCP_PILOT_CLAUDE_FROM: missing",
       "[boot] ACADEMY_MCP_PILOT_CLIENT: missing (unset or not synced)",
       "[boot] ACADEMY_MCP_PILOT_START: missing",
@@ -443,6 +489,8 @@ describe("T4 per-call evaluation", () => {
     clock = at("2027-01-04T00:00:00.000Z");
     assert.equal(ask(), true, "from D");
     clock = at("2027-01-20T00:00:00.000Z");
-    assert.equal(ask(), false, "from C, ChatGPT is no longer the allowed host");
+    assert.equal(ask(), true, "from C ChatGPT stays allowed (Claude is added, not swapped in)");
+    clock = at("2027-02-03T00:00:00.000Z");
+    assert.equal(ask(), false, "at the window end");
   });
 });
