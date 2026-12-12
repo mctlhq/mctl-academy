@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.160](https://github.com/mctlhq/mctl-academy/compare/0.1.159...0.1.160) (2026-12-12)
+
+
+### Bug Fixes
+
+* **mcp-auth:** admit the Codex client metadata document ([903e66c](https://github.com/mctlhq/mctl-academy/commit/903e66ca093aaa5728f2d8b43c2f0f74496bb3e5))
+* **mcp-auth:** admit the Codex client metadata document ([986f510](https://github.com/mctlhq/mctl-academy/commit/986f5108aa8962b4b19383eb1510bb622ba46e07))
+
 ## [0.1.159](https://github.com/mctlhq/mctl-academy/compare/0.1.158...0.1.159) (2026-12-12)
 
 
