@@ -80,6 +80,7 @@ function build({
   sitemap = false,
   server = false,
   noQuestionsDir = false,
+  rawQuestionFiles = /** @type {Record<string, string>} */ ({}),
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
@@ -95,6 +96,8 @@ function build({
     for (const c of courses) writeFileSync(join(dir, "courses", `${c.id}.yaml`), JSON.stringify(c));
     for (const s of sources) writeFileSync(join(dir, "sources", `${s.id}.yaml`), JSON.stringify(s));
     for (const q of questions) writeFileSync(join(dir, "questions", `${q.id}.yaml`), JSON.stringify(q));
+    for (const [name, text] of Object.entries(rawQuestionFiles))
+      writeFileSync(join(dir, "questions", name), text);
 
     const env = {
       ...process.env,
@@ -322,6 +325,7 @@ test("a course with no published questions is listed but unavailable", () => {
 
 // An independent track has no certification and no "Coming soon" page: with no
 // published question it is in no public artefact, and it appears with its first.
+/** @returns {any} */
 const independentCourse = () => {
   const weights = [15, 20, 15, 15, 10, 10, 10, 5];
   const mock = [6, 8, 6, 6, 4, 4, 4, 2];
@@ -393,6 +397,15 @@ test("an empty certification course is still listed as Coming soon", () => {
 
 test("a missing question directory fails the build instead of counting as zero", () => {
   assert.throws(() => build({ courses: [independentCourse()], noQuestionsDir: true }));
+});
+
+test("a question file that cannot be loaded fails the build instead of counting as zero", () => {
+  for (const [name, text] of [
+    ["broken.yaml", "a: ["],
+    ["empty.yml", ""],
+  ]) {
+    assert.throws(() => build({ courses: [independentCourse()], rawQuestionFiles: { [name]: text } }), name);
+  }
 });
 
 test("an empty, listed question directory is a real zero", () => {

@@ -188,6 +188,7 @@ const allKnownObjectives = new Set();
       }
     };
 
+    if (independent) checkVendorNeutral(data.title, "title");
     if (typeof data.summary === "string") {
       checkVendorNeutral(data.summary, "summary");
     }

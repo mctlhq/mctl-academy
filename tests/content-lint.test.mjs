@@ -111,7 +111,7 @@ const AS_DIRECTORY = Symbol("a directory where the list should be");
  *
  * @param {{ sources?: any[], questions?: any[], receipts?: any[],
  *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any,
- *           inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
+ *           extraCourses?: any[], inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
  */
 function lint({
   sources = [source()],
@@ -885,6 +885,29 @@ test("rejects an independent course whose public text names a vendor certificati
       assert.match(output, /independent-track\.yaml/, `${field}: ${text}`);
     }
   }
+});
+
+test("rejects an independent course without the non-certification notice or disclaimer", () => {
+  const cases = {
+    "no summary": { summary: undefined },
+    "summary without the notice": { summary: "Ship a workload." },
+    "no disclaimer": { disclaimer: undefined },
+    "disclaimer without the notice": { disclaimer: { short: "Independent track." } },
+  };
+  for (const [name, patch] of Object.entries(cases)) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, name);
+    assert.match(output, /independent-track\.yaml/, name);
+  }
+});
+
+test("rejects an independent course whose title names a vendor", () => {
+  const { ok, output } = lint({
+    courseDef: VENDOR_COURSE,
+    extraCourses: [{ ...INDEPENDENT_COURSE, title: "Acme Engineer" }],
+  });
+  assert.equal(ok, false);
+  assert.match(output, /title names "Acme"/);
 });
 
 test("rejects an independent course whose weights or mock quotas do not add up", () => {

@@ -17,7 +17,17 @@
     {
       "description": "An independent track prepares for no certification, so it has no prepares_for.",
       "if": { "required": ["track"], "properties": { "track": { "const": "independent" } } },
-      "then": { "not": { "required": ["prepares_for"] } },
+      "then": {
+        "not": { "required": ["prepares_for"] },
+        "required": ["summary", "disclaimer"],
+        "properties": {
+          "summary": { "pattern": "[Nn]ot a certification" },
+          "disclaimer": {
+            "required": ["short"],
+            "properties": { "short": { "pattern": "[Nn]ot a certification" } }
+          }
+        }
+      },
       "else": { "required": ["prepares_for"] }
     }
   ],

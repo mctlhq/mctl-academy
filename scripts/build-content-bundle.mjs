@@ -68,8 +68,9 @@ const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
 // used. A missing or unreadable directory fails the build; an empty directory
 // that was listed is a real zero. (loadYamlDir alone reads a missing directory
 // as "no questions", which is right for the lint but not for this rule.)
+let questionFiles;
 try {
-  readdirSync(join(CONTENT, "questions"));
+  questionFiles = readdirSync(join(CONTENT, "questions")).filter((f) => /\.ya?ml$/.test(f));
 } catch (e) {
   console.error(`ERROR: cannot list ${join(CONTENT, "questions")}: ${e.message}`);
   process.exit(1);
@@ -78,6 +79,13 @@ try {
 const { eligible, excluded, total, sourcesById } = partitionQuestions(CONTENT, (file, msg) =>
   console.warn(`warn  ${file}: ${msg}`),
 );
+
+// A file that was listed but not loaded (unreadable, unparseable, empty, or
+// gone by the time it was read) must not count as zero.
+if (total !== questionFiles.length) {
+  console.error(`ERROR: loaded ${total} of ${questionFiles.length} question files`);
+  process.exit(1);
+}
 
 const courses = loadCourses(CONTENT, (file, msg) => console.warn(`warn  ${file}: ${msg}`));
 const objectiveTitles = new Map();
