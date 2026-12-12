@@ -10,7 +10,7 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV11 = viewFile === "session-widget-1.1.0.html";
+const isV11 = viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
 // JSON.parse is typed any: the shape of a wire message is the test's own business.

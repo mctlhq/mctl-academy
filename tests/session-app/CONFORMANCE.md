@@ -15,6 +15,11 @@ chatgpt.com: a progress error and the session `not_found` both came back as bare
 rendered its view). The 1.0.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget11.test.ts`), with three
 1.1.0 cases. The harness and `tests/session-app-harness.test.mjs` now serve and pin 1.1.0; 1.0.0 stays pinned in
 `tests/session-app-view-2.test.mjs`.
+View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-1.2.0.html`, URI
+`ui://academy/session/1.2.0`, SHA-256 `7c23519e5105a8ec800999933c785c8828ed69e9963b4f336a781cdaddac52ac` (41,471 B raw, 10,061 B gzip; raw budget raised to
+45,056 for the palette CSS, gzip budget unchanged). It is 1.1.0 in the MCTL palette, and the height it reports never
+shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
+fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

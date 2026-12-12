@@ -5,13 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MCTL Academy practice</title>
     <style>
+      /* 1.2.0: the MCTL palette of the catalogue card; the host's variables win. */
       :root {
         color-scheme: light dark;
-        --fg: var(--color-text-primary, light-dark(#17181c, #f1eee6));
-        --muted: var(--color-text-secondary, light-dark(#5c5e66, #a9a69d));
-        --line: var(--color-border-primary, light-dark(#d9d6cc, #3a3a3f));
+        --fg: var(--color-text-primary, light-dark(#15181d, #e6e7e9));
+        --muted: var(--color-text-secondary, light-dark(#3a3f47, #a4a8ae));
+        --line: var(--color-border-primary, light-dark(#d8d2c4, #2a313a));
+        --surface: var(--color-background-primary, light-dark(#fffdf8, #15181d));
+        --raised: var(--color-background-secondary, light-dark(#f7f4ec, #0f1114));
+        --accent: light-dark(#b83d28, #e25a3c);
+        --accent-text: light-dark(#ab301b, #ec6345);
+        --accent-fg: light-dark(#fff8f3, #0a0b0d);
+        --accent-soft: light-dark(#f6e4dc, #241512);
         --ok: light-dark(#17692f, #7bd88f);
         --bad: light-dark(#9b2226, #ff9b9b);
+        --radius: var(--border-radius-md, 8px);
+        --mono: var(--font-mono, ui-monospace, Menlo, monospace);
+        --sans: var(--font-sans, system-ui, sans-serif);
       }
       :root[data-theme="light"] {
         color-scheme: light;
@@ -19,13 +29,15 @@
       :root[data-theme="dark"] {
         color-scheme: dark;
       }
+      html {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
       body {
         margin: 0;
         background: transparent;
         color: var(--fg);
-        font:
-          14px/1.45 var(--font-sans, system-ui),
-          sans-serif;
+        font: 14px/1.5 var(--sans);
         overflow-wrap: anywhere;
       }
       main,
@@ -33,16 +45,20 @@
         display: grid;
         gap: 12px;
         min-width: 0;
+        align-content: start;
       }
       main {
-        padding: 16px;
+        padding: 18px;
+        background: var(--surface);
+        box-sizing: border-box;
       }
       [hidden] {
         display: none !important;
       }
       h1 {
         margin: 0;
-        font-size: 16px;
+        font-size: 18px;
+        line-height: 1.25;
       }
       h2 {
         margin: 0;
@@ -65,11 +81,12 @@
       }
       .notice {
         border: 1px solid var(--line);
-        border-radius: 8px;
+        border-radius: var(--radius);
+        background: var(--accent-soft);
         padding: 8px 12px;
       }
       code {
-        font-family: ui-monospace, monospace;
+        font-family: var(--mono);
         font-size: 0.95em;
       }
       fieldset {
@@ -95,11 +112,18 @@
       li,
       label {
         border: 1px solid var(--line);
-        border-radius: 8px;
+        border-radius: var(--radius);
+        background: var(--raised);
         padding: 10px 12px;
         display: grid;
         gap: 4px;
         min-height: 24px;
+      }
+      li.right {
+        border-color: var(--ok);
+      }
+      li.wrong {
+        border-color: var(--bad);
       }
       label {
         grid-template-columns: auto 1fr;
@@ -109,6 +133,13 @@
         box-sizing: border-box;
         cursor: pointer;
       }
+      label:hover:has(input:enabled),
+      label:has(input:checked) {
+        border-color: var(--accent);
+      }
+      label:has(input:checked) {
+        background: var(--accent-soft);
+      }
       label:has(input:disabled) {
         opacity: 0.6;
         cursor: default;
@@ -117,9 +148,7 @@
         margin: 0;
         width: 20px;
         height: 20px;
-      }
-      .picked {
-        border-width: 2px;
+        accent-color: var(--accent);
       }
       .actions {
         display: flex;
@@ -131,18 +160,31 @@
         min-width: 44px;
         padding: 7px 14px;
         border: 1px solid var(--line);
-        border-radius: 8px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--fg);
+        font: 500 13px/1.3 var(--sans);
         cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      button.primary:hover:not(:disabled) {
+        color: var(--accent-fg);
+        background: color-mix(in srgb, var(--accent) 88%, black);
       }
       button:disabled {
         opacity: 0.6;
         cursor: default;
       }
       :focus-visible {
-        outline: 2px solid currentColor;
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
     </style>
@@ -158,6 +200,7 @@
         const SITE = "https://academy.mctl.ai/";
         const PROTOCOL = "2026-01-26";
         const CALL_TIMEOUT_MS = 30000;
+        const MAX_HEIGHT = 560;
         const INIT_TIMEOUT_MS = 10000;
         const RESULT_WAIT_MS = 10000;
         const ANSWERABLE = "ai.mctl.academy/answerable";
@@ -172,7 +215,6 @@
           "item_already_answered",
         ];
         const AUTH_CODES = ["unauthorized", "forbidden", "insufficient_scope", "invalid_token"];
-        // A limiter refusal (429), as a JSON-RPC error or as a failed result with only text.
         const BUSY_TEXT = /\b429\b|too many requests|rate[ _-]?limit/i;
         const AUTH_TEXT = /\b(401|403)\b|unauthori[sz]ed|forbidden|insufficient[_ ]scope|invalid[_ ]token/i;
         const REASONS = {
@@ -190,12 +232,9 @@
         let canCall = false;
         let canOpen = false;
         let nextId = 1;
-        // Set by the learner's first action. Until then a newer delivered result replaces the card;
-        // afterwards a tool-result from the host can only be an echo of the view's own call.
         let acted = false;
         const pending = new Map();
 
-        // Everything the card knows. `fresh`: read by this card's own call; a delivered result never is.
         let S = blank();
         function blank() {
           return {
@@ -237,7 +276,6 @@
           );
         }
 
-        // Not exactly readable means unreadable, never an empty or finished session.
         function readSnapshot(s) {
           if (!isObj(s) || !text(s.sessionId) || !text(s.mode) || !COURSE_ID.test(s.courseId)) return null;
           if (s.status !== "active" && s.status !== "finished") return null;
@@ -331,7 +369,6 @@
           return typeof c === "string" && COURSE_ID.test(c) ? c : null;
         }
 
-        // A snapshot read or delivered; the rest of the screen is dropped.
         function adopt(snap, meta, fresh, notice) {
           const keep = S.summary && S.summary.sessionId === snap.sessionId ? S.summary : null;
           S = blank();
@@ -373,7 +410,6 @@
               S.stage = "empty";
               S.answerable = meta[ANSWERABLE] === true;
               S.courseId = courseOf(meta, null);
-              // No course key: a course outside the pilot.
               S.notice = S.courseId
                 ? "No practice session is open."
                 : "Practice is not available for this course.";
@@ -428,8 +464,6 @@
           results: "Loading results…",
         };
 
-        // One call per activation, one in flight, no retry without the learner. `spec` is
-        // { kind, name, args, retryable, ok(r) -> boolean }; a retry resends it unchanged.
         function perform(spec) {
           if (S.flight || !active) return;
           acted = true;
@@ -450,9 +484,7 @@
             } else if (r.t === "busy") {
               busy(spec, again);
             } else if (r.t === "ok" && spec.ok(r)) {
-              // spec.ok has drawn the new state
             } else if (r.t === "typed" && typed(spec, r)) {
-              // typed has drawn the new state
             } else {
               lost(spec);
             }
@@ -481,7 +513,6 @@
             return true;
           }
           if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
-          // Any other typed refusal: nothing was recorded; the card waits for a fresh read.
           S.fresh = false;
           S.selected = null;
           S.notice = "The server refused this request. Nothing was recorded.";
@@ -489,8 +520,6 @@
           return true;
         }
 
-        // Refused before the server read it: this try recorded nothing, and nothing is resent unasked. A
-        // retry of an unknown outcome stays unknown: the first try may have been recorded.
         function busy(spec, again) {
           S[again ? "unknown" : "retry"] = spec;
           S.notice = again
@@ -499,7 +528,6 @@
           say(S.notice);
         }
 
-        // Timed out, transport error, unreadable result or a busy server: outcome unknown.
         function lost(spec) {
           if (spec.retryable) {
             S.unknown = spec;
@@ -663,7 +691,6 @@
           perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey() }));
         }
 
-        // The next screen comes from the feedback's snapshot: no call.
         function next() {
           if (S.stage !== "feedback" || S.flight) return;
           const held = S.held;
@@ -693,8 +720,8 @@
           return node;
         }
 
-        function button(label, onClick, disabled) {
-          const node = element("button", label);
+        function button(label, onClick, disabled, primary) {
+          const node = element("button", label, primary ? "primary" : undefined);
           node.type = "button";
           node.disabled = disabled === true;
           node.addEventListener("click", onClick);
@@ -707,7 +734,6 @@
           return row;
         }
 
-        // Stems and options hold only backtick code spans; they are drawn as text nodes.
         function rich(parent, value) {
           const spans = /`([^`]+)`/g;
           let last = 0;
@@ -737,7 +763,6 @@
           return node;
         }
 
-        // Where practice continues when the card cannot answer. No link without openLinks.
         function webNodes() {
           if (!canOpen) return [element("p", "To keep practising, open Academy in your browser.", "muted")];
           const path = S.courseId && COURSE_ID.test(S.courseId) ? "practice?course=" + S.courseId : "";
@@ -783,7 +808,6 @@
             return nodes;
           }
           if (!form) {
-            // Read-only or stale: the question as text, and a way to reload.
             if (item !== null) {
               const list = element("ul");
               for (const o of item.options) list.append(rich(element("li"), o.text));
@@ -808,7 +832,7 @@
           }
           const group = element("fieldset");
           group.append(rich(element("legend"), item.stem));
-          const confirm = button("Check answer", () => submit("answer"), true);
+          const confirm = button("Check answer", () => submit("answer"), true, true);
           for (const o of item.options) {
             const label = element("label");
             const radio = element("input");
@@ -844,12 +868,17 @@
           if (!S.confirmEnd) return [actions(button("End session", endAsk, !enabled))];
           return [
             element("p", "End this session? Answers you already gave stay recorded."),
-            actions(button("Yes, end session", endNow), button("Keep practising", endKeep)),
+            actions(button("Yes, end session", endNow, false, true), button("Keep practising", endKeep)),
           ];
         }
 
         function optionLine(o, feedback) {
-          const item = element("li");
+          const right = o.id === feedback.correctOptionId;
+          const item = element(
+            "li",
+            undefined,
+            right ? "right" : o.id === feedback.selectedOptionId ? "wrong" : "",
+          );
           const marks = [];
           if (o.id === feedback.selectedOptionId) marks.push("your answer");
           if (o.id === feedback.correctOptionId) marks.push("correct answer");
@@ -900,7 +929,7 @@
           }
           nodes.push(element("p", progress(snap), "muted"));
           const done = snap.status === "finished";
-          nodes.push(actions(button(done ? "See summary" : "Next", next)));
+          nodes.push(actions(button(done ? "See summary" : "Next", next, false, true)));
           return nodes;
         }
 
@@ -956,7 +985,7 @@
           nodes.push(element("p", S.notice || "No practice session is open."));
           const can = canCall && S.answerable && S.courseId;
           if (can) {
-            nodes.push(actions(button("Start practice", start, !!S.flight)));
+            nodes.push(actions(button("Start practice", start, !!S.flight, true)));
             nodes.push(...recoveryNodes());
           } else nodes.push(...webNodes());
           return nodes;
@@ -1017,10 +1046,15 @@
         }
 
         let lastSize = "";
+        let floor = 0;
         function reportSize() {
           if (!ready || !active) return;
+          const main = document.querySelector("main");
           const width = document.documentElement.clientWidth;
-          const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+          main.style.minHeight = "";
+          floor = Math.min(MAX_HEIGHT, Math.max(floor, Math.ceil(main.getBoundingClientRect().height)));
+          main.style.minHeight = floor + "px";
+          const height = floor;
           if (width + ":" + height === lastSize) return;
           lastSize = width + ":" + height;
           send({ method: "ui/notifications/size-changed", params: { width, height } });
@@ -1073,7 +1107,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.1.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.2.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

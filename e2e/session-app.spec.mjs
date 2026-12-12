@@ -241,6 +241,27 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       expect(rows.rows[0].n).toBe(2);
     });
 
+    test("the card height the host is told never shrinks and stops at the ceiling (view 1.2.0)", async ({
+      page,
+    }) => {
+      const c = await card(page, { era });
+      await c.mount();
+      await c.frame.locator("button", { hasText: "Continue" }).click();
+      for (let n = 0; n < 2; n += 1) {
+        await c.frame.locator("label").first().click();
+        await c.frame.locator("button", { hasText: "Check answer" }).click();
+        await expect(heading(c)).toHaveText(/^(Correct|Not correct)$/);
+        await c.frame.locator("button", { hasText: /^(Next|See summary)$/ }).click();
+      }
+      await expect(heading(c)).toHaveText("Practice complete");
+      const heights = (await c.log())
+        .filter((m) => m.method === "ui/notifications/size-changed")
+        .map((m) => m.params.height);
+      expect(heights.length).toBeGreaterThan(1);
+      for (let i = 1; i < heights.length; i += 1) expect(heights[i]).toBeGreaterThanOrEqual(heights[i - 1]);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(560);
+    });
+
     test("no request and no CSP violation from the iframe, under connect-src 'none'", async ({ page }) => {
       const c = await card(page, { era });
       await c.mount();
