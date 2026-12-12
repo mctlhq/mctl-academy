@@ -103,6 +103,16 @@ async function open(page) {
   };
 }
 
+/**
+ * Continue, then wait until the read has been answered. The delivered view already shows "Question 1 of 7", so the
+ * heading cannot tell; the timer is drawn only from a snapshot the card read itself.
+ * @param {Awaited<ReturnType<typeof open>>} c
+ */
+async function resume(c) {
+  await c.frame.locator("button", { hasText: "Continue" }).click();
+  await expect(c.frame.locator("#timer")).toBeVisible();
+}
+
 test("keyboard only: a whole mock exam, arrow keys write nothing, announcements, focus on each new heading", async ({
   page,
 }) => {
@@ -243,7 +253,7 @@ test("320 px: nothing overflows and every target is at least 44 px, on a questio
 
 test("a mock past its deadline: the learner is told to open the web, no score is drawn", async ({ page }) => {
   const c = await open(page);
-  await c.frame.locator("button", { hasText: "Continue" }).click();
+  await resume(c);
   await expect(c.frame.locator("h1")).toHaveText("Question 1 of 7");
   mock.advance(11 * 60_000);
   // The timer is derived from the server's numbers at the last read: it still shows time left (nothing asked
@@ -266,7 +276,7 @@ test("the countdown reaches zero in the browser: 0:00, Show result appears and i
   // A fake clock for the page and its frames: the view's own interval and performance.now run, nothing is poked.
   await page.clock.install();
   const c = await open(page);
-  await c.frame.locator("button", { hasText: "Continue" }).click();
+  await resume(c);
   await expect(c.frame.locator("h1")).toHaveText("Question 1 of 7");
   const timer = c.frame.locator("#timer");
   const over = c.frame.locator("#over");
