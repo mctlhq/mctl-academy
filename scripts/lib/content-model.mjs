@@ -378,7 +378,9 @@ export function resolveScope({ contentDir, course = null, objectives = null, cou
     const counts = publishedCounts(contentDir);
     const scope = { course: null, objectives: null, targets: {}, held: {}, excluded: [] };
     for (const id of [...all.keys()].sort()) {
-      if (!(counts.get(id) > 0)) {
+      // An independent track is never acquired by an unscoped run, even once it
+      // has a published question: it takes an explicit `course` input.
+      if (!(counts.get(id) > 0) || all.get(id)?.track === "independent") {
         scope.excluded.push(id);
         continue;
       }

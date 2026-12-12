@@ -79,6 +79,7 @@ function build({
   receipts = [],
   sitemap = false,
   server = false,
+  noQuestionsDir = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
@@ -86,7 +87,7 @@ function build({
   const sitemapOut = join(dir, "out", "sitemap.xml");
   const serverDir = join(dir, "out", "server-generated");
   try {
-    mkdirSync(join(dir, "questions"), { recursive: true });
+    if (!noQuestionsDir) mkdirSync(join(dir, "questions"), { recursive: true });
     mkdirSync(join(dir, "sources"), { recursive: true });
     mkdirSync(join(dir, "courses"), { recursive: true });
     mkdirSync(join(dir, "reviews"), { recursive: true });
@@ -317,6 +318,89 @@ test("a course with no published questions is listed but unavailable", () => {
   const leader = catalog.find((c) => c.id === "ai-leader");
   assert.equal(leader.publishedQuestionCount, 0);
   assert.equal(leader.available, false);
+});
+
+// An independent track has no certification and no "Coming soon" page: with no
+// published question it is in no public artefact, and it appears with its first.
+const independentCourse = () => {
+  const weights = [15, 20, 15, 15, 10, 10, 10, 5];
+  const mock = [6, 8, 6, 6, 4, 4, 4, 2];
+  const { prepares_for: _p, ...rest } = course();
+  return {
+    ...rest,
+    id: "independent-track",
+    track: "independent",
+    title: "Independent Track Engineer",
+    summary: "Independent MCTL training track. Not a certification. Ship a workload.",
+    mock: { question_count: 40, time_limit_minutes: 80, disclose_bank_size: true },
+    domains: weights.map((weight, i) => ({
+      id: `domain-${i + 1}`,
+      title: `Domain ${i + 1}`,
+      weight,
+      mock_questions: mock[i],
+      objectives: [{ id: "alpha", title: "Alpha" }],
+    })),
+  };
+};
+
+test("an independent course with no published question is in no public artefact", () => {
+  const { catalog, sitemap, raw, server } = build({
+    courses: [course(), independentCourse()],
+    questions: [question("q-published0001", "published")],
+    sitemap: true,
+    server: true,
+  });
+  assert.deepEqual(
+    catalog.map((c) => c.id),
+    ["agentic-ai-builder"],
+  );
+  for (const text of [raw.catalog, sitemap, server.catalog]) {
+    assert.ok(!text.includes("independent-track"));
+    assert.ok(!text.includes("Independent Track Engineer"));
+  }
+});
+
+test("an independent course with one published question appears, with its eight domains", () => {
+  const { catalog, sitemap, raw } = build({
+    courses: [independentCourse()],
+    questions: [question("q-published0001", "published", { course_id: "independent-track" })],
+    sitemap: true,
+  });
+  assert.equal(catalog.length, 1);
+  const [c] = catalog;
+  assert.equal(c.id, "independent-track");
+  assert.equal(c.available, true);
+  assert.equal(c.publishedQuestionCount, 1);
+  assert.equal(c.mock.questionCount, 40);
+  assert.equal(c.mock.timeLimitMinutes, 80);
+  assert.equal(c.mock.domains.length, 8);
+  assert.ok(c.summary.includes("Not a certification."));
+  for (const key of ["prepares_for", "description", "disclaimer", "track"]) {
+    assert.ok(!raw.catalog.includes(`"${key}"`), key);
+  }
+  assert.ok(sitemap.includes("/courses/independent-track"));
+});
+
+test("an empty certification course is still listed as Coming soon", () => {
+  const { catalog, sitemap } = build({
+    courses: [course({ id: "ai-leader", title: "AI Leader" })],
+    sitemap: true,
+  });
+  assert.equal(catalog[0].id, "ai-leader");
+  assert.equal(catalog[0].available, false);
+  assert.ok(sitemap.includes("/courses/ai-leader"));
+});
+
+test("a missing question directory fails the build instead of counting as zero", () => {
+  assert.throws(() => build({ courses: [independentCourse()], noQuestionsDir: true }));
+});
+
+test("an empty, listed question directory is a real zero", () => {
+  const { catalog } = build({ courses: [course(), independentCourse()] });
+  assert.deepEqual(
+    catalog.map((c) => c.id),
+    ["agentic-ai-builder"],
+  );
 });
 
 test("no vendor certification naming leaks into the client catalog", () => {

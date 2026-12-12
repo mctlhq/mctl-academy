@@ -36,7 +36,7 @@
  * skipped unless ACADEMY_SERVER_GENERATED_DIR names an isolated directory.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
@@ -62,6 +62,18 @@ const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
   : process.env.ACADEMY_BUNDLE_OUT
     ? null
     : join(ROOT, "client", "public", "sitemap.xml");
+
+// The published count below decides whether an independent course is public at
+// all, so the question directory must be listable in full before any count is
+// used. A missing or unreadable directory fails the build; an empty directory
+// that was listed is a real zero. (loadYamlDir alone reads a missing directory
+// as "no questions", which is right for the lint but not for this rule.)
+try {
+  readdirSync(join(CONTENT, "questions"));
+} catch (e) {
+  console.error(`ERROR: cannot list ${join(CONTENT, "questions")}: ${e.message}`);
+  process.exit(1);
+}
 
 const { eligible, excluded, total, sourcesById } = partitionQuestions(CONTENT, (file, msg) =>
   console.warn(`warn  ${file}: ${msg}`),
@@ -98,6 +110,12 @@ for (const q of bundle) {
 }
 
 const catalog = [...courses.values()]
+  // An independent track with no published question is in no public artefact:
+  // not the catalog (so not the web or MCP catalog, /llms.txt or the course
+  // page) and not the sitemap. It follows from the content alone, so the
+  // course appears with its first published question. Certification courses
+  // keep their "Coming soon" listing.
+  .filter((course) => course.track !== "independent" || (publishedByCourse.get(course.id) ?? 0) > 0)
   .map((course) => {
     const publishedQuestionCount = publishedByCourse.get(course.id) ?? 0;
     return {

@@ -102,6 +102,7 @@ Source priorities are scoped per course, reflecting the public exam bounds:
 | **AI Infrastructure Engineer** (`ai-infrastructure-engineer`) | `docs.nebius.com` | `docs.tokenfactory.nebius.com` | Pricing tables |
 | **AI Solutions Architect** (`ai-solutions-architect`) | `docs.nebius.com` | `docs.tokenfactory.nebius.com` | Pricing tables |
 | **Physical AI** (`physical-ai`) | `docs.nebius.com` | `huggingface.co/docs/lerobot/`, `nebius/nebius-physical-ai` (pinned guides), `docs.tokenfactory.nebius.com` | Other `huggingface.co` docs; the rest of `nebius/nebius-physical-ai` |
+| **Forward-Deployed AI Engineer** (`forward-deployed-ai-engineer`, independent track) | `docs.tokenfactory.nebius.com` | `docs.nebius.com`, `docs.tavily.com` | Pricing tables; exam guides; the screenshots referenced in #757 |
 
 `huggingface.co/docs/lerobot/` and `nebius/nebius-physical-ai` are sources for the Physical AI course only.
 `docs.tavily.com` is primary for Agentic Web Search and secondary for Agentic AI Builder.

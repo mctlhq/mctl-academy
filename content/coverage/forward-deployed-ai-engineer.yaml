@@ -1,0 +1,395 @@
+schema_version: 1
+course_id: forward-deployed-ai-engineer
+reviewed_at: 2026-12-12
+
+# Source coverage for every objective of content/courses/forward-deployed-ai-engineer.yaml.
+#
+# This is a capture and authoring plan, not evidence: questions cite
+# content/sources records, never this file. Every URL below is an existing,
+# current record named by `existing`; nothing here needs a capture, and no host
+# is added to the allowlist. Objectives no allowlisted page documents are held
+# with no sources until a separately reviewed source is admitted (see
+# docs/content/forward-deployed-ai-engineer-coverage.md).
+#
+# Angle: this is an independent track about taking a system to production for a
+# customer. Questions test the engineering decision, not a vendor procedure.
+
+objectives:
+  - id: domain-1/fde-workload-sizing
+    status: open
+    strength: partial
+    volatile: true
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/rate-limits.md
+        existing: src-rate-limits
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/capacity-and-scaling.md
+        existing: src-recovery-capacity
+
+  - id: domain-1/fde-cost-value-estimate
+    status: open
+    strength: partial
+    volatile: true
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md
+        existing: src-recovery-consumption
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/billing-policy.md
+        existing: src-recovery-billing
+      - url: https://docs.nebius.com/signup-billing/budgets.md
+        existing: src-nb-signup-billing-budgets
+
+  - id: domain-1/fde-success-criteria
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-1/fde-approach-selection
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-1/fde-discovery-constraints
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-2/fde-model-serving-choice
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/overview.md
+        existing: src-inference-overview
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/overview.md
+        existing: src-recovery-endpoint
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/best-practice.md
+        existing: src-recovery-best-practice
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/control-data-plane.md
+        existing: src-recovery-planes
+
+  - id: domain-2/fde-structured-outputs
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/json.md
+        existing: src-structured-output
+
+  - id: domain-2/fde-tool-calling-design
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md
+        existing: src-function-calling
+
+  - id: domain-2/fde-multi-model-routing
+    status: open
+    strength: partial
+    volatile: true
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md
+        existing: src-recovery-models
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/overview.md
+        existing: src-inference-overview
+
+  - id: domain-2/fde-capacity-scaling
+    status: open
+    strength: strong
+    volatile: true
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/capacity-and-scaling.md
+        existing: src-recovery-capacity
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/rate-limits.md
+        existing: src-rate-limits
+
+  - id: domain-2/fde-adaptation-choice
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/post-training/how-to-fine-tune.md
+        existing: src-supervised-fine-tuning
+      - url: https://docs.tokenfactory.nebius.com/post-training/merge-moe-lora-weights.md
+        existing: src-recovery-lora
+
+  - id: domain-3/fde-embeddings-retrieval
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/api-reference/inference/create-embeddings.md
+        existing: src-recovery-embedding
+
+  - id: domain-3/fde-reranking
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md
+        existing: src-recovery-rerank
+
+  - id: domain-3/fde-web-grounding
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tavily.com/documentation/best-practices/best-practices-search.md
+        existing: src-tv-bp-search
+      - url: https://docs.tavily.com/documentation/best-practices/best-practices-extract.md
+        existing: src-tv-bp-extract
+      - url: https://docs.tavily.com/documentation/api-reference/endpoint/extract.md
+        existing: src-tv-api-extract
+
+  - id: domain-3/fde-data-preparation
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/post-training/datasets.md
+        existing: src-recovery-datasets
+      - url: https://docs.tokenfactory.nebius.com/data-lab/data-processing.md
+        existing: src-recovery-processing
+      - url: https://docs.tokenfactory.nebius.com/data-lab/overview.md
+        existing: src-recovery-data-lab
+
+  - id: domain-3/fde-document-extraction
+    status: open
+    strength: partial
+    volatile: false
+    note: "Only schema validation of model output is documented. OCR and vision routing, field provenance and calibrated confidence are not; test the schema contract, nothing beyond it."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/json.md
+        existing: src-structured-output
+
+  - id: domain-3/fde-permission-aware-retrieval
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-4/fde-agent-tool-loop
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md
+        existing: src-function-calling
+      - url: https://docs.tavily.com/agents.md
+        existing: src-tv-agents
+
+  - id: domain-4/fde-mcp-integration
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tavily.com/documentation/mcp.md
+        existing: src-tv-mcp
+
+  - id: domain-4/fde-mcp-authorization
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-4/fde-agent-sandboxing
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/sandboxes/overview.md
+        existing: src-recovery-sandbox
+
+  - id: domain-4/fde-framework-integration
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/integrations/overview.md
+        existing: src-integrations-overview
+
+  - id: domain-5/fde-experiment-tracking
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/mlflow/index.md
+        existing: src-pa-mlflow-index
+      - url: https://docs.nebius.com/mlflow/quickstart.md
+        existing: src-pa-mlflow-quickstart
+
+  - id: domain-5/fde-model-comparison
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/playground.md
+        existing: src-recovery-playground
+
+  - id: domain-5/fde-eval-regression
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-5/fde-human-review
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-6/fde-secrets-keys
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tavily.com/documentation/best-practices/api-key-management.md
+        existing: src-tv-bp-api-keys
+      - url: https://docs.nebius.com/kms/manage/rotate.md
+        existing: src-nb-kms-manage-rotate
+
+  - id: domain-6/fde-least-privilege
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/iam/service-accounts/manage.md
+        existing: src-nb-iam-service-accounts-manage
+      - url: https://docs.nebius.com/iam/authorization/groups/manage.md
+        existing: src-nb-iam-authorization-groups-manage
+      - url: https://docs.tokenfactory.nebius.com/team-access/org-projects.md
+        existing: src-recovery-orgs
+
+  - id: domain-6/fde-audit-trails
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/audit-logs/index.md
+        existing: src-nb-audit-logs-index
+
+  - id: domain-6/fde-data-protection
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/security/encryption.md
+        existing: src-nb-security-encryption
+      - url: https://docs.nebius.com/overview/data-deletion.md
+        existing: src-nb-overview-data-deletion
+
+  - id: domain-6/fde-prompt-injection
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-7/fde-endpoint-lifecycle
+    status: open
+    strength: strong
+    volatile: false
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/lifecycle-and-status.md
+        existing: src-endpoint-lifecycle
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/deploy-api.md
+        existing: src-dedicated-deploy-api
+
+  - id: domain-7/fde-rate-limit-resilience
+    status: open
+    strength: strong
+    volatile: true
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/rate-limits.md
+        existing: src-rate-limits
+      - url: https://docs.tavily.com/documentation/rate-limits.md
+        existing: src-tv-rate-limits
+
+  - id: domain-7/fde-serving-observability
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/observability/index.md
+        existing: src-nb-observability
+
+  - id: domain-7/fde-cost-governance
+    status: open
+    strength: strong
+    volatile: true
+    note: "Documented directly by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/signup-billing/budgets.md
+        existing: src-nb-signup-billing-budgets
+      - url: https://docs.nebius.com/signup-billing/usage/export.md
+        existing: src-nb-signup-billing-usage-export
+      - url: https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md
+        existing: src-recovery-consumption
+
+  - id: domain-7/fde-progressive-rollout
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []
+
+  - id: domain-8/fde-team-onboarding
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/team-access/org-projects.md
+        existing: src-recovery-orgs
+      - url: https://docs.nebius.com/iam/federations/saml-sso.md
+        existing: src-nb-iam-federations-saml-sso
+
+  - id: domain-8/fde-operational-handoff
+    status: open
+    strength: partial
+    volatile: false
+    note: "Partly documented by the pages below; test the decision, not a page-specific figure."
+    sources:
+      - url: https://docs.nebius.com/overview/support.md
+        existing: src-nb-overview-support
+
+  - id: domain-8/fde-adoption-measurement
+    status: held
+    strength: missing
+    volatile: false
+    note: "No allowlisted page documents this objective. Held until a separately reviewed source is admitted."
+    sources: []

@@ -134,6 +134,15 @@ const allKnownObjectives = new Set();
   if (courseFiles.length === 0) {
     err("content/courses", "no course definitions found — every question would be orphaned");
   }
+  // Every certification and vendor name the certification courses carry. An
+  // independent track has no `prepares_for` of its own, so it adds nothing
+  // here, but its public text is still scanned for these names (LEGAL.md).
+  const certificationNames = new Set();
+  for (const { data } of courseFiles) {
+    if (data?.track === "independent" || typeof data?.prepares_for !== "string") continue;
+    certificationNames.add(data.prepares_for);
+    for (const name of courseVendorNames(data)) certificationNames.add(name);
+  }
   for (const { file, data } of courseFiles) {
     if (!validators.course(data)) {
       for (const e of validators.course.errors) err(file, `${e.instancePath || "/"} ${e.message}`);
@@ -146,7 +155,14 @@ const allKnownObjectives = new Set();
     // no vendor or certification name. Vendor names are read from the fields
     // that legitimately carry them, so a new course or vendor needs no list
     // kept here.
+    const independent = data.track === "independent";
     const vendorNames = courseVendorNames(data);
+    if (independent) {
+      for (const name of certificationNames) {
+        if (name.includes(" ")) continue;
+        vendorNames.add(name);
+      }
+    }
     const checkVendorNeutral = (text, fieldName) => {
       if (typeof text !== "string") return;
       for (const name of vendorNames) {
@@ -157,7 +173,14 @@ const allKnownObjectives = new Set();
           );
         }
       }
-      if (text.includes(data.prepares_for)) {
+      if (independent) {
+        for (const name of certificationNames) {
+          if (name.includes(" ") && text.toLowerCase().includes(name.toLowerCase())) {
+            err(file, `${fieldName} names the certification ${JSON.stringify(name)} (LEGAL.md)`);
+          }
+        }
+      }
+      if (typeof data.prepares_for === "string" && text.includes(data.prepares_for)) {
         err(
           file,
           `${fieldName} repeats prepares_for; the certification name must stay in content/ (LEGAL.md)`,

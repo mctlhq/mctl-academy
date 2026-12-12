@@ -189,6 +189,7 @@ export const COURSE_PRIMARY_HOST = {
   "agentic-web-search": "docs.tavily.com",
   "ai-infrastructure-engineer": "docs.nebius.com",
   "ai-solutions-architect": "docs.nebius.com",
+  "forward-deployed-ai-engineer": "docs.tokenfactory.nebius.com",
 };
 
 export function rankPages(pages, gaps) {
