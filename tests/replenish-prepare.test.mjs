@@ -3661,6 +3661,24 @@ test("resolveScope: an unscoped run targets only courses with a published questi
   }
 });
 
+test("resolveScope: an independent track with a published question is not an unscoped target", () => {
+  const dir = scopeContent(null, ["course-a", "course-b"]);
+  try {
+    // Both have one published question, so both are targets while course-b is a certification.
+    assert.deepEqual(Object.keys(resolveScope({ contentDir: dir }).targets), ["course-a", "course-b"]);
+    const file = join(dir, "courses", "course-b.yaml");
+    writeFileSync(file, readFileSync(file, "utf8") + "track: independent\n");
+    const unscoped = resolveScope({ contentDir: dir });
+    assert.deepEqual(Object.keys(unscoped.targets), ["course-a"]);
+    assert.deepEqual(unscoped.excluded, ["course-b"]);
+    // Naming it is the explicit opt-in; the scope is then exactly that course.
+    const scoped = resolveScope({ contentDir: dir, course: "course-b" });
+    assert.deepEqual(scoped.targets, { "course-b": ["domain-1/delta"] });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("resolveScope: an unscoped run fails when the published counts cannot be computed", () => {
   const dir = scopeContent(null, ["course-a"]);
   try {

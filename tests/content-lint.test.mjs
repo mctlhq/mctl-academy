@@ -111,7 +111,7 @@ const AS_DIRECTORY = Symbol("a directory where the list should be");
  *
  * @param {{ sources?: any[], questions?: any[], receipts?: any[],
  *           coverage?: any[], manifest?: any, courseDef?: any, allowlist?: any,
- *           inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
+ *           extraCourses?: any[], inspect?: (dir: string, result: { ok: boolean, output: string }) => void }} fixture
  */
 function lint({
   sources = [source()],
@@ -120,6 +120,7 @@ function lint({
   coverage = [],
   manifest,
   courseDef = COURSE_DEF,
+  extraCourses = [],
   allowlist,
   inspect,
 }) {
@@ -131,6 +132,7 @@ function lint({
     mkdirSync(join(dir, "reviews"), { recursive: true });
     receipts.forEach((r, i) => writeFileSync(join(dir, "reviews", `r${i}-review.json`), JSON.stringify(r)));
     writeFileSync(join(dir, "courses", "agentic-ai-builder.yaml"), JSON.stringify(courseDef));
+    extraCourses.forEach((c) => writeFileSync(join(dir, "courses", `${c.id}.yaml`), JSON.stringify(c)));
     sources.forEach((s, i) => writeFileSync(join(dir, "sources", `s${i}.yaml`), JSON.stringify(s)));
     questions.forEach((q, i) => writeFileSync(join(dir, "questions", `q${i}.yaml`), JSON.stringify(q)));
     if (coverage.length) mkdirSync(join(dir, "coverage"), { recursive: true });
@@ -817,6 +819,165 @@ test("rejects a domain title or objective title that names the vendor from prepa
   });
   assert.equal(okObj, false);
   assert.match(outputObj, /objective alpha title names "Acme"/);
+});
+
+// An independent track prepares for no certification: `track: independent`, no
+// `prepares_for`. Without a track a course is a certification, as before.
+const INDEPENDENT_COURSE = {
+  schema_version: 1,
+  id: "independent-track",
+  track: "independent",
+  title: "Independent Track Engineer",
+  description: "An independent track. Not a certification; no employer or vendor endorses it.",
+  summary: "Independent MCTL training track. Not a certification. Ship a workload.",
+  disclaimer: {
+    short: "Independent track. Not a certification; no employer or vendor endorses it.",
+    full: "Independent track. Not a certification; no employer or vendor endorses it. It confers no credential. It is not affiliated with, endorsed by, or sponsored by any vendor.",
+  },
+  mock: { question_count: 40, time_limit_minutes: 80, disclose_bank_size: true },
+  domains: [15, 20, 15, 15, 10, 10, 10, 5].map((weight, i) => ({
+    id: `domain-${i + 1}`,
+    title: `Independent domain ${i + 1}`,
+    weight,
+    mock_questions: [6, 8, 6, 6, 4, 4, 4, 2][i],
+    objectives: [{ id: `ind-obj-${i + 1}`, title: `Independent objective ${i + 1}` }],
+  })),
+};
+
+test("accepts an eight-domain independent course with no prepares_for", () => {
+  const { ok, output } = lint({ extraCourses: [INDEPENDENT_COURSE] });
+  assert.equal(ok, true, output);
+});
+
+test("an independent course may use its own title in its public text", () => {
+  const { ok, output } = lint({
+    extraCourses: [
+      {
+        ...INDEPENDENT_COURSE,
+        summary: "Independent MCTL training track. Not a certification. Independent Track Engineer.",
+      },
+    ],
+  });
+  assert.equal(ok, true, output);
+});
+
+test("rejects an independent course whose public notices do not say it is independent", () => {
+  for (const patch of [
+    { summary: "MCTL training track. Not a certification. Ship a workload." },
+    { disclaimer: { short: "Not a certification; no vendor endorses it." } },
+  ]) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, JSON.stringify(patch));
+    assert.match(output, /independent-track\.yaml/);
+  }
+});
+
+test("rejects an independent course that carries prepares_for", () => {
+  const { ok, output } = lint({
+    extraCourses: [{ ...INDEPENDENT_COURSE, prepares_for: "Independent Track Engineer" }],
+  });
+  assert.equal(ok, false);
+  assert.match(output, /independent-track\.yaml/);
+});
+
+test("a course with no track and no prepares_for is still rejected (certification default)", () => {
+  const { track: _track, ...noTrack } = INDEPENDENT_COURSE;
+  const { ok, output } = lint({ extraCourses: [noTrack] });
+  assert.equal(ok, false);
+  assert.match(output, /prepares_for/);
+});
+
+test("rejects an unknown track value", () => {
+  const { ok } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, track: "vendor" }] });
+  assert.equal(ok, false);
+});
+
+test("rejects an independent course whose public text names a vendor certification or vendor", () => {
+  for (const text of ["Prepares you for Acme Test.", "Runs on acme hardware today."]) {
+    for (const field of ["summary", "domainTitle", "objectiveTitle"]) {
+      const course = structuredClone(INDEPENDENT_COURSE);
+      if (field === "summary") course.summary = text;
+      if (field === "domainTitle") course.domains[0].title = text;
+      if (field === "objectiveTitle") course.domains[0].objectives[0].title = text;
+      const { ok, output } = lint({ courseDef: VENDOR_COURSE, extraCourses: [course] });
+      assert.equal(ok, false, `${field}: ${text}`);
+      assert.match(output, /independent-track\.yaml/, `${field}: ${text}`);
+    }
+  }
+});
+
+test("rejects an independent course without the non-certification notice or disclaimer", () => {
+  const cases = {
+    "no summary": { summary: undefined },
+    "summary without the notice": { summary: "Ship a workload." },
+    "no disclaimer": { disclaimer: undefined },
+    "disclaimer without the notice": { disclaimer: { short: "Independent track." } },
+  };
+  for (const [name, patch] of Object.entries(cases)) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, name);
+    assert.match(output, /independent-track\.yaml/, name);
+  }
+});
+
+test("rejects an independent course whose notices omit a required statement", () => {
+  const { description, disclaimer } = INDEPENDENT_COURSE;
+  const drop = (text, phrase) => {
+    assert.ok(text.includes(phrase), phrase);
+    return text.replace(phrase, "");
+  };
+  const cases = {
+    "no description": { description: undefined },
+    "description without endorsement": {
+      description: drop(description, "no employer or vendor endorses it"),
+    },
+    "no full disclaimer": { disclaimer: { short: disclaimer.short } },
+    "full without the credential sentence": {
+      disclaimer: { ...disclaimer, full: drop(disclaimer.full, "It confers no credential.") },
+    },
+    "full without endorsement": {
+      disclaimer: { ...disclaimer, full: drop(disclaimer.full, "no employer or vendor endorses it") },
+    },
+    "full without non-affiliation": {
+      disclaimer: {
+        ...disclaimer,
+        full: drop(disclaimer.full, "not affiliated with, endorsed by, or sponsored by any vendor"),
+      },
+    },
+    "short without endorsement": {
+      disclaimer: { ...disclaimer, short: drop(disclaimer.short, "no employer or vendor endorses it") },
+    },
+    "summary without the fixed sentence": {
+      summary: "Independent training track. Not a certification. Ship a workload.",
+    },
+  };
+  for (const [name, patch] of Object.entries(cases)) {
+    const { ok, output } = lint({ extraCourses: [{ ...INDEPENDENT_COURSE, ...patch }] });
+    assert.equal(ok, false, name);
+    assert.match(output, /independent-track\.yaml/, name);
+  }
+});
+
+test("rejects an independent course whose title names a vendor", () => {
+  const { ok, output } = lint({
+    courseDef: VENDOR_COURSE,
+    extraCourses: [{ ...INDEPENDENT_COURSE, title: "Acme Engineer" }],
+  });
+  assert.equal(ok, false);
+  assert.match(output, /title names "Acme"/);
+});
+
+test("rejects an independent course whose weights or mock quotas do not add up", () => {
+  const weights = structuredClone(INDEPENDENT_COURSE);
+  weights.domains[7].weight = 1;
+  const a = lint({ extraCourses: [weights] });
+  assert.equal(a.ok, false);
+  assert.match(a.output, /weights sum to 96/);
+  const mock = structuredClone(INDEPENDENT_COURSE);
+  mock.domains[7].mock_questions = 1;
+  const b = lint({ extraCourses: [mock] });
+  assert.equal(b.ok, false);
+  assert.match(b.output, /mock_questions sum to 39/);
 });
 
 test("rejects a manifest row whose coverage names an objective outside its own objectives", () => {

@@ -16,12 +16,6 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
-// The 2020-12 build specifically: the question schema's single-correct-answer
-// rule uses minContains/maxContains, which draft-07 (ajv's default export)
-// does not implement — it would silently ignore them and pass a four-correct
-// question.
-import Ajv from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
 import {
   isAllowedSourceUrl,
@@ -32,6 +26,7 @@ import {
   UNUSABLE_SOURCE_STATUSES,
   bundleOptionsAndSources,
 } from "./lib/content-model.mjs";
+import { compileContentSchemas } from "./lib/content-schemas.mjs";
 import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -42,7 +37,6 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
   ? resolve(process.env.ACADEMY_CONTENT_DIR)
   : join(ROOT, "content");
-const SCHEMAS = join(ROOT, "content", "schemas");
 // Independent review receipts (docs/content/*-review.json). An agent approval
 // is only as good as the committed record of the separate review that granted
 // it; the loader and the rule live in content-model.mjs so the bundle builder
@@ -83,13 +77,7 @@ function loadYamlDir(dir) {
     .filter(Boolean);
 }
 
-const ajv = new Ajv({ allErrors: true, strict: false });
-addFormats(ajv);
-const validators = {};
-for (const kind of ["course", "source", "question", "lesson", "coverage"]) {
-  const schema = JSON.parse(readFileSync(join(SCHEMAS, `${kind}.schema.json`), "utf8"));
-  validators[kind] = ajv.compile(schema);
-}
+const validators = compileContentSchemas();
 
 /**
  * Names a course file attributes to a vendor: the words of `prepares_for`
@@ -134,6 +122,15 @@ const allKnownObjectives = new Set();
   if (courseFiles.length === 0) {
     err("content/courses", "no course definitions found — every question would be orphaned");
   }
+  // Every certification and vendor name the certification courses carry. An
+  // independent track has no `prepares_for` of its own, so it adds nothing
+  // here, but its public text is still scanned for these names (LEGAL.md).
+  const certificationNames = new Set();
+  for (const { data } of courseFiles) {
+    if (data?.track === "independent" || typeof data?.prepares_for !== "string") continue;
+    certificationNames.add(data.prepares_for);
+    for (const name of courseVendorNames(data)) certificationNames.add(name);
+  }
   for (const { file, data } of courseFiles) {
     if (!validators.course(data)) {
       for (const e of validators.course.errors) err(file, `${e.instancePath || "/"} ${e.message}`);
@@ -146,7 +143,14 @@ const allKnownObjectives = new Set();
     // no vendor or certification name. Vendor names are read from the fields
     // that legitimately carry them, so a new course or vendor needs no list
     // kept here.
+    const independent = data.track === "independent";
     const vendorNames = courseVendorNames(data);
+    if (independent) {
+      for (const name of certificationNames) {
+        if (name.includes(" ")) continue;
+        vendorNames.add(name);
+      }
+    }
     const checkVendorNeutral = (text, fieldName) => {
       if (typeof text !== "string") return;
       for (const name of vendorNames) {
@@ -157,7 +161,14 @@ const allKnownObjectives = new Set();
           );
         }
       }
-      if (text.includes(data.prepares_for)) {
+      if (independent) {
+        for (const name of certificationNames) {
+          if (name.includes(" ") && text.toLowerCase().includes(name.toLowerCase())) {
+            err(file, `${fieldName} names the certification ${JSON.stringify(name)} (LEGAL.md)`);
+          }
+        }
+      }
+      if (typeof data.prepares_for === "string" && text.includes(data.prepares_for)) {
         err(
           file,
           `${fieldName} repeats prepares_for; the certification name must stay in content/ (LEGAL.md)`,
@@ -165,6 +176,7 @@ const allKnownObjectives = new Set();
       }
     };
 
+    if (independent) checkVendorNeutral(data.title, "title");
     if (typeof data.summary === "string") {
       checkVendorNeutral(data.summary, "summary");
     }

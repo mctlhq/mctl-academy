@@ -8,11 +8,32 @@
   "required": [
     "schema_version",
     "id",
-    "prepares_for",
     "title",
     "description",
     "mock",
     "domains"
+  ],
+  "allOf": [
+    {
+      "description": "An independent track prepares for no certification, so it has no prepares_for.",
+      "if": { "required": ["track"], "properties": { "track": { "const": "independent" } } },
+      "then": {
+        "not": { "required": ["prepares_for"] },
+        "required": ["summary", "description", "disclaimer"],
+        "properties": {
+          "summary": { "pattern": "^Independent MCTL training track\\. Not a certification\\." },
+          "description": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }] },
+          "disclaimer": {
+            "required": ["short", "full"],
+            "properties": {
+              "short": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }] },
+              "full": { "allOf": [{ "pattern": "[Ii]ndependent" }, { "pattern": "[Nn]ot a certification" }, { "pattern": "[Nn]o employer or vendor endorses it" }, { "pattern": "[Cc]onfers no credential" }, { "pattern": "[Nn]ot affiliated with, endorsed by, or sponsored by" }] }
+            }
+          }
+        }
+      },
+      "else": { "required": ["prepares_for"] }
+    }
   ],
   "properties": {
     "schema_version": {
@@ -21,6 +42,10 @@
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{2,62}$"
+    },
+    "track": {
+      "description": "certification (the default when absent) prepares for a named external certification and requires `prepares_for`. independent is an mctl-defined track with no certification and must omit `prepares_for`.",
+      "enum": ["certification", "independent"]
     },
     "prepares_for": {
       "type": "string",

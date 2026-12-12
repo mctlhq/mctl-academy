@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { questionFingerprint } from "../scripts/lib/question-review.mjs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const HASH = "a".repeat(64);
@@ -43,17 +43,19 @@ const course = (over = {}) => ({
 
 const source = (over = {}) => ({
   schema_version: 1,
-  id: "src-x",
+  id: "src-xxx",
   url: "https://docs.nebius.com/x",
   title: "X",
   retrieved_at: "2026-08-06T10:00:00Z",
   sha256: HASH,
   status: "current",
   snapshot: { bucket: "academy-source-snapshots", key: HASH },
+  objectives: ["domain-1/alpha"],
   ...over,
 });
 
 const question = (id, status, over = {}) => ({
+  schema_version: 1,
   id,
   course_id: "agentic-ai-builder",
   status,
@@ -66,7 +68,7 @@ const question = (id, status, over = {}) => ({
     { id: "c", text: "Three", correct: false, explanation: "No, that is not it." },
     { id: "d", text: "Four", correct: false, explanation: "No, that is not it." },
   ],
-  evidence: [{ source_id: "src-x", excerpt: "authenticate using an API key" }],
+  evidence: [{ source_id: "src-xxx", source_sha256: HASH, excerpt: "authenticate using an API key" }],
   authored: { by: "agent:claude", at: "2026-08-06T00:00:00Z" },
   reviewed: { by: "mashkovd", at: "2026-08-06T11:00:00Z" },
   ...over,
@@ -79,6 +81,10 @@ function build({
   receipts = [],
   sitemap = false,
   server = false,
+  noQuestionsDir = false,
+  rawQuestionFiles = /** @type {Record<string, string>} */ ({}),
+  countListings = false,
+  mutate = /** @type {(dir: string) => void} */ (() => {}),
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "academy-bundle-"));
   const out = join(dir, "out", "content-bundle.json");
@@ -86,7 +92,7 @@ function build({
   const sitemapOut = join(dir, "out", "sitemap.xml");
   const serverDir = join(dir, "out", "server-generated");
   try {
-    mkdirSync(join(dir, "questions"), { recursive: true });
+    if (!noQuestionsDir) mkdirSync(join(dir, "questions"), { recursive: true });
     mkdirSync(join(dir, "sources"), { recursive: true });
     mkdirSync(join(dir, "courses"), { recursive: true });
     mkdirSync(join(dir, "reviews"), { recursive: true });
@@ -94,6 +100,9 @@ function build({
     for (const c of courses) writeFileSync(join(dir, "courses", `${c.id}.yaml`), JSON.stringify(c));
     for (const s of sources) writeFileSync(join(dir, "sources", `${s.id}.yaml`), JSON.stringify(s));
     for (const q of questions) writeFileSync(join(dir, "questions", `${q.id}.yaml`), JSON.stringify(q));
+    for (const [name, text] of Object.entries(rawQuestionFiles))
+      writeFileSync(join(dir, "questions", name), text);
+    mutate(dir);
 
     const env = {
       ...process.env,
@@ -105,11 +114,30 @@ function build({
       ...(server ? { ACADEMY_SERVER_GENERATED_DIR: serverDir } : {}),
     };
 
-    execFileSync("node", [join(ROOT, "scripts", "build-content-bundle.mjs")], {
+    // Preloaded into the build: records every listing of the question directory.
+    const listingLog = join(dir, "listings.log");
+    const preload = join(dir, "count-listings.mjs");
+    writeFileSync(
+      preload,
+      [
+        'import fs from "node:fs";',
+        'import { syncBuiltinESMExports } from "node:module";',
+        "const real = fs.readdirSync;",
+        "fs.readdirSync = (path, ...rest) => {",
+        `  if (String(path) === ${JSON.stringify(join(dir, "questions"))}) fs.appendFileSync(${JSON.stringify(listingLog)}, "x");`,
+        "  return real(path, ...rest);",
+        "};",
+        "syncBuiltinESMExports();",
+      ].join("\n"),
+    );
+    const nodeArgs = countListings ? ["--import", pathToFileURL(preload).href] : [];
+
+    execFileSync("node", [...nodeArgs, join(ROOT, "scripts", "build-content-bundle.mjs")], {
       env,
       stdio: "ignore",
     });
     return {
+      listings: countListings ? readFileSync(listingLog, "utf8").length : null,
       bundle: JSON.parse(readFileSync(out, "utf8")),
       catalog: JSON.parse(readFileSync(catalogOut, "utf8")),
       sitemap: sitemap ? readFileSync(sitemapOut, "utf8") : null,
@@ -136,26 +164,26 @@ const ids = (bundle) => bundle.map((q) => q.id);
 // -------------------------------------------------------------- eligibility
 
 test("emits a published question whose evidence is intact", () => {
-  const { bundle } = build({ questions: [question("q-published0001", "published")] });
-  assert.deepEqual(ids(bundle), ["q-published0001"]);
+  const { bundle } = build({ questions: [question("q-publishe0001", "published")] });
+  assert.deepEqual(ids(bundle), ["q-publishe0001"]);
 });
 
 test("withholds every non-published status, needs_review included", () => {
   const { bundle } = build({
     questions: [
-      question("q-published0001", "published"),
-      question("q-draft00000001", "draft"),
-      question("q-needsreview001", "needs_review"),
-      question("q-retired0000001", "retired"),
-      question("q-reviewready001", "review_ready"),
+      question("q-publishe0001", "published"),
+      question("q-draft0001000", "draft"),
+      question("q-needsrevi001", "needs_review"),
+      question("q-retired00010", "retired"),
+      question("q-reviewrea001", "review_ready"),
     ],
   });
-  assert.deepEqual(ids(bundle), ["q-published0001"]);
+  assert.deepEqual(ids(bundle), ["q-publishe0001"]);
 });
 
 test("withholds a published question citing a drifted source", () => {
   const { bundle } = build({
-    questions: [question("q-drifted0000001", "published")],
+    questions: [question("q-drifted00010", "published")],
     sources: [source({ status: "drifted" })],
   });
   assert.deepEqual(bundle, []);
@@ -163,7 +191,7 @@ test("withholds a published question citing a drifted source", () => {
 
 test("withholds a published question citing a deprecated source", () => {
   const { bundle } = build({
-    questions: [question("q-deprecated001", "published")],
+    questions: [question("q-deprecate001", "published")],
     sources: [source({ status: "deprecated" })],
   });
   assert.deepEqual(bundle, []);
@@ -171,7 +199,7 @@ test("withholds a published question citing a deprecated source", () => {
 
 test("withholds a published question citing a source that does not exist", () => {
   const { bundle } = build({
-    questions: [question("q-unknownsrc001", "published")],
+    questions: [question("q-unknownsr001", "published")],
     sources: [],
   });
   assert.deepEqual(bundle, []);
@@ -179,7 +207,7 @@ test("withholds a published question citing a source that does not exist", () =>
 
 test("withholds a published question whose source was never snapshotted", () => {
   const { bundle } = build({
-    questions: [question("q-nosnapshot001", "published")],
+    questions: [question("q-nosnapsho001", "published")],
     sources: [source({ snapshot: undefined })],
   });
   assert.deepEqual(bundle, []);
@@ -187,7 +215,7 @@ test("withholds a published question whose source was never snapshotted", () => 
 
 test("withholds a published question with no human review recorded", () => {
   const { bundle } = build({
-    questions: [question("q-unreviewed001", "published", { reviewed: undefined })],
+    questions: [question("q-unreviewe001", "published", { reviewed: undefined })],
   });
   assert.deepEqual(bundle, []);
 });
@@ -217,18 +245,18 @@ test("withholds an agent-approved question whose receipt is not committed", () =
 test("one unsafe question does not withhold its safe neighbours", () => {
   const { bundle } = build({
     questions: [
-      question("q-safe00000001", "published"),
-      question("q-needsreview001", "needs_review"),
-      question("q-safe00000002", "published"),
+      question("q-safe00010000", "published"),
+      question("q-needsrevi001", "needs_review"),
+      question("q-safe00020000", "published"),
     ],
   });
-  assert.deepEqual(ids(bundle).sort(), ["q-safe00000001", "q-safe00000002"]);
+  assert.deepEqual(ids(bundle).sort(), ["q-safe00010000", "q-safe00020000"]);
 });
 
 // ------------------------------------------------------------------- shape
 
 test("emits only the fields the client needs, per question and per option", () => {
-  const { bundle } = build({ questions: [question("q-published0002", "published")] });
+  const { bundle } = build({ questions: [question("q-publishe0002", "published")] });
   const [q] = bundle;
 
   assert.deepEqual(
@@ -243,7 +271,7 @@ test("emits only the fields the client needs, per question and per option", () =
 });
 
 test("empty eligible set produces an empty array, not a missing file", () => {
-  const { bundle } = build({ questions: [question("q-draft00000002", "draft")] });
+  const { bundle } = build({ questions: [question("q-draft0002000", "draft")] });
   assert.deepEqual(bundle, []);
 });
 
@@ -300,9 +328,9 @@ test("catalog title and mock config come from canonical course metadata", () => 
 test("publishedQuestionCount counts only questions that reached the bundle", () => {
   const { catalog } = build({
     questions: [
-      question("q-published0001", "published"),
-      question("q-published0002", "published"),
-      question("q-needsreview001", "needs_review"),
+      question("q-publishe0001", "published"),
+      question("q-publishe0002", "published"),
+      question("q-needsrevi001", "needs_review"),
     ],
   });
   assert.equal(catalog[0].publishedQuestionCount, 2);
@@ -312,11 +340,214 @@ test("publishedQuestionCount counts only questions that reached the bundle", () 
 test("a course with no published questions is listed but unavailable", () => {
   const { catalog } = build({
     courses: [course(), course({ id: "ai-leader", title: "AI Leader" })],
-    questions: [question("q-published0001", "published")],
+    questions: [question("q-publishe0001", "published")],
   });
   const leader = catalog.find((c) => c.id === "ai-leader");
   assert.equal(leader.publishedQuestionCount, 0);
   assert.equal(leader.available, false);
+});
+
+// The wording course.schema.json requires of an independent track.
+const DISCLAIMER =
+  "An independent MCTL track, not a certification: no employer or vendor endorses it, " +
+  "it confers no credential and is not affiliated with, endorsed by, or sponsored by anyone.";
+
+// An independent track has no certification and no "Coming soon" page: with no
+// published question it is in no public artefact, and it appears with its first.
+/** @returns {any} */
+const independentCourse = () => {
+  const weights = [15, 20, 15, 15, 10, 10, 10, 5];
+  const mock = [6, 8, 6, 6, 4, 4, 4, 2];
+  const { prepares_for: _p, ...rest } = course();
+  return {
+    ...rest,
+    id: "independent-track",
+    track: "independent",
+    title: "Independent Track Engineer",
+    summary: "Independent MCTL training track. Not a certification. Ship a workload.",
+    description: DISCLAIMER,
+    disclaimer: { short: DISCLAIMER, full: DISCLAIMER },
+    mock: { question_count: 40, time_limit_minutes: 80, disclose_bank_size: true },
+    domains: weights.map((weight, i) => ({
+      id: `domain-${i + 1}`,
+      title: `Domain ${i + 1}`,
+      weight,
+      mock_questions: mock[i],
+      objectives: [{ id: "alpha", title: "Alpha" }],
+    })),
+  };
+};
+
+test("an independent course with no published question is in no public artefact", () => {
+  const { catalog, sitemap, raw, server } = build({
+    courses: [course(), independentCourse()],
+    questions: [question("q-publishe0001", "published")],
+    sitemap: true,
+    server: true,
+  });
+  assert.deepEqual(
+    catalog.map((c) => c.id),
+    ["agentic-ai-builder"],
+  );
+  for (const text of [raw.catalog, sitemap, server.catalog]) {
+    assert.ok(!text.includes("independent-track"));
+    assert.ok(!text.includes("Independent Track Engineer"));
+  }
+});
+
+test("an independent course with one published question appears, with its eight domains", () => {
+  const { catalog, sitemap, raw } = build({
+    courses: [independentCourse()],
+    questions: [question("q-publishe0001", "published", { course_id: "independent-track" })],
+    sitemap: true,
+  });
+  assert.equal(catalog.length, 1);
+  const [c] = catalog;
+  assert.equal(c.id, "independent-track");
+  assert.equal(c.available, true);
+  assert.equal(c.publishedQuestionCount, 1);
+  assert.equal(c.mock.questionCount, 40);
+  assert.equal(c.mock.timeLimitMinutes, 80);
+  assert.equal(c.mock.domains.length, 8);
+  assert.ok(c.summary.includes("Not a certification."));
+  for (const key of ["prepares_for", "description", "disclaimer", "track"]) {
+    assert.ok(!raw.catalog.includes(`"${key}"`), key);
+  }
+  assert.ok(sitemap.includes("/courses/independent-track"));
+});
+
+test("an empty certification course is still listed as Coming soon", () => {
+  const { catalog, sitemap } = build({
+    courses: [course({ id: "ai-leader", title: "AI Leader" })],
+    sitemap: true,
+  });
+  assert.equal(catalog[0].id, "ai-leader");
+  assert.equal(catalog[0].available, false);
+  assert.ok(sitemap.includes("/courses/ai-leader"));
+});
+
+test("a missing question directory fails the build instead of counting as zero", () => {
+  assert.throws(() => build({ courses: [independentCourse()], noQuestionsDir: true }));
+});
+
+test("a question file that cannot be loaded fails the build instead of counting as zero", () => {
+  for (const [name, text] of [
+    ["broken.yaml", "a: ["],
+    ["empty.yml", ""],
+  ]) {
+    assert.throws(() => build({ courses: [independentCourse()], rawQuestionFiles: { [name]: text } }), name);
+  }
+});
+
+test("the question directory is listed once, so no second read can disagree", () => {
+  const { listings } = build({ courses: [course(), independentCourse()], countListings: true });
+  assert.equal(listings, 1);
+});
+
+test("an input that cannot be read fails the build instead of shrinking it", () => {
+  const put = (sub, name, text) => (dir) => writeFileSync(join(dir, sub, name), text);
+  const gone = (sub) => (dir) => rmSync(join(dir, sub), { recursive: true });
+  const cases = {
+    "unparseable source": put("sources", "broken.yaml", "a: ["),
+    "empty source": put("sources", "empty.yaml", ""),
+    "source without an id": put("sources", "noid.yaml", "url: x"),
+    "source with a numeric id": put("sources", "numid.yaml", "id: 123"),
+    "missing sources directory": gone("sources"),
+    "unparseable receipt": put("reviews", "broken-review.json", "{"),
+    "malformed receipt": put("reviews", "shape-review.json", "{}"),
+    "receipt entry without an id": put("reviews", "noid-review.json", '{"reviewer":"r","questions":[{}]}'),
+    "receipt entry without a decision or fingerprint": put(
+      "reviews",
+      "bare-review.json",
+      '{"reviewer":"r","questions":[{"id":"q-one000000000"}]}',
+    ),
+    "receipt entry without a fingerprint": put(
+      "reviews",
+      "nosha-review.json",
+      '{"reviewer":"r","questions":[{"id":"q-one000000000","approved":true}]}',
+    ),
+    "receipt entry without a decision": put(
+      "reviews",
+      "nodecision-review.json",
+      JSON.stringify({ reviewer: "r", questions: [{ id: "q-one000000000", content_sha256: HASH }] }),
+    ),
+    "missing reviews directory": gone("reviews"),
+    "unparseable course": put("courses", "broken.yaml", "a: ["),
+    "empty course": put("courses", "empty.yaml", ""),
+    "course without an id": put("courses", "noid.yaml", "title: x"),
+    "missing courses directory": gone("courses"),
+  };
+  for (const [name, mutate] of Object.entries(cases)) {
+    assert.throws(() => build({ courses: [course()], mutate }), name);
+  }
+});
+
+test("a duplicate receipt entry is a content conflict, not a failed read", () => {
+  const entry = { id: "q-one000000000", approved: true, content_sha256: HASH };
+  const receipt = JSON.stringify({ reviewer: "r", questions: [entry] });
+  const { catalog } = build({
+    courses: [course()],
+    mutate: (dir) => {
+      writeFileSync(join(dir, "reviews", "a-review.json"), receipt);
+      writeFileSync(join(dir, "reviews", "b-review.json"), receipt);
+    },
+  });
+  assert.equal(catalog.length, 1);
+});
+
+test("a question naming no known course fails the build, published or not", () => {
+  for (const course_id of ["", "no-such-course", undefined]) {
+    for (const status of ["published", "draft"]) {
+      const questions = [question("q-homeless0001", status, { course_id })];
+      assert.throws(() => build({ questions }), `${status} ${course_id}`);
+    }
+  }
+});
+
+// Each of these leaves a readable file behind and only shrinks a published
+// count, so without the schemas the build would succeed with the track hidden.
+test("a mistyped record fails the build instead of quietly hiding a course", () => {
+  const track = { course_id: "independent-track" };
+  const good = () => question("q-publishe0001", "published", track);
+  const cases = {
+    "question status": { questions: [{ ...good(), status: "publshed" }] },
+    "course track": { courses: [{ ...independentCourse(), track: "independant" }], questions: [] },
+    "blank source id": { questions: [good()], sources: [source({ id: "   " })] },
+    "blank receipt id": {
+      questions: [good()],
+      receipts: [{ reviewer: "r", questions: [{ id: "", approved: true, content_sha256: HASH }] }],
+    },
+  };
+  for (const [name, inputs] of Object.entries(cases)) {
+    assert.throws(() => build({ courses: [independentCourse()], ...inputs }), name);
+  }
+  assert.equal(build({ courses: [independentCourse()], questions: [good()] }).catalog.length, 1);
+});
+
+// Only the record that wins would be schema-checked, and the other one may be
+// the one that was meant.
+test("a second file claiming the same course or source id fails the build", () => {
+  const copy = (dir, record) => (root) =>
+    writeFileSync(join(root, dir, "zz-copy.yaml"), JSON.stringify(record));
+  assert.throws(() => build({ mutate: copy("courses", course()) }), "courses");
+  assert.throws(() => build({ mutate: copy("sources", source({ status: "drifted" })) }), "sources");
+});
+
+test("the image build runs the full content lint before building the bundle", () => {
+  const steps = readFileSync(join(ROOT, "Dockerfile"), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("RUN "));
+  const lint = steps.indexOf("RUN bun run scripts/validate-content.mjs");
+  const bundle = steps.indexOf("RUN bun run scripts/build-content-bundle.mjs");
+  assert.ok(lint >= 0 && bundle > lint, steps.join("\n"));
+});
+
+test("an empty, listed question directory is a real zero", () => {
+  const { catalog } = build({ courses: [course(), independentCourse()] });
+  assert.deepEqual(
+    catalog.map((c) => c.id),
+    ["agentic-ai-builder"],
+  );
 });
 
 test("no vendor certification naming leaks into the client catalog", () => {
@@ -347,7 +578,7 @@ test("passes a course summary through to the catalog, and omits it when absent",
 test("emits sitemap.xml with all catalog courses when ACADEMY_SITEMAP_OUT is configured", () => {
   const { sitemap } = build({
     courses: [course(), course({ id: "ai-leader", title: "AI Leader" })],
-    questions: [question("q-published0001", "published")],
+    questions: [question("q-publishe0001", "published")],
     sitemap: true,
   });
   assert.match(
@@ -370,7 +601,7 @@ const sha = (text) => createHash("sha256").update(text).digest("hex");
 
 test("server copy is byte-identical to the web artefacts, with deterministic manifest hashes", () => {
   const opts = {
-    questions: [question("q-published0001", "published")],
+    questions: [question("q-publishe0001", "published")],
     server: true,
   };
   const a = build(opts);
@@ -386,19 +617,19 @@ test("server copy is byte-identical to the web artefacts, with deterministic man
 test("server copy carries only eligible questions: excluded and drifted never enter", () => {
   const { server } = build({
     questions: [
-      question("q-published0001", "published"),
-      question("q-draft00000001", "draft"),
-      question("q-retired0000001", "retired"),
+      question("q-publishe0001", "published"),
+      question("q-draft0001000", "draft"),
+      question("q-retired00010", "retired"),
     ],
     server: true,
   });
   assert.deepEqual(
     JSON.parse(server.bundle).map((q) => q.id),
-    ["q-published0001"],
+    ["q-publishe0001"],
   );
   assert.equal(JSON.parse(server.catalog)[0].publishedQuestionCount, 1);
   const drifted = build({
-    questions: [question("q-drifted0000001", "published")],
+    questions: [question("q-drifted00010", "published")],
     sources: [source({ status: "drifted" })],
     server: true,
   });
@@ -407,6 +638,6 @@ test("server copy carries only eligible questions: excluded and drifted never en
 });
 
 test("a fixture run without an explicit server directory writes no server copy", () => {
-  const { serverDirExists } = build({ questions: [question("q-published0001", "published")] });
+  const { serverDirExists } = build({ questions: [question("q-publishe0001", "published")] });
   assert.equal(serverDirExists, false);
 });

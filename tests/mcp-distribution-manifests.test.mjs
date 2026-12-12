@@ -52,6 +52,12 @@ function certificationNaming() {
   const vendors = new Set();
   for (const file of readdirSync(new URL("content/courses/", ROOT)).filter((f) => f.endsWith(".yaml"))) {
     const course = parse(read(`content/courses/${file}`));
+    // An independent track names no certification: it adds no name and no vendor word.
+    if (course?.track === "independent") {
+      if (course.prepares_for !== undefined)
+        throw new Error(`content/courses/${file} is independent but has prepares_for`);
+      continue;
+    }
     if (typeof course?.prepares_for !== "string" || typeof course?.title !== "string") {
       throw new Error(`content/courses/${file} has no prepares_for or title`);
     }

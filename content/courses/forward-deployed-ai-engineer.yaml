@@ -1,0 +1,141 @@
+schema_version: 1
+id: forward-deployed-ai-engineer
+track: independent
+title: "Forward-Deployed AI Engineer"
+description: "An independent mctl Academy career-preparation track for engineers who take AI systems from customer discovery to measurable production deployment. It is not a certification and does not prepare for any vendor exam. No employer or vendor endorses it. Scenario questions on scoping and sizing, system design, retrieval and document pipelines, agents and MCP integration, evaluation, security, production operations and handoff."
+summary: "Independent MCTL training track. Not a certification. Take AI systems from a customer problem to a measured production deployment."
+disclaimer:
+  short: "Independent mctl Academy track. Not a certification; no employer or vendor endorses it."
+  full: "mctl Academy is an independent study tool. This track was designed by mctl Academy. It is not a certification, it does not reproduce or predict any employer's interview or any exam, and completing it confers no credential. No employer or vendor endorses it, and it is not affiliated with, endorsed by, or sponsored by Nebius or any other certification vendor."
+
+mock:
+  question_count: 40
+  time_limit_minutes: 80
+  disclose_bank_size: true
+
+domains:
+  - id: domain-1
+    title: "Customer discovery and business value"
+    weight: 15
+    mock_questions: 6
+    objectives:
+      - id: fde-workload-sizing
+        title: "Estimating request volume, token throughput and rate-limit headroom for a proposed use case"
+      - id: fde-cost-value-estimate
+        title: "Estimating running cost from documented billing models and weighing it against the value of the task"
+      - id: fde-success-criteria
+        title: "Agreeing measurable success, quality and latency criteria before building"
+      - id: fde-approach-selection
+        title: "Choosing between deterministic code, a classic ML model and an LLM for a task"
+      - id: fde-discovery-constraints
+        title: "Surfacing data access, compliance and integration constraints during discovery"
+
+  - id: domain-2
+    title: "AI system design and architecture"
+    weight: 20
+    mock_questions: 8
+    objectives:
+      - id: fde-model-serving-choice
+        title: "Choosing shared serverless inference or a dedicated endpoint for a workload"
+      - id: fde-structured-outputs
+        title: "Constraining model output with JSON schemas for downstream systems"
+      - id: fde-tool-calling-design
+        title: "Designing tool-calling contracts between a model and enterprise systems"
+      - id: fde-multi-model-routing
+        title: "Routing requests across models by capability, cost and latency"
+      - id: fde-capacity-scaling
+        title: "Planning capacity and autoscaling for inference traffic"
+      - id: fde-adaptation-choice
+        title: "Deciding when fine-tuning or adapter weights beat prompting alone"
+
+  - id: domain-3
+    title: "Data, retrieval and document intelligence"
+    weight: 15
+    mock_questions: 6
+    objectives:
+      - id: fde-embeddings-retrieval
+        title: "Building retrieval over enterprise content with embeddings"
+      - id: fde-reranking
+        title: "Adding a reranking stage to improve retrieval precision"
+      - id: fde-web-grounding
+        title: "Grounding answers in live web content with search and extraction"
+      - id: fde-data-preparation
+        title: "Preparing and processing datasets for adaptation and batch workloads"
+      - id: fde-document-extraction
+        title: "Extracting schema-validated fields from documents for downstream use"
+      - id: fde-permission-aware-retrieval
+        title: "Enforcing source permissions on retrieval results"
+
+  - id: domain-4
+    title: "Agents, MCP and enterprise integration"
+    weight: 15
+    mock_questions: 6
+    objectives:
+      - id: fde-agent-tool-loop
+        title: "Structuring an agent's tool-call loop and its stopping conditions"
+      - id: fde-mcp-integration
+        title: "Exposing capabilities to agents through MCP servers"
+      - id: fde-mcp-authorization
+        title: "Authorizing MCP clients with scoped, delegated access"
+      - id: fde-agent-sandboxing
+        title: "Running agent-generated code in isolated sandboxes"
+      - id: fde-framework-integration
+        title: "Integrating model APIs with existing agent frameworks and SDKs"
+
+  - id: domain-5
+    title: "Evaluation and human-in-the-loop"
+    weight: 10
+    mock_questions: 4
+    objectives:
+      - id: fde-experiment-tracking
+        title: "Tracking evaluation runs, parameters and metrics for comparison"
+      - id: fde-model-comparison
+        title: "Comparing models and prompts side by side before committing"
+      - id: fde-eval-regression
+        title: "Building evaluation sets and regression checks from real corrections"
+      - id: fde-human-review
+        title: "Routing low-confidence outputs to human review and approval"
+
+  - id: domain-6
+    title: "Security and governance"
+    weight: 10
+    mock_questions: 4
+    objectives:
+      - id: fde-secrets-keys
+        title: "Managing API keys and secrets for AI services"
+      - id: fde-least-privilege
+        title: "Granting least-privilege access with service accounts, groups and projects"
+      - id: fde-audit-trails
+        title: "Recording and reviewing audit trails for AI workloads"
+      - id: fde-data-protection
+        title: "Protecting data with encryption and documented deletion commitments"
+      - id: fde-prompt-injection
+        title: "Mitigating prompt injection and excessive agency in tool-using agents"
+
+  - id: domain-7
+    title: "Production deployment and economics"
+    weight: 10
+    mock_questions: 4
+    objectives:
+      - id: fde-endpoint-lifecycle
+        title: "Operating endpoint lifecycle, status and safe updates"
+      - id: fde-rate-limit-resilience
+        title: "Handling rate limits, retries and backpressure in production"
+      - id: fde-serving-observability
+        title: "Monitoring serving health, latency and errors"
+      - id: fde-cost-governance
+        title: "Controlling spend with budgets, usage export and billing models"
+      - id: fde-progressive-rollout
+        title: "Rolling out changes gradually with shadow and canary traffic"
+
+  - id: domain-8
+    title: "Adoption, communication and handoff"
+    weight: 5
+    mock_questions: 2
+    objectives:
+      - id: fde-team-onboarding
+        title: "Onboarding customer teams with projects, roles and single sign-on"
+      - id: fde-operational-handoff
+        title: "Handing over a deployment with clear support paths and responsibilities"
+      - id: fde-adoption-measurement
+        title: "Measuring adoption and usage after launch"

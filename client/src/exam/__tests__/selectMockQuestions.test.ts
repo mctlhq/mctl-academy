@@ -115,3 +115,38 @@ describe("selectMockQuestions", () => {
     }
   });
 });
+
+describe("selectMockQuestions with an eight-domain independent course", () => {
+  const eight: MockConfig = {
+    questionCount: 40,
+    timeLimitMinutes: 80,
+    discloseBankSize: true,
+    domains: [6, 8, 6, 6, 4, 4, 4, 2].map((mockQuestions, i) => ({
+      id: `domain-${i + 1}`,
+      title: `D${i + 1}`,
+      weight: [15, 20, 15, 15, 10, 10, 10, 5][i],
+      mockQuestions,
+    })),
+  };
+
+  it("selects 40 unique questions that match every quota", () => {
+    const counts = Object.fromEntries(eight.domains.map((d) => [d.id, d.mockQuestions + 3]));
+    const result = selectMockQuestions(bankWithCounts(counts), eight, () => 0.5);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.questions).toHaveLength(40);
+    expect(new Set(result.questions.map((q) => q.id)).size).toBe(40);
+    for (const d of eight.domains) {
+      expect(result.questions.filter((q) => q.domain === d.id)).toHaveLength(d.mockQuestions);
+    }
+  });
+
+  it("reports the exact shortfall when domain-8 holds one question", () => {
+    const counts = Object.fromEntries(eight.domains.map((d) => [d.id, d.mockQuestions + 3]));
+    counts["domain-8"] = 1;
+    const result = selectMockQuestions(bankWithCounts(counts), eight, () => 0.5);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.shortfall).toContainEqual({ domain: "domain-8", needed: 2, available: 1 });
+  });
+});

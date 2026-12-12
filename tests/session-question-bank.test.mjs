@@ -624,14 +624,14 @@ test("T8 bank: no non-published question is selectable, through the real builder
         title: "One",
         weight: 50,
         mock_questions: 15,
-        objectives: [{ id: "alpha", title: "A" }],
+        objectives: [{ id: "alpha", title: "Alpha" }],
       },
       {
         id: "domain-2",
         title: "Two",
         weight: 50,
         mock_questions: 15,
-        objectives: [{ id: "alpha", title: "A" }],
+        objectives: [{ id: "alpha", title: "Alpha" }],
       },
     ],
   };
@@ -644,8 +644,10 @@ test("T8 bank: no non-published question is selectable, through the real builder
     sha256: HASH,
     status,
     snapshot: { bucket: "academy-source-snapshots", key: HASH },
+    objectives: ["domain-1/alpha"],
   });
   const question = (id, status, domain = "domain-1", sourceId = "src-current") => ({
+    schema_version: 1,
     id,
     course_id: "agentic-ai-builder",
     status,
@@ -654,11 +656,11 @@ test("T8 bank: no non-published question is selectable, through the real builder
     stem: `Stem for ${id}`,
     options: [
       { id: "a", text: "An API key", correct: true, explanation: "Keys are issued per project." },
-      { id: "b", text: "Two", correct: false, explanation: "No." },
-      { id: "c", text: "Three", correct: false, explanation: "No." },
-      { id: "d", text: "Four", correct: false, explanation: "No." },
+      { id: "b", text: "Two", correct: false, explanation: "No, that is not it." },
+      { id: "c", text: "Three", correct: false, explanation: "No, that is not it." },
+      { id: "d", text: "Four", correct: false, explanation: "No, that is not it." },
     ],
-    evidence: [{ source_id: sourceId, excerpt: "authenticate using an API key" }],
+    evidence: [{ source_id: sourceId, source_sha256: HASH, excerpt: "authenticate using an API key" }],
     authored: { by: "agent:claude", at: "2026-08-06T00:00:00Z" },
     reviewed: { by: "mashkovd", at: "2026-08-06T11:00:00Z" },
   });
@@ -666,26 +668,26 @@ test("T8 bank: no non-published question is selectable, through the real builder
     courses: [course],
     sources: [source("src-current", "current"), source("src-drifted", "drifted")],
     questions: [
-      question("q-published0001", "published"),
-      question("q-published0002", "published", "domain-2"),
-      question("q-draft00000001", "draft"),
-      question("q-needsreview001", "needs_review"),
-      question("q-reviewready001", "review_ready"),
-      question("q-retired0000001", "retired"),
-      question("q-drifted0000001", "published", "domain-1", "src-drifted"),
+      question("q-publishe0001", "published"),
+      question("q-publishe0002", "published", "domain-2"),
+      question("q-draft0001000", "draft"),
+      question("q-needsrevi001", "needs_review"),
+      question("q-reviewrea001", "review_ready"),
+      question("q-retired00010", "retired"),
+      question("q-drifted00010", "published", "domain-1", "src-drifted"),
     ],
   });
   const bank = loadQuestionBank({ dir, secret: SECRET });
   const ids = (list) => list?.map((e) => e.id).sort();
-  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder")), ["q-published0001", "q-published0002"]);
-  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder", "domain-1")), ["q-published0001"]);
-  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder", "domain-2")), ["q-published0002"]);
+  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder")), ["q-publishe0001", "q-publishe0002"]);
+  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder", "domain-1")), ["q-publishe0001"]);
+  assert.deepEqual(ids(bank.listQuestions("agentic-ai-builder", "domain-2")), ["q-publishe0002"]);
   for (const withheld of [
-    "q-draft00000001",
-    "q-needsreview001",
-    "q-reviewready001",
-    "q-retired0000001",
-    "q-drifted0000001",
+    "q-draft0001000",
+    "q-needsrevi001",
+    "q-reviewrea001",
+    "q-retired00010",
+    "q-drifted00010",
   ]) {
     assert.equal(bank.getQuestion(withheld), undefined, withheld);
   }

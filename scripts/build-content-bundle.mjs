@@ -40,6 +40,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
+import { compileContentSchemas, schemaProblems } from "./lib/content-schemas.mjs";
 import { validateGeneratedArtifacts } from "./lib/validate-generated-artifacts.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -63,11 +64,66 @@ const SITEMAP_OUT = process.env.ACADEMY_SITEMAP_OUT
     ? null
     : join(ROOT, "client", "public", "sitemap.xml");
 
-const { eligible, excluded, total, sourcesById } = partitionQuestions(CONTENT, (file, msg) =>
-  console.warn(`warn  ${file}: ${msg}`),
-);
+// The published count below decides whether an independent course is public at
+// all, so the question directory must be listable: a missing or unreadable one
+// fails the build, and an empty directory that was listed is a real zero. The
+// directory is listed once, inside the loader, so no second read can disagree.
+const readFailures = [];
+const onLoadError = (file, msg, { policy = false } = {}) => {
+  console.warn(`warn  ${file}: ${msg}`);
+  if (!policy) readFailures.push(`${file}: ${msg}`);
+};
+let partition;
+let courses;
+try {
+  partition = partitionQuestions(CONTENT, onLoadError, undefined, { requireInputs: true });
+  courses = loadCourses(CONTENT, onLoadError, { required: true });
+} catch (e) {
+  console.error(`ERROR: cannot load content: ${e.message}`);
+  process.exit(1);
+}
+if (readFailures.length) {
+  console.error(`ERROR: ${readFailures.length} content input(s) could not be read:`);
+  for (const failure of readFailures) console.error(`  - ${failure}`);
+  process.exit(1);
+}
+const { eligible, excluded, total, listed, sourcesById } = partition;
 
-const courses = loadCourses(CONTENT, (file, msg) => console.warn(`warn  ${file}: ${msg}`));
+// A file that was listed but not loaded (unreadable, unparseable, empty, or
+// gone by the time it was read) must not count as zero.
+if (total !== listed) {
+  console.error(`ERROR: loaded ${total} of ${listed} question files`);
+  process.exit(1);
+}
+
+// Every record must be well formed, withheld ones included: a mistyped status,
+// track or id does not fail eligibility loudly, it just shrinks a published
+// count, and that count decides whether an independent course is public.
+const validators = compileContentSchemas();
+const records = [
+  ...[...courses.values()].map((data) => ({ kind: "course", label: data.id, data })),
+  ...[...sourcesById.values()].map((data) => ({ kind: "source", label: data.id, data })),
+  ...[...eligible, ...excluded].map(({ file, data }) => ({ kind: "question", label: file, data })),
+];
+const malformed = records.flatMap(({ kind, label, data }) =>
+  schemaProblems(validators[kind], data).map((problem) => `${kind} ${label}: ${problem}`),
+);
+if (malformed.length) {
+  console.error(`ERROR: ${malformed.length} schema violation(s) in content/:`);
+  for (const problem of malformed) console.error(`  - ${problem}`);
+  process.exit(1);
+}
+
+// Every question, withheld ones included, must belong to a canonical course.
+// A damaged course_id also invalidates the review fingerprint, so the question
+// would drop out quietly and take its course's published count with it.
+const homeless = [...eligible, ...excluded].filter(({ data }) => !courses.has(data.course_id));
+if (homeless.length) {
+  console.error(`ERROR: ${homeless.length} question(s) name no known course_id:`);
+  for (const { file, data } of homeless) console.error(`  - ${file}: ${JSON.stringify(data.course_id)}`);
+  process.exit(1);
+}
+
 const objectiveTitles = new Map();
 for (const course of courses.values()) {
   for (const domain of course.domains ?? []) {
@@ -98,6 +154,12 @@ for (const q of bundle) {
 }
 
 const catalog = [...courses.values()]
+  // An independent track with no published question is in no public artefact:
+  // not the catalog (so not the web or MCP catalog, /llms.txt or the course
+  // page) and not the sitemap. It follows from the content alone, so the
+  // course appears with its first published question. Certification courses
+  // keep their "Coming soon" listing.
+  .filter((course) => course.track !== "independent" || (publishedByCourse.get(course.id) ?? 0) > 0)
   .map((course) => {
     const publishedQuestionCount = publishedByCourse.get(course.id) ?? 0;
     return {
@@ -130,16 +192,6 @@ const catalog = [...courses.values()]
     };
   })
   .sort((a, b) => a.id.localeCompare(b.id));
-
-// A question whose course_id names no canonical course would be unreachable in
-// the UI (nothing can select it), which is a content bug rather than something
-// to silently ship.
-for (const [courseId, count] of publishedByCourse) {
-  if (!courses.has(courseId)) {
-    console.error(`ERROR: ${count} published question(s) reference unknown course_id ${courseId}`);
-    process.exit(1);
-  }
-}
 
 // Output-contract check, before either file is written: a malformed artefact
 // must fail the build rather than land on disk, where the next dev/test/build

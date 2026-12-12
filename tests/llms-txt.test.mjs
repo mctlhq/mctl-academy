@@ -646,6 +646,12 @@ function certificationNaming(courses) {
   const names = [];
   const vendors = new Set();
   for (const c of courses) {
+    // An independent track names no certification: it adds no name and no
+    // vendor word, so its own title is an ordinary, allowed word.
+    if (c?.track === "independent") {
+      if (c.prepares_for !== undefined) throw new Error(`independent course ${c.id} has prepares_for`);
+      continue;
+    }
     if (typeof c?.prepares_for !== "string" || typeof c?.title !== "string") {
       throw new Error(`course ${c?.id} has no prepares_for or title`);
     }
@@ -698,8 +704,11 @@ describe("no certification naming, no claim", () => {
   const naming = certificationNaming(courseFiles);
 
   test("the course files are read: a name for every catalog course, and the vendor names", () => {
-    assert.deepEqual(courseFiles.map((c) => c.id).sort(), catalog.map((c) => c.id).sort());
-    assert.equal(naming.names.length, catalog.length);
+    // An independent track with no published question is in no public artefact.
+    const inCatalog = (c) => catalog.some((entry) => entry.id === c.id);
+    const expected = courseFiles.filter((c) => c.track !== "independent" || inCatalog(c));
+    assert.deepEqual(expected.map((c) => c.id).sort(), catalog.map((c) => c.id).sort());
+    assert.equal(naming.names.length, courseFiles.filter((c) => c.track !== "independent").length);
     assert.ok(naming.vendors.length > 0, "no vendor name was derived from content/courses/");
     assert.throws(() => certificationNaming([{ id: "x", title: "X" }]), /no prepares_for/);
     // Both derivation rules, on a synthetic course file.
@@ -713,6 +722,45 @@ describe("no certification naming, no claim", () => {
         },
       ]),
       { names: ["Acme Widget Engineer"], vendors: ["Acme", "Globex", "Widgetco"] },
+    );
+  });
+
+  test("an independent track allows its own title and carries the non-certification notice", () => {
+    const independent = {
+      id: "independent-track",
+      track: "independent",
+      title: "Independent Track Engineer",
+    };
+    const withIndependent = certificationNaming([...courseFiles, independent]);
+    // No certification name or vendor word is derived from it.
+    assert.deepEqual(withIndependent, naming);
+    const served = build([
+      course({
+        id: independent.id,
+        title: independent.title,
+        summary: "Independent MCTL training track. Not a certification. Ship a synthetic workload.",
+      }),
+    ]);
+    assert.deepEqual(certificationNamingIn(served, naming), []);
+    assert.ok(served.includes("Independent Track Engineer"));
+    assert.ok(served.includes("Not a certification."));
+    // A vendor certification name in an independent course's public text fails.
+    const vendor = naming.vendors[0];
+    assert.ok(
+      certificationNamingIn(
+        build([
+          course({
+            id: independent.id,
+            title: independent.title,
+            summary: `Runs on ${vendor} hardware today.`,
+          }),
+        ]),
+        naming,
+      ).includes(`vendor name: ${vendor}`),
+    );
+    assert.throws(
+      () => certificationNaming([{ ...independent, prepares_for: independent.title }]),
+      /has prepares_for/,
     );
   });
 

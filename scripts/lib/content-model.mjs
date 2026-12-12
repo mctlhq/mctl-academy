@@ -133,6 +133,9 @@ export function defaultReviewDir(contentDir) {
   return process.env.ACADEMY_REVIEW_DIR ?? join(contentDir, "..", "docs", "content");
 }
 
+// The id pattern of content/schemas/question.schema.json.
+const QUESTION_ID = /^q-[a-z0-9]{12}$/;
+
 /**
  * Committed review receipts keyed by `${reviewer}|${question id}`.
  *
@@ -148,11 +151,11 @@ export function defaultReviewDir(contentDir) {
  * decisions and so does this loader, otherwise a recorded rejection could be
  * overridden by appending an approval.
  */
-export function loadReviewReceipts(reviewDir, onError = null) {
+export function loadReviewReceipts(reviewDir, onError = null, { required = false } = {}) {
   const receipts = new Map();
   const seen = new Set();
   const conflicts = new Set();
-  if (!existsSync(reviewDir)) return receipts;
+  if (!required && !existsSync(reviewDir)) return receipts;
   for (const f of readdirSync(reviewDir)
     .filter((name) => name.endsWith("-review.json"))
     .sort()) {
@@ -169,11 +172,23 @@ export function loadReviewReceipts(reviewDir, onError = null) {
       continue;
     }
     for (const entry of receipt.questions) {
-      if (typeof entry?.id !== "string") continue;
+      // A blank or mistyped id approves nothing, and nothing else would say so.
+      if (typeof entry?.id !== "string" || !QUESTION_ID.test(entry.id)) {
+        if (onError) onError(file, "review receipt entry names no question id");
+        continue;
+      }
+      // An entry with no decision or no fingerprint records no review: reading
+      // it as "not approved" would quietly withhold the question it names.
+      if (typeof entry.approved !== "boolean" || !SHA256_HEX.test(String(entry.content_sha256))) {
+        if (onError) onError(file, `review receipt entry for ${entry.id} has no decision or fingerprint`);
+        continue;
+      }
       const key = `${receipt.reviewer}|${entry.id}`;
       if (seen.has(key)) {
         conflicts.add(key);
-        if (onError) onError(file, `more than one receipt entry for ${entry.id} by ${receipt.reviewer}`);
+        // A policy conflict in files that were read, not a failed read.
+        const msg = `more than one receipt entry for ${entry.id} by ${receipt.reviewer}`;
+        if (onError) onError(file, msg, { policy: true });
         continue;
       }
       seen.add(key);
@@ -211,17 +226,25 @@ export function receiptProblems(question, receipts) {
  * Reads every *.yaml in content/<dir>, returning { file, name, data } records.
  * A file that will not parse is reported through onError rather than thrown,
  * so a single broken file cannot hide the rest of the tree from the lint.
+ *
+ * A missing directory reads as empty unless `required`, which makes it throw.
+ * `onList` receives the file names of the one listing that is then loaded, so a
+ * caller can compare what was listed with what was loaded.
  */
-export function loadYamlDir(contentDir, dir, onError = null) {
+export function loadYamlDir(contentDir, dir, onError = null, { required = false, onList = null } = {}) {
   const path = join(contentDir, dir);
-  if (!existsSync(path)) return [];
-  return readdirSync(path)
+  if (!required && !existsSync(path)) return [];
+  const names = readdirSync(path)
     .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
-    .sort()
+    .sort();
+  onList?.(names);
+  return names
     .map((f) => {
       const file = `content/${dir}/${f}`;
       try {
-        return { file, name: f, data: parseYaml(readFileSync(join(path, f), "utf8")) };
+        const data = parseYaml(readFileSync(join(path, f), "utf8"));
+        if (!data && onError) onError(file, "empty document");
+        return { file, name: f, data };
       } catch (e) {
         if (onError) onError(file, `unparseable YAML: ${e.message}`);
         return null;
@@ -231,10 +254,13 @@ export function loadYamlDir(contentDir, dir, onError = null) {
 }
 
 /** Canonical course metadata, keyed by course id. */
-export function loadCourses(contentDir, onError = null) {
+export function loadCourses(contentDir, onError = null, { required = false } = {}) {
   const courses = new Map();
-  for (const { data } of loadYamlDir(contentDir, "courses", onError)) {
-    if (data?.id) courses.set(data.id, data);
+  for (const { file, data } of loadYamlDir(contentDir, "courses", onError, { required })) {
+    // The last file would win silently, and hide or expose a course.
+    if (!data?.id) onError?.(file, "course record has no id");
+    else if (courses.has(data.id)) onError?.(file, `duplicate course id ${data.id}`);
+    else courses.set(data.id, data);
   }
   return courses;
 }
@@ -378,7 +404,9 @@ export function resolveScope({ contentDir, course = null, objectives = null, cou
     const counts = publishedCounts(contentDir);
     const scope = { course: null, objectives: null, targets: {}, held: {}, excluded: [] };
     for (const id of [...all.keys()].sort()) {
-      if (!(counts.get(id) > 0)) {
+      // An independent track is never acquired by an unscoped run, even once it
+      // has a published question: it takes an explicit `course` input.
+      if (!(counts.get(id) > 0) || all.get(id)?.track === "independent") {
         scope.excluded.push(id);
         continue;
       }
@@ -415,10 +443,13 @@ export function resolveScope({ contentDir, course = null, objectives = null, cou
 }
 
 /** Sources keyed by id, for evidence resolution. */
-export function loadSources(contentDir, onError = null) {
+export function loadSources(contentDir, onError = null, { required = false } = {}) {
   const sources = new Map();
-  for (const { data } of loadYamlDir(contentDir, "sources", onError)) {
-    if (data?.id) sources.set(data.id, data);
+  for (const { file, data } of loadYamlDir(contentDir, "sources", onError, { required })) {
+    // A citation is a string: a record keyed by anything else is never found.
+    if (typeof data.id !== "string" || !data.id) onError?.(file, "source record has no string id");
+    else if (sources.has(data.id)) onError?.(file, `duplicate source id ${data.id}`);
+    else sources.set(data.id, data);
   }
   return sources;
 }
@@ -505,10 +536,19 @@ export function isEligibleForBundle(question, sourcesById, receipts = null) {
  * for every exclusion. The bundle builder emits `eligible`; the lint uses the
  * same call to report a published question whose evidence disagrees.
  */
-export function partitionQuestions(contentDir, onError = null, reviewDir = defaultReviewDir(contentDir)) {
-  const sourcesById = loadSources(contentDir, onError);
-  const receipts = loadReviewReceipts(reviewDir, onError);
-  const entries = loadYamlDir(contentDir, "questions", onError);
+export function partitionQuestions(
+  contentDir,
+  onError = null,
+  reviewDir = defaultReviewDir(contentDir),
+  { requireInputs = false } = {},
+) {
+  const sourcesById = loadSources(contentDir, onError, { required: requireInputs });
+  const receipts = loadReviewReceipts(reviewDir, onError, { required: requireInputs });
+  let listed = 0;
+  const entries = loadYamlDir(contentDir, "questions", onError, {
+    required: requireInputs,
+    onList: (names) => (listed = names.length),
+  });
 
   const eligible = [];
   const excluded = [];
@@ -519,7 +559,7 @@ export function partitionQuestions(contentDir, onError = null, reviewDir = defau
     else excluded.push({ file, data, reasons });
   }
 
-  return { eligible, excluded, sourcesById, receipts, total: entries.length };
+  return { eligible, excluded, sourcesById, receipts, total: entries.length, listed };
 }
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;

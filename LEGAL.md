@@ -53,6 +53,19 @@ Certification names must never appear in:
 No vendor branding assets — logos, wordmarks, colors, or design elements — are
 used anywhere.
 
+## Independent tracks
+
+A course designed by mctl Academy itself prepares for no certification. It is
+declared with `track: independent` in `content/courses/<id>.yaml` and has no
+`prepares_for`; a course with no `track` is a certification course, as before.
+Its public summary states "Independent MCTL training track. Not a
+certification." and its disclaimer says it confers no credential. It must not
+claim to reproduce or predict any employer's interview or any exam, and its
+public text is scanned for every certification and vendor name of the other
+courses, exactly as theirs is. The track's own title is an ordinary title, not a
+certification name. An independent track with no published question is in no
+public artefact.
+
 ## Search positioning
 
 No SEO targeting of certification keywords at MVP. The project does not compete

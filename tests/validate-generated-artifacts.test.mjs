@@ -244,7 +244,8 @@ describe("validateGeneratedArtifacts — the real build output", () => {
     // check exists for — valid inputs, incoherent output.
     const dir = mkdtempSync(join(tmpdir(), "academy-contract-"));
     mkdirSync(join(dir, "courses"), { recursive: true });
-    for (const sub of ["questions", "sources", "lessons"]) mkdirSync(join(dir, sub), { recursive: true });
+    for (const sub of ["questions", "sources", "lessons", "reviews"])
+      mkdirSync(join(dir, sub), { recursive: true });
     writeFileSync(
       join(dir, "courses", "course-a.yaml"),
       [
@@ -252,7 +253,7 @@ describe("validateGeneratedArtifacts — the real build output", () => {
         "id: course-a",
         "prepares_for: Some Vendor Certification",
         "title: Course A",
-        "description: Desc",
+        "description: A course description.",
         "mock:",
         "  question_count: 30",
         "  time_limit_minutes: 60",
@@ -281,6 +282,7 @@ describe("validateGeneratedArtifacts — the real build output", () => {
         env: {
           ...process.env,
           ACADEMY_CONTENT_DIR: dir,
+          ACADEMY_REVIEW_DIR: join(dir, "reviews"),
           ACADEMY_BUNDLE_OUT: bundleOut,
           ACADEMY_CATALOG_OUT: catalogOut,
         },
