@@ -28,7 +28,7 @@ import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.4.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "5ad1298891a613ad85f9e3e4c27eba3b2bb72e059396e5b61b9b59763202ee70";
+export const SESSION_APP_SHA256 = "f93900b0e3bff63ac0d5acada72da29f1a8aa4b5b8f7deaa707ab0ec92cd3b21";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

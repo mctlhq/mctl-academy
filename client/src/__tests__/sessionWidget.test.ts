@@ -461,8 +461,10 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     choose("a");
     button("Check answer")!.click();
     await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("#view a.src"));
+    const links = Array.from(document.querySelectorAll<HTMLButtonElement>("#view button.src"));
     expect(links.map((a) => a.textContent)).toEqual(["Https source"]);
+    // No anchor at all: nothing the browser could open around the host (middle-click, new tab, drag).
+    expect(document.querySelector("#view a[href]")).toBeNull();
     // Only an https address is used at all: another scheme leaves the title alone.
     expect(page()).toContain("Http source");
     expect(page()).not.toContain("http://example.test/plain");
@@ -471,7 +473,7 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     expect(open.params).toEqual({ url: "https://example.test/doc" });
     // A refused link leaves its address to copy.
     await answer(open, { isError: true });
-    expect(document.querySelector("#view a.src")).toBeNull();
+    expect(document.querySelector("#view button.src")).toBeNull();
     expect(page()).toContain("https://example.test/doc");
   });
 
@@ -483,7 +485,7 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     choose("a");
     button("Check answer")!.click();
     await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
-    expect(document.querySelector("#view a")).toBeNull();
+    expect(document.querySelector("#view a, #view button.src")).toBeNull();
     expect(page()).toContain("https://example.test/doc");
     expect(sent.find((m) => m.method === "ui/open-link")).toBeUndefined();
   });
@@ -612,7 +614,8 @@ describe("feedback, summary and results", () => {
     expect(page()).toContain("Synthetic source");
     expect(document.querySelector("#view u")).toBeNull();
     // 1.4.0 makes an https source a link (its own cases below); markup in the text is never one.
-    expect(document.querySelectorAll("#view a")).toHaveLength(isV14 ? 1 : 0);
+    expect(document.querySelectorAll("#view a")).toHaveLength(0);
+    expect(document.querySelectorAll("#view button.src")).toHaveLength(isV14 ? 1 : 0);
     button("Next")!.click();
     expect(calls(sent)).toHaveLength(2);
     expect(page()).toContain("Which setting1 is <b>right</b>?");

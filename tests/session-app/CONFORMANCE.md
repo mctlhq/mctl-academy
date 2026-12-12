@@ -27,11 +27,11 @@ came from an unknown session id (a lookup by the pilot course with no session is
 says "That practice session no longer exists." instead of "No practice session is open."; without the key it is
 another course, as before, null snapshot included. While Start is in flight the card with no session says "Starting practice…" instead of falling back to "No practice session is open.". The 1.1.0 suite and three 1.3.0 cases run on it (`client/src/__tests__/sessionWidget13.test.ts`).
 View 1.4.0 (served by /mcp/me from the next release after 0.1.163): `tests/session-app/session-widget-1.4.0.html`, URI
-`ui://academy/session/1.4.0`, SHA-256 `5ad1298891a613ad85f9e3e4c27eba3b2bb72e059396e5b61b9b59763202ee70` (43,005 B raw,
-10,485 B gzip; same budgets). It is 1.3.0 plus Back on the results list of a finished session: it hides the list
+`ui://academy/session/1.4.0`, SHA-256 `f93900b0e3bff63ac0d5acada72da29f1a8aa4b5b8f7deaa707ab0ec92cd3b21` (43,234 B raw,
+10,539 B gzip; same budgets). It is 1.3.0 plus Back on the results list of a finished session: it hides the list
 and returns to the summary, where Show results is offered again, with no tool call; a failed page of the hidden
 list leaves no Try again behind. A feedback source with an https
-address is a link the host opens (`ui/open-link`, only when the host declares `openLinks`); otherwise its address is
+address is a link-styled button (no anchor, no href) that asks the host to open it (`ui/open-link`, only when the host declares `openLinks`); otherwise its address is
 shown as text under its title. The 1.1.0 and 1.3.0 cases and
 four 1.4.0 cases run on it (`client/src/__tests__/sessionWidget14.test.ts`).
 The harness and `tests/session-app-harness.test.mjs` serve and pin 1.4.0; 1.2.0 and 1.3.0 stay pinned in their files.

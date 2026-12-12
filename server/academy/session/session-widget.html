@@ -80,11 +80,16 @@
       .bad {
         color: var(--bad);
       }
-      a.src {
+      button.src {
+        all: unset;
         color: var(--accent-text);
         text-decoration: underline;
         cursor: pointer;
         overflow-wrap: anywhere;
+      }
+      button.src:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
       }
       .notice {
         border: 1px solid var(--line);
@@ -787,10 +792,10 @@
           } catch {}
           const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
           if (!url || !canOpen) return plain();
-          const node = element("a", s.title, "src");
-          node.href = url;
-          node.addEventListener("click", (e) => {
-            e.preventDefault();
+          // A button, not an anchor: no href, so no middle-click, new tab or drag opens the page around the host.
+          const node = element("button", s.title, "src");
+          node.type = "button";
+          node.addEventListener("click", () => {
             const showUrl = () => node.replaceWith(...plain());
             request("ui/open-link", { url }).then((r) => {
               if (r && r.isError) showUrl();
