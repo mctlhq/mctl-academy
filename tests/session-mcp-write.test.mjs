@@ -248,9 +248,11 @@ for (const era of ERA_NAMES) {
         assert.equal(typeof r._meta[RECEIPT_KEY], receipt ? "string" : "undefined", label);
         assert.equal(JSON.stringify([r.content, r.structuredContent]).includes("eceipt"), false, label);
       };
+      // No session yet: a result with a null snapshot, answerable, so the card offers Start (no receipt: no item).
       const missing = await call(p.client, GET, { courseId: COURSE });
-      assert.equal(codeOf(missing), "not_found");
-      answering(missing, "get, not_found", false);
+      assert.equal(missing.isError, undefined);
+      assert.deepEqual(missing.structuredContent, { snapshot: null });
+      answering(missing, "get, no session", false);
       const started = await call(p.client, START, startArgs());
       assert.deepEqual(started.content, [
         { type: "text", text: "Practice session ready. Answer in the practice card." },

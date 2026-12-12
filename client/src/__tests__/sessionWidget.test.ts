@@ -7,7 +7,10 @@ import { resolve } from "node:path";
 // sessionWidget2Practice.test.ts runs this whole file against view 2.0.0 (issue #711, A8a): the practice card of
 // 2.0.0 must behave as 1.0.0 does, so only what is 1.0.0-specific is conditional on `SESSION_VIEW_FILE`.
 const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
-const isV2 = viewFile !== "session-widget.html";
+const isV2 = viewFile === "session-widget-2.0.0.html";
+// sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
+// 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
+const isV11 = viewFile === "session-widget-1.1.0.html";
 const html = readFileSync(resolve(process.cwd(), "../tests/session-app", viewFile), "utf8");
 
 // JSON.parse is typed any: the shape of a wire message is the test's own business.
@@ -290,6 +293,61 @@ describe("T0: the answerable flag", () => {
     button("Next")!.click();
     expect(radios()).toHaveLength(0);
     expect(button("Skip")).toBeUndefined();
+  });
+});
+
+// ChatGPT renders no view for a result with isError, so /mcp/me answers "no open session of the course" as a result
+// with `snapshot: null`. Controls: drop the `none` branch of fromDelivered, or the null branch of getSpec's ok.
+describe.runIf(isV11)("1.1.0: no open session, delivered or read, as a result", () => {
+  const course = { "ai.mctl.academy/course": { id: "course-one", title: "C" } };
+
+  it("a delivered null snapshot is the card with no session, and Start starts the course", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, { ...LIVE, ...course });
+    expect(page()).toContain("No practice session is open.");
+    button("Start practice")!.click();
+    await flushPromises();
+    const [start] = calls(sent);
+    expect(start.params.name).toBe("academy_start_session");
+    expect(start.params.arguments.courseId).toBe("course-one");
+  });
+
+  it("without the answerable flag it is read-only: no Start", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, course);
+    expect(page()).toContain("No practice session is open.");
+    expect(button("Start practice")).toBeUndefined();
+    expect(calls(sent)).toHaveLength(0);
+  });
+
+  it("a Reload by course that finds no session shows the card with no session, not an unreadable one", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, { ...LIVE, ...course });
+    button("Start practice")!.click();
+    await fail(calls(sent)[0], { code: -32603, message: "lost" });
+    button("Reload")!.click();
+    await flushPromises();
+    const read = calls(sent)[1];
+    expect(read.params.name).toBe("academy_get_session");
+    expect(read.params.arguments).toEqual({ courseId: "course-one" });
+    await answer(read, { structuredContent: { snapshot: null }, _meta: { ...LIVE, ...course } });
+    expect(page()).toContain("No practice session is open.");
+    // The live status says the read is over. Control: drop say() from getSpec's null branch.
+    expect(status()).toBe("No practice session is open.");
+    expect(button("Start practice")).toBeDefined();
+  });
+
+  // A get by a course outside the pilot is not_found with no course key (and no flag): the card says practice is
+  // not available, not that no session is open. Control: drop the courseId test from fromDelivered's notice.
+  it("a delivered not_found with no course key says practice is not available, with no Start", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, {}, { isError: true });
+    expect(page()).toContain("Practice is not available for this course.");
+    expect(page()).not.toContain("No practice session is open.");
+    expect(button("Start practice")).toBeUndefined();
+    deliver({ error: { code: "not_found" } }, course, { isError: true });
+    expect(page()).toContain("No practice session is open.");
+    expect(calls(sent)).toHaveLength(0);
   });
 });
 

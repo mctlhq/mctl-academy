@@ -1,15 +1,20 @@
 /**
- * The practice session view, `ui://academy/session/1.0.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.1.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
- * byte is a new URI (a new file and a new constant), never an edit of this one: hosts cache a view by URI. The same
- * bytes are kept at tests/session-app/session-widget.html, which the local harness and the browser suites read;
+ * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.1.0.html, which the local harness and
+ * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
+ *
+ * 1.1.0 differs from 1.0.0 (still pinned at tests/session-app/session-widget.html) in one thing: it also reads a
+ * successful result whose `snapshot` is null as "no practice session is open". academy_get_session by course answers
+ * that way instead of with an error, because ChatGPT renders no view for a result with `isError` (issue #746).
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.0.0";
+export const SESSION_APP_URI = "ui://academy/session/1.1.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "a3163b8356c4d13345a91a6e3818a0e56c8b0884fa39bf3a48c90133bf7f484c";
+export const SESSION_APP_SHA256 = "7337f485c6cfeafa5f79bda8489a76a30c68ec7535ede8d7351da72370d408bc";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

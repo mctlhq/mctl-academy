@@ -582,13 +582,21 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       }
       const title = t.bank.getCourse("course-one").title;
 
-      // not_found (no session yet): the course key is there, so the view can start the first session from it.
-      // Control: omit the course key on a refusal.
+      // No session of the course yet: a result, not an error, so a host that renders no view for an error (ChatGPT)
+      // still shows the card; `snapshot` is null and the course key is there, so the view can start the first
+      // session from it. Controls: answer it as the not_found refusal (isNoOpenSession in mcp-tools.mjs); omit the
+      // course key.
       const none = await call(c, "academy_get_session", { courseId: "course-one" });
-      assert.equal(none.structuredContent.error.code, "not_found");
-      assert.equal(text(none), '{"error":{"code":"not_found"}}');
+      assert.equal(none.isError, undefined);
+      assert.deepEqual(none.structuredContent, { snapshot: null });
+      assert.deepEqual(none.content, [{ type: "text", text: CONTENT_TEMPLATES.academy_get_session }]);
       assert.deepEqual(none._meta[COURSE_KEY], { id: "course-one", title });
       assert.equal(none._meta["ai.mctl.academy/answerable"], undefined);
+      // A session id that names nothing is still the refusal: the card reads it as "that session no longer exists".
+      const gone = await call(c, "academy_get_session", { sessionId: randomUUID() });
+      assert.equal(gone.isError, true);
+      assert.equal(gone.structuredContent.error.code, "not_found");
+      assert.equal(text(gone), '{"error":{"code":"not_found"}}');
 
       const { snapshot } = await t.service.start(pilot, {
         courseId: "course-one",
@@ -745,16 +753,16 @@ describe("T12 (reads): the mock policy on", () => {
       const { snapshot } = await service.start(pilot, startMock(randomUUID()));
       assert.equal(snapshot.mode, "mock_exam");
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
-      for (const [label, args, code] of /** @type {const} */ ([
-        ["by id", { sessionId: snapshot.sessionId }, "mode_not_available"],
-        ["by course", { courseId: "course-m" }, "not_found"],
-      ])) {
-        const r = await call(c, "academy_get_session", args);
-        assert.equal(r.isError, true, label);
-        assert.equal(r.structuredContent.error.code, code, label);
-        assert.equal(r.structuredContent.snapshot, undefined, label);
-        assert.equal(JSON.stringify(r).includes(snapshot.currentItem.stem), false, label);
-      }
+      const byId = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
+      assert.equal(byId.isError, true);
+      assert.equal(byId.structuredContent.error.code, "mode_not_available");
+      assert.equal(byId.structuredContent.snapshot, undefined);
+      // By course, the mock is not a practice session of it: no open session, answered as such.
+      const byCourse = await call(c, "academy_get_session", { courseId: "course-m" });
+      assert.equal(byCourse.isError, undefined);
+      assert.deepEqual(byCourse.structuredContent, { snapshot: null });
+      for (const r of [byId, byCourse])
+        assert.equal(JSON.stringify(r).includes(snapshot.currentItem.stem), false);
       const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
       assert.equal(res.structuredContent.error.code, "mode_not_available");
       // A mock cannot even be named: `mode: "mock_exam"` is a schema error, refused before the handler runs, so it is
@@ -769,19 +777,24 @@ describe("T12 (reads): the mock policy on", () => {
   }
 });
 
-describe("T13 (reads): the course key is the list's course, not the requested one", () => {
-  // Every other T13 row requests the list's own course, so this is the row that tells the two apart.
-  // Control: take the course key from args.courseId (courseMeta in mcp-tools.mjs).
-  it("a get by another course answers not_found with the list's course key", async () => {
+describe("T13 (reads): a get by another course carries no course key", () => {
+  // Every other T13 row requests the list's own course, so this is the row that tells the two apart: the key is
+  // never the requested course, and a refusal for another course offers no Start for the list's course.
+  // Controls: take the course key from args.courseId (courseMeta in mcp-tools.mjs); drop `other` in handler.
+  it("a get by another course answers not_found with no course key and no answerable flag", async () => {
     const bank = mockBankOf([courseM(), mockCourse("course-n", [{ need: 1, bank: 2 }])]);
     const service = createSessionService({ pool, bank, random: seeded(5) });
     const pilot = await account();
     const t = setup({ user: pilot, runtime: { service, bank, course: "course-m" } });
     await consent(pilot, [...BASELINE, READ]);
     const c = await ERAS.modern(t.app, URL_, t.grant(pilot));
+    // Not the null-snapshot result: that would draw a card offering Start for course-m to a caller who asked about
+    // course-n. Control: drop the course comparison from isNoOpenSession (mcp-tools.mjs).
     const r = await call(c, "academy_get_session", { courseId: "course-n" });
+    assert.equal(r.isError, true);
     assert.equal(r.structuredContent.error.code, "not_found");
-    assert.deepEqual(r._meta[COURSE_KEY], { id: "course-m", title: bank.getCourse("course-m").title });
+    assert.equal(r._meta?.[COURSE_KEY], undefined);
+    assert.equal(r._meta?.["ai.mctl.academy/answerable"], undefined);
   });
 });
 
