@@ -371,7 +371,11 @@ export function createPracticeMcp({
       if ("fail" in g) return g.fail;
       const rt = runtime();
       if (rt === undefined) return refusal("not_available");
-      const meta = (/** @type {any} */ snapshot) => (withMeta ? metaOf(rt, g, snapshot) : undefined);
+      // A lookup by another course gets no course key and no answerable flag: a card drawn from its refusal would
+      // otherwise offer Start for the pilot course to a caller who asked about a different one.
+      const other = typeof args?.courseId === "string" && args.courseId !== allowlist.course;
+      const meta = (/** @type {any} */ snapshot) =>
+        withMeta && !other ? metaOf(rt, g, snapshot) : undefined;
       try {
         const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
         const _meta = meta(payload.snapshot);

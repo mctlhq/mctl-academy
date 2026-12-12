@@ -777,10 +777,11 @@ describe("T12 (reads): the mock policy on", () => {
   }
 });
 
-describe("T13 (reads): the course key is the list's course, not the requested one", () => {
-  // Every other T13 row requests the list's own course, so this is the row that tells the two apart.
-  // Control: take the course key from args.courseId (courseMeta in mcp-tools.mjs).
-  it("a get by another course answers not_found with the list's course key", async () => {
+describe("T13 (reads): a get by another course carries no course key", () => {
+  // Every other T13 row requests the list's own course, so this is the row that tells the two apart: the key is
+  // never the requested course, and a refusal for another course offers no Start for the list's course.
+  // Controls: take the course key from args.courseId (courseMeta in mcp-tools.mjs); drop `other` in handler.
+  it("a get by another course answers not_found with no course key and no answerable flag", async () => {
     const bank = mockBankOf([courseM(), mockCourse("course-n", [{ need: 1, bank: 2 }])]);
     const service = createSessionService({ pool, bank, random: seeded(5) });
     const pilot = await account();
@@ -792,7 +793,8 @@ describe("T13 (reads): the course key is the list's course, not the requested on
     const r = await call(c, "academy_get_session", { courseId: "course-n" });
     assert.equal(r.isError, true);
     assert.equal(r.structuredContent.error.code, "not_found");
-    assert.deepEqual(r._meta[COURSE_KEY], { id: "course-m", title: bank.getCourse("course-m").title });
+    assert.equal(r._meta?.[COURSE_KEY], undefined);
+    assert.equal(r._meta?.["ai.mctl.academy/answerable"], undefined);
   });
 });
 
