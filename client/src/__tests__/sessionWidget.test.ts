@@ -345,9 +345,20 @@ describe.runIf(isV11)("1.1.0: no open session, delivered or read, as a result", 
     expect(page()).toContain("Practice is not available for this course.");
     expect(page()).not.toContain("No practice session is open.");
     expect(button("Start practice")).toBeUndefined();
-    deliver({ error: { code: "not_found" } }, course, { isError: true });
-    expect(page()).toContain("No practice session is open.");
     expect(calls(sent)).toHaveLength(0);
+  });
+
+  // With 1.1.0 a lookup by the pilot course with no session is a null snapshot, so a not_found error that keeps the
+  // course key comes from an unknown session id: that session is gone, which is not "no session is open". Control:
+  // pass "No practice session is open." for every not_found in fromDelivered.
+  it("a delivered not_found with the course key says the session no longer exists, and Start starts the course", async () => {
+    const sent = await boot();
+    deliver({ error: { code: "not_found" } }, { ...LIVE, ...course }, { isError: true });
+    expect(page()).toContain("That practice session no longer exists.");
+    expect(page()).not.toContain("No practice session is open.");
+    button("Start practice")!.click();
+    await flushPromises();
+    expect(calls(sent)[0].params.arguments.courseId).toBe("course-one");
   });
 });
 

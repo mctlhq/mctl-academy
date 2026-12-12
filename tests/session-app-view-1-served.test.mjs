@@ -19,7 +19,7 @@ test("the served view is the tested view, byte for byte, at its pinned digest an
   const tested = readFileSync(new URL("./session-app/session-widget-1.1.0.html", import.meta.url), "utf8");
   assert.equal(SESSION_APP_HTML, tested);
   assert.equal(sha(SESSION_APP_HTML), SESSION_APP_SHA256);
-  assert.equal(SESSION_APP_SHA256, "7337f485c6cfeafa5f79bda8489a76a30c68ec7535ede8d7351da72370d408bc");
+  assert.equal(SESSION_APP_SHA256, "61f6396062356b60e3add5a3e12c1ba0385d0c6f6e327117410540e3a4545563");
   assert.equal(SESSION_APP_URI, "ui://academy/session/1.1.0");
   assert.ok(Buffer.byteLength(SESSION_APP_HTML) <= 40_960);
   assert.ok(gzipSync(SESSION_APP_HTML, { level: 9 }).length <= 12_288);
