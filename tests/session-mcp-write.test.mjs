@@ -1325,7 +1325,8 @@ describe("T8: the consent lock and the token re-read inside the write transactio
 
 // The projection names its fields: one the service may add later does not reach a host by itself.
 // The answer's timestamp is not on PRIVACY.md's list of what an app receives, so it is not passed either.
-// Controls: spread `f` into the result; pass `attemptedAt` through (projectFeedbackForMcp).
+// Two excerpts of one page are one source once the excerpt is cut; another link is another source.
+// Controls: spread `f` into the result; pass `attemptedAt` through; map every source without distinctSources.
 test("projectFeedbackForMcp passes the named fields only", () => {
   const out = projectFeedbackForMcp({
     position: 0,
@@ -1334,14 +1335,21 @@ test("projectFeedbackForMcp passes the named fields only", () => {
     secret: 1,
     attemptedAt: "2026-12-11T22:00:00.000Z",
     options: [{ id: "a", text: "t", explanation: "e", correct: true }],
-    sources: [{ title: "T", url: "u", excerpt: "x" }],
+    sources: [
+      { title: "T", url: "u", excerpt: "x" },
+      { title: "T", url: "u", excerpt: "y" },
+      { title: "T", url: "v", excerpt: "z" },
+    ],
   });
   assert.deepEqual(out, {
     position: 0,
     questionId: "q",
     correct: true,
     options: [{ id: "a", text: "t", explanation: "e" }],
-    sources: [{ title: "T", url: "u" }],
+    sources: [
+      { title: "T", url: "u" },
+      { title: "T", url: "v" },
+    ],
   });
 });
 
