@@ -40,6 +40,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundleOptionsAndSources, loadCourses, partitionQuestions } from "./lib/content-model.mjs";
+import { compileContentSchemas, schemaProblems } from "./lib/content-schemas.mjs";
 import { validateGeneratedArtifacts } from "./lib/validate-generated-artifacts.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -92,6 +93,24 @@ const { eligible, excluded, total, listed, sourcesById } = partition;
 // gone by the time it was read) must not count as zero.
 if (total !== listed) {
   console.error(`ERROR: loaded ${total} of ${listed} question files`);
+  process.exit(1);
+}
+
+// Every record must be well formed, withheld ones included: a mistyped status,
+// track or id does not fail eligibility loudly, it just shrinks a published
+// count, and that count decides whether an independent course is public.
+const validators = compileContentSchemas();
+const records = [
+  ...[...courses.values()].map((data) => ({ kind: "course", label: data.id, data })),
+  ...[...sourcesById.values()].map((data) => ({ kind: "source", label: data.id, data })),
+  ...[...eligible, ...excluded].map(({ file, data }) => ({ kind: "question", label: file, data })),
+];
+const malformed = records.flatMap(({ kind, label, data }) =>
+  schemaProblems(validators[kind], data).map((problem) => `${kind} ${label}: ${problem}`),
+);
+if (malformed.length) {
+  console.error(`ERROR: ${malformed.length} schema violation(s) in content/:`);
+  for (const problem of malformed) console.error(`  - ${problem}`);
   process.exit(1);
 }
 

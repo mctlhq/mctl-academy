@@ -253,7 +253,7 @@ describe("validateGeneratedArtifacts — the real build output", () => {
         "id: course-a",
         "prepares_for: Some Vendor Certification",
         "title: Course A",
-        "description: Desc",
+        "description: A course description.",
         "mock:",
         "  question_count: 30",
         "  time_limit_minutes: 60",

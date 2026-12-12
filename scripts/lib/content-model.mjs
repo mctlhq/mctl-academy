@@ -133,6 +133,9 @@ export function defaultReviewDir(contentDir) {
   return process.env.ACADEMY_REVIEW_DIR ?? join(contentDir, "..", "docs", "content");
 }
 
+// The id pattern of content/schemas/question.schema.json.
+const QUESTION_ID = /^q-[a-z0-9]{12}$/;
+
 /**
  * Committed review receipts keyed by `${reviewer}|${question id}`.
  *
@@ -169,7 +172,8 @@ export function loadReviewReceipts(reviewDir, onError = null, { required = false
       continue;
     }
     for (const entry of receipt.questions) {
-      if (typeof entry?.id !== "string") {
+      // A blank or mistyped id approves nothing, and nothing else would say so.
+      if (typeof entry?.id !== "string" || !QUESTION_ID.test(entry.id)) {
         if (onError) onError(file, "review receipt entry names no question id");
         continue;
       }
@@ -253,8 +257,10 @@ export function loadYamlDir(contentDir, dir, onError = null, { required = false,
 export function loadCourses(contentDir, onError = null, { required = false } = {}) {
   const courses = new Map();
   for (const { file, data } of loadYamlDir(contentDir, "courses", onError, { required })) {
-    if (data?.id) courses.set(data.id, data);
-    else if (onError) onError(file, "course record has no id");
+    // The last file would win silently, and hide or expose a course.
+    if (!data?.id) onError?.(file, "course record has no id");
+    else if (courses.has(data.id)) onError?.(file, `duplicate course id ${data.id}`);
+    else courses.set(data.id, data);
   }
   return courses;
 }
@@ -441,8 +447,9 @@ export function loadSources(contentDir, onError = null, { required = false } = {
   const sources = new Map();
   for (const { file, data } of loadYamlDir(contentDir, "sources", onError, { required })) {
     // A citation is a string: a record keyed by anything else is never found.
-    if (typeof data.id === "string" && data.id) sources.set(data.id, data);
-    else if (onError) onError(file, "source record has no string id");
+    if (typeof data.id !== "string" || !data.id) onError?.(file, "source record has no string id");
+    else if (sources.has(data.id)) onError?.(file, `duplicate source id ${data.id}`);
+    else sources.set(data.id, data);
   }
   return sources;
 }

@@ -16,12 +16,6 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
-// The 2020-12 build specifically: the question schema's single-correct-answer
-// rule uses minContains/maxContains, which draft-07 (ajv's default export)
-// does not implement — it would silently ignore them and pass a four-correct
-// question.
-import Ajv from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
 import { parse as parseYaml } from "yaml";
 import {
   isAllowedSourceUrl,
@@ -32,6 +26,7 @@ import {
   UNUSABLE_SOURCE_STATUSES,
   bundleOptionsAndSources,
 } from "./lib/content-model.mjs";
+import { compileContentSchemas } from "./lib/content-schemas.mjs";
 import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -42,7 +37,6 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const CONTENT = process.env.ACADEMY_CONTENT_DIR
   ? resolve(process.env.ACADEMY_CONTENT_DIR)
   : join(ROOT, "content");
-const SCHEMAS = join(ROOT, "content", "schemas");
 // Independent review receipts (docs/content/*-review.json). An agent approval
 // is only as good as the committed record of the separate review that granted
 // it; the loader and the rule live in content-model.mjs so the bundle builder
@@ -83,13 +77,7 @@ function loadYamlDir(dir) {
     .filter(Boolean);
 }
 
-const ajv = new Ajv({ allErrors: true, strict: false });
-addFormats(ajv);
-const validators = {};
-for (const kind of ["course", "source", "question", "lesson", "coverage"]) {
-  const schema = JSON.parse(readFileSync(join(SCHEMAS, `${kind}.schema.json`), "utf8"));
-  validators[kind] = ajv.compile(schema);
-}
+const validators = compileContentSchemas();
 
 /**
  * Names a course file attributes to a vendor: the words of `prepares_for`
