@@ -442,10 +442,26 @@ test("an input that cannot be read fails the build instead of shrinking it", () 
     "unparseable source": put("sources", "broken.yaml", "a: ["),
     "empty source": put("sources", "empty.yaml", ""),
     "source without an id": put("sources", "noid.yaml", "url: x"),
+    "source with a numeric id": put("sources", "numid.yaml", "id: 123"),
     "missing sources directory": gone("sources"),
     "unparseable receipt": put("reviews", "broken-review.json", "{"),
     "malformed receipt": put("reviews", "shape-review.json", "{}"),
     "receipt entry without an id": put("reviews", "noid-review.json", '{"reviewer":"r","questions":[{}]}'),
+    "receipt entry without a decision or fingerprint": put(
+      "reviews",
+      "bare-review.json",
+      '{"reviewer":"r","questions":[{"id":"q-one"}]}',
+    ),
+    "receipt entry without a fingerprint": put(
+      "reviews",
+      "nosha-review.json",
+      '{"reviewer":"r","questions":[{"id":"q-one","approved":true}]}',
+    ),
+    "receipt entry without a decision": put(
+      "reviews",
+      "nodecision-review.json",
+      JSON.stringify({ reviewer: "r", questions: [{ id: "q-one", content_sha256: HASH }] }),
+    ),
     "missing reviews directory": gone("reviews"),
     "unparseable course": put("courses", "broken.yaml", "a: ["),
     "empty course": put("courses", "empty.yaml", ""),
@@ -458,7 +474,8 @@ test("an input that cannot be read fails the build instead of shrinking it", () 
 });
 
 test("a duplicate receipt entry is a content conflict, not a failed read", () => {
-  const receipt = '{"reviewer":"r","questions":[{"id":"q-one"}]}';
+  const entry = { id: "q-one", approved: true, content_sha256: HASH };
+  const receipt = JSON.stringify({ reviewer: "r", questions: [entry] });
   const { catalog } = build({
     courses: [course()],
     mutate: (dir) => {
@@ -467,6 +484,15 @@ test("a duplicate receipt entry is a content conflict, not a failed read", () =>
     },
   });
   assert.equal(catalog.length, 1);
+});
+
+test("a question naming no known course fails the build, published or not", () => {
+  for (const course_id of ["", "no-such-course", undefined]) {
+    for (const status of ["published", "draft"]) {
+      const questions = [question("q-homeless00001", status, { course_id })];
+      assert.throws(() => build({ questions }), `${status} ${course_id}`);
+    }
+  }
 });
 
 test("the image build runs the full content lint before building the bundle", () => {

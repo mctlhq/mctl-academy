@@ -95,6 +95,16 @@ if (total !== listed) {
   process.exit(1);
 }
 
+// Every question, withheld ones included, must belong to a canonical course.
+// A damaged course_id also invalidates the review fingerprint, so the question
+// would drop out quietly and take its course's published count with it.
+const homeless = [...eligible, ...excluded].filter(({ data }) => !courses.has(data.course_id));
+if (homeless.length) {
+  console.error(`ERROR: ${homeless.length} question(s) name no known course_id:`);
+  for (const { file, data } of homeless) console.error(`  - ${file}: ${JSON.stringify(data.course_id)}`);
+  process.exit(1);
+}
+
 const objectiveTitles = new Map();
 for (const course of courses.values()) {
   for (const domain of course.domains ?? []) {
@@ -163,16 +173,6 @@ const catalog = [...courses.values()]
     };
   })
   .sort((a, b) => a.id.localeCompare(b.id));
-
-// A question whose course_id names no canonical course would be unreachable in
-// the UI (nothing can select it), which is a content bug rather than something
-// to silently ship.
-for (const [courseId, count] of publishedByCourse) {
-  if (!courses.has(courseId)) {
-    console.error(`ERROR: ${count} published question(s) reference unknown course_id ${courseId}`);
-    process.exit(1);
-  }
-}
 
 // Output-contract check, before either file is written: a malformed artefact
 // must fail the build rather than land on disk, where the next dev/test/build

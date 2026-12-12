@@ -173,6 +173,12 @@ export function loadReviewReceipts(reviewDir, onError = null, { required = false
         if (onError) onError(file, "review receipt entry names no question id");
         continue;
       }
+      // An entry with no decision or no fingerprint records no review: reading
+      // it as "not approved" would quietly withhold the question it names.
+      if (typeof entry.approved !== "boolean" || !SHA256_HEX.test(String(entry.content_sha256))) {
+        if (onError) onError(file, `review receipt entry for ${entry.id} has no decision or fingerprint`);
+        continue;
+      }
       const key = `${receipt.reviewer}|${entry.id}`;
       if (seen.has(key)) {
         conflicts.add(key);
@@ -434,8 +440,9 @@ export function resolveScope({ contentDir, course = null, objectives = null, cou
 export function loadSources(contentDir, onError = null, { required = false } = {}) {
   const sources = new Map();
   for (const { file, data } of loadYamlDir(contentDir, "sources", onError, { required })) {
-    if (data?.id) sources.set(data.id, data);
-    else if (onError) onError(file, "source record has no id");
+    // A citation is a string: a record keyed by anything else is never found.
+    if (typeof data.id === "string" && data.id) sources.set(data.id, data);
+    else if (onError) onError(file, "source record has no string id");
   }
   return sources;
 }
