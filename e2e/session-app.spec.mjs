@@ -230,7 +230,14 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         await expect(heading(c)).toHaveText(/^(Correct|Not correct)$/);
         await expect(heading(c)).toBeFocused();
         await expect(c.frame.locator("#status")).toHaveText(/^Answer recorded: (correct|not correct)\.$/);
+        // Since view 1.4.0 each https source is a keyboard stop before Next: tab past them, opening none.
+        const sources = await c.frame.locator("button.src").count();
+        for (let k = 0; k < sources; k += 1) {
+          await page.keyboard.press("Tab");
+          await expect(c.frame.locator("button.src").nth(k)).toBeFocused();
+        }
         await page.keyboard.press("Tab");
+        await expect(c.frame.locator("button", { hasText: /^(Next|See summary)$/ })).toBeFocused();
         await page.keyboard.press("Enter");
       }
       await expect(heading(c)).toHaveText("Practice complete");
