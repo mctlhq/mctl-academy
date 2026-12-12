@@ -2079,6 +2079,9 @@ const VIEW_NETWORK_GLOBALS = new Set([...NETWORK_GLOBALS, "RTCPeerConnection", "
 const VIEW_PAGE_MEMBERS = new Set([
   "ResizeObserver",
   "addEventListener",
+  // A number: the frame's own width, which the session view 1.2.0 reports in size-changed (a host that applies the
+  // reported width must not see the scrollbar gutter subtracted, or it narrows the frame step by step).
+  "innerWidth",
   "parent",
   "postMessage",
   "removeEventListener",
