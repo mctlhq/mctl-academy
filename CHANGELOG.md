@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.168](https://github.com/mctlhq/mctl-academy/compare/0.1.167...0.1.168) (2026-12-13)
+
+
+### Bug Fixes
+
+* **session:** answer typed refusals as results, view 1.6.0 ([50df7b1](https://github.com/mctlhq/mctl-academy/commit/50df7b17c6e3d371aff0a7f2811cec1301bf0b08))
+
 ## [0.1.167](https://github.com/mctlhq/mctl-academy/compare/0.1.166...0.1.167) (2026-12-13)
 
 
