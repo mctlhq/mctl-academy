@@ -54,11 +54,19 @@
  * A signed-out authorize goes on to the sign-in page; the re-run after the sign-in is judged with that session. A
  * code or refresh token that does not exist goes on, because the provider refuses it as `invalid_grant` itself.
  *
+ * Every refusal writes one `practice_scope_refused` line through emitLog (runtime-report.mjs and its fixed keys): the
+ * point (`path`), why (`code`, one of REFUSAL_REASONS), how it was answered (`outcome`: `redirect`, `bad_request`, or
+ * `unavailable` for the token endpoint's 503), the practice scopes judged (`scopes`, only names of the fixed practice
+ * set) and the client as oauth_token_refused describes it (a known public id, `dcr`, or a kind and a length). Never a
+ * user id, a session, a code, a token or a redirect URI.
+ *
  * Built only with the latch (ACADEMY_PRACTICE_SCOPES): without it the provider itself knows no practice scope.
  */
 import { createHash } from "node:crypto";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import { emitLog } from "./runtime-report.mjs";
+import { describeClientId } from "./token-refusal-log.mjs";
 
 export const PRACTICE_SCOPE_PLUGIN_ID = "academy-practice-scope";
 export const PRACTICE_GATE_PATHS = Object.freeze(["/oauth2/authorize", "/oauth2/consent", "/oauth2/token"]);
@@ -77,20 +85,83 @@ export const storedTokenId = (/** @type {string} */ value) =>
 const splitScopes = (value) => (typeof value === "string" ? value.split(/\s+/).filter(Boolean) : []);
 
 /**
- * Whether scopes may be granted or used by this user and client at this instant. Pure.
+ * Why a refusal was made, as its log line says (`code`):
+ *
+ *   read_off            the read phase is not in effect (a flag, the latch or the question list)
+ *   pilot_invalid       the pilot values are missing or invalid (their boot lines say which), so no pair exists
+ *   outside_window      the pilot window is not open at this instant
+ *   not_pilot           the user and client are not the pilot pair (or the client's origin is not yet allowed)
+ *   write_off           `academy:practice.write` without the write flag or before W
+ *   ambiguous_request   a repeated `scope` or `client_id`, or a `scope` that is not a string
+ *   session_unreadable  the signed-in session could not be read
+ *   signed_out          a consent with no signed-in user
+ *   client_unreadable   the client's registered scopes could not be read
+ *   store_unreadable    the code or refresh token could not be read (the token endpoint's 503)
+ */
+export const REFUSAL_REASONS = Object.freeze([
+  "read_off",
+  "pilot_invalid",
+  "outside_window",
+  "not_pilot",
+  "write_off",
+  "ambiguous_request",
+  "session_unreadable",
+  "signed_out",
+  "client_unreadable",
+  "store_unreadable",
+]);
+
+/**
+ * Why scopes may not be granted or used by this user and client at this instant, or null when they may. Pure.
  *
  * @param {{ scopes: string[], userId?: unknown, clientId?: unknown }} request
  * @param {{ pilot: ReturnType<typeof import("./pilot-config.mjs").readPilotConfig>,
  *           flags: { read: boolean, write: boolean }, now: Date }} deps
+ * @returns {"read_off" | "pilot_invalid" | "outside_window" | "not_pilot" | "write_off" | null}
  */
-export function allowsPracticeScopes({ scopes, userId, clientId }, { pilot, flags, now }) {
+export function practiceRefusalReason({ scopes, userId, clientId }, { pilot, flags, now }) {
   const practice = scopes.filter((s) => PRACTICE.has(s));
-  if (practice.length === 0) return true;
-  return (
-    flags.read === true &&
-    pilot.isPilotPair({ userId, clientId }, now) &&
-    (!practice.includes(WRITE_SCOPE) || (flags.write === true && pilot.writeOpen(now)))
-  );
+  if (practice.length === 0) return null;
+  if (flags.read !== true) return "read_off";
+  if (pilot.valid === false) return "pilot_invalid";
+  if (!pilot.isPilotPair({ userId, clientId }, now)) {
+    return typeof pilot.inWindow === "function" && !pilot.inWindow(now) ? "outside_window" : "not_pilot";
+  }
+  if (practice.includes(WRITE_SCOPE) && !(flags.write === true && pilot.writeOpen(now))) return "write_off";
+  return null;
+}
+
+/**
+ * Whether scopes may be granted or used by this user and client at this instant. Pure.
+ *
+ * @param {{ scopes: string[], userId?: unknown, clientId?: unknown }} request
+ * @param {Parameters<typeof practiceRefusalReason>[1]} deps
+ */
+export function allowsPracticeScopes(request, deps) {
+  return practiceRefusalReason(request, deps) === null;
+}
+
+/** The `clientId` of a refusal whose client could not be read: logged as `unknown`, never as `absent`. */
+export const UNKNOWN_CLIENT = Symbol("unknown client");
+
+/**
+ * The log entry of one refusal. Only fixed vocabularies and the client as oauth_token_refused describes it, or
+ * `unknown` when the refusal could not read which client it was (UNKNOWN_CLIENT).
+ * @param {{ path: string, reason: string, outcome: "redirect" | "bad_request" | "unavailable",
+ *           scopes?: string[] | null, clientId?: unknown }} refusal
+ */
+export function refusalEntry({ path, reason, outcome, scopes, clientId }) {
+  /** @type {Record<string, unknown>} */
+  const entry = {
+    level: "warn",
+    msg: "practice_scope_refused",
+    path: PRACTICE_GATE_PATHS.includes(path) ? path : "other",
+    code: REFUSAL_REASONS.includes(reason) ? reason : "other",
+    outcome,
+    client: clientId === UNKNOWN_CLIENT ? "unknown" : describeClientId(clientId),
+  };
+  if (Array.isArray(scopes)) entry.scopes = [...new Set(scopes.filter((s) => PRACTICE.has(s)))].sort();
+  return entry;
 }
 
 /**
@@ -191,6 +262,7 @@ function asStringArray(value) {
  *   when the session cannot be read
  * @param {(ctx: any, opts: any) => string} deps.getIssuer the provider's issuer, for the `iss` of an error redirect
  * @param {() => Date} [deps.now] read on every request
+ * @param {(entry: Record<string, unknown>) => void} [deps.log] the refusal line; emitLog by default
  */
 export function practiceScopePlugin({
   pilot,
@@ -199,9 +271,19 @@ export function practiceScopePlugin({
   getUser,
   getIssuer,
   now = () => new Date(),
+  log = emitLog,
 }) {
-  const allowed = (/** @type {Parameters<typeof allowsPracticeScopes>[0]} */ request) =>
-    allowsPracticeScopes(request, { pilot, flags, now: now() });
+  const reasonFor = (/** @type {Parameters<typeof practiceRefusalReason>[0]} */ request) =>
+    practiceRefusalReason(request, { pilot, flags, now: now() });
+
+  /** One line per refusal; logging never changes the answer. @param {Parameters<typeof refusalEntry>[0]} refusal */
+  const report = (refusal) => {
+    try {
+      log(refusalEntry(refusal));
+    } catch {
+      // The refusal stands whatever the log does.
+    }
+  };
 
   /** The signed-in user: the session a sign-in just made (the provider's resume) or the request's cookie. */
   const sessionUser = async (/** @type {any} */ ctx) => {
@@ -284,10 +366,18 @@ export function practiceScopePlugin({
 
   /**
    * Refuses an authorization request: the redirect when its redirect_uri is registered, else a 400.
-   * @param {any} ctx @param {Record<string, unknown>} params @param {{ json: boolean }} mode
+   * @param {any} ctx @param {Record<string, unknown>} params
+   * @param {{ json: boolean, path: string, reason: string, scopes?: string[] | null }} mode
    */
-  const refuseAuthorization = async (ctx, params, { json }) => {
+  const refuseAuthorization = async (ctx, params, { json, path, reason, scopes }) => {
     const redirectUri = await trustedRedirect(ctx, params.client_id, params.redirect_uri);
+    report({
+      path,
+      reason,
+      outcome: redirectUri ? "redirect" : "bad_request",
+      scopes,
+      clientId: params.client_id,
+    });
     if (!redirectUri) throw badRequest();
     const url = errorUrl(ctx, redirectUri, params);
     if (json) return { redirect: true, url };
@@ -313,8 +403,17 @@ export function practiceScopePlugin({
     // A repeated key in the query arrives as an array, which the provider might read differently from this check. A
     // form body keeps only the last value of a key (better-call getBody), and that parsed body is what the provider
     // reads too, so it needs no second look.
-    if (Array.isArray(params.scope) || Array.isArray(params.client_id)) throw badRequest();
-    if (params.scope !== undefined && params.scope !== null && typeof params.scope !== "string") {
+    const ambiguous =
+      Array.isArray(params.scope) ||
+      Array.isArray(params.client_id) ||
+      (params.scope !== undefined && params.scope !== null && typeof params.scope !== "string");
+    if (ambiguous) {
+      report({
+        path: "/oauth2/authorize",
+        reason: "ambiguous_request",
+        outcome: "bad_request",
+        clientId: params.client_id,
+      });
       throw badRequest();
     }
 
@@ -343,7 +442,12 @@ export function practiceScopePlugin({
       // A request that asks for a practice scope is refused. A baseline one (read only for the fallback) goes on as
       // the provider would handle it: without a known user the fallback can add nothing.
       if (!scopes.some((s) => PRACTICE.has(s))) return finish();
-      return refuseAuthorization(ctx, params, { json: wantsJson(ctx) });
+      return refuseAuthorization(ctx, params, {
+        json: wantsJson(ctx),
+        path: "/oauth2/authorize",
+        reason: "session_unreadable",
+        scopes,
+      });
     }
     if (!user) return finish(); // signed out: the provider sends the sign-in page; the re-run after it is judged
     const clientId = params.client_id;
@@ -366,8 +470,14 @@ export function practiceScopePlugin({
       }
     }
 
-    if (!allowed({ scopes, userId: user.id, clientId })) {
-      return refuseAuthorization(ctx, params, { json: wantsJson(ctx) });
+    const reason = reasonFor({ scopes, userId: user.id, clientId });
+    if (reason !== null) {
+      return refuseAuthorization(ctx, params, {
+        json: wantsJson(ctx),
+        path: "/oauth2/authorize",
+        reason,
+        scopes,
+      });
     }
     return finish();
   }
@@ -382,7 +492,15 @@ export function practiceScopePlugin({
     if (body?.accept !== true) return; // declining must never fail
     if (typeof body?.oauth_query !== "string") return; // the provider refuses it with nothing granted
     const query = new URLSearchParams(body.oauth_query);
-    if (query.getAll("scope").length > 1 || query.getAll("client_id").length > 1) throw badRequest();
+    if (query.getAll("scope").length > 1 || query.getAll("client_id").length > 1) {
+      report({
+        path: "/oauth2/consent",
+        reason: "ambiguous_request",
+        outcome: "bad_request",
+        clientId: query.getAll("client_id").length > 1 ? query.getAll("client_id") : query.get("client_id"),
+      });
+      throw badRequest();
+    }
     const params = Object.fromEntries(query);
     const clientId = query.get("client_id");
     // An empty body `scope` narrows nothing: the signed query's scopes are judged, and an empty one of those as the
@@ -397,13 +515,22 @@ export function practiceScopePlugin({
     }
     if (scopes && !scopes.some((s) => PRACTICE.has(s))) return;
     let user;
+    let unreadable = false;
     try {
       user = await sessionUser(ctx);
     } catch {
       user = null;
+      unreadable = true;
     }
-    if (scopes && user && allowed({ scopes, userId: user.id, clientId })) return;
-    return refuseAuthorization(ctx, params, { json: true });
+    const reason = !scopes
+      ? "client_unreadable"
+      : unreadable
+        ? "session_unreadable"
+        : !user
+          ? "signed_out"
+          : reasonFor({ scopes, userId: user.id, clientId });
+    if (reason === null) return;
+    return refuseAuthorization(ctx, params, { json: true, path: "/oauth2/consent", reason, scopes });
   }
 
   /** @param {any} ctx */
@@ -444,14 +571,31 @@ export function practiceScopePlugin({
         return;
       }
     } catch {
-      // Could not read what the provider would issue: not a pass.
+      // Could not read what the provider would issue: not a pass. The grant's client is unknown: a body `client_id` is
+      // the caller's own claim, not yet verified, so it is never taken for the grant's client.
+      report({
+        path: "/oauth2/token",
+        reason: "store_unreadable",
+        outcome: "unavailable",
+        clientId: UNKNOWN_CLIENT,
+      });
       throw new APIError(
         "SERVICE_UNAVAILABLE",
         { error: "temporarily_unavailable", error_description: "Please try again." },
         NO_STORE,
       );
     }
-    if (!allowed(use)) throw badRequest();
+    const reason = reasonFor(use);
+    if (reason !== null) {
+      report({
+        path: "/oauth2/token",
+        reason,
+        outcome: "bad_request",
+        scopes: use.scopes,
+        clientId: use.clientId,
+      });
+      throw badRequest();
+    }
   }
 
   return {

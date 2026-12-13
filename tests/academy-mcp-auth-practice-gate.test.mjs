@@ -7,11 +7,15 @@ import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 import { bootLoadedAllowlistFixture } from "./helpers/pilot-allowlist-fixture.mjs";
 import { FENCE_SQL } from "./helpers/oauth-fence-stamp.mjs";
 import {
+  REFUSAL_REASONS,
   allowsPracticeScopes,
   matchesRegisteredRedirect,
+  practiceRefusalReason,
   practiceScopePlugin,
+  refusalEntry,
   storedTokenId,
 } from "../server/academy/practice-gate.mjs";
+import { formatLogLine } from "../server/academy/runtime-report.mjs";
 import { readPilotConfig, DAY } from "../server/academy/pilot-config.mjs";
 import { REVIEWER_EMAIL, REVIEWER_ID } from "../server/academy/reviewer.mjs";
 import { hashPassword } from "better-auth/crypto";
@@ -1326,4 +1330,386 @@ test("R26: with the question list missing or invalid, authorize gives the pilot 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// ------------------------------------------------------------------------- the refusal log line
+
+// Controls: drop a report() call in practice-gate.mjs (that point's rows fail), or put the user id or the redirect URI
+// into refusalEntry (the secrets check fails).
+test("every refusal writes one practice_scope_refused line with its point, reason and outcome, and nothing private", async () => {
+  const USER = "u1-private-user-id";
+  const pilot = readPilotConfig({ ...base, ACADEMY_MCP_PILOT_USER: USER });
+  const SECRETS = [
+    USER,
+    "intruder-private-id",
+    "the-code-value",
+    "the-refresh-value",
+    "127.0.0.1:9",
+    "st-secret",
+  ];
+  const client = { redirectUris: ["http://127.0.0.1:9/cb"] };
+  const down = async () => {
+    throw new Error("db down");
+  };
+  /** @param {{ user?: string | null, getUser?: () => Promise<any>, flags?: any, now?: Date, config?: any }} [o] */
+  const gate = ({
+    user = USER,
+    getUser,
+    flags = { read: true, write: true },
+    now = NOW,
+    config = pilot,
+  } = {}) => {
+    /** @type {Record<string, unknown>[]} */
+    const lines = [];
+    const hook = practiceScopePlugin({
+      pilot: config,
+      flags,
+      getUser: getUser ?? (async () => (user === null ? null : { id: user })),
+      getIssuer: () => "http://localhost:8080/api/auth",
+      now: () => now,
+      log: (entry) => lines.push(entry),
+    }).hooks.before[0];
+    return { hook, lines };
+  };
+  /** @param {any} query @param {any} [findOne] */
+  const authorize = (query, findOne = async () => client) => ({
+    path: "/oauth2/authorize",
+    method: "GET",
+    query: { client_id: CHATGPT, redirect_uri: "http://127.0.0.1:9/cb", state: "st-secret", ...query },
+    headers: new Headers(),
+    context: { options: { plugins: [] }, adapter: { findOne } },
+  });
+  /** @param {string} oauthQuery @param {any} [findOne] */
+  const consent = (oauthQuery, findOne = async () => client) => ({
+    path: "/oauth2/consent",
+    body: { accept: true, oauth_query: oauthQuery },
+    headers: new Headers(),
+    context: { options: { plugins: [] }, adapter: { findOne } },
+  });
+  const consentQuery = (/** @type {Record<string, string>} */ extra = {}) =>
+    new URLSearchParams({
+      client_id: CHATGPT,
+      redirect_uri: "http://127.0.0.1:9/cb",
+      scope: "academy:progress.read academy:practice.read",
+      state: "st-secret",
+      ...extra,
+    }).toString();
+  const refreshRow = { userId: "intruder-private-id", clientId: CHATGPT, scopes: ["academy:practice.read"] };
+  /** @param {any} findOne */
+  const token = (findOne) => ({
+    path: "/oauth2/token",
+    body: { grant_type: "refresh_token", refresh_token: "the-refresh-value" },
+    headers: new Headers(),
+    context: { adapter: { findOne }, internalAdapter: { findVerificationValue: findOne } },
+  });
+  const READ = "academy:progress.read academy:practice.read";
+  const AFTER = new Date("2027-03-01T00:00:00Z");
+  const BEFORE_W = new Date("2027-01-09T12:00:00Z");
+
+  const cases = [
+    // [label, gate options, ctx, expected entry (without level, msg)]
+    [
+      "authorize, another user",
+      { user: "intruder-private-id" },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "not_pilot",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "authorize, read off",
+      { flags: { read: false, write: false } },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "read_off",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      // A pilot value missing or invalid: every refusal says so, not outside_window.
+      "authorize, pilot values invalid",
+      {
+        config: readPilotConfig({
+          ...base,
+          ACADEMY_MCP_PILOT_USER: USER,
+          ACADEMY_MCP_PILOT_START: "not-a-day",
+        }),
+      },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "pilot_invalid",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "authorize, after the window",
+      { now: AFTER },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "outside_window",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "authorize, write before W",
+      { now: BEFORE_W },
+      authorize({ scope: `${READ} academy:practice.write` }),
+      {
+        path: "/oauth2/authorize",
+        code: "write_off",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read", "academy:practice.write"],
+      },
+    ],
+    [
+      "authorize, unregistered redirect",
+      { user: "intruder-private-id" },
+      authorize({ scope: READ }, async () => ({ redirectUris: ["https://elsewhere.example/cb"] })),
+      {
+        path: "/oauth2/authorize",
+        code: "not_pilot",
+        outcome: "bad_request",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "authorize, repeated scope",
+      {},
+      authorize({ scope: [READ, READ] }),
+      { path: "/oauth2/authorize", code: "ambiguous_request", outcome: "bad_request", client: CHATGPT },
+    ],
+    [
+      "authorize, unknown client",
+      { user: "intruder-private-id" },
+      authorize({ scope: READ, client_id: "some-operator-client" }),
+      {
+        path: "/oauth2/authorize",
+        code: "not_pilot",
+        outcome: "redirect",
+        client: "unknown:len20",
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "authorize, session unreadable",
+      { getUser: down },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "session_unreadable",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "consent, another user",
+      { user: "intruder-private-id" },
+      consent(consentQuery()),
+      {
+        path: "/oauth2/consent",
+        code: "not_pilot",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "consent, signed out",
+      { user: null },
+      consent(consentQuery()),
+      {
+        path: "/oauth2/consent",
+        code: "signed_out",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "consent, session unreadable",
+      { getUser: down },
+      consent(consentQuery()),
+      {
+        path: "/oauth2/consent",
+        code: "session_unreadable",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "consent, client unreadable",
+      {},
+      // The first lookup (the registered scopes an empty query stands for) fails; the redirect's own lookup reads.
+      consent(
+        consentQuery({ scope: "" }),
+        (() => {
+          let calls = 0;
+          return async () => {
+            calls += 1;
+            if (calls === 1) throw new Error("db down");
+            return client;
+          };
+        })(),
+      ),
+      { path: "/oauth2/consent", code: "client_unreadable", outcome: "redirect", client: CHATGPT },
+    ],
+    [
+      "consent, repeated client_id",
+      {},
+      consent(`${consentQuery()}&client_id=another`),
+      { path: "/oauth2/consent", code: "ambiguous_request", outcome: "bad_request", client: "repeated" },
+    ],
+    [
+      "token, another user's refresh token",
+      {},
+      token(async () => refreshRow),
+      {
+        path: "/oauth2/token",
+        code: "not_pilot",
+        outcome: "bad_request",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      "token, store unreadable",
+      {},
+      token(down),
+      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "unknown" },
+    ],
+    [
+      // The body's client_id is the caller's unverified claim: never taken for the grant's client.
+      "token, store unreadable, a client named in the body",
+      {},
+      {
+        ...token(down),
+        body: { grant_type: "refresh_token", refresh_token: "the-refresh-value", client_id: CHATGPT },
+      },
+      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "unknown" },
+    ],
+  ];
+  /**
+   * How the gate answered, read from what it returned or threw: the outcome the line must name.
+   * @param {() => Promise<any>} run
+   */
+  const answered = async (run) => {
+    /** @type {any} */
+    let result;
+    try {
+      result = await run();
+    } catch (err) {
+      const e = /** @type {any} */ (err);
+      const location = new Headers(e?.headers).get("location");
+      // A redirect is a 302 with the error in its Location; any other status carrying one is not.
+      if (location && e?.statusCode !== 302) return `threw:${e?.statusCode}:location`;
+      if (location) {
+        const error = new URLSearchParams(
+          location.includes("#") ? location.split("#")[1] : new URL(location).search,
+        ).get("error");
+        return error === "invalid_scope" ? "redirect" : `redirect:${error}`;
+      }
+      if (e?.statusCode === 400 && e?.body?.error === "invalid_scope") return "bad_request";
+      if (e?.statusCode === 503 && e?.body?.error === "temporarily_unavailable") return "unavailable";
+      return `threw:${e?.statusCode}:${e?.body?.error}`;
+    }
+    if (result?.redirect === true && new URL(result.url).searchParams.get("error") === "invalid_scope") {
+      return "redirect";
+    }
+    return `returned:${JSON.stringify(result)}`;
+  };
+  for (const [label, options, ctx, expected] of /** @type {any[]} */ (cases)) {
+    const { hook, lines } = gate(options);
+    // The answer itself is the one the line names: a refusal that logs but goes on, or answers with another status,
+    // fails here.
+    assert.equal(await answered(() => hook.handler(ctx)), expected.outcome, label);
+    assert.deepEqual(lines, [{ level: "warn", msg: "practice_scope_refused", ...expected }], label);
+    // Every line passes the fixed-key writer, and says nothing private.
+    const line = formatLogLine(lines[0]);
+    for (const secret of SECRETS) assert.equal(line.includes(secret), false, `${label}: ${secret}`);
+  }
+
+  // A request that goes on writes nothing: the pilot's own read, a baseline request, a declined consent.
+  for (const [label, ctx] of /** @type {Array<[string, any]>} */ ([
+    ["the pilot's authorize", authorize({ scope: READ })],
+    ["a baseline authorize", authorize({ scope: "academy:progress.read" })],
+    ["the pilot's consent", consent(consentQuery())],
+    [
+      "a declined consent",
+      { ...consent(consentQuery()), body: { accept: false, oauth_query: consentQuery() } },
+    ],
+  ])) {
+    const { hook, lines } = gate();
+    await hook.handler(ctx);
+    assert.deepEqual(lines, [], label);
+  }
+
+  // A log writer that throws never changes the answer.
+  const throwing = practiceScopePlugin({
+    pilot,
+    flags: { read: true, write: true },
+    getUser: async () => ({ id: "intruder-private-id" }),
+    getIssuer: () => "http://localhost:8080/api/auth",
+    now: () => NOW,
+    log: () => {
+      throw new Error("log down");
+    },
+  }).hooks.before[0];
+  await assert.rejects(
+    () => throwing.handler(authorize({ scope: READ })),
+    (/** @type {any} */ err) =>
+      new URL(new Headers(err.headers).get("location") ?? "x:").searchParams.get("error") === "invalid_scope",
+  );
+});
+
+test("the refusal reason agrees with the decision, and its entry keeps to fixed vocabularies", () => {
+  const pilot = readPilotConfig(base);
+  for (const scope of ["academy:progress.read", "academy:practice.read", "academy:practice.write"]) {
+    for (const userId of ["u1", "u2"]) {
+      for (const now of [NOW, new Date("2027-01-09T12:00:00Z"), new Date("2027-03-01T00:00:00Z")]) {
+        for (const flags of [
+          { read: true, write: true },
+          { read: true, write: false },
+          { read: false, write: false },
+        ]) {
+          const request = { scopes: scope.split(" "), userId, clientId: CHATGPT };
+          const reason = practiceRefusalReason(request, { pilot, flags, now });
+          assert.equal(reason === null, allowsPracticeScopes(request, { pilot, flags, now }), scope);
+          if (reason !== null) assert.ok(REFUSAL_REASONS.includes(reason), reason);
+        }
+      }
+    }
+  }
+  const entry = refusalEntry({
+    path: "/elsewhere",
+    reason: "made-up",
+    outcome: "bad_request",
+    scopes: ["academy:practice.write", "invented:scope", "academy:practice.write"],
+    clientId: "https://example.com/private-client.json",
+  });
+  assert.deepEqual(entry, {
+    level: "warn",
+    msg: "practice_scope_refused",
+    path: "other",
+    code: "other",
+    outcome: "bad_request",
+    client: "unknown-url:len39",
+    scopes: ["academy:practice.write"],
+  });
 });

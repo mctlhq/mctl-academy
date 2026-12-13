@@ -49,6 +49,9 @@ const ALLOWED_KEYS = new Set([
   "client_auth",
   "fields",
   "request",
+  // practice_scope_refused (practice-gate.mjs): the practice scopes a refused
+  // grant or token asked for, only names of the fixed practice set.
+  "scopes",
 ]);
 
 /** @param {Record<string, unknown>} entry */
