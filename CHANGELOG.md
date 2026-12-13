@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.165](https://github.com/mctlhq/mctl-academy/compare/0.1.164...0.1.165) (2026-12-13)
+
+
+### Bug Fixes
+
+* **mcp:** keep Retry after the recheck and drop late reads ([2d21c7f](https://github.com/mctlhq/mctl-academy/commit/2d21c7f14504d46de138440526dffe20c1fdf165))
+* **mcp:** read the session after a write of unknown outcome ([71c3432](https://github.com/mctlhq/mctl-academy/commit/71c34322bdb03ff739d826458a977c83935f5015))
+* **mcp:** read the session after an unknown write (view 1.5.0) ([bbf6d70](https://github.com/mctlhq/mctl-academy/commit/bbf6d70c98eecfb7663fdf020eb4b6b1572afe77))
+* **mcp:** reconnect on a text-only auth refusal and keep focus ([e91febc](https://github.com/mctlhq/mctl-academy/commit/e91febc10a9a70829e5d0f9f4eb3d77abaab04c8))
+
 ## [0.1.164](https://github.com/mctlhq/mctl-academy/compare/0.1.163...0.1.164) (2026-12-12)
 
 
