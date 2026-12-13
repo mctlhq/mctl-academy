@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { MFooter } from "@mctlhq/ui";
 import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
 
 // Track E1 (production plan): surface the privacy policy in the UI —
@@ -7,9 +6,8 @@ import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
 // now opens the site's own /privacy page, which shows PRIVACY.md as written.
 // Support opens /support, which says where to report a problem.
 const links = [
-  { label: "MCTL", href: "https://mctl.ai" },
   { label: "Docs", href: "https://docs.mctl.ai" },
-  { label: "Telegram MCP", href: "https://tg.mctl.ai" },
+  { label: "Contact", href: "https://mctl.ai/contact/" },
   { label: "Privacy", href: PRIVACY_PATH },
   { label: "Terms", href: TERMS_PATH },
   { label: "Support", href: SUPPORT_PATH },
@@ -22,7 +20,12 @@ const links = [
   <!-- The disclaimer closes the footer, under the copyright line and on the
        same surface, instead of floating above the footer's top border. -->
   <div class="app-footer-safe">
-    <MFooter :links="links" copyright="mctl Academy" />
+    <footer class="mx-foot">
+      <small>© 2026 MCTL</small>
+      <nav aria-label="MCTL footer">
+        <a v-for="link in links" :key="link.href" :href="link.href">{{ link.label }}</a>
+      </nav>
+    </footer>
     <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
       mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
       vendor.
@@ -36,11 +39,11 @@ const links = [
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   /* The footer's own surface, so the disclaimer below it reads as part of it. */
-  background: color-mix(in srgb, var(--surface-elevated) 85%, transparent);
+  background: var(--mx-paper);
 }
 
 /* The disclaimer takes over the footer's bottom spacing. */
-.app-footer-safe :deep(.m-footer) {
+.app-footer-safe .mx-foot {
   padding-block-end: 20px;
 }
 

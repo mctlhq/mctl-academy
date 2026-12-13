@@ -1,0 +1,43 @@
+html.mx-site {
+  --font-display: var(--mx-type);
+  --font-body: var(--mx-type);
+  --surface-bg: var(--mx-paper);
+  --surface-fg: var(--mx-ink);
+  --surface-fg-muted: var(--mx-muted);
+  --surface-line: var(--mx-line);
+}
+/* The course bar remains sticky while the global header scrolls away. */
+.app-shell .mx-head {
+  position: relative;
+  z-index: 1;
+}
+.app-shell .app-nav .app-brand {
+  font: 630 1.05rem/1.2 var(--mx-type);
+  letter-spacing: normal;
+}
+.app-shell .app-nav .mctl-site-header__inner {
+  width: var(--mx-width);
+  padding-inline: 0;
+}
+.app-shell .mx-bar .mx-switch button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.app-nav .app-nav-link {
+  white-space: nowrap;
+}
+@media (min-width: 981px) and (max-width: 1250px) {
+  .app-shell .app-nav .mctl-site-header__inner,
+  .app-shell .app-nav .mctl-site-nav {
+    gap: 0.6rem;
+  }
+  .app-shell .app-nav .app-nav-link {
+    font-size: 0.82rem;
+  }
+  .app-shell .app-nav .course-select {
+    width: 8rem;
+  }
+  .app-shell .app-nav .streak {
+    display: none;
+  }
+}

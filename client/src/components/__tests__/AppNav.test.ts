@@ -102,9 +102,10 @@ describe("AppNav component", () => {
     const router = createRouter({ history: createMemoryHistory(), routes });
     const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
 
-    expect(wrapper.get("header").classes()).toEqual(
+    expect(wrapper.get(".app-nav").classes()).toEqual(
       expect.arrayContaining(["mctl-site-header", "mctl-site-header--app", "mctl-site-header--drawer-wide"]),
     );
+    expect(wrapper.findAll(".mx-head [data-mx-theme]")).toHaveLength(2);
     const burger = wrapper.get(".mctl-site-burger");
     expect(burger.attributes("aria-controls")).toBe(wrapper.get(".mctl-site-nav").attributes("id"));
     expect(burger.attributes("aria-expanded")).toBe("false");
@@ -120,7 +121,7 @@ describe("AppNav component", () => {
       global: { plugins: [router] },
       attachTo: document.body,
     });
-    const header = wrapper.get("header");
+    const header = wrapper.get(".app-nav");
     const burger = wrapper.get(".mctl-site-burger");
 
     await burger.trigger("click");
@@ -161,10 +162,10 @@ describe("AppNav component", () => {
       const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
       expect(queries).toContain("(min-width: 981px)");
       await wrapper.get(".mctl-site-burger").trigger("click");
-      expect(wrapper.get("header").attributes("data-nav-open")).toBeDefined();
+      expect(wrapper.get(".app-nav").attributes("data-nav-open")).toBeDefined();
       listener?.({ matches: true } as MediaQueryListEvent);
       await wrapper.vm.$nextTick();
-      expect(wrapper.get("header").attributes("data-nav-open")).toBeUndefined();
+      expect(wrapper.get(".app-nav").attributes("data-nav-open")).toBeUndefined();
       wrapper.unmount();
     } finally {
       window.matchMedia = original;
@@ -190,7 +191,7 @@ describe("AppNav component", () => {
     try {
       const router = createRouter({ history: createMemoryHistory(), routes });
       const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
-      const header = () => wrapper.get("header");
+      const header = () => wrapper.get(".app-nav");
       scrollTo(400);
       await wrapper.vm.$nextTick();
       expect(header().attributes("data-switcher-collapsed")).toBeDefined();

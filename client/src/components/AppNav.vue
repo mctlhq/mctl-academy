@@ -64,7 +64,10 @@ async function onCourseChange(next: string) {
   if (!setCourse(next)) revert();
 }
 function toggleTheme() {
-  const next = theme.value === "dark" ? "light" : "dark";
+  chooseTheme(theme.value === "dark" ? "light" : "dark");
+}
+
+function chooseTheme(next: "dark" | "light") {
   setTheme(next);
   theme.value = next;
 }
@@ -151,6 +154,105 @@ const links = [
 </script>
 
 <template>
+  <header class="mx-head">
+    <div class="mx-bar">
+      <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
+      <nav class="mx-links" aria-label="MCTL">
+        <button type="button" popovertarget="mx-apps" class="mx-wide">
+          Apps
+          <svg
+            width="16"
+            height="16"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu">
+          <svg
+            width="22"
+            height="22"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 7h18M3 12h18M3 17h18" />
+          </svg>
+        </button>
+        <div id="mx-apps" class="mx-picker" popover="auto">
+          <a href="https://tg.mctl.ai/">Telegram</a>
+          <a href="https://alice.mctl.ai/en/">Alice</a>
+          <a href="https://gm.mctl.ai/">Job Feed</a>
+          <a href="https://academy.mctl.ai/" aria-current="true">Academy</a>
+          <div class="mx-more">
+            <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a>
+            <a href="https://docs.mctl.ai/">Docs</a>
+          </div>
+        </div>
+        <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a>
+        <a href="https://docs.mctl.ai/">Docs</a>
+      </nav>
+      <div class="mx-tools">
+        <div class="mx-switch" role="group" aria-label="Theme">
+          <button
+            type="button"
+            class="theme-toggle"
+            data-mx-theme="light"
+            :aria-pressed="theme === 'light'"
+            @click="chooseTheme('light')"
+            aria-label="Light theme"
+          >
+            <svg
+              width="18"
+              height="18"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="theme-toggle"
+            data-mx-theme="dark"
+            :aria-pressed="theme === 'dark'"
+            @click="chooseTheme('dark')"
+            aria-label="Dark theme"
+          >
+            <svg
+              width="18"
+              height="18"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
   <header
     ref="header"
     class="mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide app-nav"
@@ -158,10 +260,7 @@ const links = [
     :data-switcher-collapsed="switcherCollapsed ? '' : null"
   >
     <div class="mctl-site-container mctl-site-header__inner">
-      <RouterLink to="/" class="mctl-site-brand app-brand" aria-label="mctl Academy home"
-        ><span class="mctl-site-brand__accent">M</span><span class="app-brand-rest">CTL</span
-        ><span class="app-brand-suffix">&nbsp;academy</span></RouterLink
-      >
+      <RouterLink to="/" class="mctl-site-brand app-brand" aria-label="mctl Academy home">Academy</RouterLink>
       <div
         ref="switcherRow"
         class="mctl-site-header__context mctl-site-header__context--select app-nav-context"
@@ -230,22 +329,6 @@ const links = [
           <span aria-hidden="true">●</span> Practiced {{ streak }} {{ streak === 1 ? "day" : "days" }} in a
           row
         </span>
-        <button
-          type="button"
-          class="theme-toggle"
-          :aria-label="`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`"
-          @click="toggleTheme"
-        >
-          <svg v-if="theme === 'dark'" aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3.5" />
-            <path
-              d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"
-            />
-          </svg>
-          <svg v-else aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" />
-          </svg>
-        </button>
         <UserNav :user="user" :loading="loading" />
         <button
           ref="burger"
@@ -357,34 +440,6 @@ const links = [
   color: var(--status-ok);
 }
 
-.theme-toggle {
-  display: inline-grid;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-md);
-  background: transparent;
-  color: var(--surface-fg-muted);
-  cursor: pointer;
-}
-
-.theme-toggle:hover {
-  border-color: var(--surface-line-strong);
-  color: var(--surface-fg);
-}
-
-.theme-toggle svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
-}
-
 @media (max-width: 1120px) {
   .streak {
     display: none;
@@ -393,7 +448,7 @@ const links = [
 
 /* 44px touch targets through tablet width. */
 @media (max-width: 980px) {
-  .theme-toggle,
+  .mx-switch .theme-toggle,
   .mctl-site-burger,
   .app-nav-link,
   .user-nav-signed-in :deep(summary),
