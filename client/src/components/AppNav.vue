@@ -114,24 +114,30 @@ function focusDirectoryTrigger() {
     ?.focus();
 }
 
-// A layout change can blur a hidden control before matchMedia fires.
-// A normal Tab or click has a visible source or a destination of its own.
+// The disappearing element may still have focus at the media event, or
+// the browser can blur it first. Handle either order, including the links
+// nested in the mobile directory. Ordinary dismissal must not steal focus.
 function restoreHiddenControl(event: FocusEvent) {
-  const target = event.target;
-  if (event.relatedTarget || !(target instanceof HTMLElement) || target.getClientRects().length) return;
-  if (target.matches('.mx-head [popovertarget="mx-apps"], .mx-links > a')) {
-    focusDirectoryTrigger();
+  if (!event.relatedTarget && event.target instanceof HTMLElement && !event.target.getClientRects().length) {
+    restoreDirectoryFocus(event.target);
   }
+}
+
+function restoreDirectoryFocus(target: Element | null) {
+  const menu = document.getElementById("mx-apps");
+  const open = menu?.hidePopover && menu.matches(":popover-open");
+  const inside = open && menu.contains(target);
+  const trigger = target?.matches('.mx-head [popovertarget="mx-apps"]');
+  const hiddenLink = target?.matches(".mx-links > a") && !target.getClientRects().length;
+  if (inside || trigger || hiddenLink) focusDirectoryTrigger();
 }
 
 function closeOnLayoutChange() {
   const menu = document.getElementById("mx-apps");
-  if (!menu?.hidePopover || !menu.matches(":popover-open")) return;
-  const restore =
-    menu.contains(document.activeElement) || document.activeElement?.matches('[popovertarget="mx-apps"]');
-  menu.hidePopover();
-  if (restore) focusDirectoryTrigger();
+  restoreDirectoryFocus(document.activeElement);
+  if (menu?.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
 }
+
 function dismissDirectory(event: FocusEvent) {
   const menu = document.getElementById("mx-apps");
   const target = event.target;
