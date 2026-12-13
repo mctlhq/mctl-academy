@@ -24,7 +24,9 @@
  * no learner id, client id, argument, question, answer, receipt or token (R28). It is written by the handler, by the
  * router's step-up (`insufficient_scope`), when the step-up cannot read the consent (`unavailable`), and by the step-up
  * for a call whose arguments fail the tool's input schema (`invalid_params`): the SDK refuses such a call before the
- * handler runs, so the step-up checks the same schema object against the same arguments to write its line.
+ * handler runs, so the step-up checks the same schema object against the same arguments to write its line. A line with
+ * outcome `error` (an unmapped failure) also carries `errorClass` and, when there is one, `errorCode` (see errorFields):
+ * enough to tell a database fault from a bug, and never the message, which may quote data.
  */
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "../catalog.mjs";
@@ -136,6 +138,45 @@ const failed = () => ({
   content: [{ type: /** @type {const} */ ("text"), text: "The request could not be completed." }],
 });
 
+/** An error class name: letters only, ending in Error or Exception (TypeError, DatabaseError, AbortError). */
+const ERROR_CLASS = /^([A-Z][A-Za-z]{0,48})?(Error|Exception)$/;
+/**
+ * The codes of the three vocabularies the server's dependencies throw: a SQLSTATE (pg, five characters of digits and
+ * capitals, `40001`, `57P01`), a POSIX errno name (Node's system errors, `ECONNRESET`), and Node's own `ERR_` codes.
+ */
+const ERROR_CODE = /^([0-9A-Z]{5}|E[A-Z]{2,15}|ERR_[A-Z][A-Z0-9_]{0,60})$/;
+
+/**
+ * What the timing line may say about an unmapped failure.
+ *
+ *   errorClass  the class name when it reads as an error class (ERROR_CLASS); `other` for any other class, so a
+ *               constructor named from data cannot pass; for a thrown primitive, its `typeof`; `unknown` when the
+ *               object cannot be read (a throwing getter or Proxy, which must not turn the fixed refusal into a crash)
+ *   errorCode   the exception's `code` only when it belongs to one of the ERROR_CODE vocabularies; else absent
+ *
+ * Never the message, a detail, or any other field: those may quote data (R28).
+ * @param {unknown} err
+ * @returns {{ errorClass: string, errorCode?: string }}
+ */
+export function errorFields(err) {
+  let errorClass = "unknown";
+  /** @type {string | undefined} */
+  let errorCode;
+  try {
+    if (err === null || typeof err !== "object") {
+      errorClass = typeof err;
+    } else {
+      const name = err.constructor?.name;
+      errorClass = typeof name === "string" && ERROR_CLASS.test(name) ? name : "other";
+    }
+    const code = /** @type {any} */ (err)?.code;
+    if (typeof code === "string" && ERROR_CODE.test(code)) errorCode = code;
+  } catch {
+    // Leave what was read.
+  }
+  return errorCode === undefined ? { errorClass } : { errorClass, errorCode };
+}
+
 /**
  * The results the view draws: the summary, and per item its position, status, outcome and stem. The options, the key,
  * the explanations and the sources of the full projection are dropped.
@@ -234,14 +275,18 @@ export function createPracticeMcp({
     return w.count <= LEARNER_LIMIT.max;
   }
 
-  /** @param {string} tool @param {string} outcome @param {number} started */
-  const timing = (tool, outcome, started) =>
+  /**
+   * @param {string} tool @param {string} outcome @param {number} started
+   * @param {ReturnType<typeof errorFields>} [fault] only for outcome `error`
+   */
+  const timing = (tool, outcome, started, fault) =>
     log(
       JSON.stringify({
         event: PILOT_TIMING_EVENT,
         tool,
         outcome,
         ms: Math.round(performance.now() - started),
+        ...fault,
       }),
     );
 
@@ -400,8 +445,8 @@ export function createPracticeMcp({
         const code = result.isError ? (result.structuredContent?.error?.code ?? "busy") : "ok";
         timing(name, code, started);
         return result;
-      } catch {
-        timing(name, "error", started);
+      } catch (err) {
+        timing(name, "error", started, errorFields(err));
         return failed();
       }
     };
