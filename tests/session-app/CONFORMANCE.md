@@ -43,7 +43,16 @@ response may hide a recorded answer that only Retry replays: a changed or finish
 unchanged one gives Retry the fresh receipt (the receipt is not part of the action hash). The read is made once per
 unknown outcome and is ignored if the learner acted meanwhile; a failed read changes nothing. A text-only authorization refusal, of a write or of the read, asks to reconnect. The 1.4.0 cases and eight
 1.5.0 cases run on it (`client/src/__tests__/sessionWidget15.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.5.0; 1.2.0 to 1.4.0 stay pinned in their files.
+View 1.6.0 (served by /mcp/me from the next release after 0.1.166): `tests/session-app/session-widget-1.6.0.html`, URI
+`ui://academy/session/1.6.0`, SHA-256 `cdbab7a343d4e9fa35b9fce27751d1e094f6bfd040bf089c8bdfcc370bbd23b6` (45,041 B raw,
+10,926 B gzip; same budgets). It is 1.5.0 plus one reading: a result without `isError` whose `structuredContent`
+carries `error` is the typed refusal it already read as an error (`classify`, and a delivered result in
+`fromDelivered`); the error shape is still read. The server answers every refusal but authorization that way (#746
+`design.md`, amendment of 2026-12-13, mctlhq/mctl-gitops#3395), because ChatGPT hands the view no `structuredContent`
+of an error result. Two comments were shortened to stay inside the raw budget. The 1.5.0 cases and seven 1.6.0 cases
+run on it (`client/src/__tests__/sessionWidget16.test.ts`); two cases on 1.5.0 pin the amendment's claim that a cached
+1.5.0 never shows a refusal answered as a result as a recorded answer.
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.6.0; 1.2.0 to 1.5.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

@@ -371,7 +371,7 @@
           const data = isObj(res) ? res.structuredContent : null;
           if (!isObj(data)) return { t: authContent(res) ? "auth" : busyContent(res) ? "busy" : "lost" };
           const meta = isObj(res._meta) ? res._meta : {};
-          if (res.isError === true) {
+          if (res.isError === true || isObj(data.error)) {
             const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
             if (code === null) return { t: "lost" };
             if (AUTH_CODES.includes(code)) return { t: "auth" };
@@ -417,12 +417,13 @@
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
           const none = isObj(data) && data.snapshot === null;
-          if (isObj(params) && (params.isError === true || none)) {
-            const code = none ? "not_found" : isObj(data) && isObj(data.error) ? data.error.code : null;
+          const err = isObj(data) && isObj(data.error);
+          if (isObj(params) && (params.isError === true || none || err)) {
+            const code = none ? "not_found" : err ? data.error.code : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // With the course key: null is no open session, an error an unknown session id. Without it: another course.
+            // Course key: null is no open session, an error an unknown session id; no key: another course.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
@@ -829,7 +830,7 @@
           } catch {}
           const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
           if (!url || !canOpen) return plain();
-          // A button, not an anchor: no href, so no middle-click, new tab or drag opens the page around the host.
+          // A button, not an anchor: no href, so nothing opens the page around the host.
           const node = element("button", s.title, "src");
           node.type = "button";
           node.addEventListener("click", () => {
@@ -1186,7 +1187,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.5.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.6.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

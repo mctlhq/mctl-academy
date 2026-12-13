@@ -21,6 +21,7 @@ import { createThrowawayDb } from "./helpers/oauth-db.mjs";
 import { settle } from "./helpers/session-locks.mjs";
 import { syntheticBundle } from "./session-app/synthetic-bank.mjs";
 import { ERAS } from "./session-app/eras.mjs";
+import { succeeded } from "./helpers/session-result.mjs";
 
 const db = await createThrowawayDb();
 if (db.url) process.env.DATABASE_URL = db.url;
@@ -120,9 +121,9 @@ test(
       idempotencyKey: randomUUID(),
       size: 3,
     });
-    assert.notEqual(started.isError, true, JSON.stringify(started));
+    assert.ok(succeeded(started), JSON.stringify(started));
     const first = await call(client, "academy_submit_answer", submitArgs(started));
-    assert.notEqual(first.isError, true, JSON.stringify(first));
+    assert.ok(succeeded(first), JSON.stringify(first));
     assert.equal(first.structuredContent.replayed, false);
 
     // The submit is inside its transaction, past its bearer check, when the client revokes the access token through the
