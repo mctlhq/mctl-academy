@@ -1000,11 +1000,28 @@ test("an unmapped failure's timing fields are its class and a fixed-vocabulary c
     errorCode: "ECONNRESET",
   });
   assert.deepEqual(errorFields(new TypeError(secret)), { errorClass: "TypeError" });
-  // A code or a class name that is not of the fixed shape is dropped, not quoted.
-  assert.deepEqual(errorFields(Object.assign(new Error(secret), { code: secret })), { errorClass: "Error" });
-  assert.deepEqual(errorFields(Object.assign(new Error(), { code: 40001 })), { errorClass: "Error" });
-  const odd = Object.create({ constructor: { name: `${secret} with spaces` } });
-  assert.deepEqual(errorFields(odd), { errorClass: "unknown" });
+  assert.deepEqual(errorFields(Object.assign(new Error(), { code: "57P01" })), {
+    errorClass: "Error",
+    errorCode: "57P01",
+  });
+  assert.deepEqual(errorFields(Object.assign(new TypeError(), { code: "ERR_INVALID_ARG_TYPE" })), {
+    errorClass: "TypeError",
+    errorCode: "ERR_INVALID_ARG_TYPE",
+  });
+  // A code outside the three vocabularies is dropped, not quoted, even when it has an identifier's shape.
+  for (const code of [secret, "LEARNER_123", "learner", "EX", "ERR_", "4000", "400011", 40001]) {
+    assert.deepEqual(
+      errorFields(Object.assign(new Error(), { code })),
+      { errorClass: "Error" },
+      String(code),
+    );
+  }
+  // A class that does not read as an error class is `other`, never its name.
+  for (const name of [`${secret} with spaces`, "Learner123", "LearnerName", "Object", "error"]) {
+    const odd = Object.create({ constructor: { name } });
+    assert.deepEqual(errorFields(odd), { errorClass: "other" }, name);
+  }
+  assert.deepEqual(errorFields({ code: "40001" }), { errorClass: "other", errorCode: "40001" });
   // Something thrown that is not an object, and an object that throws when read.
   assert.deepEqual(errorFields(secret), { errorClass: "string" });
   assert.deepEqual(errorFields(undefined), { errorClass: "undefined" });

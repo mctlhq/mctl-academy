@@ -25,8 +25,7 @@
  * router's step-up (`insufficient_scope`), when the step-up cannot read the consent (`unavailable`), and by the step-up
  * for a call whose arguments fail the tool's input schema (`invalid_params`): the SDK refuses such a call before the
  * handler runs, so the step-up checks the same schema object against the same arguments to write its line. A line with
- * outcome `error` (an unmapped failure) also carries `errorClass`, the exception's class name, and `errorCode` when the
- * exception has a code of the fixed vocabularies (a SQLSTATE such as `40001`, a system code such as `ECONNRESET`):
+ * outcome `error` (an unmapped failure) also carries `errorClass` and, when there is one, `errorCode` (see errorFields):
  * enough to tell a database fault from a bug, and never the message, which may quote data.
  */
 import * as z from "zod";
@@ -139,13 +138,23 @@ const failed = () => ({
   content: [{ type: /** @type {const} */ ("text"), text: "The request could not be completed." }],
 });
 
-const ERROR_CLASS = /^[A-Za-z_$][\w$]{0,63}$/;
-const ERROR_CODE = /^[A-Z0-9_]{1,32}$/;
+/** An error class name: letters only, ending in Error or Exception (TypeError, DatabaseError, AbortError). */
+const ERROR_CLASS = /^([A-Z][A-Za-z]{0,48})?(Error|Exception)$/;
+/**
+ * The codes of the three vocabularies the server's dependencies throw: a SQLSTATE (pg, five characters of digits and
+ * capitals, `40001`, `57P01`), a POSIX errno name (Node's system errors, `ECONNRESET`), and Node's own `ERR_` codes.
+ */
+const ERROR_CODE = /^([0-9A-Z]{5}|E[A-Z]{2,15}|ERR_[A-Z][A-Z0-9_]{0,60})$/;
 
 /**
- * What the timing line may say about an unmapped failure: its class name and a code of a fixed vocabulary (pg's
- * SQLSTATE, Node's system codes), each only when it has the shape of one, so nothing of a message or of data can pass.
- * Reading a hostile object (a getter, a Proxy) must not turn the fixed refusal into a crash.
+ * What the timing line may say about an unmapped failure.
+ *
+ *   errorClass  the class name when it reads as an error class (ERROR_CLASS); `other` for any other class, so a
+ *               constructor named from data cannot pass; for a thrown primitive, its `typeof`; `unknown` when the
+ *               object cannot be read (a throwing getter or Proxy, which must not turn the fixed refusal into a crash)
+ *   errorCode   the exception's `code` only when it belongs to one of the ERROR_CODE vocabularies; else absent
+ *
+ * Never the message, a detail, or any other field: those may quote data (R28).
  * @param {unknown} err
  * @returns {{ errorClass: string, errorCode?: string }}
  */
@@ -154,8 +163,12 @@ export function errorFields(err) {
   /** @type {string | undefined} */
   let errorCode;
   try {
-    const name = err === null || typeof err !== "object" ? typeof err : err.constructor?.name;
-    if (typeof name === "string" && ERROR_CLASS.test(name)) errorClass = name;
+    if (err === null || typeof err !== "object") {
+      errorClass = typeof err;
+    } else {
+      const name = err.constructor?.name;
+      errorClass = typeof name === "string" && ERROR_CLASS.test(name) ? name : "other";
+    }
     const code = /** @type {any} */ (err)?.code;
     if (typeof code === "string" && ERROR_CODE.test(code)) errorCode = code;
   } catch {
