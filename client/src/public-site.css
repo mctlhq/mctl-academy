@@ -19,10 +19,6 @@ html.mx-site {
   width: var(--mx-width);
   padding-inline: 0;
 }
-.app-shell .mx-bar .mx-switch button {
-  min-height: 44px;
-  min-width: 44px;
-}
 .app-nav .app-nav-link {
   white-space: nowrap;
 }
