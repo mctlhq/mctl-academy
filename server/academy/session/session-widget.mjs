@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.6.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.7.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.6.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.7.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -33,12 +33,15 @@
  * `isError` whose `structuredContent` carries `error` as the typed refusal it already handled as an error. The server
  * answers every refusal but authorization that way (design.md, amendment of 2026-12-13), because ChatGPT hands the
  * view no `structuredContent` of an error result. The error shape is still read.
+ *
+ * 1.7.0 (pinned at tests/session-app/session-widget-1.7.0.html; 1.6.0 stays pinned there too) gives a `ui/open-link`
+ * the host never answers, after 10 s, the fallback of a refused one: the address is shown.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.6.0";
+export const SESSION_APP_URI = "ui://academy/session/1.7.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "cdbab7a343d4e9fa35b9fce27751d1e094f6bfd040bf089c8bdfcc370bbd23b6";
+export const SESSION_APP_SHA256 = "28a83fa72e74615c96be98a08e5f4b46ab5f0520396125d39b244d8bf9103888";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

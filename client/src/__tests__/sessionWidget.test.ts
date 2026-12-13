@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV16 = viewFile === "session-widget-1.6.0.html";
+const isV17 = viewFile === "session-widget-1.7.0.html";
+const isV16 = isV17 || viewFile === "session-widget-1.6.0.html";
 const isV15 = isV16 || viewFile === "session-widget-1.5.0.html";
 const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
 const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
@@ -489,6 +490,19 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     await answer(open, { isError: true });
     expect(document.querySelector("#view button.src")).toBeNull();
     expect(page()).toContain("https://example.test/doc");
+  });
+
+  it.runIf(isV17)("an unanswered source link leaves its address to copy", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
+    vi.useFakeTimers();
+    document.querySelector<HTMLButtonElement>("#view button.src")!.click();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(document.querySelector("#view button.src")).toBeNull();
+    expect(page()).toContain("https://example.test/doc");
+    vi.useRealTimers();
   });
 
   it("without openLinks: no link, the address is shown", async () => {
@@ -1291,6 +1305,31 @@ describe("T8: host capabilities", () => {
     await answer(open, { isError: true });
     expect(button("Open https://academy.mctl.ai/practice?course=course-one")).toBeDefined();
   });
+
+  it.runIf(isV17)(
+    "shows the address when the host never answers the link, and not after an accepted one",
+    async () => {
+      vi.useFakeTimers();
+      const address = "Open https://academy.mctl.ai/practice?course=course-one";
+      for (const accepted of [false, true]) {
+        const sent = await boot();
+        deliver({ snapshot: snapshot() }, {});
+        button("Open practice in Academy")!.click();
+        if (accepted)
+          await answer(
+            sent.find((m) => m.method === "ui/open-link")!,
+            {},
+          );
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(button("Open practice in Academy")).toBeDefined();
+        await vi.advanceTimersByTimeAsync(1);
+        await flushPromises();
+        expect(button(address) !== undefined).toBe(!accepted);
+        teardown();
+      }
+      vi.useRealTimers();
+    },
+  );
 
   it("never builds a link from a course id that is not a course slug", async () => {
     await boot();

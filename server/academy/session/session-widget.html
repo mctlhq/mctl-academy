@@ -810,15 +810,16 @@
           byId("status").textContent = message || "";
         }
 
+        // A link the host never answers gets the same fallback as a refused one.
+        function follow(url, fail) {
+          const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
+          Promise.race([request("ui/open-link", { url }), late]).then((r) => r && r.isError && fail(), fail);
+        }
+
         function openLink(path, label) {
-          const node = button(label, () => {
-            const showUrl = () => {
-              node.textContent = "Open " + SITE + path;
-            };
-            request("ui/open-link", { url: SITE + path }).then((result) => {
-              if (result && result.isError) showUrl();
-            }, showUrl);
-          });
+          const node = button(label, () =>
+            follow(SITE + path, () => (node.textContent = "Open " + SITE + path)),
+          );
           return node;
         }
 
@@ -833,12 +834,7 @@
           // A button, not an anchor: no href, so nothing opens the page around the host.
           const node = element("button", s.title, "src");
           node.type = "button";
-          node.addEventListener("click", () => {
-            const showUrl = () => node.replaceWith(...plain());
-            request("ui/open-link", { url }).then((r) => {
-              if (r && r.isError) showUrl();
-            }, showUrl);
-          });
+          node.addEventListener("click", () => follow(url, () => node.replaceWith(...plain())));
           return [node];
         }
 
