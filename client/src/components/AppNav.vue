@@ -107,6 +107,16 @@ function closeNav(returnFocus = false) {
   navOpen.value = false;
   if (returnFocus) burger.value?.focus();
 }
+// The native return-focus target disappears when the header switches layout.
+function closeOnLayoutChange() {
+  const menu = document.getElementById("mx-apps");
+  if (!menu?.hidePopover || !menu.matches(":popover-open")) return;
+  menu.hidePopover();
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[popovertarget="mx-apps"]');
+  Array.from(buttons)
+    .find((button) => button.getClientRects().length)
+    ?.focus();
+}
 function dismissDirectory(event: FocusEvent) {
   const menu = document.getElementById("mx-apps");
   const target = event.target;
@@ -130,13 +140,16 @@ const wide =
 function onWide(e: MediaQueryListEvent) {
   if (e.matches) closeNav();
 }
+const directoryLayout = typeof window !== "undefined" ? window.matchMedia?.("(max-width: 960px)") : undefined;
 onMounted(() => {
+  directoryLayout?.addEventListener?.("change", closeOnLayoutChange);
   document.addEventListener("focusin", dismissDirectory);
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown);
   wide?.addEventListener("change", onWide);
 });
 onBeforeUnmount(() => {
+  directoryLayout?.removeEventListener?.("change", closeOnLayoutChange);
   document.removeEventListener("focusin", dismissDirectory);
   document.removeEventListener("keydown", onKeydown);
   document.removeEventListener("pointerdown", onPointerDown);
