@@ -88,6 +88,7 @@ const splitScopes = (value) => (typeof value === "string" ? value.split(/\s+/).f
  * Why a refusal was made, as its log line says (`code`):
  *
  *   read_off            the read phase is not in effect (a flag, the latch or the question list)
+ *   pilot_invalid       the pilot values are missing or invalid (their boot lines say which), so no pair exists
  *   outside_window      the pilot window is not open at this instant
  *   not_pilot           the user and client are not the pilot pair (or the client's origin is not yet allowed)
  *   write_off           `academy:practice.write` without the write flag or before W
@@ -99,6 +100,7 @@ const splitScopes = (value) => (typeof value === "string" ? value.split(/\s+/).f
  */
 export const REFUSAL_REASONS = Object.freeze([
   "read_off",
+  "pilot_invalid",
   "outside_window",
   "not_pilot",
   "write_off",
@@ -115,12 +117,13 @@ export const REFUSAL_REASONS = Object.freeze([
  * @param {{ scopes: string[], userId?: unknown, clientId?: unknown }} request
  * @param {{ pilot: ReturnType<typeof import("./pilot-config.mjs").readPilotConfig>,
  *           flags: { read: boolean, write: boolean }, now: Date }} deps
- * @returns {"read_off" | "outside_window" | "not_pilot" | "write_off" | null}
+ * @returns {"read_off" | "pilot_invalid" | "outside_window" | "not_pilot" | "write_off" | null}
  */
 export function practiceRefusalReason({ scopes, userId, clientId }, { pilot, flags, now }) {
   const practice = scopes.filter((s) => PRACTICE.has(s));
   if (practice.length === 0) return null;
   if (flags.read !== true) return "read_off";
+  if (pilot.valid === false) return "pilot_invalid";
   if (!pilot.isPilotPair({ userId, clientId }, now)) {
     return typeof pilot.inWindow === "function" && !pilot.inWindow(now) ? "outside_window" : "not_pilot";
   }
@@ -568,14 +571,13 @@ export function practiceScopePlugin({
         return;
       }
     } catch {
-      // Could not read what the provider would issue: not a pass. The grant's client is unknown, and a body without a
-      // `client_id` (a client authenticating by header) says nothing about it: never `absent`.
+      // Could not read what the provider would issue: not a pass. The grant's client is unknown: a body `client_id` is
+      // the caller's own claim, not yet verified, so it is never taken for the grant's client.
       report({
         path: "/oauth2/token",
         reason: "store_unreadable",
         outcome: "unavailable",
-        clientId:
-          typeof body.client_id === "string" && body.client_id !== "" ? body.client_id : UNKNOWN_CLIENT,
+        clientId: UNKNOWN_CLIENT,
       });
       throw new APIError(
         "SERVICE_UNAVAILABLE",

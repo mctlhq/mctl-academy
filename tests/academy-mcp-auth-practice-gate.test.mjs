@@ -1351,12 +1351,18 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
   const down = async () => {
     throw new Error("db down");
   };
-  /** @param {{ user?: string | null, getUser?: () => Promise<any>, flags?: any, now?: Date }} [o] */
-  const gate = ({ user = USER, getUser, flags = { read: true, write: true }, now = NOW } = {}) => {
+  /** @param {{ user?: string | null, getUser?: () => Promise<any>, flags?: any, now?: Date, config?: any }} [o] */
+  const gate = ({
+    user = USER,
+    getUser,
+    flags = { read: true, write: true },
+    now = NOW,
+    config = pilot,
+  } = {}) => {
     /** @type {Record<string, unknown>[]} */
     const lines = [];
     const hook = practiceScopePlugin({
-      pilot,
+      pilot: config,
       flags,
       getUser: getUser ?? (async () => (user === null ? null : { id: user })),
       getIssuer: () => "http://localhost:8080/api/auth",
@@ -1421,6 +1427,25 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
       {
         path: "/oauth2/authorize",
         code: "read_off",
+        outcome: "redirect",
+        client: CHATGPT,
+        scopes: ["academy:practice.read"],
+      },
+    ],
+    [
+      // A pilot value missing or invalid: every refusal says so, not outside_window.
+      "authorize, pilot values invalid",
+      {
+        config: readPilotConfig({
+          ...base,
+          ACADEMY_MCP_PILOT_USER: USER,
+          ACADEMY_MCP_PILOT_START: "not-a-day",
+        }),
+      },
+      authorize({ scope: READ }),
+      {
+        path: "/oauth2/authorize",
+        code: "pilot_invalid",
         outcome: "redirect",
         client: CHATGPT,
         scopes: ["academy:practice.read"],
@@ -1570,13 +1595,14 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
       { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "unknown" },
     ],
     [
-      "token, store unreadable, client named in the body",
+      // The body's client_id is the caller's unverified claim: never taken for the grant's client.
+      "token, store unreadable, a client named in the body",
       {},
       {
         ...token(down),
         body: { grant_type: "refresh_token", refresh_token: "the-refresh-value", client_id: CHATGPT },
       },
-      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: CHATGPT },
+      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "unknown" },
     ],
   ];
   /**
@@ -1591,6 +1617,8 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
     } catch (err) {
       const e = /** @type {any} */ (err);
       const location = new Headers(e?.headers).get("location");
+      // A redirect is a 302 with the error in its Location; any other status carrying one is not.
+      if (location && e?.statusCode !== 302) return `threw:${e?.statusCode}:location`;
       if (location) {
         const error = new URLSearchParams(
           location.includes("#") ? location.split("#")[1] : new URL(location).search,
