@@ -10,17 +10,15 @@ describe("AppFooter", () => {
     expect(text).toContain("any other certification vendor");
   });
 
-  it("links Privacy to the site's own /privacy page", () => {
-    const privacy = mount(AppFooter)
+  it("uses the hub footer and leaves course pages off that row", () => {
+    const hrefs = mount(AppFooter)
       .findAll("a")
-      .find((a) => a.text() === "Privacy");
-    expect(privacy?.attributes("href")).toBe("/privacy");
-  });
-
-  it("links Support to the site's own /support page", () => {
-    const support = mount(AppFooter)
-      .findAll("a")
-      .find((a) => a.text() === "Support");
-    expect(support?.attributes("href")).toBe("/support");
+      .map((a) => a.attributes("href"));
+    expect(hrefs).toEqual([
+      "https://docs.mctl.ai/",
+      "https://github.com/mctlhq",
+      "https://mctl.ai/contact/",
+      "https://mctl.ai/privacy/",
+    ]);
   });
 });

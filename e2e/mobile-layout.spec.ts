@@ -31,8 +31,8 @@ async function assertNavControlsInBounds(page: Page, viewportWidth: number) {
   // the always-visible controls (and the burger) are bounded there.
   const selector =
     viewportWidth > 980
-      ? ".app-nav-link, .theme-toggle, .course-select, .app-brand"
-      : ".theme-toggle, .course-select, .app-brand, .mctl-site-burger";
+      ? ".app-nav-link, .mx-head .theme-toggle, .course-select, .mx-logo"
+      : ".mx-head .theme-toggle, .course-select, .mx-logo, .mctl-site-burger";
   const boxes = await page.locator(selector).evaluateAll((els) =>
     els.map((el) => {
       const rect = el.getBoundingClientRect();
@@ -48,21 +48,17 @@ async function assertNavControlsInBounds(page: Page, viewportWidth: number) {
 
 /**
  * Found on a real Pixel 7 during the real-device validation pass (when the
- * header was a two-row grid below 980px; it is now the shared mctl-design
- * shell, one row with the drawer up to 980px): the brand's grid column could
- * shrink well past its own text's
- * min-content width. Without `overflow: hidden` on `.app-brand`, the
- * "mctl academy" text doesn't clip at that shrunk box — it renders past its
- * own edge and visually overlaps `.course-select` next to it (reproduced
- * headlessly at exactly 375px, so this was never Android-specific). Bounds
- * checks alone don't catch this: both elements can individually sit inside
- * [0, viewportWidth] while still overlapping each other.
+ * header was a two-row grid below 980px; it is now the shared mx-head plus
+ * Academy's course row). Up to 480px the course switcher drops to its own
+ * row; above that it shares the app header row with the burger and actions.
+ * Bounds checks alone don't catch overlap between controls on that row.
  */
 async function assertNoOverlap(page: Page, selectorA: string, selectorB: string) {
-  const [a, b] = await Promise.all([
-    page.locator(selectorA).first().boundingBox(),
-    page.locator(selectorB).first().boundingBox(),
-  ]);
+  const locA = page.locator(selectorA).first();
+  const locB = page.locator(selectorB).first();
+  await expect(locA).toBeVisible();
+  await expect(locB).toBeVisible();
+  const [a, b] = await Promise.all([locA.boundingBox(), locB.boundingBox()]);
   expect(a).not.toBeNull();
   expect(b).not.toBeNull();
   const horizontallySeparate = a!.x + a!.width <= b!.x || b!.x + b!.width <= a!.x;
@@ -108,7 +104,9 @@ test.describe("responsive layout matrix", () => {
           await page.goto(route);
           await assertNoHorizontalOverflow(page, width);
           await assertNavControlsInBounds(page, width);
-          await assertNoOverlap(page, ".app-brand", ".course-select");
+          if (width <= 980) {
+            await assertNoOverlap(page, ".mctl-site-burger", ".course-select");
+          }
         });
       }
     });
@@ -144,38 +142,17 @@ test.describe("touch targets", () => {
         await assertTouchTargets(page, ".course-select");
       });
 
-      // Under 400px the brand drops its "academy" suffix (AppNav.vue), so the
-      // home link must stay a full target, keep its name, and focus like the
-      // full wordmark does; the switcher carries the full course title in its
-      // title attribute and selected option.
       if (width <= 400) {
-        test("the compact brand stays a labelled 44px target with the full brand's focus", async ({
-          page,
-        }) => {
+        test("the hub logo and course switcher stay labelled, bounded targets", async ({ page }) => {
           await page.goto("/");
-          const brand = page.locator(".app-brand");
-          await expect(brand).toHaveAccessibleName("mctl Academy home");
-          const box = await brand.boundingBox();
-          expect(box!.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-          expect(box!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-
-          await brand.focus();
-          const focusRing = () =>
-            brand.evaluate((el) => {
-              const s = getComputedStyle(el);
-              return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset].join(" ");
-            });
-          const markRing = await focusRing();
-          expect(markRing).not.toMatch(/^none/);
-          await page.setViewportSize({ width: 1024, height: 900 });
-          await brand.focus();
-          expect(await focusRing()).toBe(markRing);
-          await page.setViewportSize({ width, height: 900 });
+          const logo = page.locator(".mx-head .mx-logo");
+          await expect(logo).toHaveAccessibleName("MCTL home");
+          const logoBox = await logo.boundingBox();
+          expect(logoBox!.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+          expect(logoBox!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
 
           const select = page.getByTestId("course-select");
-          const selectedTitle = await select.evaluate(
-            (el: HTMLSelectElement) => el.selectedOptions[0]?.textContent?.trim() ?? "",
-          );
+          const selectedTitle = (await select.locator("option:checked").textContent())?.trim() ?? "";
           expect(selectedTitle).not.toBe("");
           await expect(select).toHaveAttribute("title", selectedTitle);
         });

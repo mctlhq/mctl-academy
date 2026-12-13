@@ -43,6 +43,13 @@ describe("AppNav component", () => {
     expect(labels).toEqual(["Home", "Practice", "Mock exam", "Mistakes", "Progress", "Connect via MCP"]);
   });
 
+  test("links Academy privacy, terms, and support under the course row", async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
+    const hrefs = wrapper.findAll(".page-sections a").map((link) => link.attributes("href"));
+    expect(hrefs).toEqual(["/privacy", "/terms", "/support"]);
+  });
+
   test("renders one option per catalog course, labelling unavailable ones", async () => {
     const router = createRouter({
       history: createMemoryHistory(),
@@ -89,22 +96,23 @@ describe("AppNav component", () => {
     const router = createRouter({ history: createMemoryHistory(), routes });
     const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
 
-    const brand = wrapper.get(".mctl-site-brand");
     const context = wrapper.get(".mctl-site-header__context");
-    expect(brand.element.nextElementSibling).toBe(context.element);
+    expect(wrapper.get(".app-sections").element.contains(context.element)).toBe(true);
     const select = context.get('[data-testid="course-select"]');
     const selected = courseCatalog.find((c) => c.id === (select.element as HTMLSelectElement).value);
     expect(select.attributes("title")).toBe(selected?.title);
     expect(wrapper.get('label[for="course-select"]').text()).toBe("Course");
   });
 
-  test("uses the shared shell: app variant, burger wired to the nav", async () => {
+  test("uses the shared shell: one mx-head header, course row keeps drawer classes", async () => {
     const router = createRouter({ history: createMemoryHistory(), routes });
     const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
 
-    expect(wrapper.get(".app-nav").classes()).toEqual(
-      expect.arrayContaining(["mctl-site-header", "mctl-site-header--app", "mctl-site-header--drawer-wide"]),
-    );
+    expect(wrapper.findAll("header")).toHaveLength(1);
+    expect(wrapper.find("header.mctl-site-header").exists()).toBe(false);
+    expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header");
+    expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header--drawer-wide");
+    expect(wrapper.find(".mx-account").exists()).toBe(true);
     expect(wrapper.findAll(".mx-head [data-mx-theme]")).toHaveLength(2);
     const burger = wrapper.get(".mctl-site-burger");
     expect(burger.attributes("aria-controls")).toBe(wrapper.get(".mctl-site-nav").attributes("id"));

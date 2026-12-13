@@ -217,7 +217,7 @@ export function noscriptBody(page, catalog, now) {
         const sections = TERMS_SECTIONS.map(
           ({ heading, body }) => `<h2>${esc(heading)}</h2><p>${esc(body)}</p>`,
         ).join("");
-        return `<article><h1>${esc(TERMS_TITLE)}</h1><p>${esc(TERMS_LEAD)}</p>${sections}<p><a href="/privacy">Privacy</a> · <a href="/support">Support</a></p></article>`;
+        return `<article><h1>${esc(TERMS_TITLE)}</h1><p>${esc(TERMS_LEAD)}</p>${sections}<p><a href="/privacy">Privacy</a> · <a href="/support">Support</a> · <a href="https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md">Legal</a></p></article>`;
       }
       if (page.path === SUPPORT_PATH) {
         // The fixed text and a way back, nothing more (tests/support-page.test.mjs).
