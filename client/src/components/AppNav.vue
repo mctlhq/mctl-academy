@@ -309,7 +309,7 @@ const links = [
   </header>
   <div
     ref="header"
-    class="app-sections app-nav"
+    class="app-sections app-nav mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide"
     :data-nav-open="navOpen ? '' : null"
     :data-switcher-collapsed="switcherCollapsed ? '' : null"
   >

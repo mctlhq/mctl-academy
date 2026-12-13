@@ -104,12 +104,14 @@ describe("AppNav component", () => {
     expect(wrapper.get('label[for="course-select"]').text()).toBe("Course");
   });
 
-  test("uses the shared shell: app variant, burger wired to the nav", async () => {
+  test("uses the shared shell: one mx-head header, course row keeps drawer classes", async () => {
     const router = createRouter({ history: createMemoryHistory(), routes });
     const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
 
-    expect(wrapper.get(".app-nav").classes()).not.toContain("mctl-site-header");
     expect(wrapper.findAll("header")).toHaveLength(1);
+    expect(wrapper.find("header.mctl-site-header").exists()).toBe(false);
+    expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header");
+    expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header--drawer-wide");
     expect(wrapper.find(".mx-account").exists()).toBe(true);
     expect(wrapper.findAll(".mx-head [data-mx-theme]")).toHaveLength(2);
     const burger = wrapper.get(".mctl-site-burger");
