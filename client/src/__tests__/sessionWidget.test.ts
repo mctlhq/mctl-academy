@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV15 = viewFile === "session-widget-1.5.0.html";
+const isV16 = viewFile === "session-widget-1.6.0.html";
+const isV15 = isV16 || viewFile === "session-widget-1.5.0.html";
 const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
 const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
 const isV11 = isV13 || viewFile === "session-widget-1.1.0.html" || viewFile === "session-widget-1.2.0.html";
@@ -1474,3 +1475,111 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
     expect(rechecks(sent)).toHaveLength(0);
   });
 });
+
+// 1.6.0: the server answers every refusal but authorization as a result without isError (design.md, amendment of
+// 2026-12-13), because ChatGPT hands the view no structuredContent of an error result. The card reads it as the typed
+// refusal it reads as an error. Control: drop `|| isObj(data.error)` in classify (or the `err` term in fromDelivered).
+const refusedResult = (code: string, extra: object = {}, meta: object = LIVE) => ({
+  structuredContent: { error: { code }, ...extra },
+  _meta: meta,
+});
+
+describe.runIf(isV16)("1.6.0: a refusal answered as a result is read as a refusal", () => {
+  for (const code of ["stale_item", "session_finished"]) {
+    it(`${code} names the refusal and reads nothing again`, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      const moved =
+        code === "session_finished" ? finished() : snapshot({ sessionVersion: 5, currentItem: item(2) });
+      await answer(calls(sent)[1], refusedResult(code, { snapshot: moved }));
+      expect(status()).toBe(
+        code === "session_finished"
+          ? "This practice session has ended."
+          : "The session moved on, so your choice was not recorded. Choose again.",
+      );
+      expect(page()).not.toContain("could not confirm");
+      expect(rechecks(sent)).toHaveLength(0);
+      expect(button("Retry")).toBeUndefined();
+    });
+  }
+
+  it("not_found says the session no longer exists", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], refusedResult("not_found"));
+    expect(page()).toContain("no longer exists");
+    expect(radios()).toHaveLength(0);
+  });
+
+  it("a code without a snapshot is a refusal that recorded nothing", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], refusedResult("content_not_permitted"));
+    expect(page()).toContain("The server refused this request");
+    expect(page()).not.toContain("could not confirm");
+    expect(rechecks(sent)).toHaveLength(0);
+  });
+
+  it("an authorization code still asks to reconnect", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], refusedResult("insufficient_scope"));
+    expect(status()).toBe("This view needs to be reconnected.");
+  });
+
+  it("an error with no readable code is an unknown outcome", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], { structuredContent: { error: { code: 7 } }, _meta: LIVE });
+    expect(page()).toContain("could not confirm");
+  });
+
+  it("reads a delivered refusal: not_found with the course key, and a snapshot it carries", async () => {
+    await boot();
+    deliver(
+      { error: { code: "not_found" } },
+      { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
+    );
+    await flushPromises();
+    expect(page()).toContain("That practice session no longer exists.");
+    teardown();
+    await boot();
+    deliver({ error: { code: "mode_not_available" }, snapshot: snapshot() });
+    await flushPromises();
+    expect(page()).toContain("Which setting0");
+  });
+});
+
+// The amendment's claim about a cached 1.5.0: a refusal answered as a result is never shown as a recorded answer. A
+// refused write is unknown (then the 1.5.0 recheck); only a finish refused session_finished reads as ended.
+describe.runIf(viewFile === "session-widget-1.5.0.html")(
+  "1.5.0 reading a refusal answered as a result",
+  () => {
+    it("a refused submit is an unknown outcome, never feedback", async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(
+        calls(sent)[1],
+        refusedResult("stale_item", { snapshot: snapshot({ sessionVersion: 5, currentItem: item(2) }) }),
+      );
+      expect(page()).toContain("could not confirm");
+      expect(heading()).toBe("Practice question");
+      expect(rechecks(sent)).toHaveLength(1);
+    });
+
+    it("a finish refused session_finished reads as ended", async () => {
+      const sent = await liveCard();
+      button("End session")!.click();
+      button("Yes, end session")!.click();
+      await answer(calls(sent)[1], refusedResult("session_finished", { snapshot: finished() }));
+      expect(heading()).not.toBe("Practice question");
+      expect(page()).not.toContain("could not confirm");
+    });
+  },
+);

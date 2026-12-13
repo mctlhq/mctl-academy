@@ -32,6 +32,7 @@ import { RECEIPT_TTL_MS, createViewReceipts } from "../server/academy/session/vi
 import { revokePair } from "../server/academy/oauth-revoke.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import { dumpAll, startMock } from "./helpers/mock-fixture.mjs";
+import { isErrorFor, succeeded } from "./helpers/session-result.mjs";
 import { lockTools, settle } from "./helpers/session-locks.mjs";
 import {
   ALL,
@@ -123,7 +124,7 @@ const submitArgs = (/** @type {any} */ r, over = {}) => {
 async function refusesWithoutWriting(user, run, code, label = code) {
   const earlier = await dumpAll(pool, user);
   const r = await run();
-  assert.equal(r.isError, true, `${label}: ${JSON.stringify(r)}`);
+  assert.equal(r.isError, isErrorFor(code), `${label}: ${JSON.stringify(r)}`);
   assert.equal(codeOf(r), code, `${label}: ${JSON.stringify(r)}`);
   assert.deepEqual(await dumpAll(pool, user), earlier, `${label}: nothing is written`);
   return r;
@@ -185,12 +186,12 @@ for (const era of ERA_NAMES) {
     it("start, submit, replay, skip and finish: one whole session through the card's tools", async () => {
       const p = await pilotWith({ era });
       const started = await call(p.client, START, startArgs());
-      assert.notEqual(started.isError, true, text(started));
+      assert.ok(succeeded(started), text(started));
       assert.deepEqual(Object.keys(started.structuredContent).sort(), ["resumed", "snapshot"]);
       assert.equal(started.structuredContent.resumed, false);
       const args = submitArgs(started);
       const first = await call(p.client, SUBMIT, args);
-      assert.notEqual(first.isError, true, text(first));
+      assert.ok(succeeded(first), text(first));
       assert.deepEqual(Object.keys(first.structuredContent).sort(), ["feedback", "replayed", "snapshot"]);
       assert.equal(first.structuredContent.replayed, false);
       assert.equal(first.structuredContent.feedback.selectedOptionId, "a");
@@ -200,7 +201,7 @@ for (const era of ERA_NAMES) {
       const skip = submitArgs(first, { action: "skip" });
       delete skip.optionId;
       const skipped = await call(p.client, SUBMIT, skip);
-      assert.notEqual(skipped.isError, true, text(skipped));
+      assert.ok(succeeded(skipped), text(skipped));
       const s = skipped.structuredContent.snapshot;
       const ended = await call(p.client, FINISH, {
         sessionId: s.sessionId,
@@ -285,7 +286,7 @@ for (const era of ERA_NAMES) {
         const r = await pilotWith({ era, ...o });
         await r.service.start(r.user, startArgs());
         const g = await call(r.client, GET, { courseId: COURSE });
-        assert.notEqual(g.isError, true, label);
+        assert.ok(succeeded(g), label);
         assert.deepEqual(g._meta[COURSE_KEY], course, label);
         assert.equal(ANSWERABLE_KEY in g._meta, false, label);
         assert.equal(RECEIPT_KEY in g._meta, false, label);
@@ -438,7 +439,7 @@ for (const era of ERA_NAMES) {
       assert.notEqual(late._meta[RECEIPT_KEY], good.viewReceipt);
       p.clock.date = new Date(OPEN.getTime() + RECEIPT_TTL_MS - 1);
       const ok = await submitGood();
-      assert.notEqual(ok.isError, true, text(ok));
+      assert.ok(succeeded(ok), text(ok));
       // An exact replay returns the recorded result, with no receipt and long after its expiry.
       p.clock.date = new Date(OPEN.getTime() + 2 * RECEIPT_TTL_MS);
       const earlier = await dumpAll(pool, p.user);
@@ -521,14 +522,14 @@ for (const era of ERA_NAMES) {
         }
         p.allowlist.entries.set(item.questionId, digest);
       }
-      assert.notEqual((await submit()).isError, true, "with the item listed again the same submit passes");
+      assert.ok(succeeded(await submit()), "with the item listed again the same submit passes");
 
       // Starts draw only listed items whose text still has the listed digest.
       const all = p.bank.listQuestions(COURSE).map((/** @type {any} */ e) => e.id);
       const q = await pilotWith({ era, permit: all.slice(0, 3) });
       q.allowlist.entries.set(all[2], `sha256:${"0".repeat(64)}`);
       const started = await call(q.client, START, startArgs({ size: 6, filter: "all" }));
-      assert.notEqual(started.isError, true, text(started));
+      assert.ok(succeeded(started), text(started));
       const drawn = await pool.query(`SELECT question_id FROM academy_session_item WHERE session_id = $1`, [
         started.structuredContent.snapshot.sessionId,
       ]);
@@ -559,7 +560,7 @@ for (const era of ERA_NAMES) {
       const started = await call(p.client, START, startOnce);
       const submitOnce = submitArgs(started);
       const recorded = await call(p.client, SUBMIT, submitOnce);
-      assert.notEqual(recorded.isError, true, text(recorded));
+      assert.ok(succeeded(recorded), text(recorded));
       const replays = /** @type {Array<[string, () => Promise<any>]>} */ ([
         ["the start", () => call(p.client, START, startOnce)],
         ["the submit", () => call(p.client, SUBMIT, submitOnce)],
@@ -696,7 +697,7 @@ for (const era of ERA_NAMES) {
       assert.deepEqual(namesOf(await attempt(p.client.listTools())), []);
       p.clock.date = OPEN;
       const second = await call(p.client, SUBMIT, args);
-      assert.notEqual(second.isError, true, text(second));
+      assert.ok(succeeded(second), text(second));
       await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
         p.user,
         JSON.stringify(READ_SCOPES),
@@ -706,7 +707,7 @@ for (const era of ERA_NAMES) {
       assert.match(narrowed.thrown ?? "", STEP_UP, JSON.stringify(narrowed));
       assert.deepEqual(await dumpAll(pool, p.user), earlier);
       const read = await call(p.client, GET, { courseId: COURSE });
-      assert.notEqual(read.isError, true, "the read scopes are still consented");
+      assert.ok(succeeded(read), "the read scopes are still consented");
       assert.equal(ANSWERABLE_KEY in read._meta, false);
     });
 
@@ -899,7 +900,7 @@ describe("what the handler of a write checks itself, after the router has let th
     const args = submitArgs(started);
     // One call is spent on the start; replays of one recorded submit use up the others.
     for (let n = 1; n < LEARNER_LIMIT.max; n += 1)
-      assert.notEqual((await call(p.client, SUBMIT, args)).isError, true, `call ${n + 1}`);
+      assert.ok(succeeded(await call(p.client, SUBMIT, args)), `call ${n + 1}`);
     const earlier = await dumpAll(pool, p.user);
     const end = { sessionId: args.sessionId, expectedSessionVersion: args.expectedSessionVersion + 1 };
     for (const [tool, over] of /** @type {Array<[string, any]>} */ ([
@@ -914,7 +915,7 @@ describe("what the handler of a write checks itself, after the router has let th
     }
     assert.deepEqual(await dumpAll(pool, p.user), earlier, "nothing is written");
     p.clock.date = new Date(OPEN.getTime() + LEARNER_LIMIT.windowMs);
-    assert.notEqual((await call(p.client, FINISH, end)).isError, true, "the next window");
+    assert.ok(succeeded(await call(p.client, FINISH, end)), "the next window");
   });
 });
 
@@ -1050,7 +1051,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       await held.release();
     }
     const ok = await submit();
-    assert.notEqual(ok.isError, true, "the deletion was rolled back, so the write is authorized");
+    assert.ok(succeeded(ok), "the deletion was rolled back, so the write is authorized");
   });
 
   // Control: run authorizeWrite after the session lock (service.mjs): the write then waits for the session row and
@@ -1095,7 +1096,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       token: { scopes: ALL, forced: true },
     });
     const r = await call(p.client, START, startArgs());
-    assert.notEqual(r.isError, true, text(r));
+    assert.ok(succeeded(r), text(r));
     const fixed = ["academy:progress.read", "academy:practice.read", "academy:practice.write"];
     assert.deepEqual(asked, [[p.user, CHATGPT, JSON.stringify(fixed)]]);
   });
@@ -1110,7 +1111,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       const started = await call(on.client, START, startArgs());
       const [tool, run] = writesOf(on, started)[n];
       const r = await run();
-      assert.notEqual(r.isError, true, `${tool}: ${text(r)}`);
+      assert.ok(succeeded(r), `${tool}: ${text(r)}`);
     }
     const off = await pilotWith({ cimd: false });
     const { snapshot } = await off.service.start(off.user, startArgs());
@@ -1174,7 +1175,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       );
       await pool.query(`UPDATE "oauthAccessToken" SET "sessionId" = $2 WHERE "userId" = $1`, [p.user, sid]);
       const started = await call(p.client, START, startArgs());
-      assert.notEqual(started.isError, true, text(started));
+      assert.ok(succeeded(started), text(started));
       atLock = () => pool.query(expire, [p.user]);
       const submit = () => call(p.client, SUBMIT, submitArgs(started));
       await refusesWithoutWriting(p.user, submit, "invalid_token", label);
@@ -1254,7 +1255,7 @@ describe("T8: the consent lock and the token re-read inside the write transactio
       };
       const p = await pilotWith({ dcr, servicePool: recording });
       const started = await call(p.client, START, startArgs());
-      assert.notEqual(started.isError, true, text(started));
+      assert.ok(succeeded(started), text(started));
       assert.deepEqual(
         rechecks.map((v) => v.slice(3)),
         [[true, dcr]],

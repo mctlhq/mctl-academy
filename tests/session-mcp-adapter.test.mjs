@@ -23,6 +23,7 @@ import pg from "pg";
 import { Hono } from "hono";
 import * as z from "zod";
 import { challenge, createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
+import { failed, succeeded } from "./helpers/session-result.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
 import {
   CONTENT_TEMPLATES,
@@ -362,7 +363,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       });
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
       const r = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
-      assert.notEqual(r.isError, true, text(r));
+      assert.ok(succeeded(r), text(r));
       assert.equal(r.structuredContent.snapshot.sessionId, snapshot.sessionId);
       assert.ok(r.structuredContent.snapshot.currentItem.stem.length > 0);
       assert.equal(text(r).includes("Synthetic"), false, "content carries no question text");
@@ -406,7 +407,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         // A loaded list that permits none of these items.
         t.allowlist.entries.set("q-zzzzzzzzzzzz", `sha256:${"0".repeat(64)}`);
         const r = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
-        assert.equal(r.isError, true);
+        assert.equal(r.isError, undefined);
         assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } });
         assert.equal(JSON.stringify(r).includes("Synthetic"), false);
         const res = await call(c, "academy_session_results", { sessionId: snapshot.sessionId });
@@ -443,10 +444,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         "a digest that no longer matches the text",
       );
       t.allowlist.entries.set(last, /** @type {string} */ (listed));
-      assert.notEqual(
-        (await call(c, "academy_get_session", { sessionId: snapshot.sessionId })).isError,
-        true,
-      );
+      assert.ok(succeeded(await call(c, "academy_get_session", { sessionId: snapshot.sessionId })));
     });
 
     it("results carry the summary, the outcome and the stem of each item, and nothing else of the bank", async () => {
@@ -470,7 +468,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       });
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
       const r = await call(c, "academy_session_results", { sessionId: snapshot.sessionId, limit: 10 });
-      assert.notEqual(r.isError, true, text(r));
+      assert.ok(succeeded(r), text(r));
       const body = JSON.stringify(r);
       for (const leak of [
         "Synthetic option",
@@ -508,7 +506,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.ok(isSchemaError(mock), `a mock mode is refused by the schema: ${JSON.stringify(mock)}`);
       for (const name of ["academy_start_session", "academy_submit_answer", "academy_finish_session"]) {
         const w = await attempt(call(c, name, {}));
-        assert.ok(w.thrown !== undefined || w.isError === true, name);
+        assert.ok(failed(w), name);
       }
     });
 
@@ -526,7 +524,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       const token = t.grant(pilot);
       const c = await ERAS[era](t.app, URL_, token);
       const read = () => attempt(call(c, "academy_get_session", { sessionId: snapshot.sessionId }));
-      assert.notEqual((await read()).isError, true);
+      assert.ok(succeeded(await read()));
 
       // The consent narrowed between two calls of the same connection: the next call is refused.
       await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
@@ -543,12 +541,12 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       // below, with the real bearer verifier). What this test pins is that the adapter itself refuses the call on the
       // very next request, whatever the token says.
       await consent(pilot, [...BASELINE, READ]);
-      assert.notEqual((await read()).isError, true, "consent given again");
+      assert.ok(succeeded(await read()), "consent given again");
 
       // The window ends between two calls of the same connection: refused, and the tools are unlisted.
       clock = new Date("2027-01-08T00:00:00.000Z");
       const r = await read();
-      assert.ok(r.thrown !== undefined || r.isError === true);
+      assert.ok(failed(r));
       assert.equal(JSON.stringify(r).includes("Synthetic"), false);
       assert.deepEqual(
         (await c.listTools()).tools.map((x) => x.name),
@@ -557,7 +555,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
 
       // Expired: the bearer no longer verifies, so the next call fails at the bearer check.
       clock = new Date("2027-01-07T12:00:00.000Z");
-      assert.notEqual((await read()).isError, true, "inside the window again");
+      assert.ok(succeeded(await read()), "inside the window again");
       t.expire(token);
       assert.match((await read()).thrown ?? "", /401|invalid_token/, "token expired");
     });
@@ -595,7 +593,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.equal(none._meta["ai.mctl.academy/answerable"], undefined);
       // A session id that names nothing is still the refusal: the card reads it as "that session no longer exists".
       const gone = await call(c, "academy_get_session", { sessionId: randomUUID() });
-      assert.equal(gone.isError, true);
+      assert.equal(gone.isError, undefined);
       assert.equal(gone.structuredContent.error.code, "not_found");
       assert.equal(text(gone), '{"error":{"code":"not_found"}}');
 
@@ -755,7 +753,7 @@ describe("T12 (reads): the mock policy on", () => {
       assert.equal(snapshot.mode, "mock_exam");
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
       const byId = await call(c, "academy_get_session", { sessionId: snapshot.sessionId });
-      assert.equal(byId.isError, true);
+      assert.equal(byId.isError, undefined);
       assert.equal(byId.structuredContent.error.code, "mode_not_available");
       assert.equal(byId.structuredContent.snapshot, undefined);
       // By course, the mock is not a practice session of it: no open session, answered as such.
@@ -792,7 +790,7 @@ describe("T13 (reads): a get by another course carries no course key", () => {
     // Not the null-snapshot result: that would draw a card offering Start for course-m to a caller who asked about
     // course-n. Control: drop the course comparison from isNoOpenSession (mcp-tools.mjs).
     const r = await call(c, "academy_get_session", { courseId: "course-n" });
-    assert.equal(r.isError, true);
+    assert.equal(r.isError, undefined);
     assert.equal(r.structuredContent.error.code, "not_found");
     assert.equal(r._meta?.[COURSE_KEY], undefined);
     assert.equal(r._meta?.["ai.mctl.academy/answerable"], undefined);

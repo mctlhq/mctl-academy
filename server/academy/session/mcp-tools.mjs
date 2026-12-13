@@ -95,11 +95,24 @@ const SCHEMAS = {
  */
 export const LEARNER_LIMIT = Object.freeze({ windowMs: 60 * 1000, max: 60 });
 
-/** @param {string} code @param {any} [extra] */
+/**
+ * The refusals that stay error results (design.md, amendment of 2026-12-13): authorization, so a host still sees a
+ * failed call that it may answer by reconnecting.
+ */
+export const AUTH_REFUSAL_CODES = Object.freeze(["unauthorized", "insufficient_scope", "invalid_token"]);
+
+/**
+ * A typed refusal: `structuredContent` `{ error: { code } }`, plus the snapshot where the code carries one, and the
+ * one fixed refusal line in `content` (R11). Only an authorization refusal is an error result. Every other refusal is a
+ * result without `isError`: ChatGPT hands the view no `structuredContent` of an error result, so the card could not
+ * tell a refused write from a lost one (design.md, amendment of 2026-12-13; mctlhq/mctl-academy#747). The `content`
+ * line still names the code, so a model reading the result reads a refusal.
+ * @param {string} code @param {any} [extra]
+ */
 function refusal(code, extra = {}) {
   const payload = { error: { code }, ...(extra.snapshot ? { snapshot: extra.snapshot } : {}) };
   return {
-    isError: true,
+    ...(AUTH_REFUSAL_CODES.includes(code) ? { isError: true } : {}),
     content: [{ type: /** @type {const} */ ("text"), text: JSON.stringify({ error: { code } }) }],
     structuredContent: payload,
     ...(extra.meta ? { _meta: extra.meta } : {}),
@@ -442,7 +455,8 @@ export function createPracticeMcp({
       const started = performance.now();
       try {
         const result = await inner(args, extra);
-        const code = result.isError ? (result.structuredContent?.error?.code ?? "busy") : "ok";
+        // A refusal answered as a result still logs its code, never `ok`.
+        const code = result.structuredContent?.error?.code ?? (result.isError ? "busy" : "ok");
         timing(name, code, started);
         return result;
       } catch (err) {
@@ -516,7 +530,7 @@ export function createPracticeMcp({
             svc.get(userId, args, { channel: "mcp", hooks }).catch((/** @type {unknown} */ err) => {
               // No open session of the pilot course is an answer, not a failure: `snapshot: null`, so a host that
               // renders no view for an error (ChatGPT) still shows the card and its Start. An unknown session id,
-              // another course, and every other refusal stay errors.
+              // another course, and every other refusal stay typed refusals (see `refusal`).
               if (isNoOpenSession(err, args, allowlist.course)) return { snapshot: null };
               throw err;
             }),
