@@ -238,6 +238,9 @@ const links = [
         <a href="https://docs.mctl.ai/">Docs</a>
       </nav>
       <div class="mx-tools">
+        <div class="mx-account">
+          <UserNav :user="user" :loading="loading" />
+        </div>
         <div class="mx-switch" role="group" aria-label="Theme">
           <button
             type="button"
@@ -305,12 +308,11 @@ const links = [
   </header>
   <div
     ref="header"
-    class="mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide app-nav"
+    class="app-sections app-nav"
     :data-nav-open="navOpen ? '' : null"
     :data-switcher-collapsed="switcherCollapsed ? '' : null"
   >
     <div class="mctl-site-container mctl-site-header__inner">
-      <RouterLink to="/" class="mctl-site-brand app-brand" aria-label="mctl Academy home">Academy</RouterLink>
       <div
         ref="switcherRow"
         class="mctl-site-header__context mctl-site-header__context--select app-nav-context"
@@ -379,7 +381,6 @@ const links = [
           <span aria-hidden="true">●</span> Practiced {{ streak }} {{ streak === 1 ? "day" : "days" }} in a
           row
         </span>
-        <UserNav :user="user" :loading="loading" />
         <button
           ref="burger"
           type="button"
@@ -395,9 +396,20 @@ const links = [
 </template>
 
 <style scoped>
-/* Shell, active item, badge, burger and drawer come from ui.mctl.ai site.css
-   (0.20.0). What is left here is academy-only: the course select, the theme
-   toggle, the streak and the account control. */
+.mx-account {
+  max-width: 11rem;
+}
+.mx-account :deep(.user-nav-name),
+.mx-account :deep(summary) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+}
+.app-sections {
+  position: static;
+  width: var(--mx-width, min(1160px, 89%));
+  margin: 0.75rem auto 0;
+}
 .app-brand-suffix {
   color: var(--surface-fg-muted);
   font-weight: 400;

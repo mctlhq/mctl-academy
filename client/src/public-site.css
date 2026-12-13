@@ -6,10 +6,14 @@ html.mx-site {
   --surface-fg-muted: var(--mx-muted);
   --surface-line: var(--mx-line);
 }
-/* The course bar remains sticky while the global header scrolls away. */
+/* One sticky bar. Course links sit in the page under it. */
 .app-shell .mx-head {
-  position: relative;
-  z-index: 1;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.app-shell .app-sections {
+  position: static;
 }
 .app-shell .app-nav .app-brand {
   font: 630 1.05rem/1.2 var(--mx-type);

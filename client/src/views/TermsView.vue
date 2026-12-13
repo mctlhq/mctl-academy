@@ -16,7 +16,10 @@ onUnmounted(() => restoreHeadMeta(saved));
       <h2>{{ section.heading }}</h2>
       <p>{{ section.body }}</p>
     </section>
-    <p><a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>
+    <p>
+      <a href="/privacy">Privacy</a> · <a href="/support">Support</a> ·
+      <a href="https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md">Legal</a>
+    </p>
   </article>
 </template>
 

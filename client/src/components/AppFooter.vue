@@ -1,35 +1,24 @@
 <script setup lang="ts">
-import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
-
-// Track E1 (production plan): surface the privacy policy in the UI —
-// PRIVACY.md previously had zero references anywhere in client/src. Privacy
-// now opens the site's own /privacy page, which shows PRIVACY.md as written.
-// Support opens /support, which says where to report a problem.
 const links = [
-  { label: "Docs", href: "https://docs.mctl.ai" },
+  { label: "Docs", href: "https://docs.mctl.ai/" },
+  { label: "GitHub", href: "https://github.com/mctlhq" },
   { label: "Contact", href: "https://mctl.ai/contact/" },
-  { label: "Privacy", href: PRIVACY_PATH },
-  { label: "Terms", href: TERMS_PATH },
-  { label: "Support", href: SUPPORT_PATH },
-  { label: "Legal", href: "https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md" },
-  { label: "GitHub", href: "https://github.com/mctlhq/mctl-academy" },
+  { label: "Privacy", href: "https://mctl.ai/privacy/" },
 ];
 </script>
 
 <template>
-  <!-- The disclaimer closes the footer, under the copyright line and on the
-       same surface, instead of floating above the footer's top border. -->
   <div class="app-footer-safe">
+    <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
+      mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
+      vendor.
+    </p>
     <footer class="mx-foot">
       <small>© 2026 MCTL</small>
       <nav aria-label="MCTL footer">
         <a v-for="link in links" :key="link.href" :href="link.href">{{ link.label }}</a>
       </nav>
     </footer>
-    <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
-      mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
-      vendor.
-    </p>
   </div>
 </template>
 
