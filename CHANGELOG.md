@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.166](https://github.com/mctlhq/mctl-academy/compare/0.1.165...0.1.166) (2026-12-13)
+
+
+### Features
+
+* **pilot:** log every practice-gate refusal ([51df1ad](https://github.com/mctlhq/mctl-academy/commit/51df1adcb8c1744e2ff3a591b3afe63cf39ce631))
+* **session:** log the error class of an unmapped tool failure ([4d99ed2](https://github.com/mctlhq/mctl-academy/commit/4d99ed28d7a31dc5b5280f3eda67fd7defd85ab9))
+
+
+### Bug Fixes
+
+* **pilot:** never attribute an unread grant to the body's client ([9c09430](https://github.com/mctlhq/mctl-academy/commit/9c09430c90d6a8af0b55203969fb7d3034b3eebc))
+
 ## [0.1.165](https://github.com/mctlhq/mctl-academy/compare/0.1.164...0.1.165) (2026-12-13)
 
 
