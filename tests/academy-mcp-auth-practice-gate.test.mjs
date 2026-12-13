@@ -1567,12 +1567,50 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
       "token, store unreadable",
       {},
       token(down),
-      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "absent" },
+      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: "unknown" },
+    ],
+    [
+      "token, store unreadable, client named in the body",
+      {},
+      {
+        ...token(down),
+        body: { grant_type: "refresh_token", refresh_token: "the-refresh-value", client_id: CHATGPT },
+      },
+      { path: "/oauth2/token", code: "store_unreadable", outcome: "unavailable", client: CHATGPT },
     ],
   ];
+  /**
+   * How the gate answered, read from what it returned or threw: the outcome the line must name.
+   * @param {() => Promise<any>} run
+   */
+  const answered = async (run) => {
+    /** @type {any} */
+    let result;
+    try {
+      result = await run();
+    } catch (err) {
+      const e = /** @type {any} */ (err);
+      const location = new Headers(e?.headers).get("location");
+      if (location) {
+        const error = new URLSearchParams(
+          location.includes("#") ? location.split("#")[1] : new URL(location).search,
+        ).get("error");
+        return error === "invalid_scope" ? "redirect" : `redirect:${error}`;
+      }
+      if (e?.statusCode === 400 && e?.body?.error === "invalid_scope") return "bad_request";
+      if (e?.statusCode === 503 && e?.body?.error === "temporarily_unavailable") return "unavailable";
+      return `threw:${e?.statusCode}:${e?.body?.error}`;
+    }
+    if (result?.redirect === true && new URL(result.url).searchParams.get("error") === "invalid_scope") {
+      return "redirect";
+    }
+    return `returned:${JSON.stringify(result)}`;
+  };
   for (const [label, options, ctx, expected] of /** @type {any[]} */ (cases)) {
     const { hook, lines } = gate(options);
-    await hook.handler(ctx).catch(() => {});
+    // The answer itself is the one the line names: a refusal that logs but goes on, or answers with another status,
+    // fails here.
+    assert.equal(await answered(() => hook.handler(ctx)), expected.outcome, label);
     assert.deepEqual(lines, [{ level: "warn", msg: "practice_scope_refused", ...expected }], label);
     // Every line passes the fixed-key writer, and says nothing private.
     const line = formatLogLine(lines[0]);

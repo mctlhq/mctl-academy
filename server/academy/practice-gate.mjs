@@ -138,8 +138,12 @@ export function allowsPracticeScopes(request, deps) {
   return practiceRefusalReason(request, deps) === null;
 }
 
+/** The `clientId` of a refusal whose client could not be read: logged as `unknown`, never as `absent`. */
+export const UNKNOWN_CLIENT = Symbol("unknown client");
+
 /**
- * The log entry of one refusal. Only fixed vocabularies and the client as oauth_token_refused describes it.
+ * The log entry of one refusal. Only fixed vocabularies and the client as oauth_token_refused describes it, or
+ * `unknown` when the refusal could not read which client it was (UNKNOWN_CLIENT).
  * @param {{ path: string, reason: string, outcome: "redirect" | "bad_request" | "unavailable",
  *           scopes?: string[] | null, clientId?: unknown }} refusal
  */
@@ -151,7 +155,7 @@ export function refusalEntry({ path, reason, outcome, scopes, clientId }) {
     path: PRACTICE_GATE_PATHS.includes(path) ? path : "other",
     code: REFUSAL_REASONS.includes(reason) ? reason : "other",
     outcome,
-    client: describeClientId(clientId),
+    client: clientId === UNKNOWN_CLIENT ? "unknown" : describeClientId(clientId),
   };
   if (Array.isArray(scopes)) entry.scopes = [...new Set(scopes.filter((s) => PRACTICE.has(s)))].sort();
   return entry;
@@ -564,12 +568,14 @@ export function practiceScopePlugin({
         return;
       }
     } catch {
-      // Could not read what the provider would issue: not a pass.
+      // Could not read what the provider would issue: not a pass. The grant's client is unknown, and a body without a
+      // `client_id` (a client authenticating by header) says nothing about it: never `absent`.
       report({
         path: "/oauth2/token",
         reason: "store_unreadable",
         outcome: "unavailable",
-        clientId: body.client_id,
+        clientId:
+          typeof body.client_id === "string" && body.client_id !== "" ? body.client_id : UNKNOWN_CLIENT,
       });
       throw new APIError(
         "SERVICE_UNAVAILABLE",
