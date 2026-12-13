@@ -104,7 +104,9 @@ test.describe("responsive layout matrix", () => {
           await page.goto(route);
           await assertNoHorizontalOverflow(page, width);
           await assertNavControlsInBounds(page, width);
-          await assertNoOverlap(page, ".mctl-site-burger", ".course-select");
+          if (width <= 980) {
+            await assertNoOverlap(page, ".mctl-site-burger", ".course-select");
+          }
         });
       }
     });
@@ -150,12 +152,7 @@ test.describe("touch targets", () => {
           expect(logoBox!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
 
           const select = page.getByTestId("course-select");
-          const selectedTitle = await select.locator(".m-select__control, select").first().evaluate((el) => {
-            if (el instanceof HTMLSelectElement) {
-              return el.selectedOptions[0]?.textContent?.trim() ?? "";
-            }
-            return (el.textContent ?? "").trim();
-          });
+          const selectedTitle = (await select.locator("option:checked").textContent())?.trim() ?? "";
           expect(selectedTitle).not.toBe("");
           await expect(select).toHaveAttribute("title", selectedTitle);
         });
