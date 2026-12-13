@@ -23,7 +23,7 @@ import pg from "pg";
 import { Hono } from "hono";
 import * as z from "zod";
 import { challenge, createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
-import { refused, succeeded } from "./helpers/session-result.mjs";
+import { readsSession, refused, succeeded } from "./helpers/session-result.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
 import {
   CONTENT_TEMPLATES,
@@ -444,7 +444,12 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         "a digest that no longer matches the text",
       );
       t.allowlist.entries.set(last, /** @type {string} */ (listed));
-      assert.ok(succeeded(await call(c, "academy_get_session", { sessionId: snapshot.sessionId })));
+      assert.ok(
+        readsSession(
+          await call(c, "academy_get_session", { sessionId: snapshot.sessionId }),
+          snapshot.sessionId,
+        ),
+      );
     });
 
     it("results carry the summary, the outcome and the stem of each item, and nothing else of the bank", async () => {
@@ -524,7 +529,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       const token = t.grant(pilot);
       const c = await ERAS[era](t.app, URL_, token);
       const read = () => attempt(call(c, "academy_get_session", { sessionId: snapshot.sessionId }));
-      assert.ok(succeeded(await read()));
+      assert.ok(readsSession(await read(), snapshot.sessionId));
 
       // The consent narrowed between two calls of the same connection: the next call is refused.
       await pool.query(`UPDATE "oauthConsent" SET scopes = $2 WHERE "userId" = $1`, [
@@ -541,7 +546,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       // below, with the real bearer verifier). What this test pins is that the adapter itself refuses the call on the
       // very next request, whatever the token says.
       await consent(pilot, [...BASELINE, READ]);
-      assert.ok(succeeded(await read()), "consent given again");
+      assert.ok(readsSession(await read(), snapshot.sessionId), "consent given again");
 
       // The window ends between two calls of the same connection: refused, and the tools are unlisted.
       clock = new Date("2027-01-08T00:00:00.000Z");
@@ -555,7 +560,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
 
       // Expired: the bearer no longer verifies, so the next call fails at the bearer check.
       clock = new Date("2027-01-07T12:00:00.000Z");
-      assert.ok(succeeded(await read()), "inside the window again");
+      assert.ok(readsSession(await read(), snapshot.sessionId), "inside the window again");
       t.expire(token);
       assert.match((await read()).thrown ?? "", /401|invalid_token/, "token expired");
     });
@@ -1037,8 +1042,15 @@ test("an unmapped failure's timing fields are its class and a fixed-vocabulary c
 });
 
 test("the result helpers: success needs a session payload, a refusal needs an observable refusal", () => {
-  const ok = { content: [{ type: "text", text: "x" }], structuredContent: { snapshot: null } };
+  const ok = {
+    content: [{ type: "text", text: "x" }],
+    structuredContent: { snapshot: { sessionId: "s-1" } },
+  };
   assert.ok(succeeded(ok));
+  assert.ok(readsSession(ok, "s-1"));
+  assert.equal(readsSession(ok, "s-2"), false);
+  for (const snapshot of [null, {}, { sessionId: 7 }])
+    assert.equal(succeeded({ structuredContent: { snapshot } }), false);
   assert.ok(succeeded({ structuredContent: { summary: {}, items: [], nextCursor: null } }));
   // Incomplete results are neither a success nor a refusal.
   for (const r of [

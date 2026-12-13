@@ -8,11 +8,12 @@ import { AUTH_REFUSAL_CODES } from "../../server/academy/session/mcp-tools.mjs";
 /** @param {any} r */
 export const refusalCode = (r) => r?.structuredContent?.error?.code;
 
+const isObj = (/** @type {unknown} */ v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
 /**
- * A call the server answered as it would a success: not thrown, not an error, no refusal code, and a
- * `structuredContent` object holding what a successful session tool answer holds: `snapshot` (get, start, submit,
- * finish; null for no open session of the course) or `summary` (results). A bare `{ content: [] }` or an empty
- * `structuredContent` is not a success.
+ * A call the server answered as it would a success: not thrown, not an error, no refusal code, and the payload a
+ * successful session tool answer holds: a `snapshot` naming its session (get by id, start, submit, finish) or a
+ * `summary` (results). A bare `{ content: [] }`, an empty `structuredContent` or a null snapshot is not one.
  * @param {any} r
  */
 export const succeeded = (r) => {
@@ -20,13 +21,18 @@ export const succeeded = (r) => {
   return (
     r?.thrown === undefined &&
     r?.isError !== true &&
-    data !== null &&
-    typeof data === "object" &&
-    !Array.isArray(data) &&
+    isObj(data) &&
     refusalCode(r) === undefined &&
-    ("snapshot" in data || "summary" in data)
+    ((isObj(data.snapshot) && typeof data.snapshot.sessionId === "string") || isObj(data.summary))
   );
 };
+
+/**
+ * A successful read of one named session: `succeeded`, and its snapshot is that session.
+ * @param {any} r @param {string} sessionId
+ */
+export const readsSession = (r, sessionId) =>
+  succeeded(r) && r.structuredContent.snapshot?.sessionId === sessionId;
 
 /**
  * A call that was observably refused: it threw, it is an error result, or it carries a refusal code. An incomplete
