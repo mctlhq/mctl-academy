@@ -1,6 +1,8 @@
 import { createApp } from "vue";
 import "@mctlhq/ui/style.css";
 import "./app.css";
+import "./ecosystem.css";
+import "./public-site.css";
 import App from "./App.vue";
 import { router } from "./router";
 import { initTheme } from "./theme";

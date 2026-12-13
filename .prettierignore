@@ -43,3 +43,6 @@ client/src/seo/privacyPolicy.mjs
 # Rewritten by release-please on every release (release-please-config.json extra-files) in its own
 # JSON layout, which would fail the format check of the release pull request each time.
 mcp-registry/
+
+# Exact vendored @mctlhq/css release.
+client/src/ecosystem.css
