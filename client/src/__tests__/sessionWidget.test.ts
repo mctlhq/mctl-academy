@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 // 2.0.0 must behave as 1.0.0 does, so only what is 1.0.0-specific is conditional on `SESSION_VIEW_FILE`.
 const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
-// sessionWidget11.test.ts runs this whole file against view 1.1.0, the one /mcp/me serves (issue #746): it behaves as
+// sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
 const isV15 = viewFile === "session-widget-1.5.0.html";
 const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
@@ -1427,6 +1427,18 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
       content: [{ type: "text", text: '{"error":{"code":"insufficient_scope"}}' }],
     });
     expect(status()).toBe("This view needs to be reconnected.");
+  });
+
+  it("asks to reconnect when the write itself is refused with only text", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], {
+      isError: true,
+      content: [{ type: "text", text: '{"error":{"code":"insufficient_scope"}}' }],
+    });
+    expect(status()).toBe("This view needs to be reconnected.");
+    expect(rechecks(sent)).toHaveLength(0);
   });
 
   it("asks to reconnect when the read is refused for authorization", async () => {

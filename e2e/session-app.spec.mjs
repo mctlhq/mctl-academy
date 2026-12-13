@@ -292,8 +292,10 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         document.getElementById("card").style.height = "560px";
       });
       const last = c.frame.locator("button", { hasText: /^(Next|See summary)$/ });
+      await expect(last).not.toBeInViewport();
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport();
+      expect(await c.frame.locator("main").evaluate(() => window.scrollY)).toBeGreaterThan(0);
       const widths = (await c.log())
         .filter((m) => m.method === "ui/notifications/size-changed")
         .map((m) => m.params.width);
