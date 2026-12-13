@@ -155,7 +155,7 @@ const links = [
 
 <template>
   <header class="mx-head">
-    <div class="mx-bar">
+    <div class="mx-bar" id="mx-bar">
       <a class="mx-logo" href="https://mctl.ai/" aria-label="MCTL home"><span>M</span>CTL</a>
       <nav class="mx-links" aria-label="MCTL">
         <button type="button" popovertarget="mx-apps" class="mx-wide">
@@ -174,22 +174,9 @@ const links = [
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-        <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu">
-          <svg
-            width="22"
-            height="22"
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M3 7h18M3 12h18M3 17h18" />
-          </svg>
-        </button>
+        <a class="mx-fallback" href="#mx-apps">Menu</a>
         <div id="mx-apps" class="mx-picker" popover="auto">
+          <a class="mx-fallback" href="#mx-bar">Close menu</a>
           <a href="https://tg.mctl.ai/">Telegram</a>
           <a href="https://alice.mctl.ai/en/">Alice</a>
           <a href="https://gm.mctl.ai/">Job Feed</a>
@@ -251,6 +238,21 @@ const links = [
           </button>
         </div>
       </div>
+      <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu">
+        <svg
+          width="22"
+          height="22"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 7h18M3 12h18M3 17h18" />
+        </svg>
+      </button>
     </div>
   </header>
   <header
