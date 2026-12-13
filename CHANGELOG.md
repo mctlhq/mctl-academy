@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.1.167](https://github.com/mctlhq/mctl-academy/compare/0.1.166...0.1.167) (2026-12-13)
+
+
+### Features
+
+* align Academy navigation and show only available mock exams ([6dcef95](https://github.com/mctlhq/mctl-academy/commit/6dcef95b42043a33a66ab2ffab44cea2bc3fe649))
+* align Academy navigation and show only available mock exams ([f687f17](https://github.com/mctlhq/mctl-academy/commit/f687f171b6baa795184430b0873c0bcef7d4f561))
+
+
+### Bug Fixes
+
+* align responsive spacing and handle short viewports ([d71032d](https://github.com/mctlhq/mctl-academy/commit/d71032d7f50bbe72c813a0e90c9e9539334578e1))
+* dismiss the app directory when keyboard focus leaves ([571137e](https://github.com/mctlhq/mctl-academy/commit/571137e9a46be89e8c8e144ce2a76ae0c24fa5e8))
+* fit enlarged navigation and keep keyboard focus visible ([f69c5b2](https://github.com/mctlhq/mctl-academy/commit/f69c5b2df00408f15300a3af811b25a6673de4bd))
+* keep active controls visible in forced colors ([2bb52cd](https://github.com/mctlhq/mctl-academy/commit/2bb52cdf14305f2ad4f7a561367332b9fbb97711))
+* keep the app directory accessible without popovers ([dfc095a](https://github.com/mctlhq/mctl-academy/commit/dfc095abae1fe7408e499b71d212a8f56e43acbd))
+* preserve mobile focus order and support browsers without popovers ([5f4a7e0](https://github.com/mctlhq/mctl-academy/commit/5f4a7e0c0eb8c54ab3c0782def5f7b4e0ebfa9d0))
+* retain focus for nested mobile links in both browser event orders ([e329ae7](https://github.com/mctlhq/mctl-academy/commit/e329ae7634b655cd3f521c0cc4d7c0b77d17715a))
+* retain keyboard focus when the closed directory switches layout ([08a9036](https://github.com/mctlhq/mctl-academy/commit/08a9036905764818b09feb0f5d5ecc96a48a6e86))
+* separate native and fallback navigation controls ([47eb6a0](https://github.com/mctlhq/mctl-academy/commit/47eb6a0ffac29dbf723ee87b2a080941516af2d4))
+* sync directory positioning and restore focus across layout changes ([9708a7b](https://github.com/mctlhq/mctl-academy/commit/9708a7b5fbea3d88f83fd83ec59e5dce636112c8))
+* use the public theme selection ring and wrap long directory links ([7b2e4c6](https://github.com/mctlhq/mctl-academy/commit/7b2e4c6e80bc3cd65b4bef558a3c699c2f5d10d8))
+* use the shared switch size on desktop and retain tablet touch targets ([340a095](https://github.com/mctlhq/mctl-academy/commit/340a095443f1414c920ca0e845ad4a0cd108c4a2))
+
 ## [0.1.166](https://github.com/mctlhq/mctl-academy/compare/0.1.165...0.1.166) (2026-12-13)
 
 

@@ -32,7 +32,7 @@ import { RECEIPT_TTL_MS, createViewReceipts } from "../server/academy/session/vi
 import { revokePair } from "../server/academy/oauth-revoke.mjs";
 import { createThrowawayDb, migrateMain } from "./helpers/oauth-db.mjs";
 import { dumpAll, startMock } from "./helpers/mock-fixture.mjs";
-import { isErrorFor, succeeded } from "./helpers/session-result.mjs";
+import { isErrorFor, readsSession, succeeded } from "./helpers/session-result.mjs";
 import { lockTools, settle } from "./helpers/session-locks.mjs";
 import {
   ALL,
@@ -707,7 +707,10 @@ for (const era of ERA_NAMES) {
       assert.match(narrowed.thrown ?? "", STEP_UP, JSON.stringify(narrowed));
       assert.deepEqual(await dumpAll(pool, p.user), earlier);
       const read = await call(p.client, GET, { courseId: COURSE });
-      assert.ok(succeeded(read), "the read scopes are still consented");
+      assert.ok(
+        readsSession(read, second.structuredContent.snapshot.sessionId),
+        "the read scopes are still consented",
+      );
       assert.equal(ANSWERABLE_KEY in read._meta, false);
     });
 

@@ -4,6 +4,8 @@ import { RouterLink } from "vue-router";
 import { MButton, MCard, MPill } from "@mctlhq/ui";
 import type { CourseInfo } from "../services/courseCatalog";
 import { isEarlyAccess } from "../services/earlyAccess";
+import { questionsForCourse } from "../services/contentBundle";
+import { selectMockQuestions } from "../exam/selectMockQuestions";
 import { glyphFor } from "./courseGlyphs";
 
 const props = defineProps<{
@@ -17,6 +19,9 @@ const glyph = computed(() => glyphFor(props.course.id));
 // say so on the card instead of letting a small count sit next to a full
 // mock timer unexplained (isEarlyAccess, shared with the course page).
 const earlyAccess = computed(() => isEarlyAccess(props.course));
+const mockReady = computed(
+  () => selectMockQuestions(questionsForCourse(props.course.id), props.course.mock, () => 0).ok,
+);
 const titleId = computed(() => `course-card-${props.course.id}`);
 // Practice goes through the router's ?course= deep link, which selects the
 // course (only when it is available) and strips the parameter, so a card for
@@ -53,7 +58,9 @@ const coursePath = computed(() => `/courses/${encodeURIComponent(props.course.id
     <h3 :id="titleId" class="course-card-title">{{ course.title }}</h3>
     <p v-if="course.summary" class="course-card-summary">{{ course.summary }}</p>
     <p v-if="course.available" class="course-card-meta">
-      {{ course.publishedQuestionCount }} questions · {{ course.mock.timeLimitMinutes }} min mock
+      {{ course.publishedQuestionCount }} questions ·
+      <template v-if="mockReady">{{ course.mock.timeLimitMinutes }} min mock</template>
+      <template v-else>Practice only</template>
     </p>
 
     <template #actions>
