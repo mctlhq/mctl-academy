@@ -326,9 +326,10 @@ for (const era of ERA_NAMES) {
         assert.equal(JSON.stringify([r, p.logs]).includes(marker), false, tool);
         const lines = p.logs.slice(from).map((l) => JSON.parse(l));
         assert.deepEqual(
-          lines.map((l) => [l.tool, l.outcome]),
-          [[tool, "error"]],
+          lines.map((l) => [l.tool, l.outcome, l.errorClass, l.errorCode]),
+          [[tool, "error", "Error", undefined]],
         );
+        assert.deepEqual(Object.keys(lines[0]), ["event", "tool", "outcome", "ms", "errorClass"], tool);
       }
       assert.deepEqual(await dumpAll(pool, p.user), earlier, "nothing is written");
     });
@@ -362,9 +363,10 @@ for (const era of ERA_NAMES) {
         assert.equal(JSON.stringify([r, p.logs]).includes(marker), false, tool);
         const lines = p.logs.slice(from).map((l) => JSON.parse(l));
         assert.deepEqual(
-          lines.map((l) => [l.tool, l.outcome]),
-          [[tool, "error"]],
+          lines.map((l) => [l.tool, l.outcome, l.errorClass, l.errorCode]),
+          [[tool, "error", "Error", undefined]],
         );
+        assert.deepEqual(Object.keys(lines[0]), ["event", "tool", "outcome", "ms", "errorClass"], tool);
       }
     });
 

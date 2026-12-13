@@ -30,6 +30,7 @@ import {
   LEARNER_LIMIT,
   PILOT_TOOLS,
   createPracticeMcp,
+  errorFields,
 } from "../server/academy/session/mcp-tools.mjs";
 import { READ_ONLY } from "../server/academy/mcp-result.mjs";
 import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
@@ -986,4 +987,36 @@ test("the 403 challenge keeps only scope-tokens", () => {
     `Bearer error="insufficient_scope", scope="academy:progress.read ${READ}", resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/me"`,
   );
   assert.doesNotThrow(() => new Headers({ "WWW-Authenticate": value }));
+});
+
+// Controls: return the message, or drop the shape checks, in errorFields (mcp-tools.mjs).
+test("an unmapped failure's timing fields are its class and a fixed-vocabulary code, never its message", () => {
+  const secret = "marked-learner-data";
+  class DatabaseError extends Error {}
+  const db = Object.assign(new DatabaseError(secret), { code: "40001", detail: secret });
+  assert.deepEqual(errorFields(db), { errorClass: "DatabaseError", errorCode: "40001" });
+  assert.deepEqual(errorFields(Object.assign(new Error(secret), { code: "ECONNRESET" })), {
+    errorClass: "Error",
+    errorCode: "ECONNRESET",
+  });
+  assert.deepEqual(errorFields(new TypeError(secret)), { errorClass: "TypeError" });
+  // A code or a class name that is not of the fixed shape is dropped, not quoted.
+  assert.deepEqual(errorFields(Object.assign(new Error(secret), { code: secret })), { errorClass: "Error" });
+  assert.deepEqual(errorFields(Object.assign(new Error(), { code: 40001 })), { errorClass: "Error" });
+  const odd = Object.create({ constructor: { name: `${secret} with spaces` } });
+  assert.deepEqual(errorFields(odd), { errorClass: "unknown" });
+  // Something thrown that is not an object, and an object that throws when read.
+  assert.deepEqual(errorFields(secret), { errorClass: "string" });
+  assert.deepEqual(errorFields(undefined), { errorClass: "undefined" });
+  assert.deepEqual(errorFields(null), { errorClass: "object" });
+  const hostile = new Proxy(
+    {},
+    {
+      get() {
+        throw new Error(secret);
+      },
+    },
+  );
+  assert.deepEqual(errorFields(hostile), { errorClass: "unknown" });
+  assert.equal(JSON.stringify(errorFields(db)).includes(secret), false);
 });

@@ -24,7 +24,10 @@
  * no learner id, client id, argument, question, answer, receipt or token (R28). It is written by the handler, by the
  * router's step-up (`insufficient_scope`), when the step-up cannot read the consent (`unavailable`), and by the step-up
  * for a call whose arguments fail the tool's input schema (`invalid_params`): the SDK refuses such a call before the
- * handler runs, so the step-up checks the same schema object against the same arguments to write its line.
+ * handler runs, so the step-up checks the same schema object against the same arguments to write its line. A line with
+ * outcome `error` (an unmapped failure) also carries `errorClass`, the exception's class name, and `errorCode` when the
+ * exception has a code of the fixed vocabularies (a SQLSTATE such as `40001`, a system code such as `ECONNRESET`):
+ * enough to tell a database fault from a bug, and never the message, which may quote data.
  */
 import * as z from "zod";
 import { COURSE_ID_PATTERN } from "../catalog.mjs";
@@ -136,6 +139,31 @@ const failed = () => ({
   content: [{ type: /** @type {const} */ ("text"), text: "The request could not be completed." }],
 });
 
+const ERROR_CLASS = /^[A-Za-z_$][\w$]{0,63}$/;
+const ERROR_CODE = /^[A-Z0-9_]{1,32}$/;
+
+/**
+ * What the timing line may say about an unmapped failure: its class name and a code of a fixed vocabulary (pg's
+ * SQLSTATE, Node's system codes), each only when it has the shape of one, so nothing of a message or of data can pass.
+ * Reading a hostile object (a getter, a Proxy) must not turn the fixed refusal into a crash.
+ * @param {unknown} err
+ * @returns {{ errorClass: string, errorCode?: string }}
+ */
+export function errorFields(err) {
+  let errorClass = "unknown";
+  /** @type {string | undefined} */
+  let errorCode;
+  try {
+    const name = err === null || typeof err !== "object" ? typeof err : err.constructor?.name;
+    if (typeof name === "string" && ERROR_CLASS.test(name)) errorClass = name;
+    const code = /** @type {any} */ (err)?.code;
+    if (typeof code === "string" && ERROR_CODE.test(code)) errorCode = code;
+  } catch {
+    // Leave what was read.
+  }
+  return errorCode === undefined ? { errorClass } : { errorClass, errorCode };
+}
+
 /**
  * The results the view draws: the summary, and per item its position, status, outcome and stem. The options, the key,
  * the explanations and the sources of the full projection are dropped.
@@ -234,14 +262,18 @@ export function createPracticeMcp({
     return w.count <= LEARNER_LIMIT.max;
   }
 
-  /** @param {string} tool @param {string} outcome @param {number} started */
-  const timing = (tool, outcome, started) =>
+  /**
+   * @param {string} tool @param {string} outcome @param {number} started
+   * @param {ReturnType<typeof errorFields>} [fault] only for outcome `error`
+   */
+  const timing = (tool, outcome, started, fault) =>
     log(
       JSON.stringify({
         event: PILOT_TIMING_EVENT,
         tool,
         outcome,
         ms: Math.round(performance.now() - started),
+        ...fault,
       }),
     );
 
@@ -400,8 +432,8 @@ export function createPracticeMcp({
         const code = result.isError ? (result.structuredContent?.error?.code ?? "busy") : "ok";
         timing(name, code, started);
         return result;
-      } catch {
-        timing(name, "error", started);
+      } catch (err) {
+        timing(name, "error", started, errorFields(err));
         return failed();
       }
     };
