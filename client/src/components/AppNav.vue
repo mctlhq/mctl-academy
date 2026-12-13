@@ -255,7 +255,7 @@ const links = [
       </button>
     </div>
   </header>
-  <header
+  <div
     ref="header"
     class="mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide app-nav"
     :data-nav-open="navOpen ? '' : null"
@@ -343,7 +343,7 @@ const links = [
         ></button>
       </div>
     </div>
-  </header>
+  </div>
 </template>
 
 <style scoped>
