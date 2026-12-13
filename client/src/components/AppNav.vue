@@ -115,7 +115,10 @@ function dismissDirectory(event: FocusEvent) {
   if (menu.matches(":popover-open")) menu.hidePopover();
 }
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === "Escape") closeNav(true);
+  if (e.key !== "Escape" || !navOpen.value || e.defaultPrevented) return;
+  const menu = document.getElementById("mx-apps");
+  if (menu?.hidePopover && menu.matches(":popover-open")) return;
+  closeNav(true);
 }
 function onPointerDown(e: PointerEvent) {
   const nav = header.value?.querySelector(".mctl-site-nav");

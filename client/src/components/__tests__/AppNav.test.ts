@@ -124,6 +124,11 @@ describe("AppNav component", () => {
     const header = wrapper.get(".app-nav");
     const burger = wrapper.get(".mctl-site-burger");
 
+    const directory = wrapper.get<HTMLButtonElement>(".mx-menu");
+    directory.element.focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(document.activeElement).toBe(directory.element);
+
     await burger.trigger("click");
     expect(header.attributes("data-nav-open")).toBeDefined();
     expect(burger.attributes("aria-expanded")).toBe("true");
