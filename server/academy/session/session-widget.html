@@ -245,6 +245,7 @@
         let canOpen = false;
         let nextId = 1;
         let acted = false;
+        let tries = 0;
         const pending = new Map();
 
         let S = blank();
@@ -348,6 +349,10 @@
           return isObj(res) && res.isError === true && BUSY_TEXT.test(JSON.stringify(res.content));
         }
 
+        function authContent(res) {
+          return isObj(res) && res.isError === true && AUTH_TEXT.test(JSON.stringify(res.content));
+        }
+
         function classify(out) {
           if (out.outcome === "timeout") return { t: "lost" };
           if (out.outcome === "error") {
@@ -364,7 +369,7 @@
           }
           const res = out.result;
           const data = isObj(res) ? res.structuredContent : null;
-          if (!isObj(data)) return { t: busyContent(res) ? "busy" : "lost" };
+          if (!isObj(data)) return { t: authContent(res) ? "auth" : busyContent(res) ? "busy" : "lost" };
           const meta = isObj(res._meta) ? res._meta : {};
           if (res.isError === true) {
             const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
@@ -475,6 +480,7 @@
         function perform(spec) {
           if (S.flight || !active) return;
           acted = true;
+          tries++;
           const again = S.unknown === spec;
           S.flight = spec.kind;
           S.unknown = S.retry = null;
@@ -497,6 +503,37 @@
               lost(spec);
             }
             render(true);
+            if (S.unknown === spec && spec.kind !== "start") recheck(S, spec);
+          });
+        }
+
+        // A write of unknown outcome: read once. The card and its Retry stay: Retry may replay a recorded answer.
+        function recheck(state, spec) {
+          const sessionId = spec.args.sessionId;
+          const at = tries;
+          call("academy_get_session", { sessionId }).then((out) => {
+            if (!active || S !== state || S.unknown !== spec || tries !== at) return;
+            const r = classify(out);
+            if (r.t === "auth") {
+              clearAll();
+              say("This view needs to be reconnected.");
+              return render(true);
+            }
+            const snap = r.t === "ok" ? readSnapshot(r.data.snapshot) : null;
+            if (!snap || snap.sessionId !== sessionId) return;
+            if (snap.status === "finished" || snap.sessionVersion !== spec.args.expectedSessionVersion) {
+              S.notice =
+                "The session has changed since. Retry shows the result if your try was recorded, Reload shows the session.";
+              // Text only: Retry keeps focus.
+              const node = view.querySelector(".notice");
+              if (node) node.textContent = S.notice;
+              return say(S.notice);
+            }
+            const receipt = r.meta[RECEIPT];
+            if (spec.kind !== "finish" && typeof receipt === "string" && receipt.length <= 256) {
+              spec.args = Object.assign({}, spec.args, { viewReceipt: receipt });
+              S.receipt = receipt;
+            }
           });
         }
 
@@ -1149,7 +1186,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.4.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.5.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {
