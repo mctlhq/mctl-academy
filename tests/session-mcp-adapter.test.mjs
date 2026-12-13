@@ -473,7 +473,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       });
       const c = await ERAS[era](t.app, URL_, t.grant(pilot));
       const r = await call(c, "academy_session_results", { sessionId: snapshot.sessionId, limit: 10 });
-      assert.ok(succeeded(r), text(r));
+      assert.ok(readsSession(r, snapshot.sessionId), text(r));
       const body = JSON.stringify(r);
       for (const leak of [
         "Synthetic option",
@@ -1051,7 +1051,16 @@ test("the result helpers: success needs a session payload, a refusal needs an ob
   assert.equal(readsSession(ok, "s-2"), false);
   for (const snapshot of [null, {}, { sessionId: 7 }])
     assert.equal(succeeded({ structuredContent: { snapshot } }), false);
-  assert.ok(succeeded({ structuredContent: { summary: {}, items: [], nextCursor: null } }));
+  const page = { summary: { sessionId: "s-1" }, items: [], nextCursor: null };
+  assert.ok(readsSession({ structuredContent: page }, "s-1"));
+  assert.equal(readsSession({ structuredContent: page }, "s-2"), false);
+  for (const partial of [
+    { summary: {}, items: [], nextCursor: null },
+    { summary: { sessionId: "s-1" }, nextCursor: null },
+    { summary: { sessionId: "s-1" }, items: [] },
+    { summary: { sessionId: 7 }, items: [], nextCursor: null },
+  ])
+    assert.equal(succeeded({ structuredContent: partial }), false, JSON.stringify(partial));
   // Incomplete results are neither a success nor a refusal.
   for (const r of [
     { content: [] },
@@ -1067,5 +1076,15 @@ test("the result helpers: success needs a session payload, a refusal needs an ob
   assert.ok(refused(asResult));
   assert.ok(refused({ isError: true, content: [{ type: "text", text: "429 Too Many Requests" }] }));
   assert.ok(refused({ thrown: "Error: unknown tool" }));
+  assert.ok(refused({ thrown: "Error POSTing to endpoint (HTTP 403): insufficient_scope" }));
+  assert.ok(refused({ thrown: "Streamable HTTP error: 401 invalid_token" }));
+  // A transport failure that names no refusal is not evidence that a gate refused.
+  for (const thrown of [
+    "TypeError: fetch failed",
+    "Error: socket hang up",
+    "Request timed out",
+    "Unexpected token <",
+  ])
+    assert.equal(refused({ thrown }), false, thrown);
   assert.equal(succeeded({ ...ok, isError: true }), false);
 });
