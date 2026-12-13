@@ -13,7 +13,7 @@ practice session is open", delivered or read by course. academy_get_session answ
 way, not as `not_found` with `isError`, because ChatGPT renders no view for an error result (seen 2026-12-12 on
 chatgpt.com: a progress error and the session `not_found` both came back as bare JSON, while a progress result
 rendered its view). The 1.0.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget11.test.ts`), with three
-1.1.0 cases. The harness and `tests/session-app-harness.test.mjs` now serve and pin 1.1.0; 1.0.0 stays pinned in
+1.1.0 cases. The harness and `tests/session-app-harness.test.mjs` served and pinned 1.1.0 at that point; 1.0.0 stays pinned in
 `tests/session-app-view-2.test.mjs`.
 View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-1.2.0.html`, URI
 `ui://academy/session/1.2.0`, SHA-256 `b10ca3ea9851d110ad1ed19b415150d751f9506e48dfa64c1d792b2ab8828377` (41,491 B raw, 10,069 B gzip; raw budget raised to

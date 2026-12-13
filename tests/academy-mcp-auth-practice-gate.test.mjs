@@ -1643,6 +1643,8 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
     // Every line passes the fixed-key writer, and says nothing private.
     const line = formatLogLine(lines[0]);
     for (const secret of SECRETS) assert.equal(line.includes(secret), false, `${label}: ${secret}`);
+    // Nothing is lost on the way to the line either.
+    assert.deepEqual(JSON.parse(line), { level: "warn", msg: "practice_scope_refused", ...expected }, label);
   }
 
   // A request that goes on writes nothing: the pilot's own read, a baseline request, a declined consent.
@@ -1674,6 +1676,7 @@ test("every refusal writes one practice_scope_refused line with its point, reaso
   await assert.rejects(
     () => throwing.handler(authorize({ scope: READ })),
     (/** @type {any} */ err) =>
+      err.statusCode === 302 &&
       new URL(new Headers(err.headers).get("location") ?? "x:").searchParams.get("error") === "invalid_scope",
   );
 });
@@ -1690,6 +1693,17 @@ test("the refusal reason agrees with the decision, and its entry keeps to fixed 
         ]) {
           const request = { scopes: scope.split(" "), userId, clientId: CHATGPT };
           const reason = practiceRefusalReason(request, { pilot, flags, now });
+          // The expected decision is spelled out: comparing the two functions alone passes a shared regression.
+          const afterWindow = now.getUTCMonth() === 2;
+          const writable = flags.write && now === NOW;
+          let expected = null;
+          if (scope !== "academy:progress.read") {
+            if (!flags.read) expected = "read_off";
+            else if (afterWindow) expected = "outside_window";
+            else if (userId !== "u1") expected = "not_pilot";
+            else if (scope === "academy:practice.write" && !writable) expected = "write_off";
+          }
+          assert.equal(reason, expected, `${scope} ${userId} ${now.toISOString()} ${JSON.stringify(flags)}`);
           assert.equal(reason === null, allowsPracticeScopes(request, { pilot, flags, now }), scope);
           if (reason !== null) assert.ok(REFUSAL_REASONS.includes(reason), reason);
         }
