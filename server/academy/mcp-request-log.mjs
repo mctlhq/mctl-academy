@@ -206,6 +206,10 @@ function outcomeOf(message, response, answers) {
     };
   }
   if (isObject(answer.result) && answer.result.isError === true) return { status: "tool_error" };
+  // A practice session refusal is a result without isError (issue #746, design amendment of 2026-12-13) that carries
+  // `structuredContent.error`: still a refused call, so still `tool_error`, never `ok`.
+  if (isObject(answer.result) && isObject(answer.result.structuredContent?.error))
+    return { status: "tool_error" };
   return { status: "ok" };
 }
 

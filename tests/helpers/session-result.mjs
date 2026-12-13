@@ -8,9 +8,18 @@ import { AUTH_REFUSAL_CODES } from "../../server/academy/session/mcp-tools.mjs";
 /** @param {any} r */
 export const refusalCode = (r) => r?.structuredContent?.error?.code;
 
-/** A call the server answered as it would a success: not thrown, not an error, and no refusal code. @param {any} r */
+/**
+ * A call the server answered as it would a success: not thrown, not an error, no refusal code, and the
+ * `structuredContent` object every successful session tool answer carries (a bare `{ content: [] }` is not one).
+ * @param {any} r
+ */
 export const succeeded = (r) =>
-  r?.thrown === undefined && r?.isError !== true && refusalCode(r) === undefined;
+  r?.thrown === undefined &&
+  r?.isError !== true &&
+  r?.structuredContent !== null &&
+  typeof r?.structuredContent === "object" &&
+  !Array.isArray(r.structuredContent) &&
+  refusalCode(r) === undefined;
 
 /** Any failed call: thrown, an error result, or a refusal answered as a result. @param {any} r */
 export const failed = (r) => !succeeded(r);

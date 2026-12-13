@@ -375,6 +375,30 @@ describe("the fields, from a request a client controls", () => {
     assert.equal(clientLabel(undefined), "registered");
   });
 
+  test("a refusal answered as a result without isError is tool_error, a success is ok", async () => {
+    // Control: drop the structuredContent.error check in outcomeOf (mcp-request-log.mjs).
+    const out = [];
+    const answer = (id, result) =>
+      withMcpRequestLog(
+        {
+          endpoint: "/mcp/me",
+          client: "registered",
+          body: { jsonrpc: "2.0", id, method: "tools/call", params: { name: "academy_submit_answer" } },
+          write: (l) => out.push(JSON.parse(l)),
+        },
+        async () => Response.json({ jsonrpc: "2.0", id, result }),
+      );
+    await answer(1, {
+      content: [{ type: "text", text: '{"error":{"code":"stale_item"}}' }],
+      structuredContent: { error: { code: "stale_item" }, snapshot: {} },
+    });
+    await answer(2, { content: [{ type: "text", text: "ok" }], structuredContent: { snapshot: {} } });
+    assert.deepEqual(
+      out.map((l) => l.status),
+      ["tool_error", "ok"],
+    );
+  });
+
   test("a batch longer than the cap writes the cap and one line counting the rest", async () => {
     const batch = Array.from({ length: MAX_LINES_PER_REQUEST + 3 }, () => ({
       jsonrpc: "2.0",
