@@ -1389,8 +1389,12 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
 
   it("says the session finished elsewhere and keeps Retry and Reload", async () => {
     const sent = await submitUnknown();
+    button("Retry")!.focus();
+    const focused = document.activeElement;
     await answer(rechecks(sent)[0], read(finished()));
     expect(status()).toContain(changed);
+    expect(page()).toContain(changed);
+    expect(document.activeElement).toBe(focused);
     expect(heading()).toBe("Practice question");
     button("Reload")!.click();
     await answer(calls(sent)[2], read(finished()));
@@ -1414,6 +1418,15 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
     await answer(calls(sent)[1], hidden);
     await answer(rechecks(sent)[0], read(finished()));
     expect(status()).toContain(changed);
+  });
+
+  it("asks to reconnect when a refusal carries only text", async () => {
+    const sent = await submitUnknown();
+    await answer(rechecks(sent)[0], {
+      isError: true,
+      content: [{ type: "text", text: '{"error":{"code":"insufficient_scope"}}' }],
+    });
+    expect(status()).toBe("This view needs to be reconnected.");
   });
 
   it("asks to reconnect when the read is refused for authorization", async () => {

@@ -35,13 +35,13 @@ address is a link-styled button (no anchor, no href) that asks the host to open 
 shown as text under its title. The 1.1.0 and 1.3.0 cases and
 four 1.4.0 cases run on it (`client/src/__tests__/sessionWidget14.test.ts`).
 View 1.5.0 (served by /mcp/me from the next release after 0.1.164): `tests/session-app/session-widget-1.5.0.html`, URI
-`ui://academy/session/1.5.0`, SHA-256 `d621aeac368ff85e799c96c88c9dd141a7aa17fcdebfc42876d4b83d131e9eb8` (44,719 B raw,
-10,854 B gzip; same budgets). It is 1.4.0 plus one read after a submit, skip or finish of unknown outcome. Seen on
+`ui://academy/session/1.5.0`, SHA-256 `da48103845c8c5e799cf49a33af603e9d83012cada68fd58c78e457ae64b6c0f` (45,024 B raw,
+10,916 B gzip; same budgets). It is 1.4.0 plus one read after a submit, skip or finish of unknown outcome. Seen on
 2026-12-12 on chatgpt.com (#747): a submit the server refused (`stale_item`, an expired view receipt) read as "We
 could not confirm that this went through". The read never replaces the card and never removes Retry, because a lost
 response may hide a recorded answer that only Retry replays: a changed or finished session is said in the notice, an
 unchanged one gives Retry the fresh receipt (the receipt is not part of the action hash). The read is made once per
-unknown outcome and is ignored if the learner acted meanwhile; a failed read changes nothing. The 1.4.0 cases and seven
+unknown outcome and is ignored if the learner acted meanwhile; a failed read changes nothing. A text-only authorization refusal, of a write or of the read, asks to reconnect. The 1.4.0 cases and eight
 1.5.0 cases run on it (`client/src/__tests__/sessionWidget15.test.ts`).
 The harness and `tests/session-app-harness.test.mjs` serve and pin 1.5.0; 1.2.0 to 1.4.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked

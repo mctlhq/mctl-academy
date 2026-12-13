@@ -349,6 +349,10 @@
           return isObj(res) && res.isError === true && BUSY_TEXT.test(JSON.stringify(res.content));
         }
 
+        function authContent(res) {
+          return isObj(res) && res.isError === true && AUTH_TEXT.test(JSON.stringify(res.content));
+        }
+
         function classify(out) {
           if (out.outcome === "timeout") return { t: "lost" };
           if (out.outcome === "error") {
@@ -365,7 +369,7 @@
           }
           const res = out.result;
           const data = isObj(res) ? res.structuredContent : null;
-          if (!isObj(data)) return { t: busyContent(res) ? "busy" : "lost" };
+          if (!isObj(data)) return { t: authContent(res) ? "auth" : busyContent(res) ? "busy" : "lost" };
           const meta = isObj(res._meta) ? res._meta : {};
           if (res.isError === true) {
             const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
@@ -520,8 +524,10 @@
             if (snap.status === "finished" || snap.sessionVersion !== spec.args.expectedSessionVersion) {
               S.notice =
                 "The session has changed since. Retry shows the result if your try was recorded, Reload shows the session.";
-              say(S.notice);
-              return render(true);
+              // Text only: Retry keeps focus.
+              const node = view.querySelector(".notice");
+              if (node) node.textContent = S.notice;
+              return say(S.notice);
             }
             const receipt = r.meta[RECEIPT];
             if (spec.kind !== "finish" && typeof receipt === "string" && receipt.length <= 256) {
