@@ -9,20 +9,32 @@ import { AUTH_REFUSAL_CODES } from "../../server/academy/session/mcp-tools.mjs";
 export const refusalCode = (r) => r?.structuredContent?.error?.code;
 
 /**
- * A call the server answered as it would a success: not thrown, not an error, no refusal code, and the
- * `structuredContent` object every successful session tool answer carries (a bare `{ content: [] }` is not one).
+ * A call the server answered as it would a success: not thrown, not an error, no refusal code, and a
+ * `structuredContent` object holding what a successful session tool answer holds: `snapshot` (get, start, submit,
+ * finish; null for no open session of the course) or `summary` (results). A bare `{ content: [] }` or an empty
+ * `structuredContent` is not a success.
  * @param {any} r
  */
-export const succeeded = (r) =>
-  r?.thrown === undefined &&
-  r?.isError !== true &&
-  r?.structuredContent !== null &&
-  typeof r?.structuredContent === "object" &&
-  !Array.isArray(r.structuredContent) &&
-  refusalCode(r) === undefined;
+export const succeeded = (r) => {
+  const data = r?.structuredContent;
+  return (
+    r?.thrown === undefined &&
+    r?.isError !== true &&
+    data !== null &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    refusalCode(r) === undefined &&
+    ("snapshot" in data || "summary" in data)
+  );
+};
 
-/** Any failed call: thrown, an error result, or a refusal answered as a result. @param {any} r */
-export const failed = (r) => !succeeded(r);
+/**
+ * A call that was observably refused: it threw, it is an error result, or it carries a refusal code. An incomplete
+ * result that is none of these is neither a success nor a refusal.
+ * @param {any} r
+ */
+export const refused = (r) =>
+  r?.thrown !== undefined || r?.isError === true || typeof refusalCode(r) === "string";
 
 /**
  * The `isError` a refusal of `code` carries: true for authorization, absent for every other code.

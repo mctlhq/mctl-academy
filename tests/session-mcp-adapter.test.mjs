@@ -23,7 +23,7 @@ import pg from "pg";
 import { Hono } from "hono";
 import * as z from "zod";
 import { challenge, createPersonalMcpRouter } from "../server/academy/mcp-me.mjs";
-import { failed, succeeded } from "./helpers/session-result.mjs";
+import { refused, succeeded } from "./helpers/session-result.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
 import {
   CONTENT_TEMPLATES,
@@ -506,7 +506,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       assert.ok(isSchemaError(mock), `a mock mode is refused by the schema: ${JSON.stringify(mock)}`);
       for (const name of ["academy_start_session", "academy_submit_answer", "academy_finish_session"]) {
         const w = await attempt(call(c, name, {}));
-        assert.ok(failed(w), name);
+        assert.ok(refused(w), name);
       }
     });
 
@@ -546,7 +546,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       // The window ends between two calls of the same connection: refused, and the tools are unlisted.
       clock = new Date("2027-01-08T00:00:00.000Z");
       const r = await read();
-      assert.ok(failed(r));
+      assert.ok(refused(r));
       assert.equal(JSON.stringify(r).includes("Synthetic"), false);
       assert.deepEqual(
         (await c.listTools()).tools.map((x) => x.name),
@@ -1034,4 +1034,26 @@ test("an unmapped failure's timing fields are its class and a fixed-vocabulary c
   );
   assert.deepEqual(errorFields(hostile), { errorClass: "unknown" });
   assert.equal(JSON.stringify(errorFields(db)).includes(secret), false);
+});
+
+test("the result helpers: success needs a session payload, a refusal needs an observable refusal", () => {
+  const ok = { content: [{ type: "text", text: "x" }], structuredContent: { snapshot: null } };
+  assert.ok(succeeded(ok));
+  assert.ok(succeeded({ structuredContent: { summary: {}, items: [], nextCursor: null } }));
+  // Incomplete results are neither a success nor a refusal.
+  for (const r of [
+    { content: [] },
+    { structuredContent: {} },
+    { structuredContent: [] },
+    { structuredContent: null },
+  ]) {
+    assert.equal(succeeded(r), false, JSON.stringify(r));
+    assert.equal(refused(r), false, JSON.stringify(r));
+  }
+  const asResult = { structuredContent: { error: { code: "stale_item" }, snapshot: {} } };
+  assert.equal(succeeded(asResult), false);
+  assert.ok(refused(asResult));
+  assert.ok(refused({ isError: true, content: [{ type: "text", text: "429 Too Many Requests" }] }));
+  assert.ok(refused({ thrown: "Error: unknown tool" }));
+  assert.equal(succeeded({ ...ok, isError: true }), false);
 });
