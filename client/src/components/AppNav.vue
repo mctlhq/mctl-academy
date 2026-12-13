@@ -107,6 +107,13 @@ function closeNav(returnFocus = false) {
   navOpen.value = false;
   if (returnFocus) burger.value?.focus();
 }
+function dismissDirectory(event: FocusEvent) {
+  const menu = document.getElementById("mx-apps");
+  const target = event.target;
+  if (!menu?.hidePopover || !(target instanceof Element) || menu.contains(target)) return;
+  if (target.getAttribute("popovertarget") === menu.id) return;
+  if (menu.matches(":popover-open")) menu.hidePopover();
+}
 function onKeydown(e: KeyboardEvent) {
   if (e.key === "Escape") closeNav(true);
 }
@@ -121,11 +128,13 @@ function onWide(e: MediaQueryListEvent) {
   if (e.matches) closeNav();
 }
 onMounted(() => {
+  document.addEventListener("focusin", dismissDirectory);
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown);
   wide?.addEventListener("change", onWide);
 });
 onBeforeUnmount(() => {
+  document.removeEventListener("focusin", dismissDirectory);
   document.removeEventListener("keydown", onKeydown);
   document.removeEventListener("pointerdown", onPointerDown);
   wide?.removeEventListener("change", onWide);
