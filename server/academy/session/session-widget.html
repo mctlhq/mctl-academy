@@ -245,6 +245,7 @@
         let canOpen = false;
         let nextId = 1;
         let acted = false;
+        let tries = 0;
         const pending = new Map();
 
         let S = blank();
@@ -475,6 +476,7 @@
         function perform(spec) {
           if (S.flight || !active) return;
           acted = true;
+          tries++;
           const again = S.unknown === spec;
           S.flight = spec.kind;
           S.unknown = S.retry = null;
@@ -501,11 +503,12 @@
           });
         }
 
-        // A write of unknown outcome: read the session once. A host may hide why it was refused.
+        // A write of unknown outcome: read once. The card and its Retry stay: Retry may replay a recorded answer.
         function recheck(state, spec) {
           const sessionId = spec.args.sessionId;
+          const at = tries;
           call("academy_get_session", { sessionId }).then((out) => {
-            if (!active || S !== state || S.unknown !== spec || S.flight) return;
+            if (!active || S !== state || S.unknown !== spec || tries !== at) return;
             const r = classify(out);
             if (r.t === "auth") {
               clearAll();
@@ -514,15 +517,14 @@
             }
             const snap = r.t === "ok" ? readSnapshot(r.data.snapshot) : null;
             if (!snap || snap.sessionId !== sessionId) return;
-            const over = snap.status === "finished";
-            if (over || snap.sessionVersion !== spec.args.expectedSessionVersion) {
-              const moved = "The session has moved on. This is where it is now.";
-              adopt(snap, r.meta, true, over ? "This practice session has ended." : moved);
+            if (snap.status === "finished" || snap.sessionVersion !== spec.args.expectedSessionVersion) {
+              S.notice =
+                "The session has changed since. Retry shows the result if your try was recorded, Reload shows the session.";
               say(S.notice);
               return render(true);
             }
             const receipt = r.meta[RECEIPT];
-            if (spec.args.viewReceipt && typeof receipt === "string" && receipt.length <= 256) {
+            if (spec.kind !== "finish" && typeof receipt === "string" && receipt.length <= 256) {
               spec.args = Object.assign({}, spec.args, { viewReceipt: receipt });
               S.receipt = receipt;
             }

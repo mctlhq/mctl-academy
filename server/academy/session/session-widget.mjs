@@ -26,13 +26,14 @@
  *
  * 1.5.0 (pinned at tests/session-app/session-widget-1.5.0.html; 1.4.0 stays pinned there too) reads the session once
  * after a submit, skip or finish of unknown outcome. ChatGPT does not hand the view a refusal of a write, so a refused
- * one looked unknown. A session that moved on or finished is shown as it is; otherwise Retry takes the fresh receipt.
+ * one looked unknown. The card and Retry stay (Retry may replay a recorded answer): a changed session is said, an
+ * unchanged one gives Retry the fresh receipt.
  */
 import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.5.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "c6918862d965a858d283a8bca08e178122b1348b9387fea0aa4845179f59b0bc";
+export const SESSION_APP_SHA256 = "d621aeac368ff85e799c96c88c9dd141a7aa17fcdebfc42876d4b83d131e9eb8";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

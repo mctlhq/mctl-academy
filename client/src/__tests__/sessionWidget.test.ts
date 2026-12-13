@@ -1385,21 +1385,51 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
     return sent;
   };
 
-  it("shows a session that finished elsewhere", async () => {
+  const changed = "The session has changed since.";
+
+  it("says the session finished elsewhere and keeps Retry and Reload", async () => {
     const sent = await submitUnknown();
     await answer(rechecks(sent)[0], read(finished()));
+    expect(status()).toContain(changed);
+    expect(heading()).toBe("Practice question");
+    button("Reload")!.click();
+    await answer(calls(sent)[2], read(finished()));
     expect(heading()).toBe("Practice complete");
-    expect(status()).toBe("This practice session has ended.");
-    expect(button("Retry")).toBeUndefined();
-    expect(calls(sent)).toHaveLength(2);
   });
 
-  it("shows where a session that moved on is now", async () => {
+  it("replays a recorded answer on Retry after the session moved on", async () => {
     const sent = await submitUnknown();
     await answer(rechecks(sent)[0], read(snapshot({ sessionVersion: 2, currentItem: item(1) })));
-    expect(status()).toBe("The session has moved on. This is where it is now.");
-    expect(page()).toContain("setting1");
-    expect(button("Retry")).toBeUndefined();
+    expect(status()).toContain(changed);
+    button("Retry")!.click();
+    expect(calls(sent)[2].params).toEqual(calls(sent)[1].params);
+    await answer(calls(sent)[2], submitOk({ replayed: true }));
+    expect(heading()).toBe("Not correct");
+  });
+
+  it("says so after a lost End session too", async () => {
+    const sent = await liveCard();
+    button("End session")!.click();
+    button("Yes, end session")!.click();
+    await answer(calls(sent)[1], hidden);
+    await answer(rechecks(sent)[0], read(finished()));
+    expect(status()).toContain(changed);
+  });
+
+  it("asks to reconnect when the read is refused for authorization", async () => {
+    const sent = await submitUnknown();
+    await answer(rechecks(sent)[0], typedErr("insufficient_scope"));
+    expect(status()).toBe("This view needs to be reconnected.");
+  });
+
+  it("drops a late read once the learner has tried again", async () => {
+    const sent = await submitUnknown();
+    button("Retry")!.click();
+    await answer(calls(sent)[2], hidden);
+    await answer(rechecks(sent)[0], read(finished()));
+    expect(status()).not.toContain(changed);
+    await answer(rechecks(sent)[1], read(finished()));
+    expect(status()).toContain(changed);
   });
 
   it("takes the fresh receipt into Retry on an unmoved session, and changes nothing when the read fails", async () => {
@@ -1421,13 +1451,6 @@ describe.runIf(isV15)("1.5.0: an unknown write is followed by one read", () => {
     expect(page()).toContain("could not confirm");
     expect(button("Retry")).toBeDefined();
     expect(rechecks(sent)).toHaveLength(2);
-  });
-
-  it("ignores a read that answers after the learner acted", async () => {
-    const sent = await submitUnknown();
-    button("Retry")!.click();
-    await answer(rechecks(sent)[0], read(finished()));
-    expect(heading()).toBe("Practice question");
   });
 
   it("reads nothing after a Start of unknown outcome", async () => {
