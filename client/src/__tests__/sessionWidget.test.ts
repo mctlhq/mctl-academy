@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV16 = viewFile === "session-widget-1.6.0.html";
+const isV17 = viewFile === "session-widget-1.7.0.html";
+const isV16 = isV17 || viewFile === "session-widget-1.6.0.html";
 const isV15 = isV16 || viewFile === "session-widget-1.5.0.html";
 const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
 const isV13 = isV14 || viewFile === "session-widget-1.3.0.html";
@@ -143,6 +144,7 @@ async function boot(hostCapabilities: object = { serverTools: {}, openLinks: {} 
 const heading = () => document.querySelector("#view h1")?.textContent;
 const page = () => document.getElementById("view")!.textContent!;
 const status = () => document.getElementById("status")!.textContent;
+const linkLine = () => document.getElementById("link")?.textContent;
 const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>("#view button"));
 const button = (label: string) => buttons().find((b) => b.textContent === label);
 const radios = () => Array.from(document.querySelectorAll<HTMLInputElement>("#view input[type=radio]"));
@@ -487,8 +489,9 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     expect(open.params).toEqual({ url: "https://example.test/doc" });
     // A refused link leaves its address to copy.
     await answer(open, { isError: true });
-    expect(document.querySelector("#view button.src")).toBeNull();
-    expect(page()).toContain("https://example.test/doc");
+    // Up to 1.6.0 the address replaces the link; since 1.7.0 its own line says it and the link stays.
+    expect(document.querySelector("#view button.src") === null).toBe(!isV17);
+    expect(isV17 ? linkLine() : page()).toContain("https://example.test/doc");
   });
 
   it("without openLinks: no link, the address is shown", async () => {
@@ -1289,7 +1292,127 @@ describe("T8: host capabilities", () => {
     const open = sent.find((m) => m.method === "ui/open-link")!;
     expect(open.params).toEqual({ url: "https://academy.mctl.ai/practice?course=course-one" });
     await answer(open, { isError: true });
-    expect(button("Open https://academy.mctl.ai/practice?course=course-one")).toBeDefined();
+    const address = "Open https://academy.mctl.ai/practice?course=course-one";
+    if (isV17) expect(linkLine()).toBe(address);
+    else expect(button(address)).toBeDefined();
+  });
+
+  const ADDRESS = "Open https://academy.mctl.ai/practice?course=course-one";
+
+  it.runIf(isV17)(
+    "says the address when the host never answers the link, not after an accepted one",
+    async () => {
+      vi.useFakeTimers();
+      for (const accepted of [false, true]) {
+        const sent = await boot();
+        deliver({ snapshot: snapshot() }, {});
+        button("Open practice in Academy")!.click();
+        if (accepted)
+          await answer(
+            sent.find((m) => m.method === "ui/open-link")!,
+            {},
+          );
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(linkLine()).toBe("");
+        await vi.advanceTimersByTimeAsync(1);
+        await flushPromises();
+        expect(linkLine()).toBe(accepted ? "" : ADDRESS);
+        teardown();
+      }
+    },
+  );
+
+  it.runIf(isV17)(
+    "only the latest click writes the line: a superseded one that times out says nothing",
+    async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(
+        calls(sent)[1],
+        submitOk({
+          feedback: feedback({ sources: [{ title: "Https source", url: "https://example.test/doc" }] }),
+        }),
+      );
+      vi.useFakeTimers();
+      const link = document.querySelector<HTMLButtonElement>("#view button.src")!;
+      link.click();
+      link.click();
+      await answer(sent.filter((m) => m.method === "ui/open-link")[1], {});
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(link.isConnected).toBe(true);
+      expect(linkLine()).toBe("");
+    },
+  );
+
+  it.runIf(isV17)("keeps the address over a redraw and the status of a later call", async () => {
+    vi.useFakeTimers();
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    const link = button("Open practice in Academy")!;
+    link.click();
+    button("Show results")!.click();
+    expect(link.isConnected).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await flushPromises();
+    const address = linkLine();
+    expect(address).toContain("Open https://academy.mctl.ai/");
+    // The results arrive after the fallback: their status does not overwrite the address.
+    const summary = { ...finished(), finishedAt: "2026-12-10T12:00:00.000Z", score: null };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    await answer(calls(sent)[0], { structuredContent: { summary, items: [], nextCursor: null } });
+    expect(status()).toBe("Results loaded.");
+    expect(button("Back")).toBeDefined();
+    expect(linkLine()).toBe(address);
+  });
+
+  it.runIf(isV17)("drops the line with its screen: after Next a source says nothing", async () => {
+    const source = [{ title: "Https source", url: "https://example.test/doc" }];
+    for (const refusedFirst of [false, true]) {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources: source }) }));
+      vi.useFakeTimers();
+      document.querySelector<HTMLButtonElement>("#view button.src")!.click();
+      if (refusedFirst) {
+        await answer(
+          sent.find((m) => m.method === "ui/open-link")!,
+          { isError: true },
+        );
+        expect(linkLine()).toBe("Open https://example.test/doc");
+      }
+      button("Next")!.click();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(button("Next")).toBeUndefined();
+      expect(linkLine()).toBe("");
+      teardown();
+      vi.useRealTimers();
+    }
+  });
+
+  it.runIf(isV17)("drops the line when the host delivers another result, pending or shown", async () => {
+    for (const refusedFirst of [false, true]) {
+      vi.useFakeTimers();
+      const sent = await boot();
+      deliver({ snapshot: finished() });
+      button("Open practice in Academy")!.click();
+      if (refusedFirst) {
+        await answer(
+          sent.find((m) => m.method === "ui/open-link")!,
+          { isError: true },
+        );
+        expect(linkLine()).toContain("course-one");
+      }
+      deliver({ snapshot: finished({ courseId: "course-two" }) });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(linkLine()).toBe("");
+      teardown();
+      vi.useRealTimers();
+    }
   });
 
   it("never builds a link from a course id that is not a course slug", async () => {

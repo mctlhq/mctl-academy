@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MCTL Academy practice</title>
     <style>
-      /* 1.2.0: the MCTL palette of the catalogue card; the host's variables win. */
+      /* MCTL palette; the host's variables win. */
       :root {
         color-scheme: light dark;
         --fg: var(--color-text-primary, light-dark(#15181d, #e6e7e9));
@@ -68,7 +68,8 @@
       p {
         margin: 0;
       }
-      #status:empty {
+      #status:empty,
+      #link:empty {
         display: none;
       }
       .muted {
@@ -85,7 +86,6 @@
         color: var(--accent-text);
         text-decoration: underline;
         cursor: pointer;
-        overflow-wrap: anywhere;
       }
       button.src:focus-visible {
         outline: 2px solid var(--accent);
@@ -205,6 +205,7 @@
     <main>
       <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
       <div id="view"></div>
+      <p id="link" role="status" class="muted"></p>
     </main>
     <script>
       (function () {
@@ -414,6 +415,7 @@
         }
 
         function fromDelivered(params) {
+          screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
           const none = isObj(data) && data.snapshot === null;
@@ -423,7 +425,7 @@
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Course key: null is no open session, an error an unknown session id; no key: another course.
+            // Course key: null: none open; error: unknown id; no key: other course.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
@@ -508,7 +510,7 @@
           });
         }
 
-        // A write of unknown outcome: read once. The card and its Retry stay: Retry may replay a recorded answer.
+        // Unknown write: read once. Card and Retry stay: Retry may replay a recorded answer.
         function recheck(state, spec) {
           const sessionId = spec.args.sessionId;
           const at = tries;
@@ -757,7 +759,7 @@
           if (S.flight || !S.items) return;
           S.items = null;
           S.next = null;
-          // A failed page of the hidden list is not retried: Show results starts it again from page 0.
+          // No retry of a hidden list: Show results starts at page 0.
           if (S.retry && S.retry.kind === "results") {
             S.retry = null;
             S.notice = "";
@@ -810,19 +812,21 @@
           byId("status").textContent = message || "";
         }
 
-        function openLink(path, label) {
-          const node = button(label, () => {
-            const showUrl = () => {
-              node.textContent = "Open " + SITE + path;
-            };
-            request("ui/open-link", { url: SITE + path }).then((result) => {
-              if (result && result.isError) showUrl();
-            }, showUrl);
-          });
-          return node;
+        // The fallback line: the latest click's, on this screen.
+        let asked, screen;
+        function follow(url) {
+          const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
+          const line = byId("link");
+          line.textContent = "";
+          asked = late;
+          const fail = () => {
+            if (asked !== late) return;
+            line.textContent = "Open " + url;
+            line.scrollIntoView?.({ block: "nearest" });
+          };
+          Promise.race([request("ui/open-link", { url }), late]).then((r) => r && r.isError && fail(), fail);
         }
 
-        // A source: a link to its https page when the host opens links, else its title and address as text.
         function sourceNodes(s) {
           let url = null;
           try {
@@ -830,22 +834,17 @@
           } catch {}
           const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
           if (!url || !canOpen) return plain();
-          // A button, not an anchor: no href, so nothing opens the page around the host.
+          // No href: nothing opens the page around the host.
           const node = element("button", s.title, "src");
           node.type = "button";
-          node.addEventListener("click", () => {
-            const showUrl = () => node.replaceWith(...plain());
-            request("ui/open-link", { url }).then((r) => {
-              if (r && r.isError) showUrl();
-            }, showUrl);
-          });
+          node.addEventListener("click", () => follow(url));
           return [node];
         }
 
         function webNodes() {
           if (!canOpen) return [element("p", "To keep practising, open Academy in your browser.", "muted")];
           const path = S.courseId && COURSE_ID.test(S.courseId) ? "practice?course=" + S.courseId : "";
-          return [actions(openLink(path, "Open practice in Academy"))];
+          return [actions(button("Open practice in Academy", () => follow(SITE + path)))];
         }
 
         function progress(snap) {
@@ -1103,6 +1102,9 @@
               return;
           }
           view.replaceChildren(...nodes);
+          const now = S.feedback || S.stage;
+          if (now !== screen) byId("link").textContent = asked = "";
+          screen = now;
           if (moveFocus) {
             const heading = view.querySelector("h1");
             if (heading) {
@@ -1187,7 +1189,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.6.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.7.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

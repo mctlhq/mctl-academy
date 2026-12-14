@@ -52,7 +52,14 @@ carries `error` is the typed refusal it already read as an error (`classify`, an
 of an error result. Two comments were shortened to stay inside the raw budget. The 1.5.0 cases and seven 1.6.0 cases
 run on it (`client/src/__tests__/sessionWidget16.test.ts`); two cases on 1.5.0 pin the amendment's claim that a cached
 1.5.0 never shows a refusal answered as a result as a recorded answer.
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.6.0; 1.2.0 to 1.5.0 stay pinned in their files.
+View 1.7.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.7.0.html`, URI
+`ui://academy/session/1.7.0`, SHA-256 `3361c2f40f5f300e038e452843a9856565865063988e10f504b5e537a5d2f271` (45,043 B raw,
+10,944 B gzip; same budgets). It is 1.6.0 with one change to links: a `ui/open-link` the host does not answer within
+10 s counts as refused, and the address of a refused or unanswered link goes to a line of its own, not in place of
+the link; only the latest click writes it, and leaving
+its screen, or a newly delivered result, clears it.
+The 1.6.0 cases and five 1.7.0 cases run on it (`client/src/__tests__/sessionWidget17.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.7.0; 1.2.0 to 1.6.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

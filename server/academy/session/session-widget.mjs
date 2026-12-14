@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.6.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.7.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.6.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.7.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -33,12 +33,17 @@
  * `isError` whose `structuredContent` carries `error` as the typed refusal it already handled as an error. The server
  * answers every refusal but authorization that way (design.md, amendment of 2026-12-13), because ChatGPT hands the
  * view no `structuredContent` of an error result. The error shape is still read.
+ *
+ * 1.7.0 (pinned at tests/session-app/session-widget-1.7.0.html; 1.6.0 stays pinned there too) treats a `ui/open-link`
+ * the host does not answer within 10 s as a refused one, and puts the address of either in a line of its own,
+ * written by the latest click only and cleared when its screen is left or a new result is delivered. No link is
+ * replaced or relabelled: a redraw dropped such a fallback, and a late one removed a link that had since worked.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.6.0";
+export const SESSION_APP_URI = "ui://academy/session/1.7.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "cdbab7a343d4e9fa35b9fce27751d1e094f6bfd040bf089c8bdfcc370bbd23b6";
+export const SESSION_APP_SHA256 = "3361c2f40f5f300e038e452843a9856565865063988e10f504b5e537a5d2f271";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({
