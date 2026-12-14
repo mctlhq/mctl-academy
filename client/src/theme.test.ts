@@ -1,33 +1,54 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applyTheme } from "./theme";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { currentTheme, initTheme } from "./theme";
 
-describe("applyTheme", () => {
+function fakeSystemScheme(dark: boolean) {
+  const listeners: (() => void)[] = [];
+  const query = {
+    matches: dark,
+    addEventListener: (_: string, listener: () => void) => void listeners.push(listener),
+  };
+  vi.stubGlobal("matchMedia", (media: string) => {
+    expect(media).toBe("(prefers-color-scheme: dark)");
+    return query;
+  });
+  return (next: boolean) => {
+    query.matches = next;
+    listeners.forEach((listener) => listener());
+  };
+}
+
+const statusBar = () =>
+  document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
+
+describe("initTheme", () => {
   beforeEach(() => {
-    document.head.innerHTML = `
-      <meta name="theme-color" content="#0a0b0d" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    `;
+    document.head.innerHTML = `<meta name="apple-mobile-web-app-status-bar-style" content="default" />`;
   });
 
   afterEach(() => {
     document.head.innerHTML = "";
+    delete document.documentElement.dataset.theme;
+    vi.unstubAllGlobals();
   });
 
-  it("uses dark browser chrome for the dark theme", () => {
-    applyTheme("dark");
+  it("follows the system scheme, live", () => {
+    const setSystemDark = fakeSystemScheme(true);
+    initTheme();
+    expect(currentTheme()).toBe("dark");
+    expect(statusBar()).toBe("black-translucent");
 
-    expect(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content).toBe("#0a0b0d");
-    expect(
-      document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.content,
-    ).toBe("black-translucent");
+    setSystemDark(false);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(statusBar()).toBe("default");
+
+    setSystemDark(true);
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("uses contrasting browser chrome for the light theme", () => {
-    applyTheme("light");
-
-    expect(document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content).toBe("#f5f2ea");
-    expect(
-      document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]')?.content,
-    ).toBe("default");
+  it("ignores a choice stored by the removed theme switch", () => {
+    vi.stubGlobal("localStorage", { getItem: () => "light", setItem: () => {} });
+    fakeSystemScheme(true);
+    initTheme();
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

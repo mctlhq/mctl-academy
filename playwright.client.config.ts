@@ -8,6 +8,7 @@ export default defineConfig({
     "learning-progress.spec.ts",
     "connected-apps.spec.ts",
     "consent.spec.ts",
+    "system-theme.spec.ts",
     "web-practice-sessions.spec.ts",
     "web-mock-sessions.spec.ts",
   ],

@@ -31,8 +31,8 @@ async function assertNavControlsInBounds(page: Page, viewportWidth: number) {
   // the always-visible controls (and the burger) are bounded there.
   const selector =
     viewportWidth > 980
-      ? ".app-nav-link, .mx-head .theme-toggle, .course-select, .mx-logo"
-      : ".mx-head .theme-toggle, .course-select, .mx-logo, .mctl-site-burger";
+      ? ".app-nav-link, .course-select, .mx-logo"
+      : ".course-select, .mx-logo, .mctl-site-burger";
   const boxes = await page.locator(selector).evaluateAll((els) =>
     els.map((el) => {
       const rect = el.getBoundingClientRect();
@@ -49,9 +49,8 @@ async function assertNavControlsInBounds(page: Page, viewportWidth: number) {
 /**
  * Found on a real Pixel 7 during the real-device validation pass (when the
  * header was a two-row grid below 980px; it is now the shared mx-head plus
- * Academy's course row). Up to 480px the course switcher drops to its own
- * row; above that it shares the app header row with the burger and actions.
- * Bounds checks alone don't catch overlap between controls on that row.
+ * Academy's course row). The course switcher shares that row with the section
+ * menu button. Bounds checks alone don't catch overlap between controls on it.
  */
 async function assertNoOverlap(page: Page, selectorA: string, selectorB: string) {
   const locA = page.locator(selectorA).first();
@@ -130,6 +129,50 @@ test.describe("responsive layout matrix", () => {
   });
 });
 
+// Phones: the course bar is one row (course select, then the section menu
+// button), and its outer edges are the page content's edges.
+test.describe("phone course bar", () => {
+  for (const width of [320, 375, 411, 480]) {
+    for (const route of ["/", "/practice"]) {
+      test(`${width}px ${route}: one row, aligned with the page content`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(route);
+        const select = page.locator(".app-nav-context .m-select__control");
+        const button = page.locator(".app-sections .mctl-site-burger");
+        const content = page.locator("#main-content > :first-child");
+        await expect(select).toBeVisible();
+        await expect(button).toBeVisible();
+        await expect(content).toBeVisible();
+        const [s, b, c, bar] = await Promise.all([
+          select.boundingBox(),
+          button.boundingBox(),
+          content.boundingBox(),
+          page.locator(".app-sections").boundingBox(),
+        ]);
+        // One row: both controls share a centre line, which is the bar's
+        // (its 1px bottom border aside), and the button follows the select.
+        const centre = (box: { y: number; height: number }) => box.y + box.height / 2;
+        expect(Math.abs(centre(s!) - centre(b!))).toBeLessThanOrEqual(1);
+        expect(Math.abs(centre(s!) - centre(bar!))).toBeLessThanOrEqual(1);
+        expect(s!.x + s!.width).toBeLessThanOrEqual(b!.x);
+        // The select takes whatever the button leaves.
+        expect(b!.x - (s!.x + s!.width)).toBeLessThanOrEqual(12);
+        expect(Math.abs(s!.x - c!.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(b!.x + b!.width - (c!.x + c!.width))).toBeLessThanOrEqual(1);
+        await assertNoHorizontalOverflow(page, width);
+        await expect(button).toHaveAccessibleName("Course sections");
+        await expect(button).toHaveText("Sections");
+
+        // Open, the button is still the drawer's close control.
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "false");
+      });
+    }
+  }
+});
+
 test.describe("touch targets", () => {
   for (const width of TOUCH_TARGET_WIDTHS) {
     test.describe(`${width}px`, () => {
@@ -138,7 +181,6 @@ test.describe("touch targets", () => {
       test("AppNav controls meet the 44px touch-target convention", async ({ page }) => {
         await page.goto("/");
         await assertTouchTargets(page, width > 980 ? ".app-nav-link" : ".mctl-site-burger");
-        await assertTouchTargets(page, ".theme-toggle");
         await assertTouchTargets(page, ".course-select");
       });
 

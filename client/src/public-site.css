@@ -15,10 +15,6 @@ html.mx-site {
 .app-shell .app-sections {
   position: static;
 }
-.app-shell .app-nav .app-brand {
-  font: 630 1.05rem/1.2 var(--mx-type);
-  letter-spacing: normal;
-}
 .app-shell .app-nav .mctl-site-header__inner {
   width: var(--mx-width);
   padding-inline: 0;
