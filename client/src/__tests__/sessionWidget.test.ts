@@ -1359,9 +1359,38 @@ describe("T8: host capabilities", () => {
     const address = linkLine();
     expect(address).toContain("Open https://academy.mctl.ai/");
     // The results arrive after the fallback: their status does not overwrite the address.
-    await answer(calls(sent)[0], { structuredContent: { summary: { sessionId: SID }, items: [] } });
-    expect(status()).not.toContain("https://");
+    const summary = { ...finished(), finishedAt: "2026-12-10T12:00:00.000Z", score: null };
+    delete (summary as { currentItem?: unknown }).currentItem;
+    await answer(calls(sent)[0], { structuredContent: { summary, items: [], nextCursor: null } });
+    expect(status()).toBe("Results loaded.");
+    expect(button("Back")).toBeDefined();
     expect(linkLine()).toBe(address);
+  });
+
+  it.runIf(isV17)("drops the line with its screen: after Next a source says nothing", async () => {
+    const source = [{ title: "Https source", url: "https://example.test/doc" }];
+    for (const refusedFirst of [false, true]) {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources: source }) }));
+      vi.useFakeTimers();
+      document.querySelector<HTMLButtonElement>("#view button.src")!.click();
+      if (refusedFirst) {
+        await answer(
+          sent.find((m) => m.method === "ui/open-link")!,
+          { isError: true },
+        );
+        expect(linkLine()).toBe("Open https://example.test/doc");
+      }
+      button("Next")!.click();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(button("Next")).toBeUndefined();
+      expect(linkLine()).toBe("");
+      teardown();
+      vi.useRealTimers();
+    }
   });
 
   it("never builds a link from a course id that is not a course slug", async () => {

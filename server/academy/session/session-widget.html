@@ -86,7 +86,6 @@
         color: var(--accent-text);
         text-decoration: underline;
         cursor: pointer;
-        overflow-wrap: anywhere;
       }
       button.src:focus-visible {
         outline: 2px solid var(--accent);
@@ -425,7 +424,7 @@
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Course key: null is no open session, an error an unknown session id; no key: another course.
+            // Course key: null: none open; error: unknown id; no key: other course.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
@@ -759,7 +758,7 @@
           if (S.flight || !S.items) return;
           S.items = null;
           S.next = null;
-          // A failed page of the hidden list is not retried: Show results starts it again from page 0.
+          // No retry of a hidden list: Show results starts at page 0.
           if (S.retry && S.retry.kind === "results") {
             S.retry = null;
             S.notice = "";
@@ -812,8 +811,8 @@
           byId("status").textContent = message || "";
         }
 
-        // The fallback has its own line, written by the latest click only.
-        let asked;
+        // The fallback line: the latest click's, on this screen.
+        let asked, screen;
         function follow(url) {
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
           const line = byId("link");
@@ -827,7 +826,6 @@
           Promise.race([request("ui/open-link", { url }), late]).then((r) => r && r.isError && fail(), fail);
         }
 
-        // A source: an https link if the host opens links, else text.
         function sourceNodes(s) {
           let url = null;
           try {
@@ -1103,6 +1101,9 @@
               return;
           }
           view.replaceChildren(...nodes);
+          const now = S.feedback || S.stage;
+          if (now !== screen) byId("link").textContent = asked = "";
+          screen = now;
           if (moveFocus) {
             const heading = view.querySelector("h1");
             if (heading) {

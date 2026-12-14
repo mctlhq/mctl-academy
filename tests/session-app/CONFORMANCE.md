@@ -53,10 +53,11 @@ of an error result. Two comments were shortened to stay inside the raw budget. T
 run on it (`client/src/__tests__/sessionWidget16.test.ts`); two cases on 1.5.0 pin the amendment's claim that a cached
 1.5.0 never shows a refusal answered as a result as a recorded answer.
 View 1.7.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.7.0.html`, URI
-`ui://academy/session/1.7.0`, SHA-256 `7b612d87262db9fae46045416fd782cfed8cf45ce479b12f371931919acaeb8b` (45,045 B raw,
-10,970 B gzip; same budgets). It is 1.6.0 with one change to links: a `ui/open-link` the host does not answer within
+`ui://academy/session/1.7.0`, SHA-256 `b3c96e90f6a858adfa25b51bd585fdc3e0a9a98a877188c1d24fbb908e0bc5e0` (45,021 B raw,
+10,937 B gzip; same budgets). It is 1.6.0 with one change to links: a `ui/open-link` the host does not answer within
 10 s counts as refused, and the address of a refused or unanswered link goes to a line of its own, not in place of
-the link; only the latest click writes it. The 1.6.0 cases and three 1.7.0 cases run on it (`client/src/__tests__/sessionWidget17.test.ts`).
+the link; only the latest click writes it, and leaving
+its screen clears it. The 1.6.0 cases and three 1.7.0 cases run on it (`client/src/__tests__/sessionWidget17.test.ts`).
 The harness and `tests/session-app-harness.test.mjs` serve and pin 1.7.0; 1.2.0 to 1.6.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
