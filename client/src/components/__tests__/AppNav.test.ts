@@ -43,13 +43,6 @@ describe("AppNav component", () => {
     expect(labels).toEqual(["Home", "Practice", "Mock exam", "Mistakes", "Progress", "Connect via MCP"]);
   });
 
-  test("links Academy privacy, terms, and support under the course row", async () => {
-    const router = createRouter({ history: createMemoryHistory(), routes });
-    const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
-    const hrefs = wrapper.findAll(".page-sections a").map((link) => link.attributes("href"));
-    expect(hrefs).toEqual(["/privacy", "/terms", "/support"]);
-  });
-
   test("renders one option per catalog course, labelling unavailable ones", async () => {
     const router = createRouter({
       history: createMemoryHistory(),

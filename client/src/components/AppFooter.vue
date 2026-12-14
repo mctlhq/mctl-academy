@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
+
+const legal = [
+  { label: "Privacy", to: PRIVACY_PATH },
+  { label: "Terms", to: TERMS_PATH },
+  { label: "Support", to: SUPPORT_PATH },
+];
 const links = [
   { label: "Docs", href: "https://docs.mctl.ai/" },
   { label: "GitHub", href: "https://github.com/mctlhq" },
@@ -9,6 +16,9 @@ const links = [
 
 <template>
   <div class="app-footer-safe">
+    <nav class="app-footer-legal" aria-label="Academy legal">
+      <a v-for="item in legal" :key="item.to" :href="item.to">{{ item.label }}</a>
+    </nav>
     <p class="app-footer-disclaimer" data-testid="independence-disclaimer">
       mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification
       vendor.
@@ -36,6 +46,27 @@ const links = [
   padding-block-end: 20px;
 }
 
+.app-footer-legal {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  width: var(--mx-width, min(1160px, 89%));
+  margin: 0 auto;
+  padding: 1.25rem 0 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.app-footer-legal a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--surface-fg-muted);
+  text-decoration: none;
+}
+.app-footer-legal a:hover {
+  color: var(--surface-fg);
+}
 .app-footer-disclaimer {
   max-width: 100ch;
   margin: 0 auto;

@@ -10,7 +10,6 @@ import { currentTheme, setTheme } from "../theme";
 import UserNav from "./UserNav.vue";
 import { useCollapsingRow } from "./collapsingRow";
 import type { UserProfile } from "../types/user";
-import { PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
 
 defineProps<{ user: UserProfile | null; loading: boolean }>();
 
@@ -393,11 +392,6 @@ const links = [
         ></button>
       </div>
     </div>
-    <nav class="page-sections" aria-label="Academy legal">
-      <RouterLink :to="PRIVACY_PATH">Privacy</RouterLink>
-      <RouterLink :to="TERMS_PATH">Terms</RouterLink>
-      <RouterLink :to="SUPPORT_PATH">Support</RouterLink>
-    </nav>
   </div>
 </template>
 
@@ -416,24 +410,9 @@ const links = [
   width: var(--mx-width, min(1160px, 89%));
   margin: 0.75rem auto 0;
 }
-.page-sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin: 0.5rem 0 0;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.page-sections a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  color: var(--surface-fg-muted);
-  text-decoration: none;
-}
-.page-sections a:hover,
-.page-sections a.router-link-active {
-  color: var(--surface-fg);
+/* site.css draws a "/" before the context for a brand that this row no longer has. */
+.app-nav.mctl-site-header .mctl-site-header__context.app-nav-context::before {
+  content: none;
 }
 .app-brand-suffix {
   color: var(--surface-fg-muted);

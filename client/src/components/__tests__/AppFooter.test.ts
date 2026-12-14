@@ -11,7 +11,9 @@ describe("AppFooter", () => {
   });
 
   it("uses the hub footer and leaves course pages off that row", () => {
-    const hrefs = mount(AppFooter)
+    const wrapper = mount(AppFooter);
+    const hrefs = wrapper
+      .get('[aria-label="MCTL footer"]')
       .findAll("a")
       .map((a) => a.attributes("href"));
     expect(hrefs).toEqual([
@@ -20,5 +22,10 @@ describe("AppFooter", () => {
       "https://mctl.ai/contact/",
       "https://mctl.ai/privacy/",
     ]);
+    const legal = wrapper
+      .get('[aria-label="Academy legal"]')
+      .findAll("a")
+      .map((a) => a.attributes("href"));
+    expect(legal).toEqual(["/privacy", "/terms", "/support"]);
   });
 });
