@@ -372,7 +372,7 @@
           const data = isObj(res) ? res.structuredContent : null;
           if (!isObj(data)) return { t: authContent(res) ? "auth" : busyContent(res) ? "busy" : "lost" };
           const meta = isObj(res._meta) ? res._meta : {};
-          if (res.isError === true || isObj(data.error)) {
+          if (res.isError === true || "error" in data) {
             const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
             if (code === null) return { t: "lost" };
             if (AUTH_CODES.includes(code)) return { t: "auth" };
@@ -418,14 +418,13 @@
           screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
-          const none = isObj(data) && data.snapshot === null;
-          const err = isObj(data) && isObj(data.error);
+          const err = isObj(data) && "error" in data;
+          const none = !err && params?.isError !== true && isObj(data) && data.snapshot === null;
           if (isObj(params) && (params.isError === true || none || err)) {
-            const code = none ? "not_found" : err ? data.error.code : null;
+            const code = err ? data.error?.code : none ? "not_found" : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Course key: null: none open; error: unknown id; no key: other course.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
@@ -501,7 +500,7 @@
             } else if (r.t === "busy") {
               busy(spec, again);
             } else if (r.t === "ok" && spec.ok(r)) {
-            } else if (r.t === "typed" && typed(spec, r)) {
+            } else if (r.t === "typed" && typed(spec, r, again)) {
             } else {
               lost(spec);
             }
@@ -510,7 +509,7 @@
           });
         }
 
-        // Unknown write: read once. Card and Retry stay: Retry may replay a recorded answer.
+        // Unknown write: read once; Retry may replay it.
         function recheck(state, spec) {
           const sessionId = spec.args.sessionId;
           const at = tries;
@@ -540,7 +539,7 @@
           });
         }
 
-        function typed(spec, r) {
+        function typed(spec, r, again) {
           if (SNAPSHOT_CODES.includes(r.code)) {
             const snap = readSnapshot(r.data.snapshot);
             if (!snap) return false;
@@ -563,15 +562,16 @@
           if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
           S.fresh = false;
           S.selected = null;
-          S.notice = "The server refused this request. Nothing was recorded.";
+          S.notice = "The server refused this request. " + (again ? MAYBE : "Nothing was recorded.");
           say(S.notice);
           return true;
         }
 
+        const MAYBE = "The earlier try may or may not be recorded.";
         function busy(spec, again) {
           S[again ? "unknown" : "retry"] = spec;
           S.notice = again
-            ? "The service is busy. The earlier try may or may not be recorded."
+            ? "The service is busy. " + MAYBE
             : "The service is busy. Nothing was recorded. Try again in a moment.";
           say(S.notice);
         }
@@ -812,15 +812,16 @@
           byId("status").textContent = message || "";
         }
 
-        // The fallback line: the latest click's, on this screen.
+        // Latest click only.
         let asked, screen;
         function follow(url) {
+          if (!active) return;
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
           const line = byId("link");
           line.textContent = "";
           asked = late;
           const fail = () => {
-            if (asked !== late) return;
+            if (asked !== late || !active) return;
             line.textContent = "Open " + url;
             line.scrollIntoView?.({ block: "nearest" });
           };
@@ -834,7 +835,7 @@
           } catch {}
           const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
           if (!url || !canOpen) return plain();
-          // No href: nothing opens the page around the host.
+          // No href: never navigate the host.
           const node = element("button", s.title, "src");
           node.type = "button";
           node.addEventListener("click", () => follow(url));
@@ -1189,7 +1190,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.7.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.8.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {
