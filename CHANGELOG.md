@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.171](https://github.com/mctlhq/mctl-academy/compare/0.1.170...0.1.171) (2026-12-14)
+
+
+### Bug Fixes
+
+* **session:** show the address when a link is never answered ([bf09547](https://github.com/mctlhq/mctl-academy/commit/bf095471c43692bb2d47a3ebc3f9b8f798795fa9))
+
 ## [0.1.170](https://github.com/mctlhq/mctl-academy/compare/0.1.169...0.1.170) (2026-12-14)
 
 
