@@ -251,3 +251,20 @@ test.describe("Practice footer and legal disclaimer", () => {
     }
   });
 });
+
+// The course row borrows .mctl-site-header, whose blurred backdrop is an
+// absolute ::before with inset 0. An unpositioned row lets it cover the whole
+// viewport: the page stays clickable and in bounds, just unreadable, which no
+// overflow or visibility check notices.
+for (const width of VALIDATION_WIDTHS) {
+  test(`course bar backdrop stays inside the bar at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/mock");
+    const { bar, backdrop } = await page.locator(".app-sections").evaluate((el) => ({
+      bar: el.getBoundingClientRect().height,
+      backdrop: parseFloat(getComputedStyle(el, "::before").height),
+    }));
+    expect(backdrop).toBeGreaterThan(0);
+    expect(backdrop).toBeLessThanOrEqual(bar);
+  });
+}
