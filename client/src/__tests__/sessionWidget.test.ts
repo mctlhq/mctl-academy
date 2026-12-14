@@ -1724,7 +1724,8 @@ describe.runIf(viewFile === "session-widget-1.5.0.html")(
 // gate refuses an exact replay too, when the item was withdrawn since). And a link answer after teardown writes
 // nothing, and an error result with a null snapshot is a failed read. Controls: drop `again` from the refusal notice; drop
 // `|| !active` in follow; put `none` first in the code of fromDelivered,
-// or drop `!err` or `params?.isError !== true` from `none`.
+// or drop `!err` or `params?.isError !== true` from `none`; test `isObj(data.error)` again for `err` or in classify;
+// drop the `!active` guard at the top of follow.
 describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => {
   for (const [label, refuse] of [
     ["as a result", (m: Message) => answer(m, refusedResult("content_not_permitted"))],
@@ -1750,6 +1751,8 @@ describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => 
       [{ snapshot: null }, { isError: true }],
       [{ snapshot: null, error: { code: "temporarily_unavailable" } }, {}],
       [{ snapshot: null, error: { code: "not_found" } }, {}],
+      [{ snapshot: null, error: "read failed" }, {}],
+      [{ snapshot: null, error: null }, {}],
     ];
     for (const [data, extra] of shapes) {
       await boot();
@@ -1760,6 +1763,26 @@ describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => 
     await boot();
     deliver({ snapshot: null }, course);
     expect(page()).toContain("No practice session is open.");
+  });
+
+  it("a read answered with an error that is not an object is not adopted as a success", async () => {
+    for (const error of ["read failed", null]) {
+      const sent = await boot();
+      deliver({ snapshot: snapshot() });
+      button("Continue")!.click();
+      await answer(calls(sent)[0], { structuredContent: { snapshot: snapshot(), error }, _meta: LIVE });
+      expect(radios()).toHaveLength(0);
+      teardown();
+    }
+  });
+
+  it("a link clicked after teardown sends nothing", async () => {
+    const sent = await boot();
+    deliver({ snapshot: finished() });
+    teardown();
+    button("Open practice in Academy")!.click();
+    await flushPromises();
+    expect(sent.filter((m) => m.method === "ui/open-link")).toHaveLength(0);
   });
 
   it("a first try refused still says nothing was recorded", async () => {

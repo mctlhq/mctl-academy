@@ -372,7 +372,7 @@
           const data = isObj(res) ? res.structuredContent : null;
           if (!isObj(data)) return { t: authContent(res) ? "auth" : busyContent(res) ? "busy" : "lost" };
           const meta = isObj(res._meta) ? res._meta : {};
-          if (res.isError === true || isObj(data.error)) {
+          if (res.isError === true || "error" in data) {
             const code = isObj(data.error) && text(data.error.code) ? data.error.code : null;
             if (code === null) return { t: "lost" };
             if (AUTH_CODES.includes(code)) return { t: "auth" };
@@ -418,14 +418,13 @@
           screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
-          const err = isObj(data) && isObj(data.error);
+          const err = isObj(data) && "error" in data;
           const none = !err && params?.isError !== true && isObj(data) && data.snapshot === null;
           if (isObj(params) && (params.isError === true || none || err)) {
-            const code = err ? data.error.code : none ? "not_found" : null;
+            const code = err ? data.error?.code : none ? "not_found" : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Course key: none, unknown id, or absent.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
@@ -816,6 +815,7 @@
         // Latest click only.
         let asked, screen;
         function follow(url) {
+          if (!active) return;
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
           const line = byId("link");
           line.textContent = "";
