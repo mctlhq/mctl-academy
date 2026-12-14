@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.170](https://github.com/mctlhq/mctl-academy/compare/0.1.169...0.1.170) (2026-12-14)
+
+
+### Bug Fixes
+
+* keep the course bar backdrop from covering the page ([fa88cff](https://github.com/mctlhq/mctl-academy/commit/fa88cff92599672cb30599afecfd178db0aa1c76))
+* keep the course bar backdrop from covering the page ([922a4f4](https://github.com/mctlhq/mctl-academy/commit/922a4f4e660a1b7f91513c1533038f61a5a28570))
+
 ## [0.1.169](https://github.com/mctlhq/mctl-academy/compare/0.1.168...0.1.169) (2026-12-14)
 
 
