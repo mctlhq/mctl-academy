@@ -810,17 +810,18 @@
           byId("status").textContent = message || "";
         }
 
-        // A link the host never answers gets the same fallback as a refused one.
-        function follow(url, fail) {
+        // Refused or unanswered: the status line outlives redraws, and no control is removed.
+        function follow(url) {
+          const fail = () => {
+            say("Open " + url);
+            byId("status").scrollIntoView?.({ block: "nearest" });
+          };
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
           Promise.race([request("ui/open-link", { url }), late]).then((r) => r && r.isError && fail(), fail);
         }
 
         function openLink(path, label) {
-          const node = button(label, () =>
-            follow(SITE + path, () => (node.textContent = "Open " + SITE + path)),
-          );
-          return node;
+          return button(label, () => follow(SITE + path));
         }
 
         // A source: a link to its https page when the host opens links, else its title and address as text.
@@ -834,7 +835,7 @@
           // A button, not an anchor: no href, so nothing opens the page around the host.
           const node = element("button", s.title, "src");
           node.type = "button";
-          node.addEventListener("click", () => follow(url, () => node.replaceWith(...plain())));
+          node.addEventListener("click", () => follow(url));
           return [node];
         }
 
@@ -1183,7 +1184,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.6.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.7.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

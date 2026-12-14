@@ -488,21 +488,9 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     expect(open.params).toEqual({ url: "https://example.test/doc" });
     // A refused link leaves its address to copy.
     await answer(open, { isError: true });
-    expect(document.querySelector("#view button.src")).toBeNull();
-    expect(page()).toContain("https://example.test/doc");
-  });
-
-  it.runIf(isV17)("an unanswered source link leaves its address to copy", async () => {
-    const sent = await liveCard();
-    choose("a");
-    button("Check answer")!.click();
-    await answer(calls(sent)[1], submitOk({ feedback: feedback({ sources }) }));
-    vi.useFakeTimers();
-    document.querySelector<HTMLButtonElement>("#view button.src")!.click();
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(document.querySelector("#view button.src")).toBeNull();
-    expect(page()).toContain("https://example.test/doc");
-    vi.useRealTimers();
+    // Up to 1.6.0 the address replaces the link; since 1.7.0 the status line says it and the link stays.
+    expect(document.querySelector("#view button.src") === null).toBe(!isV17);
+    expect(isV17 ? status() : page()).toContain("https://example.test/doc");
   });
 
   it("without openLinks: no link, the address is shown", async () => {
@@ -1303,14 +1291,17 @@ describe("T8: host capabilities", () => {
     const open = sent.find((m) => m.method === "ui/open-link")!;
     expect(open.params).toEqual({ url: "https://academy.mctl.ai/practice?course=course-one" });
     await answer(open, { isError: true });
-    expect(button("Open https://academy.mctl.ai/practice?course=course-one")).toBeDefined();
+    const address = "Open https://academy.mctl.ai/practice?course=course-one";
+    if (isV17) expect(status()).toBe(address);
+    else expect(button(address)).toBeDefined();
   });
 
+  const ADDRESS = "Open https://academy.mctl.ai/practice?course=course-one";
+
   it.runIf(isV17)(
-    "shows the address when the host never answers the link, and not after an accepted one",
+    "says the address when the host never answers the link, not after an accepted one",
     async () => {
       vi.useFakeTimers();
-      const address = "Open https://academy.mctl.ai/practice?course=course-one";
       for (const accepted of [false, true]) {
         const sent = await boot();
         deliver({ snapshot: snapshot() }, {});
@@ -1321,15 +1312,48 @@ describe("T8: host capabilities", () => {
             {},
           );
         await vi.advanceTimersByTimeAsync(9_999);
-        expect(button("Open practice in Academy")).toBeDefined();
+        expect(status()).not.toBe(ADDRESS);
         await vi.advanceTimersByTimeAsync(1);
         await flushPromises();
-        expect(button(address) !== undefined).toBe(!accepted);
+        expect(status() === ADDRESS).toBe(!accepted);
         teardown();
       }
-      vi.useRealTimers();
     },
   );
+
+  it.runIf(isV17)("a late first click removes nothing after a second one was accepted", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(
+      calls(sent)[1],
+      submitOk({
+        feedback: feedback({ sources: [{ title: "Https source", url: "https://example.test/doc" }] }),
+      }),
+    );
+    vi.useFakeTimers();
+    const link = document.querySelector<HTMLButtonElement>("#view button.src")!;
+    link.click();
+    link.click();
+    await answer(sent.filter((m) => m.method === "ui/open-link")[1], {});
+    await vi.advanceTimersByTimeAsync(10_000);
+    await flushPromises();
+    expect(link.isConnected).toBe(true);
+    expect(status()).toBe("Open https://example.test/doc");
+  });
+
+  it.runIf(isV17)("says the address after a redraw replaced the link that was clicked", async () => {
+    vi.useFakeTimers();
+    await boot();
+    deliver({ snapshot: finished() });
+    const link = button("Open practice in Academy")!;
+    link.click();
+    button("Show results")!.click();
+    expect(link.isConnected).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await flushPromises();
+    expect(status()).toContain("https://academy.mctl.ai/");
+  });
 
   it("never builds a link from a course id that is not a course slug", async () => {
     await boot();

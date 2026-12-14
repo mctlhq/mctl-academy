@@ -34,14 +34,15 @@
  * answers every refusal but authorization that way (design.md, amendment of 2026-12-13), because ChatGPT hands the
  * view no `structuredContent` of an error result. The error shape is still read.
  *
- * 1.7.0 (pinned at tests/session-app/session-widget-1.7.0.html; 1.6.0 stays pinned there too) gives a `ui/open-link`
- * the host never answers, after 10 s, the fallback of a refused one: the address is shown.
+ * 1.7.0 (pinned at tests/session-app/session-widget-1.7.0.html; 1.6.0 stays pinned there too) treats a `ui/open-link`
+ * the host does not answer within 10 s as a refused one, and puts the address of either in the status line. No link is
+ * replaced or relabelled: a redraw dropped such a fallback, and a late one removed a link that had since worked.
  */
 import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.7.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "28a83fa72e74615c96be98a08e5f4b46ab5f0520396125d39b244d8bf9103888";
+export const SESSION_APP_SHA256 = "1a211c50d93f8f85fddb9e12b4bfa42185f539bc14a1fa9aa74373a198706c6f";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({
