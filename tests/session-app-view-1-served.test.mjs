@@ -10,17 +10,17 @@ import {
   SESSION_UI_META,
 } from "../server/academy/session/session-widget.mjs";
 
-// The practice view that /mcp/me serves (issue #746, view 1.7.0 since an unanswered link shows its address) is the document the harness and the browser suites test
-// (tests/session-app/session-widget-1.7.0.html), byte for byte, and its digest is the one the conformance note records.
+// The practice view that /mcp/me serves (issue #746, view 1.8.0 since a refused Retry may or may not be recorded) is the document the harness and the browser suites test
+// (tests/session-app/session-widget-1.8.0.html), byte for byte, and its digest is the one the conformance note records.
 // A changed byte is a new URI and a new file, never a new digest here (hosts cache a view by URI).
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
 test("the served view is the tested view, byte for byte, at its pinned digest and budget", () => {
-  const tested = readFileSync(new URL("./session-app/session-widget-1.7.0.html", import.meta.url), "utf8");
+  const tested = readFileSync(new URL("./session-app/session-widget-1.8.0.html", import.meta.url), "utf8");
   assert.equal(SESSION_APP_HTML, tested);
   assert.equal(sha(SESSION_APP_HTML), SESSION_APP_SHA256);
-  assert.equal(SESSION_APP_SHA256, "3361c2f40f5f300e038e452843a9856565865063988e10f504b5e537a5d2f271");
-  assert.equal(SESSION_APP_URI, "ui://academy/session/1.7.0");
+  assert.equal(SESSION_APP_SHA256, "ff64f266e0ac18b9bf10e2771003cb59bcbc2d1a6d53e7fa7dba4f35d389a8e4");
+  assert.equal(SESSION_APP_URI, "ui://academy/session/1.8.0");
   assert.ok(Buffer.byteLength(SESSION_APP_HTML) <= 45_056);
   assert.ok(gzipSync(SESSION_APP_HTML, { level: 9 }).length <= 12_288);
 });

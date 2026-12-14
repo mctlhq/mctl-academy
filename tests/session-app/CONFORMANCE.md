@@ -59,7 +59,14 @@ View 1.7.0 (served by /mcp/me from the first release that carries it): `tests/se
 the link; only the latest click writes it, and leaving
 its screen, or a newly delivered result, clears it.
 The 1.6.0 cases and five 1.7.0 cases run on it (`client/src/__tests__/sessionWidget17.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.7.0; 1.2.0 to 1.6.0 stay pinned in their files.
+View 1.8.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.8.0.html`, URI
+`ui://academy/session/1.8.0`, SHA-256 `ff64f266e0ac18b9bf10e2771003cb59bcbc2d1a6d53e7fa7dba4f35d389a8e4` (45,053 B raw,
+10,960 B gzip; same budgets). It is 1.7.0 with two changes: a refusal of a Retry of an unknown write says the earlier
+try may or may not be recorded instead of "Nothing was recorded" (the content gate refuses an exact replay too, once
+its item is withdrawn), and a link answered or timed out after teardown writes no address. Four comments were
+shortened to stay inside the raw budget.
+The 1.7.0 cases and four 1.8.0 cases run on it (`client/src/__tests__/sessionWidget18.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.8.0; 1.2.0 to 1.7.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

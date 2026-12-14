@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.7.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.8.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.7.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.8.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -38,12 +38,17 @@
  * the host does not answer within 10 s as a refused one, and puts the address of either in a line of its own,
  * written by the latest click only and cleared when its screen is left or a new result is delivered. No link is
  * replaced or relabelled: a redraw dropped such a fallback, and a late one removed a link that had since worked.
+ *
+ * 1.8.0 (pinned at tests/session-app/session-widget-1.8.0.html; 1.7.0 stays pinned there too) no longer says
+ * "Nothing was recorded" when a Retry of an unknown write is refused: the content gate refuses an exact replay too,
+ * once its item is withdrawn, so the earlier try may have been recorded. A link answered after teardown writes
+ * nothing.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.7.0";
+export const SESSION_APP_URI = "ui://academy/session/1.8.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "3361c2f40f5f300e038e452843a9856565865063988e10f504b5e537a5d2f271";
+export const SESSION_APP_SHA256 = "ff64f266e0ac18b9bf10e2771003cb59bcbc2d1a6d53e7fa7dba4f35d389a8e4";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

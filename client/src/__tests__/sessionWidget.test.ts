@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV17 = viewFile === "session-widget-1.7.0.html";
+const isV18 = viewFile === "session-widget-1.8.0.html";
+const isV17 = isV18 || viewFile === "session-widget-1.7.0.html";
 const isV16 = isV17 || viewFile === "session-widget-1.6.0.html";
 const isV15 = isV16 || viewFile === "session-widget-1.5.0.html";
 const isV14 = isV15 || viewFile === "session-widget-1.4.0.html";
@@ -1718,3 +1719,52 @@ describe.runIf(viewFile === "session-widget-1.5.0.html")(
     });
   },
 );
+
+// 1.8.0: a refusal of a Retry does not say nothing was recorded, because the earlier try may have been (the content
+// gate refuses an exact replay too, when the item was withdrawn since). And a link answer after teardown writes
+// nothing. Controls: drop `again` from the refusal notice; drop `|| !active` in follow.
+describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => {
+  for (const [label, refuse] of [
+    ["as a result", (m: Message) => answer(m, refusedResult("content_not_permitted"))],
+    ["as an error", (m: Message) => answer(m, typedErr("content_not_permitted"))],
+  ] as const) {
+    it(`a Retry of a lost submit refused ${label} may or may not be recorded`, async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await fail(calls(sent)[1], { code: -32000, message: "connection reset" });
+      button("Retry")!.click();
+      expect(calls(sent)[2].params).toEqual(calls(sent)[1].params);
+      await refuse(calls(sent)[2]);
+      expect(status()).toBe("The server refused this request. The earlier try may or may not be recorded.");
+      expect(page()).not.toContain("Nothing was recorded");
+    });
+  }
+
+  it("a first try refused still says nothing was recorded", async () => {
+    const sent = await liveCard();
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[1], refusedResult("content_not_permitted"));
+    expect(status()).toBe("The server refused this request. Nothing was recorded.");
+  });
+
+  it("a link the host refuses or never answers after teardown writes no address", async () => {
+    for (const refused of [false, true]) {
+      vi.useFakeTimers();
+      const sent = await boot();
+      deliver({ snapshot: finished() });
+      button("Open practice in Academy")!.click();
+      teardown();
+      if (refused)
+        await answer(
+          sent.find((m) => m.method === "ui/open-link")!,
+          { isError: true },
+        );
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(linkLine()).toBe("");
+      vi.useRealTimers();
+    }
+  });
+});
