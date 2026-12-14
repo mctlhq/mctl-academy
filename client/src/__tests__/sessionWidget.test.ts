@@ -1724,7 +1724,7 @@ describe.runIf(viewFile === "session-widget-1.5.0.html")(
 // gate refuses an exact replay too, when the item was withdrawn since). And a link answer after teardown writes
 // nothing, and an error result with a null snapshot is a failed read. Controls: drop `again` from the refusal notice; drop
 // `|| !active` in follow; put `none` first in the code of fromDelivered,
-// or drop `params?.isError !== true` from `none`.
+// or drop `!err` or `params?.isError !== true` from `none`.
 describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => {
   for (const [label, refuse] of [
     ["as a result", (m: Message) => answer(m, refusedResult("content_not_permitted"))],
@@ -1743,18 +1743,23 @@ describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => 
     });
   }
 
-  it("an error result with a null snapshot, with or without a code, is a failed read, not 'no session'", async () => {
-    for (const data of [{ snapshot: null, error: { code: "temporarily_unavailable" } }, { snapshot: null }]) {
+  it("a null snapshot is 'no session' only on a success with no error, whatever isError says", async () => {
+    const course = { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } };
+    const shapes: Array<[object, object]> = [
+      [{ snapshot: null, error: { code: "temporarily_unavailable" } }, { isError: true }],
+      [{ snapshot: null }, { isError: true }],
+      [{ snapshot: null, error: { code: "temporarily_unavailable" } }, {}],
+      [{ snapshot: null, error: { code: "not_found" } }, {}],
+    ];
+    for (const [data, extra] of shapes) {
       await boot();
-      deliver(
-        data,
-        { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
-        { isError: true },
-      );
+      deliver(data, course, extra);
       expect(page()).not.toContain("No practice session is open.");
-      expect(page()).toContain("The practice session could not be read.");
       teardown();
     }
+    await boot();
+    deliver({ snapshot: null }, course);
+    expect(page()).toContain("No practice session is open.");
   });
 
   it("a first try refused still says nothing was recorded", async () => {

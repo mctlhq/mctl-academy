@@ -60,11 +60,11 @@ the link; only the latest click writes it, and leaving
 its screen, or a newly delivered result, clears it.
 The 1.6.0 cases and five 1.7.0 cases run on it (`client/src/__tests__/sessionWidget17.test.ts`).
 View 1.8.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.8.0.html`, URI
-`ui://academy/session/1.8.0`, SHA-256 `1f067203771c55c9471607315547d068c3db1e91f2e9c7463176341cc26f4e82` (45,052 B raw,
-10,963 B gzip; same budgets). It is 1.7.0 with three changes: a refusal of a Retry of an unknown write says the earlier
+`ui://academy/session/1.8.0`, SHA-256 `b6b6d5f1cd4d729858438d39a8a7eb7d2c2515b6dd6fd0fb7049520ec66fbe2c` (45,045 B raw,
+10,965 B gzip; same budgets). It is 1.7.0 with three changes: a refusal of a Retry of an unknown write says the earlier
 try may or may not be recorded instead of "Nothing was recorded" (the content gate refuses an exact replay too, once
-its item is withdrawn); a link answered or timed out after teardown writes no address; and an error result with a
-null snapshot, with or without a code, is a failed read, not "No practice session is open". Five comments were
+its item is withdrawn); a link answered or timed out after teardown writes no address; and a null snapshot means
+"No practice session is open" only on a result with neither `isError` nor `error`. Six comments were
 shortened to stay inside the raw budget.
 The 1.7.0 cases and five 1.8.0 cases run on it (`client/src/__tests__/sessionWidget18.test.ts`).
 The harness and `tests/session-app-harness.test.mjs` serve and pin 1.8.0; 1.2.0 to 1.7.0 stay pinned in their files.

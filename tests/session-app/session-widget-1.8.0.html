@@ -418,8 +418,8 @@
           screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
-          const none = params?.isError !== true && isObj(data) && data.snapshot === null;
           const err = isObj(data) && isObj(data.error);
+          const none = !err && params?.isError !== true && isObj(data) && data.snapshot === null;
           if (isObj(params) && (params.isError === true || none || err)) {
             const code = err ? data.error.code : none ? "not_found" : null;
             if (AUTH_CODES.includes(code)) return clearAll();
@@ -813,7 +813,7 @@
           byId("status").textContent = message || "";
         }
 
-        // Latest click on this screen only.
+        // Latest click only.
         let asked, screen;
         function follow(url) {
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));

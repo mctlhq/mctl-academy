@@ -42,13 +42,13 @@
  * 1.8.0 (pinned at tests/session-app/session-widget-1.8.0.html; 1.7.0 stays pinned there too) no longer says
  * "Nothing was recorded" when a Retry of an unknown write is refused: the content gate refuses an exact replay too,
  * once its item is withdrawn, so the earlier try may have been recorded. A link answered after teardown writes
- * nothing, and an error result with a null snapshot is a failed read, not "no session".
+ * nothing, and a null snapshot means "no session" only on a result with neither `isError` nor `error`.
  */
 import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.8.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "1f067203771c55c9471607315547d068c3db1e91f2e9c7463176341cc26f4e82";
+export const SESSION_APP_SHA256 = "b6b6d5f1cd4d729858438d39a8a7eb7d2c2515b6dd6fd0fb7049520ec66fbe2c";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({
