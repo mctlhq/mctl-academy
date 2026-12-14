@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.169](https://github.com/mctlhq/mctl-academy/compare/0.1.168...0.1.169) (2026-12-14)
+
+
+### Bug Fixes
+
+* drop the stray slash and legal row under the course bar ([49a7e8e](https://github.com/mctlhq/mctl-academy/commit/49a7e8e13944eda4fcec07d0ee4dc22f6b742339))
+* drop the stray slash and legal row under the course bar ([8fcbff4](https://github.com/mctlhq/mctl-academy/commit/8fcbff46cdd938fba99d9db7557006838b0f0f90))
+
 ## [0.1.168](https://github.com/mctlhq/mctl-academy/compare/0.1.167...0.1.168) (2026-12-13)
 
 
