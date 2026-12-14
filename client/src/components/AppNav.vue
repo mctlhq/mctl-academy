@@ -406,7 +406,10 @@ const links = [
   text-overflow: ellipsis;
 }
 .app-sections {
-  position: static;
+  /* Not sticky like a header, but still positioned: site.css paints the blurred
+     backdrop on an absolute ::before with inset 0, which would otherwise cover
+     the whole viewport. */
+  position: relative;
   width: var(--mx-width, min(1160px, 89%));
   margin: 0.75rem auto 0;
 }
