@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.172](https://github.com/mctlhq/mctl-academy/compare/0.1.171...0.1.172) (2026-12-14)
+
+
+### Features
+
+* **client:** follow the system theme and fix the phone course bar ([567bc49](https://github.com/mctlhq/mctl-academy/commit/567bc495b4fd7435c5862023e5b571fad6f2e135))
+* **client:** follow the system theme and fix the phone course bar ([94e481c](https://github.com/mctlhq/mctl-academy/commit/94e481cbdd3631b1f41b1eda970e707771f4fd0c))
+
+
+### Bug Fixes
+
+* **mcp:** say which id academy_get_session needs ([95971d5](https://github.com/mctlhq/mctl-academy/commit/95971d521f148eb748e3cb271536357ce0bdb6d4))
+* **mcp:** say which id academy_get_session needs ([4766adf](https://github.com/mctlhq/mctl-academy/commit/4766adfc6eb59396b6abf49bac4cd30ed84f0372)), refs [#933](https://github.com/mctlhq/mctl-academy/issues/933)
+* **session:** a delivered error code outranks a null snapshot ([3d362d4](https://github.com/mctlhq/mctl-academy/commit/3d362d4e347491e41aad6d64b43d03d0ced1dd31))
+* **session:** a refused Retry may be recorded, view 1.8.0 ([fa7865e](https://github.com/mctlhq/mctl-academy/commit/fa7865ef0c5036d0d5cc8cd2e9c3a5edad430661))
+* **session:** a refused Retry may be recorded, view 1.8.0 ([612f804](https://github.com/mctlhq/mctl-academy/commit/612f80482802569e3be8a8286e62716ebc33291a))
+* **session:** an error result with a null snapshot is a failed read ([c996b03](https://github.com/mctlhq/mctl-academy/commit/c996b03ccad3c8e5b75188d9d23c37b7b37da4d6))
+* **session:** any error field is an error, no link after teardown ([b518490](https://github.com/mctlhq/mctl-academy/commit/b5184903c18627709f0ce2617b48b6234f77fbeb))
+* **session:** no session only on a result with no error at all ([3b6aee2](https://github.com/mctlhq/mctl-academy/commit/3b6aee2819ffe2f20505875b513fa0e8e28fef3e))
+
 ## [0.1.171](https://github.com/mctlhq/mctl-academy/compare/0.1.170...0.1.171) (2026-12-14)
 
 
