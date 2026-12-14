@@ -144,6 +144,7 @@ async function boot(hostCapabilities: object = { serverTools: {}, openLinks: {} 
 const heading = () => document.querySelector("#view h1")?.textContent;
 const page = () => document.getElementById("view")!.textContent!;
 const status = () => document.getElementById("status")!.textContent;
+const linkLine = () => document.getElementById("link")?.textContent;
 const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>("#view button"));
 const button = (label: string) => buttons().find((b) => b.textContent === label);
 const radios = () => Array.from(document.querySelectorAll<HTMLInputElement>("#view input[type=radio]"));
@@ -488,9 +489,9 @@ describe.runIf(isV14)("1.4.0: feedback sources link to their page", () => {
     expect(open.params).toEqual({ url: "https://example.test/doc" });
     // A refused link leaves its address to copy.
     await answer(open, { isError: true });
-    // Up to 1.6.0 the address replaces the link; since 1.7.0 the status line says it and the link stays.
+    // Up to 1.6.0 the address replaces the link; since 1.7.0 its own line says it and the link stays.
     expect(document.querySelector("#view button.src") === null).toBe(!isV17);
-    expect(isV17 ? status() : page()).toContain("https://example.test/doc");
+    expect(isV17 ? linkLine() : page()).toContain("https://example.test/doc");
   });
 
   it("without openLinks: no link, the address is shown", async () => {
@@ -1292,7 +1293,7 @@ describe("T8: host capabilities", () => {
     expect(open.params).toEqual({ url: "https://academy.mctl.ai/practice?course=course-one" });
     await answer(open, { isError: true });
     const address = "Open https://academy.mctl.ai/practice?course=course-one";
-    if (isV17) expect(status()).toBe(address);
+    if (isV17) expect(linkLine()).toBe(address);
     else expect(button(address)).toBeDefined();
   });
 
@@ -1312,39 +1313,42 @@ describe("T8: host capabilities", () => {
             {},
           );
         await vi.advanceTimersByTimeAsync(9_999);
-        expect(status()).not.toBe(ADDRESS);
+        expect(linkLine()).toBe("");
         await vi.advanceTimersByTimeAsync(1);
         await flushPromises();
-        expect(status() === ADDRESS).toBe(!accepted);
+        expect(linkLine()).toBe(accepted ? "" : ADDRESS);
         teardown();
       }
     },
   );
 
-  it.runIf(isV17)("a late first click removes nothing after a second one was accepted", async () => {
-    const sent = await liveCard();
-    choose("a");
-    button("Check answer")!.click();
-    await answer(
-      calls(sent)[1],
-      submitOk({
-        feedback: feedback({ sources: [{ title: "Https source", url: "https://example.test/doc" }] }),
-      }),
-    );
-    vi.useFakeTimers();
-    const link = document.querySelector<HTMLButtonElement>("#view button.src")!;
-    link.click();
-    link.click();
-    await answer(sent.filter((m) => m.method === "ui/open-link")[1], {});
-    await vi.advanceTimersByTimeAsync(10_000);
-    await flushPromises();
-    expect(link.isConnected).toBe(true);
-    expect(status()).toBe("Open https://example.test/doc");
-  });
+  it.runIf(isV17)(
+    "only the latest click writes the line: a superseded one that times out says nothing",
+    async () => {
+      const sent = await liveCard();
+      choose("a");
+      button("Check answer")!.click();
+      await answer(
+        calls(sent)[1],
+        submitOk({
+          feedback: feedback({ sources: [{ title: "Https source", url: "https://example.test/doc" }] }),
+        }),
+      );
+      vi.useFakeTimers();
+      const link = document.querySelector<HTMLButtonElement>("#view button.src")!;
+      link.click();
+      link.click();
+      await answer(sent.filter((m) => m.method === "ui/open-link")[1], {});
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(link.isConnected).toBe(true);
+      expect(linkLine()).toBe("");
+    },
+  );
 
-  it.runIf(isV17)("says the address after a redraw replaced the link that was clicked", async () => {
+  it.runIf(isV17)("keeps the address over a redraw and the status of a later call", async () => {
     vi.useFakeTimers();
-    await boot();
+    const sent = await boot();
     deliver({ snapshot: finished() });
     const link = button("Open practice in Academy")!;
     link.click();
@@ -1352,7 +1356,12 @@ describe("T8: host capabilities", () => {
     expect(link.isConnected).toBe(false);
     await vi.advanceTimersByTimeAsync(10_000);
     await flushPromises();
-    expect(status()).toContain("https://academy.mctl.ai/");
+    const address = linkLine();
+    expect(address).toContain("Open https://academy.mctl.ai/");
+    // The results arrive after the fallback: their status does not overwrite the address.
+    await answer(calls(sent)[0], { structuredContent: { summary: { sessionId: SID }, items: [] } });
+    expect(status()).not.toContain("https://");
+    expect(linkLine()).toBe(address);
   });
 
   it("never builds a link from a course id that is not a course slug", async () => {

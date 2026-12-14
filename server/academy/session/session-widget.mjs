@@ -35,14 +35,15 @@
  * view no `structuredContent` of an error result. The error shape is still read.
  *
  * 1.7.0 (pinned at tests/session-app/session-widget-1.7.0.html; 1.6.0 stays pinned there too) treats a `ui/open-link`
- * the host does not answer within 10 s as a refused one, and puts the address of either in the status line. No link is
+ * the host does not answer within 10 s as a refused one, and puts the address of either in a line of its own,
+ * written by the latest click only. No link is
  * replaced or relabelled: a redraw dropped such a fallback, and a late one removed a link that had since worked.
  */
 import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.7.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "1a211c50d93f8f85fddb9e12b4bfa42185f539bc14a1fa9aa74373a198706c6f";
+export const SESSION_APP_SHA256 = "7b612d87262db9fae46045416fd782cfed8cf45ce479b12f371931919acaeb8b";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

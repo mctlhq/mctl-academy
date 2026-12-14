@@ -499,7 +499,7 @@ test("open-link: one fixed-origin request, and the address is shown when the hos
     window.__openRefusal = true;
   });
   await c.frame.locator("button", { hasText: "Open practice in Academy" }).click();
-  await expect(c.frame.locator("#status")).toHaveText(
+  await expect(c.frame.locator("#link")).toHaveText(
     "Open https://academy.mctl.ai/practice?course=course-one",
   );
 });

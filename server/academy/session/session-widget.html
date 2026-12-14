@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MCTL Academy practice</title>
     <style>
-      /* 1.2.0: the MCTL palette of the catalogue card; the host's variables win. */
+      /* MCTL palette; the host's variables win. */
       :root {
         color-scheme: light dark;
         --fg: var(--color-text-primary, light-dark(#15181d, #e6e7e9));
@@ -68,7 +68,8 @@
       p {
         margin: 0;
       }
-      #status:empty {
+      #status:empty,
+      #link:empty {
         display: none;
       }
       .muted {
@@ -205,6 +206,7 @@
     <main>
       <p id="status" role="status" aria-live="polite" class="muted">Connecting…</p>
       <div id="view"></div>
+      <p id="link" role="status" class="muted"></p>
     </main>
     <script>
       (function () {
@@ -508,7 +510,7 @@
           });
         }
 
-        // A write of unknown outcome: read once. The card and its Retry stay: Retry may replay a recorded answer.
+        // Unknown write: read once. Card and Retry stay: Retry may replay a recorded answer.
         function recheck(state, spec) {
           const sessionId = spec.args.sessionId;
           const at = tries;
@@ -810,21 +812,22 @@
           byId("status").textContent = message || "";
         }
 
-        // Refused or unanswered: the status line outlives redraws, and no control is removed.
+        // The fallback has its own line, written by the latest click only.
+        let asked;
         function follow(url) {
-          const fail = () => {
-            say("Open " + url);
-            byId("status").scrollIntoView?.({ block: "nearest" });
-          };
           const late = new Promise((done) => setTimeout(done, RESULT_WAIT_MS, { isError: true }));
+          const line = byId("link");
+          line.textContent = "";
+          asked = late;
+          const fail = () => {
+            if (asked !== late) return;
+            line.textContent = "Open " + url;
+            line.scrollIntoView?.({ block: "nearest" });
+          };
           Promise.race([request("ui/open-link", { url }), late]).then((r) => r && r.isError && fail(), fail);
         }
 
-        function openLink(path, label) {
-          return button(label, () => follow(SITE + path));
-        }
-
-        // A source: a link to its https page when the host opens links, else its title and address as text.
+        // A source: an https link if the host opens links, else text.
         function sourceNodes(s) {
           let url = null;
           try {
@@ -832,7 +835,7 @@
           } catch {}
           const plain = () => [element("span", s.title), ...(url ? [element("span", url, "muted")] : [])];
           if (!url || !canOpen) return plain();
-          // A button, not an anchor: no href, so nothing opens the page around the host.
+          // No href: nothing opens the page around the host.
           const node = element("button", s.title, "src");
           node.type = "button";
           node.addEventListener("click", () => follow(url));
@@ -842,7 +845,7 @@
         function webNodes() {
           if (!canOpen) return [element("p", "To keep practising, open Academy in your browser.", "muted")];
           const path = S.courseId && COURSE_ID.test(S.courseId) ? "practice?course=" + S.courseId : "";
-          return [actions(openLink(path, "Open practice in Academy"))];
+          return [actions(button("Open practice in Academy", () => follow(SITE + path)))];
         }
 
         function progress(snap) {
