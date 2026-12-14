@@ -515,13 +515,25 @@ export function createPracticeMcp({
         const g = await guard(extra, { limit: false });
         return "fail" in g ? String(g.fail.structuredContent?.error?.code ?? "unavailable") : null;
       });
+      // `validateGet` takes exactly one of the two ids, while the schema leaves both optional: only these texts tell a
+      // model that, and which course id to send when it knows no session (#933).
+      const get = SCHEMAS.academy_get_session.shape;
+      const getInput = SCHEMAS.academy_get_session.extend({
+        sessionId: get.sessionId.describe("Id of a known session. Send this or courseId, never both."),
+        courseId: get.courseId.describe(
+          `Course to look up: "${allowlist.course}". Send this or sessionId, never both.`,
+        ),
+        mode: get.mode.describe("Only with courseId; omit it with sessionId."),
+      });
       server.registerTool(
         "academy_get_session",
         {
           title: "Your practice session",
-          description: "The current state of one practice session: where it stands and the current question.",
+          description:
+            "The current state of one practice session: where it stands and the current question. " +
+            `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`,
           annotations: READ_ONLY,
-          inputSchema: /** @type {any} */ (SCHEMAS.academy_get_session),
+          inputSchema: /** @type {any} */ (getInput),
           _meta: surface("academy_get_session"),
         },
         handler(

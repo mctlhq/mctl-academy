@@ -215,6 +215,22 @@ for (const era of ERA_NAMES) {
       assert.equal(rows[0].n, 1, "one attempt: the replay and the skip add none");
     });
 
+    // Controls: drop the course id from the tool or argument description; accept a call with neither id.
+    it("tells the model which of the two ids academy_get_session needs (#933)", async () => {
+      const p = await pilotWith({ era });
+      const tool = (await p.client.listTools()).tools.find((/** @type {any} */ t) => t.name === GET);
+      assert.match(tool.description, /exactly one of sessionId or courseId/);
+      assert.ok(tool.description.includes(`pass courseId "${COURSE}"`), tool.description);
+      const { properties } = tool.inputSchema;
+      assert.ok(properties.courseId.description.includes(`"${COURSE}"`), properties.courseId.description);
+      assert.match(properties.sessionId.description, /this or courseId, never both/);
+      assert.match(properties.mode.description, /Only with courseId/);
+      assert.equal(tool.inputSchema.additionalProperties, false);
+      assert.equal(tool.inputSchema.required, undefined, "the schema itself still requires neither");
+      const neither = await call(p.client, GET, {});
+      assert.equal(neither.structuredContent.error.code, "invalid_input");
+    });
+
     // Controls: make a write tool model-visible; put the payload JSON in `content`; always emit `answerable`; ignore the
     // scopes for `answerable`; omit the course key.
     it("T13 (writes): visibility, annotations, templates, the answerable flag and the course key", async () => {
