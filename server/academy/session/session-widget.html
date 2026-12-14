@@ -415,6 +415,7 @@
         }
 
         function fromDelivered(params) {
+          screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
           const none = isObj(data) && data.snapshot === null;

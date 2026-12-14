@@ -1393,6 +1393,28 @@ describe("T8: host capabilities", () => {
     }
   });
 
+  it.runIf(isV17)("drops the line when the host delivers another result, pending or shown", async () => {
+    for (const refusedFirst of [false, true]) {
+      vi.useFakeTimers();
+      const sent = await boot();
+      deliver({ snapshot: finished() });
+      button("Open practice in Academy")!.click();
+      if (refusedFirst) {
+        await answer(
+          sent.find((m) => m.method === "ui/open-link")!,
+          { isError: true },
+        );
+        expect(linkLine()).toContain("course-one");
+      }
+      deliver({ snapshot: finished({ courseId: "course-two" }) });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await flushPromises();
+      expect(linkLine()).toBe("");
+      teardown();
+      vi.useRealTimers();
+    }
+  });
+
   it("never builds a link from a course id that is not a course slug", async () => {
     await boot();
     deliver(
