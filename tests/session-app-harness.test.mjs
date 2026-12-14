@@ -43,7 +43,7 @@ const it = (/** @type {string} */ name, /** @type {() => Promise<void> | void} *
   test(name, { skip: SKIP }, fn);
 
 /** The digest of the view document: a changed byte is a new version of the URI, never a new digest here. */
-const PUBLISHED = { [SESSION_APP_URI]: "a72b8c70de0d977f03af3a699d3968335f610679dbc50e0012502a799dff9b81" };
+const PUBLISHED = { [SESSION_APP_URI]: "1f067203771c55c9471607315547d068c3db1e91f2e9c7463176341cc26f4e82" };
 const sha = (/** @type {string} */ text) => createHash("sha256").update(text).digest("hex");
 
 /** The static scan of the view document (T10): every pattern that must not appear, and any URL but the one link. */

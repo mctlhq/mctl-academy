@@ -418,14 +418,14 @@
           screen = 0;
           const data = isObj(params) ? params.structuredContent : null;
           const meta = isObj(params) && isObj(params._meta) ? params._meta : {};
-          const none = isObj(data) && data.snapshot === null;
+          const none = params?.isError !== true && isObj(data) && data.snapshot === null;
           const err = isObj(data) && isObj(data.error);
           if (isObj(params) && (params.isError === true || none || err)) {
             const code = err ? data.error.code : none ? "not_found" : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
-            // Course key: null: none open; error: unknown id; no key: other course.
+            // Course key: none, unknown id, or absent.
             if (code === "not_found") {
               S.courseId = courseOf(meta, null);
               const open = none ? "No practice session is open." : "";
