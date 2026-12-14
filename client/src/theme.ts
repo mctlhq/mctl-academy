@@ -1,19 +1,13 @@
-const STORAGE_KEY = "academy.theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export type Theme = "dark" | "light";
 
-function systemPreference(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 /** Applies data-theme on <html>. Accent follows the CDN default (omit data-accent). */
-export function applyTheme(theme: Theme): void {
+function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
   delete document.documentElement.dataset.accent;
-  const themeColor = theme === "dark" ? "#0a0b0d" : "#f5f2ea";
-  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    meta.content = themeColor;
-  });
+  // theme-color needs no update: index.html declares one per color scheme. The
+  // iOS status bar style has no media variant, so it is set here.
   const iosStatusBar = document.querySelector<HTMLMetaElement>(
     'meta[name="apple-mobile-web-app-status-bar-style"]',
   );
@@ -22,17 +16,12 @@ export function applyTheme(theme: Theme): void {
   }
 }
 
-/** Reads a persisted choice, falling back to the OS preference on first visit. */
-export function initTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  const theme: Theme = stored === "dark" || stored === "light" ? stored : systemPreference();
-  applyTheme(theme);
-  return theme;
-}
-
-export function setTheme(theme: Theme): void {
-  localStorage.setItem(STORAGE_KEY, theme);
-  applyTheme(theme);
+/** Follows the system color scheme, including changes while the page is open. */
+export function initTheme(): void {
+  const system = window.matchMedia(DARK_QUERY);
+  const follow = () => applyTheme(system.matches ? "dark" : "light");
+  system.addEventListener("change", follow);
+  follow();
 }
 
 export function currentTheme(): Theme {

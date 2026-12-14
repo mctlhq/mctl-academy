@@ -17,7 +17,6 @@ describe("AppFooter", () => {
       .findAll("a")
       .map((a) => a.attributes("href"));
     expect(hrefs).toEqual([
-      "https://docs.mctl.ai/",
       "https://github.com/mctlhq",
       "https://mctl.ai/contact/",
       "https://mctl.ai/privacy/",

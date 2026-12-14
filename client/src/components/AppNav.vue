@@ -6,16 +6,13 @@ import { calculateStudyStreak, getMistakeQuestionIds, progressVersion } from "..
 import { useCourseStore } from "../services/courseStore";
 import { questionIdsForCourse } from "../services/contentBundle";
 import { findCourse } from "../services/courseCatalog";
-import { currentTheme, setTheme } from "../theme";
 import UserNav from "./UserNav.vue";
-import { useCollapsingRow } from "./collapsingRow";
 import type { UserProfile } from "../types/user";
 
 defineProps<{ user: UserProfile | null; loading: boolean }>();
 
 const router = useRouter();
 const route = useRoute();
-const theme = ref(currentTheme());
 const streak = ref(calculateStudyStreak());
 // Courses come from the generated catalog (content/courses/*.yaml), including
 // ones with no published questions yet — those render disabled as "Coming
@@ -63,15 +60,6 @@ async function onCourseChange(next: string) {
   }
   if (!setCourse(next)) revert();
 }
-function toggleTheme() {
-  chooseTheme(theme.value === "dark" ? "light" : "dark");
-}
-
-function chooseTheme(next: "dark" | "light") {
-  setTheme(next);
-  theme.value = next;
-}
-
 // AppNav is not remounted on navigation (unlike the routed views), so its
 // mistake-count badge needs its own refresh trigger: every completed
 // navigation, and every time App.vue bumps syncVersion after a
@@ -180,17 +168,6 @@ onBeforeUnmount(() => {
 });
 router.afterEach(() => closeNav());
 
-// Phones only (<=480px): the switcher wraps onto a second header row, which
-// tucks away while scrolling down and returns on scroll up, near the top, or
-// when focus reaches it. Never while the drawer or the account menu is open.
-const switcherRow = ref<HTMLElement | null>(null);
-const switcherScrolledAway = useCollapsingRow(
-  header,
-  switcherRow,
-  () => navOpen.value || !!header.value?.querySelector("details[open]"),
-);
-const switcherCollapsed = computed(() => switcherScrolledAway.value && !navOpen.value);
-
 const links = [
   { to: "/", label: "Home" },
   { to: "/practice", label: "Practice" },
@@ -230,63 +207,14 @@ const links = [
           <a href="https://gm.mctl.ai/">Job Feed</a>
           <a href="https://academy.mctl.ai/" aria-current="true">Academy</a>
           <div class="mx-more">
-            <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a>
-            <a href="https://docs.mctl.ai/">Docs</a>
+            <a href="https://mctl.ai/approach/">Approach</a>
           </div>
         </div>
-        <a href="https://mctl.ai/platform/">Platform</a> <a href="https://mctl.ai/approach/">Approach</a>
-        <a href="https://docs.mctl.ai/">Docs</a>
+        <a href="https://mctl.ai/approach/">Approach</a>
       </nav>
       <div class="mx-tools">
         <div class="mx-account">
           <UserNav :user="user" :loading="loading" />
-        </div>
-        <div class="mx-switch" role="group" aria-label="Theme">
-          <button
-            type="button"
-            class="theme-toggle"
-            data-mx-theme="light"
-            :aria-pressed="theme === 'light'"
-            @click="chooseTheme('light')"
-            aria-label="Light theme"
-          >
-            <svg
-              width="18"
-              height="18"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="theme-toggle"
-            data-mx-theme="dark"
-            :aria-pressed="theme === 'dark'"
-            @click="chooseTheme('dark')"
-            aria-label="Dark theme"
-          >
-            <svg
-              width="18"
-              height="18"
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
-            </svg>
-          </button>
         </div>
       </div>
       <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu">
@@ -310,11 +238,9 @@ const links = [
     ref="header"
     class="app-sections app-nav mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide"
     :data-nav-open="navOpen ? '' : null"
-    :data-switcher-collapsed="switcherCollapsed ? '' : null"
   >
     <div class="mctl-site-container mctl-site-header__inner">
       <div
-        ref="switcherRow"
         class="mctl-site-header__context mctl-site-header__context--select app-nav-context"
         data-course-switcher
       >
@@ -348,8 +274,8 @@ const links = [
             >{{ mistakeCount }}</span
           >
         </RouterLink>
-        <!-- Drawer only (hidden above 980px, where the header shows both): the
-             drawer covers the header's switcher and theme toggle while it is
+        <!-- Drawer only (hidden above 980px, where the header shows the
+             switcher): the drawer covers the header's switcher while it is
              open, so it carries its own. Separate classes keep it out of the
              header's layout checks. -->
         <div class="drawer-settings" data-course-switcher>
@@ -364,16 +290,6 @@ const links = [
             :model-value="currentCourseId ?? ''"
             @update:model-value="onCourseChange"
           />
-          <button
-            type="button"
-            class="drawer-theme-toggle"
-            data-testid="drawer-theme-toggle"
-            :aria-pressed="theme === 'dark'"
-            @click="toggleTheme"
-          >
-            Dark theme
-            <span class="drawer-theme-state" aria-hidden="true">{{ theme === "dark" ? "On" : "Off" }}</span>
-          </button>
         </div>
       </nav>
       <div class="mctl-site-header__actions">
@@ -385,11 +301,13 @@ const links = [
           ref="burger"
           type="button"
           class="mctl-site-burger"
-          aria-label="Menu"
+          aria-label="Course sections"
           aria-controls="site-nav"
           :aria-expanded="navOpen"
           @click="navOpen = !navOpen"
-        ></button>
+        >
+          <span class="burger-label">Sections</span>
+        </button>
       </div>
     </div>
   </div>
@@ -417,11 +335,6 @@ const links = [
 .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context::before {
   content: none;
 }
-.app-brand-suffix {
-  color: var(--surface-fg-muted);
-  font-weight: 400;
-}
-
 /* The switcher is MSelect size="sm" in site.css's --select context (0.21.0),
    which supplies the header type, chevron and focus state; only the width
    cap is ours. */
@@ -429,8 +342,8 @@ const links = [
   max-width: 14rem;
 }
 
-/* The drawer's own course switcher and theme toggle: only while the nav is
-   the drawer (<=980px); above that the header row shows both. */
+/* The drawer's own course switcher: only while the nav is the drawer
+   (<=980px); above that the header row shows it. */
 .drawer-settings {
   display: none;
 }
@@ -469,32 +382,6 @@ const links = [
   text-overflow: ellipsis;
 }
 
-.drawer-theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 2.75rem;
-  padding: 0 12px;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-md);
-  background: transparent;
-  color: var(--surface-fg);
-  font: inherit;
-  font-size: var(--site-nav-size);
-  cursor: pointer;
-}
-
-.drawer-theme-toggle:hover {
-  border-color: var(--surface-line-strong);
-}
-
-.drawer-theme-state {
-  color: var(--surface-fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-caption-size);
-}
-
 .mistake-badge-empty {
   color: var(--surface-fg-subtle);
 }
@@ -517,7 +404,6 @@ const links = [
 
 /* 44px touch targets through tablet width. */
 @media (max-width: 980px) {
-  .mx-switch .theme-toggle,
   .mctl-site-burger,
   .app-nav-link,
   .user-nav-signed-in :deep(summary),
@@ -546,7 +432,43 @@ const links = [
   }
 }
 
-/* Up to 980px the nav is the drawer (.mctl-site-header--drawer-wide: brand,
+/* The top bar has its own menu button, so this one says what it opens. It
+   keeps .mctl-site-burger (the drawer contract hangs on it): closed, the text
+   label replaces the two lines; open, the shared close cross replaces the
+   label, which keeps its width so nothing moves. */
+@media (max-width: 980px) {
+  .app-nav .mctl-site-burger {
+    width: auto;
+    height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--surface-line);
+    border-radius: var(--mctl-radius-pill);
+    font-family: var(--font-display);
+    font-size: var(--site-nav-size);
+    white-space: nowrap;
+  }
+
+  .app-nav:not([data-nav-open]) .mctl-site-burger::before,
+  .app-nav:not([data-nav-open]) .mctl-site-burger::after {
+    content: none;
+  }
+
+  .app-nav[data-nav-open] .mctl-site-burger::before,
+  .app-nav[data-nav-open] .mctl-site-burger::after {
+    right: calc(50% - 10px);
+    left: calc(50% - 10px);
+  }
+
+  .app-nav[data-nav-open] .mctl-site-burger {
+    border-color: transparent;
+  }
+
+  .app-nav[data-nav-open] .burger-label {
+    visibility: hidden;
+  }
+}
+
+/* Up to 980px the nav is the drawer (.mctl-site-header--drawer-wide:
    course, five tabs and the account control do not fit one row below that).
    The burger sits inside the actions slot, as the site.css 0.20.2 header
    contract asks, so it keeps the slot's gap next to the account control. */
@@ -582,8 +504,8 @@ const links = [
   }
 
   /* site.css caps the context at 40vw once the burger shows, which left
-     "AI Clo…" at 375px. Here the course takes all the room the brand and the
-     actions leave instead (a min-width would only push the burger into the
+     "AI Clo…" at 375px. Here the course takes all the room the actions leave
+     instead (a min-width would only push the burger into the
      page gutter). Chained to outrank site.css's :has() selector. */
   .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context {
     flex: 1 1 auto;
@@ -605,115 +527,27 @@ const links = [
   }
 }
 
-/* Phones: the course switcher gets its own full-width row under the brand
-   row. Sharing one row with the brand and three 44px actions left it about
-   14px at 411px (an empty box over the theme toggle), and no amount of
-   trimming makes a course title fit there. The header grows to two rows;
-   the drawer still overlays it from the top, so nothing else moves. */
+/* Phones: one row, the course select then the section menu button, edge to
+   edge with the page content below (.app-main's own padding). The inner
+   container fills that width instead of insetting by --mx-width again. */
 @media (max-width: 480px) {
-  .app-nav.mctl-site-header {
-    height: auto;
+  .app-sections.app-nav {
+    width: auto;
+    margin-inline: calc(var(--mctl-layout-page-padding) + env(safe-area-inset-left))
+      calc(var(--mctl-layout-page-padding) + env(safe-area-inset-right));
   }
 
-  .app-nav .mctl-site-header__inner {
-    flex-wrap: wrap;
-    height: auto;
-    row-gap: 0;
-    /* Row one keeps the single-row header's height around 44px controls. */
-    padding-top: calc((var(--site-header-height) - 2.75rem) / 2);
-    padding-bottom: 8px;
-  }
-
-  .app-nav .mctl-site-header__actions {
-    margin-left: auto;
+  .app-nav.mctl-site-header .mctl-site-header__inner {
+    gap: 8px;
+    width: 100%;
   }
 
   .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context {
-    order: 1;
-    flex: 1 0 100%;
-    gap: 0;
-    margin-top: 2px;
     padding: 0;
-  }
-
-  /* No "/" separator: the switcher no longer follows the brand. */
-  .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context::before {
-    content: none;
   }
 
   .course-select {
     width: 100%;
-  }
-
-  /* Scrolled away (see collapsingRow.ts). The header keeps its height in the
-     layout, so nothing below it moves: only the backdrop shrinks to row one,
-     the switcher fades out, and the freed strip lets taps through to the page.
-     The switcher stays in the accessibility tree and focusable; focus brings
-     it back. */
-  .app-nav.mctl-site-header::before {
-    transition: clip-path 160ms ease;
-  }
-
-  .app-nav .app-nav-context {
-    transition:
-      opacity 160ms ease,
-      transform 160ms ease;
-  }
-
-  .app-nav.mctl-site-header[data-switcher-collapsed] {
-    border-bottom-color: transparent;
-    pointer-events: none;
-  }
-
-  .app-nav.mctl-site-header[data-switcher-collapsed]::before {
-    clip-path: inset(0 0 calc(100% - var(--site-header-height)) 0);
-  }
-
-  /* Row one's own bottom edge, standing in for the header border. */
-  .app-nav.mctl-site-header[data-switcher-collapsed]::after {
-    content: "";
-    position: absolute;
-    top: calc(var(--site-header-height) - 1px);
-    right: 0;
-    left: 0;
-    height: 1px;
-    background: var(--site-header-border);
-    pointer-events: none;
-  }
-
-  .app-nav[data-switcher-collapsed] .mctl-site-header__inner > * {
-    pointer-events: auto;
-  }
-
-  .app-nav.mctl-site-header[data-switcher-collapsed] .mctl-site-header__context.app-nav-context {
-    opacity: 0;
-    transform: translateY(-8px);
-    pointer-events: none;
-  }
-}
-
-@media (max-width: 480px) and (prefers-reduced-motion: reduce) {
-  .app-nav.mctl-site-header::before,
-  .app-nav .app-nav-context {
-    transition: none;
-  }
-}
-
-@media (max-width: 400px) {
-  /* The full wordmark and three 44px actions overflow a 360px row; "MCTL"
-     alone still reads as the mark (the link keeps its "mctl Academy home"
-     label). */
-  .app-brand-suffix {
-    display: none;
-  }
-
-  /* Keep the home link a 44px target, centred, so its focus ring frames a
-     button-sized box like the actions beside it. */
-  .app-brand {
-    box-sizing: border-box;
-    justify-content: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
   }
 }
 </style>

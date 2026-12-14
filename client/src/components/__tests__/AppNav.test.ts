@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from "vitest";
+import { describe, test, expect, beforeEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, watch } from "vue";
 import { RouterView } from "vue-router";
@@ -85,7 +85,7 @@ describe("AppNav component", () => {
     expect(wrapper.get('a[href="/mistakes"]').attributes("aria-label")).toBe("Mistakes, 0 to review");
   });
 
-  test("keeps the course next to the brand, with the full title available", async () => {
+  test("puts the course in the section bar, with the full title available", async () => {
     const router = createRouter({ history: createMemoryHistory(), routes });
     const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
 
@@ -106,13 +106,28 @@ describe("AppNav component", () => {
     expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header");
     expect(wrapper.get(".app-nav").classes()).toContain("mctl-site-header--drawer-wide");
     expect(wrapper.find(".mx-account").exists()).toBe(true);
-    expect(wrapper.findAll(".mx-head [data-mx-theme]")).toHaveLength(2);
+    // The theme follows the system, and the platform and its docs are not public.
+    expect(wrapper.find("[data-mx-theme], .mx-switch, [aria-pressed]").exists()).toBe(false);
+    const hrefs = wrapper.findAll("a").map((a) => a.attributes("href") ?? "");
+    expect(hrefs.filter((href) => /mctl\.ai\/platform|docs\.mctl\.ai/.test(href))).toEqual([]);
     const burger = wrapper.get(".mctl-site-burger");
     expect(burger.attributes("aria-controls")).toBe(wrapper.get(".mctl-site-nav").attributes("id"));
     expect(burger.attributes("aria-expanded")).toBe("false");
     // site.css 0.20.2 contract: the burger lives inside the actions slot so it
     // keeps the slot's gap beside the account control.
     expect(burger.element.parentElement?.classList.contains("mctl-site-header__actions")).toBe(true);
+  });
+
+  test("the section menu button is named and labelled apart from the top bar menu", async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
+
+    const burger = wrapper.get(".mctl-site-burger");
+    expect(burger.attributes("aria-label")).toBe("Course sections");
+    expect(burger.text()).toBe("Sections");
+    expect(wrapper.get(".mx-menu").attributes("aria-label")).toBe("MCTL menu");
+    // One row: the select and the button, with nothing that hides it on scroll.
+    expect(wrapper.get(".app-nav").attributes("data-switcher-collapsed")).toBeUndefined();
   });
 
   test("burger toggles data-nav-open; Escape closes it and returns focus", async () => {
@@ -156,7 +171,7 @@ describe("AppNav component", () => {
       return {
         matches: false,
         media: q,
-        // The phone-header query registers a listener too; keep the drawer's.
+        // The directory layout query registers a listener too; keep the drawer's.
         addEventListener: (_: string, l: (e: MediaQueryListEvent) => void) => {
           if (q === "(min-width: 981px)") listener = l;
         },
@@ -175,40 +190,6 @@ describe("AppNav component", () => {
       wrapper.unmount();
     } finally {
       window.matchMedia = original;
-    }
-  });
-
-  test("on a phone, scrolls the switcher row away and brings it back for the drawer", async () => {
-    const original = window.matchMedia;
-    const frames: FrameRequestCallback[] = [];
-    window.matchMedia = ((q: string) =>
-      ({
-        matches: q === "(max-width: 480px)",
-        media: q,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }) as unknown as MediaQueryList) as typeof window.matchMedia;
-    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => frames.push(fn));
-    const scrollTo = (y: number) => {
-      window.scrollY = y;
-      window.dispatchEvent(new Event("scroll"));
-      frames.splice(0).forEach((fn) => fn(0));
-    };
-    try {
-      const router = createRouter({ history: createMemoryHistory(), routes });
-      const wrapper = mount(AppNav, { props: { user: null, loading: false }, global: { plugins: [router] } });
-      const header = () => wrapper.get(".app-nav");
-      scrollTo(400);
-      await wrapper.vm.$nextTick();
-      expect(header().attributes("data-switcher-collapsed")).toBeDefined();
-
-      await wrapper.get(".mctl-site-burger").trigger("click");
-      expect(header().attributes("data-switcher-collapsed")).toBeUndefined();
-      wrapper.unmount();
-    } finally {
-      window.matchMedia = original;
-      vi.unstubAllGlobals();
-      window.scrollY = 0;
     }
   });
 
@@ -293,24 +274,6 @@ describe("AppNav component", () => {
       expect(useCourseStore().currentCourseId.value).toBe(firstCourse.id);
       expect((drawer.element as HTMLSelectElement).value).toBe(firstCourse.id);
       expect((header.element as HTMLSelectElement).value).toBe(firstCourse.id);
-    });
-
-    test("the drawer's theme toggle switches the theme and reports its state", async () => {
-      const store = new Map<string, string>();
-      vi.stubGlobal("localStorage", {
-        getItem: (k: string) => store.get(k) ?? null,
-        setItem: (k: string, v: string) => void store.set(k, v),
-        removeItem: (k: string) => void store.delete(k),
-      });
-      const { wrapper } = await mountAt("/practice");
-      const toggle = wrapper.get('[data-testid="drawer-theme-toggle"]');
-      const before = toggle.attributes("aria-pressed");
-      await toggle.trigger("click");
-      expect(toggle.attributes("aria-pressed")).not.toBe(before);
-      expect(document.documentElement.dataset.theme).toBe(before === "true" ? "light" : "dark");
-      await toggle.trigger("click");
-      expect(toggle.attributes("aria-pressed")).toBe(before);
-      vi.unstubAllGlobals();
     });
 
     test("with the app's keyed view, the switch never flips back to the old course", async () => {
