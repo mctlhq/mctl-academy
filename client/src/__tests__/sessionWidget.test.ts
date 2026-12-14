@@ -1722,7 +1722,8 @@ describe.runIf(viewFile === "session-widget-1.5.0.html")(
 
 // 1.8.0: a refusal of a Retry does not say nothing was recorded, because the earlier try may have been (the content
 // gate refuses an exact replay too, when the item was withdrawn since). And a link answer after teardown writes
-// nothing. Controls: drop `again` from the refusal notice; drop `|| !active` in follow.
+// nothing, and a delivered error code outranks a null snapshot. Controls: drop `again` from the refusal notice; drop
+// `|| !active` in follow; put `none` first in the code of fromDelivered.
 describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => {
   for (const [label, refuse] of [
     ["as a result", (m: Message) => answer(m, refusedResult("content_not_permitted"))],
@@ -1740,6 +1741,17 @@ describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => 
       expect(page()).not.toContain("Nothing was recorded");
     });
   }
+
+  it("a delivered error code outranks a null snapshot: a failed read is not 'no session'", async () => {
+    await boot();
+    deliver(
+      { snapshot: null, error: { code: "temporarily_unavailable" } },
+      { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } },
+      { isError: true },
+    );
+    expect(page()).not.toContain("No practice session is open.");
+    expect(page()).toContain("The practice session could not be read.");
+  });
 
   it("a first try refused still says nothing was recorded", async () => {
     const sent = await liveCard();

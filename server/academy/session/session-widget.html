@@ -421,7 +421,7 @@
           const none = isObj(data) && data.snapshot === null;
           const err = isObj(data) && isObj(data.error);
           if (isObj(params) && (params.isError === true || none || err)) {
-            const code = none ? "not_found" : err ? data.error.code : null;
+            const code = err ? data.error.code : none ? "not_found" : null;
             if (AUTH_CODES.includes(code)) return clearAll();
             const snap = isObj(data) ? readSnapshot(data.snapshot) : null;
             if (snap) return adopt(snap, meta, false);
