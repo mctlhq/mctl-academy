@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b4e1d7a9c451
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/key-rotation-secrets
 stem: "Per Tavily's API key management guidance, where should an application's

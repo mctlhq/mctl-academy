@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 7726e57cd0c363508647b5e38629569da7a309923f5e8554c90c96105c7dcaae
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-observability-platform

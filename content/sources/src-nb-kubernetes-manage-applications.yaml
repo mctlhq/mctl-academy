@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 826d30588c68371ba71deb9794ed38d97fca42f5a640d6d81af466491d9f3e7a
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-marketplace-apps

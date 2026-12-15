@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f7a84e1c6b93
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/ie-observability-platform
 stem: "A platform team finds the preconfigured per-resource dashboards in the

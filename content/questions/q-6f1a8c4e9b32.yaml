@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-6f1a8c4e9b32
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/ie-inference-slo-tuning
 stem: "A dedicated endpoint running one GPU per replica is showing per-request

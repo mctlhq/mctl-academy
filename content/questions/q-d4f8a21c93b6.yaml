@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-d4f8a21c93b6
-status: published
+status: needs_review
 domain: domain-1
 objective: domain-1/ie-encryption-secrets
 stem: "A platform team needs a Compute disk for scratch training data where

@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 43ddb5114ba63dbcc296d18b57e04f1c369325d2b0c5a80df293662786ab71d0
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-storage-architecture

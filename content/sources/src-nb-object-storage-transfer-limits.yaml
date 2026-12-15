@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: c17d76ee7dd4a6528596b06b1c0343da828f4463d2d0c5d3e9111c5407dfe409
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-cross-cloud-data
