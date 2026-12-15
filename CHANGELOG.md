@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.173](https://github.com/mctlhq/mctl-academy/compare/0.1.172...0.1.173) (2026-12-15)
+
+
+### Bug Fixes
+
+* the Job Feed host is jf.mctl.ai, not jb.mctl.ai ([7fc0ab9](https://github.com/mctlhq/mctl-academy/commit/7fc0ab9ccc845527c43d59b26645255b9aec0284))
+
 ## [0.1.172](https://github.com/mctlhq/mctl-academy/compare/0.1.171...0.1.172) (2026-12-14)
 
 
