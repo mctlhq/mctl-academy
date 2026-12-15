@@ -8,8 +8,6 @@
 schema_version: 1
 course: agentic-ai-builder
 questions:
-  - id: q-3f7e821d6b04
-    disclosure: sha256:9132e0ea90abb5ab7ee7429d9b198994442553d715829763c37d7919b25830cd
   - id: q-5e8a2c91f06d
     disclosure: sha256:ff25e19827518f7498eeb800bc1fb8c504d70f61bc3b8a6353797ef12a061536
   - id: q-7b2d9f4a1c63
