@@ -204,7 +204,7 @@ const links = [
           <a class="mx-fallback" href="#mx-bar">Close menu</a>
           <a href="https://tg.mctl.ai/">Telegram</a>
           <a href="https://alice.mctl.ai/en/">Alice</a>
-          <a href="https://jb.mctl.ai/">Job Feed</a>
+          <a href="https://jf.mctl.ai/">Job Feed</a>
           <a href="https://academy.mctl.ai/" aria-current="true">Academy</a>
           <div class="mx-more">
             <a href="https://mctl.ai/approach/">Approach</a>
