@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.175](https://github.com/mctlhq/mctl-academy/compare/0.1.174...0.1.175) (2026-12-18)
+
+
+### Bug Fixes
+
+* **academy:** drop the Approach link from the MCTL menu ([8cc9c21](https://github.com/mctlhq/mctl-academy/commit/8cc9c2181533d61e3b5101f3a10cdeb9f7cab4a1))
+* **academy:** drop the Approach link from the MCTL menu ([efc699b](https://github.com/mctlhq/mctl-academy/commit/efc699b0a5d495bf18467c604b1fde18fc0cac25))
+
 ## [0.1.174](https://github.com/mctlhq/mctl-academy/compare/0.1.173...0.1.174) (2026-12-18)
 
 
