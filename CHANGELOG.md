@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.174](https://github.com/mctlhq/mctl-academy/compare/0.1.173...0.1.174) (2026-12-18)
+
+
+### Bug Fixes
+
+* **academy:** keep URL copying independent of mode selection ([c21f03b](https://github.com/mctlhq/mctl-academy/commit/c21f03b652cff3d341a27ef2a30f847b6b2fea65))
+* **academy:** preserve the selected MCP guide mode ([3cf1ef6](https://github.com/mctlhq/mctl-academy/commit/3cf1ef685b1c8f80f0b77ea3f8cdb7e34be14e09))
+* **academy:** preserve the selected MCP guide mode ([5ef3c8e](https://github.com/mctlhq/mctl-academy/commit/5ef3c8e83013dc4c170a5a15cbbc33197cf9b3e6))
+
 ## [0.1.173](https://github.com/mctlhq/mctl-academy/compare/0.1.172...0.1.173) (2026-12-15)
 
 
