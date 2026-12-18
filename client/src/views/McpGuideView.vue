@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { MButton } from "@mctlhq/ui";
 import { loadMcpStatus, mcpAvailability, mcpPersonalAvailability } from "../services/mcpStatus";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import {
   MCP_GLAMA_URL,
   MCP_HOSTS,
@@ -62,21 +62,37 @@ const personalState = computed(
 
 onMounted(() => void loadMcpStatus());
 
-// Personal is the primary connection; while the learner has not chosen, a
-// deployment without it opens on the public one instead of on a dead URL.
 type Mode = "personal" | "public";
-const mode = ref<Mode>("personal");
-const chosen = ref(false);
-watch(
-  mcpPersonalAvailability,
-  (state) => {
-    if (!chosen.value && state === "off") mode.value = "public";
-  },
-  { immediate: true },
-);
+const route = useRoute();
+const router = useRouter();
+const mode = computed<Mode>(() => {
+  const requested = route.query.mode;
+  if (requested === "public" || requested === "personal") return requested;
+  return mcpPersonalAvailability.value === "off" ? "public" : "personal";
+});
+
+// Put the linked address first on mobile. Keep the cards in place during selection.
+const personalCard = {
+  id: "personal",
+  label: "Personal · OAuth",
+  title: "Your learning progress",
+  description: "Courses, domains and your saved progress, in one connection.",
+  url: MCP_ME_URL,
+  testId: "mcp-me-url",
+} as const;
+const publicCard = {
+  id: "public",
+  label: "Public · No sign-in",
+  title: "Explore the catalog",
+  description: "Courses and their domains, with no account or API key.",
+  url: MCP_URL,
+  testId: "mcp-url",
+} as const;
+const cards = route.query.mode === "public" ? [publicCard, personalCard] : [personalCard, publicCard];
+
 function chooseMode(next: Mode) {
-  chosen.value = true;
-  mode.value = next;
+  if (route.query.mode === next) return;
+  void router.push({ query: { ...route.query, mode: next }, hash: route.hash });
 }
 
 /** The three hosts, in the order of the public guide; personal steps exist only for some. */
@@ -123,69 +139,49 @@ async function copyUrl(key: string, url: string) {
       <p class="mcp-marker">MCP · read-only access</p>
       <h1>Connect MCTL Academy to your AI assistant</h1>
       <p class="mcp-intro">
-        Explore the courses, or check your own learning progress, in ChatGPT, Claude or Cursor.
+        Explore the course catalog or check your learning progress with an MCP-compatible assistant.
       </p>
     </header>
 
     <div class="mcp-cards">
       <article
+        v-for="card in cards"
+        :key="card.id"
         class="mcp-card"
-        data-card="personal"
-        :data-selected="mode === 'personal' ? '' : null"
-        @click="chooseMode('personal')"
+        :data-card="card.id"
+        :data-selected="mode === card.id ? '' : null"
+        @click="chooseMode(card.id)"
       >
-        <p class="mcp-eyebrow">01 · Personal · OAuth</p>
-        <h2>Your learning progress</h2>
-        <p>Courses, domains and your saved progress, in one connection.</p>
+        <p class="mcp-eyebrow">{{ card.label }}</p>
+        <h2>{{ card.title }}</h2>
+        <p>{{ card.description }}</p>
         <div class="mcp-url">
-          <code data-testid="mcp-me-url">{{ MCP_ME_URL }}</code>
-          <MButton variant="ghost" size="sm" type="button" @click="copyUrl('personal', MCP_ME_URL)"
+          <code :data-testid="card.testId">{{ card.url }}</code>
+          <MButton variant="ghost" size="sm" type="button" @click="copyUrl(card.id, card.url)"
             >Copy URL</MButton
           >
         </div>
-        <p class="mcp-personal-state mcp-hint" role="status" :data-state="mcpPersonalAvailability">
+        <p
+          v-if="card.id === 'personal'"
+          class="mcp-personal-state mcp-hint"
+          role="status"
+          :data-state="mcpPersonalAvailability"
+        >
           {{ personalState }} {{ copied.personal }}
         </p>
-        <MButton
-          class="mcp-card-action"
-          :variant="mode === 'personal' ? 'primary' : 'neutral'"
-          size="sm"
-          type="button"
-          :aria-pressed="mode === 'personal'"
-          aria-controls="mcp-setup-panel"
-          @click.stop="chooseMode('personal')"
-          ><span class="mcp-radio" aria-hidden="true"></span
-          >{{ mode === "personal" ? "Selected: steps below" : "Use personal connection" }}</MButton
-        >
-      </article>
-      <article
-        class="mcp-card"
-        data-card="public"
-        :data-selected="mode === 'public' ? '' : null"
-        @click="chooseMode('public')"
-      >
-        <p class="mcp-eyebrow">02 · Public · no sign-in</p>
-        <h2>Explore the catalog</h2>
-        <p>Courses and their domains, with no account or API key.</p>
-        <div class="mcp-url">
-          <code data-testid="mcp-url">{{ MCP_URL }}</code>
-          <MButton variant="ghost" size="sm" type="button" @click="copyUrl('public', MCP_URL)"
-            >Copy URL</MButton
-          >
-        </div>
-        <p class="mcp-hint" data-testid="mcp-public-state" :data-state="mcpAvailability">
+        <p v-else class="mcp-hint" data-testid="mcp-public-state" :data-state="mcpAvailability">
           {{ STATE_TEXT[mcpAvailability] }}. {{ copied.public }}
         </p>
         <MButton
           class="mcp-card-action"
-          :variant="mode === 'public' ? 'primary' : 'neutral'"
+          :variant="mode === card.id ? 'primary' : 'neutral'"
           size="sm"
           type="button"
-          :aria-pressed="mode === 'public'"
+          :aria-pressed="mode === card.id"
           aria-controls="mcp-setup-panel"
-          @click.stop="chooseMode('public')"
+          @click.stop="chooseMode(card.id)"
           ><span class="mcp-radio" aria-hidden="true"></span
-          >{{ mode === "public" ? "Selected: steps below" : "Use public connection" }}</MButton
+          >{{ mode === card.id ? "Selected: steps below" : "Use " + card.id + " connection" }}</MButton
         >
       </article>
     </div>

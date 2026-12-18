@@ -176,6 +176,44 @@ describe("McpConnect", () => {
 });
 
 describe("McpGuideView", () => {
+  it.each(["public", "personal"])("opens the linked %s setup first and restores it on Back", async (mode) => {
+    const history = createMemoryHistory();
+    const guideRouter = createRouter({ history, routes: [{ path: "/mcp-guide", component: McpGuideView }] });
+    await guideRouter.push("/mcp-guide?source=apps&mode=" + mode + "#setup");
+    vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: true }));
+    const w = mount(McpGuideView, { global: { plugins: [guideRouter] } });
+    await flushPromises();
+    const first = w.get(".mcp-card");
+    expect(first.attributes("data-card")).toBe(mode);
+    expect(first.get("code").text()).toBe(mode === "public" ? MCP_URL : MCP_ME_URL);
+    expect(first.get(".mcp-card-action").attributes("aria-pressed")).toBe("true");
+    const steps = w.get(".mcp-steps").text();
+    const other = mode === "public" ? "personal" : "public";
+    await w.get('[data-card="' + other + '"] .mcp-card-action').trigger("click");
+    await flushPromises();
+    expect(guideRouter.currentRoute.value.fullPath).toBe("/mcp-guide?source=apps&mode=" + other + "#setup");
+    expect(w.get(".mcp-steps").text()).not.toBe(steps);
+    guideRouter.back();
+    await flushPromises();
+    expect(w.get(".mcp-steps").text()).toBe(steps);
+    w.unmount();
+  });
+
+  it("ignores invalid and repeated modes and falls back to an available catalog", async () => {
+    const r = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/", component: McpGuideView }],
+    });
+    await r.push("/?mode=public&mode=personal");
+    vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: false }));
+    const w = mount(McpGuideView, { global: { plugins: [r] } });
+    await flushPromises();
+    expect(w.get("[data-testid=mcp-mode]").text()).toContain("Public");
+    await r.push("/?mode=other");
+    expect(w.get("[data-testid=mcp-mode]").text()).toContain("Public");
+    w.unmount();
+  });
+
   it("explains the personal endpoint and reads its availability separately", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: false }));
     const w = mount(McpGuideView, { props: { clock: () => CLOCK }, global: { plugins: [router] } });
