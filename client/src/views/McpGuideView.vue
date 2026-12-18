@@ -157,7 +157,7 @@ async function copyUrl(key: string, url: string) {
         <p>{{ card.description }}</p>
         <div class="mcp-url">
           <code :data-testid="card.testId">{{ card.url }}</code>
-          <MButton variant="ghost" size="sm" type="button" @click="copyUrl(card.id, card.url)"
+          <MButton variant="ghost" size="sm" type="button" @click.stop="copyUrl(card.id, card.url)"
             >Copy URL</MButton
           >
         </div>

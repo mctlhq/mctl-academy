@@ -189,6 +189,14 @@ describe("McpGuideView", () => {
     expect(first.get(".mcp-card-action").attributes("aria-pressed")).toBe("true");
     const steps = w.get(".mcp-steps").text();
     const other = mode === "public" ? "personal" : "public";
+    const before = guideRouter.currentRoute.value.fullPath;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await w.get('[data-card="' + other + '"] .mcp-url button').trigger("click");
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(other === "public" ? MCP_URL : MCP_ME_URL);
+    expect(guideRouter.currentRoute.value.fullPath).toBe(before);
+    expect(w.get(".mcp-steps").text()).toBe(steps);
     await w.get('[data-card="' + other + '"] .mcp-card-action').trigger("click");
     await flushPromises();
     expect(guideRouter.currentRoute.value.fullPath).toBe("/mcp-guide?source=apps&mode=" + other + "#setup");
