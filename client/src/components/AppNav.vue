@@ -206,11 +206,7 @@ const links = [
           <a href="https://alice.mctl.ai/en/">Alice</a>
           <a href="https://jf.mctl.ai/">Job Feed</a>
           <a href="https://academy.mctl.ai/" aria-current="true">Academy</a>
-          <div class="mx-more">
-            <a href="https://mctl.ai/approach/">Approach</a>
-          </div>
         </div>
-        <a href="https://mctl.ai/approach/">Approach</a>
       </nav>
       <div class="mx-tools">
         <div class="mx-account">
