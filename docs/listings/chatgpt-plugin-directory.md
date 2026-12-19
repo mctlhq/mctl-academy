@@ -11,6 +11,8 @@ needs its own domain verification, OAuth connection and tool scan.
 
 The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
 listing copy and the five positive and three negative review cases. The
+[study plan skill](chatgpt-plugin-directory/skills/study-plan/SKILL.md) orders
+course domains the same way as the progress card. The
 [MCP configuration](chatgpt-plugin-directory/.mcp.json) uses a predefined OAuth public client with PKCE for the OpenAI Platform
 scanner. It uses the authorization and token endpoints advertised by Academy. The portal accepted
 the Education & Research category and the verified MCTL business publisher. There is
@@ -38,7 +40,8 @@ mkdir "$bundle_dir/assets" "$bundle_dir/.codex-plugin"
 cp docs/listings/chatgpt-plugin-directory/.codex-plugin/plugin.json "$bundle_dir/.codex-plugin/"
 cp docs/listings/chatgpt-plugin-directory/.mcp.json "$bundle_dir/"
 cp client/public/icons/icon-512.png "$bundle_dir/assets/academy.png"
-(cd "$bundle_dir" && zip -X -q mctl-academy.zip .codex-plugin/plugin.json .mcp.json assets/academy.png)
+cp -R docs/listings/chatgpt-plugin-directory/skills "$bundle_dir/"
+(cd "$bundle_dir" && zip -X -q -r mctl-academy.zip .codex-plugin/plugin.json .mcp.json assets/academy.png skills)
 printf '%s\n' "$bundle_dir/mctl-academy.zip"
 ```
 
