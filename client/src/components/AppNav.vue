@@ -285,7 +285,11 @@ const links = [
         </div>
       </nav>
       <div class="mctl-site-header__actions">
-        <span v-if="streak > 0" class="streak" :title="`Practiced ${streak} days in a row`">
+        <span
+          v-if="streak > 0"
+          class="streak"
+          :title="`Practiced ${streak} ${streak === 1 ? 'day' : 'days'} in a row`"
+        >
           <span aria-hidden="true">●</span> {{ streak }} {{ streak === 1 ? "day" : "days" }}
           <span class="sr-only">of practice in a row</span>
         </span>

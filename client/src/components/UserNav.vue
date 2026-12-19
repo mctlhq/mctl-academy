@@ -441,10 +441,11 @@ async function handleDeleteAccount() {
   color: var(--status-bad-text);
 }
 
-/* Phones: hold the sign-in button's square, so the row does not jump. */
+/* Phones: hold the "Log in" button's place, so the row does not jump for a
+   signed-out visitor. The signed-in avatar is a little narrower. */
 @media (max-width: 767px) {
   .user-nav-checking {
-    width: 2.75rem;
+    width: 4.2rem;
     overflow: hidden;
     opacity: 0;
   }
