@@ -16,6 +16,11 @@
  * logged at boot by server/auth.mjs, with the latch; the list is read once per boot, whatever the flags say, by
  * content-gate.mjs bootPilotAllowlist (server/auth.mjs is its first caller), its state is logged by server/app.mjs, and
  * that one load is what the tools use.
+ *
+ * With ACADEMY_MCP_PRACTICE_OPEN on (practice for everyone, ../pilot-config.mjs), every signed-in account on a ChatGPT
+ * or Claude client gets the tools, at every instant, with the writes when ACADEMY_MCP_SESSION_WRITE is on, and the list
+ * is the open list (content-gate.mjs openPracticeList): every question the website offers, of every course. The pilot
+ * values are then not needed.
  */
 import {
   allowlistBootLine,
@@ -23,10 +28,11 @@ import {
   createCandidateFilter,
   createContentGate,
   loadPilotAllowlist,
+  openPracticeList,
 } from "./content-gate.mjs";
 
 import { createPracticeMcp } from "./mcp-tools.mjs";
-import { PILOT_VARS, readPilotConfig } from "../pilot-config.mjs";
+import { PILOT_VARS, practiceOpenFromEnv, readPilotConfig } from "../pilot-config.mjs";
 import { createWriteAuthorizer } from "./mcp-write-tools.mjs";
 import { createViewReceipts } from "./view-receipt.mjs";
 
@@ -88,7 +94,12 @@ export function createPracticeFromEnv({
   // The boot list (logged by server/app.mjs) unless a test hands in a list or a file of its own; a test file is logged
   // here as the boot would log it.
   const list =
-    allowlist ?? (allowlistFile !== undefined ? readTestList(allowlistFile, log) : bootPilotAllowlist());
+    allowlist ??
+    (allowlistFile !== undefined
+      ? readTestList(allowlistFile, log)
+      : practiceOpenFromEnv(env)
+        ? openPracticeList()
+        : bootPilotAllowlist());
   if (list.state !== "loaded") {
     warn(`[boot] ${SESSION_READ_FLAG} is on but the question list is ${list.state}: no one gets the tools`);
   }
@@ -101,7 +112,7 @@ export function createPracticeFromEnv({
       // Nothing to derive the receipt key from, or no resource to judge a token by: no writes, never unchecked ones.
       warn(`[boot] ${SESSION_WRITE_FLAG}=on ignored: no BETTER_AUTH_SECRET or no MCP resource`);
     } else {
-      if (pilot.states[PILOT_VARS.writeFrom] !== "ok") {
+      if (!pilot.open && pilot.states[PILOT_VARS.writeFrom] !== "ok") {
         warn(
           `[boot] ${SESSION_WRITE_FLAG} is on but ${PILOT_VARS.writeFrom} is ${pilot.states[PILOT_VARS.writeFrom]}: no one gets the write tools`,
         );

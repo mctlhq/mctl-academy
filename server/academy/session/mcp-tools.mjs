@@ -123,14 +123,17 @@ function refusal(code, extra = {}) {
  * Whether a refusal of academy_get_session means only that the learner has no open session of the pilot course:
  * `not_found` on a lookup by that course, with no snapshot. A lookup by session id that finds nothing, or by another
  * course, is not this: the card would offer Start for the pilot course while the caller asked about another one.
- * @param {unknown} err @param {any} args @param {string} course the course of the question list
+ * With practice open to everyone any course of the bank is "the course": `course` is then a predicate.
+ * @param {unknown} err @param {any} args
+ * @param {string | ((courseId: unknown) => boolean)} course the course of the question list, or which courses it serves
  */
 export function isNoOpenSession(err, args, course) {
+  const served = typeof course === "function" ? course(args?.courseId) : args?.courseId === course;
   return (
     err instanceof SessionError &&
     err.code === "not_found" &&
     err.snapshot === undefined &&
-    args?.courseId === course &&
+    served &&
     args?.sessionId === undefined
   );
 }
@@ -382,19 +385,32 @@ export function createPracticeMcp({
         : { visibility: ["app"] },
   });
 
-  /** The pilot course of the list, as course metadata the view starts a first session from. @param {any} rt */
-  const courseMeta = (rt) => {
-    const title = rt.bank.getCourse(allowlist.course)?.title;
-    return typeof title === "string" ? { [COURSE_KEY]: { id: allowlist.course, title } } : undefined;
+  /**
+   * Whether a course id is one the tools serve: the pilot course of the list, or, with practice open to everyone, any
+   * course of the bank's catalogue. @param {any} rt @param {unknown} courseId
+   */
+  const serves = (rt, courseId) =>
+    allowlist.open === true
+      ? typeof courseId === "string" && rt.bank.getCourse(courseId) !== undefined
+      : courseId === allowlist.course;
+
+  /**
+   * A course as course metadata the view starts a first session from: the pilot course of the list, or, with practice
+   * open to everyone, the course of the answer. @param {any} rt @param {unknown} [courseId]
+   */
+  const courseMeta = (rt, courseId = allowlist.course) => {
+    if (typeof courseId !== "string" || !serves(rt, courseId)) return undefined;
+    const title = rt.bank.getCourse(courseId)?.title;
+    return typeof title === "string" ? { [COURSE_KEY]: { id: courseId, title } } : undefined;
   };
 
   /**
    * The `_meta` of an answer of get, start or submit: the course key; and, only for a caller that may answer, the
    * `answerable` flag and a fresh view receipt for the question the snapshot shows.
-   * @param {any} rt @param {Caller} who @param {any} [snapshot]
+   * @param {any} rt @param {Caller} who @param {any} [snapshot] @param {unknown} [courseId] the course of the request
    */
-  const metaOf = (rt, who, snapshot) => {
-    const course = courseMeta(rt);
+  const metaOf = (rt, who, snapshot, courseId) => {
+    const course = allowlist.open === true ? courseMeta(rt, snapshot?.courseId ?? courseId) : courseMeta(rt);
     if (!who.answerable || write === undefined) return course;
     const item = snapshot?.currentItem;
     return {
@@ -430,10 +446,11 @@ export function createPracticeMcp({
       const rt = runtime();
       if (rt === undefined) return refusal("not_available");
       // A lookup by another course gets no course key and no answerable flag: a card drawn from its refusal would
-      // otherwise offer Start for the pilot course to a caller who asked about a different one.
-      const other = typeof args?.courseId === "string" && args.courseId !== allowlist.course;
+      // otherwise offer Start for the pilot course to a caller who asked about a different one. With practice open to
+      // everyone, "another course" is one the catalogue does not list.
+      const other = typeof args?.courseId === "string" && !serves(rt, args.courseId);
       const meta = (/** @type {any} */ snapshot) =>
-        withMeta && !other ? metaOf(rt, g, snapshot) : undefined;
+        withMeta && !other ? metaOf(rt, g, snapshot, args?.courseId) : undefined;
       try {
         const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
         const _meta = meta(payload.snapshot);
@@ -518,11 +535,13 @@ export function createPracticeMcp({
       // `validateGet` takes exactly one of the two ids, while the schema leaves both optional: only these texts tell a
       // model that, and which course id to send when it knows no session (#933).
       const get = SCHEMAS.academy_get_session.shape;
+      const open = allowlist.open === true;
+      const courseText = open
+        ? `Course to look up: a course id from academy_catalog, for example "${allowlist.course}".`
+        : `Course to look up: "${allowlist.course}".`;
       const getInput = SCHEMAS.academy_get_session.extend({
         sessionId: get.sessionId.describe("Id of a known session. Send this or courseId, never both."),
-        courseId: get.courseId.describe(
-          `Course to look up: "${allowlist.course}". Send this or sessionId, never both.`,
-        ),
+        courseId: get.courseId.describe(`${courseText} Send this or sessionId, never both.`),
         mode: get.mode.describe("Only with courseId; omit it with sessionId."),
       });
       server.registerTool(
@@ -531,19 +550,25 @@ export function createPracticeMcp({
           title: "Your practice session",
           description:
             "The current state of one practice session: where it stands and the current question. " +
-            `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`,
+            (open
+              ? "Pass exactly one of sessionId or courseId; without a known sessionId, pass the courseId of the " +
+                "course (academy_catalog lists them)."
+              : `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`),
           annotations: READ_ONLY,
           inputSchema: /** @type {any} */ (getInput),
           _meta: surface("academy_get_session"),
         },
         handler(
           "academy_get_session",
-          (svc, userId, args, hooks) =>
+          (svc, userId, args, hooks, _who, bank) =>
             svc.get(userId, args, { channel: "mcp", hooks }).catch((/** @type {unknown} */ err) => {
               // No open session of the pilot course is an answer, not a failure: `snapshot: null`, so a host that
               // renders no view for an error (ChatGPT) still shows the card and its Start. An unknown session id,
               // another course, and every other refusal stay typed refusals (see `refusal`).
-              if (isNoOpenSession(err, args, allowlist.course)) return { snapshot: null };
+              const course = open
+                ? (/** @type {unknown} */ id) => typeof id === "string" && bank.getCourse(id) !== undefined
+                : allowlist.course;
+              if (isNoOpenSession(err, args, course)) return { snapshot: null };
               throw err;
             }),
           (p) => ({ snapshot: p.snapshot }),

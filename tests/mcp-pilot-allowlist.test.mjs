@@ -319,3 +319,37 @@ test("a pilot value out of range is the same as none, with the list loaded", asy
     );
   }
 });
+
+// Practice for everyone (ACADEMY_MCP_PRACTICE_OPEN on): the open list reads no file and permits every question the
+// loaded bank holds, of every course, and nothing the bank does not hold. Controls: make isPermittedEntry ignore
+// `open` (only the pilot course is then permitted, and the second course below is refused); let it accept undefined.
+test("the open list permits every question of the bank, of every course, and nothing else", async () => {
+  const { openPracticeList, createCandidateFilter } =
+    await import("../server/academy/session/content-gate.mjs");
+  const { mockBankOf, mockCourse } = await import("./helpers/mock-fixture.mjs");
+  const { cleanBanks } = await import("./helpers/session-fixture.mjs");
+  try {
+    const bank = mockBankOf([
+      mockCourse("course-m", [{ need: 1, bank: 3 }]),
+      mockCourse("course-n", [{ need: 1, bank: 2 }]),
+    ]);
+    const list = openPracticeList();
+    assert.equal(list.state, "loaded");
+    assert.equal(list.open, true);
+    assert.ok(Object.isFrozen(list));
+    for (const courseId of ["course-m", "course-n"]) {
+      const listed = bank.listQuestions(courseId) ?? [];
+      assert.ok(listed.length > 0, courseId);
+      for (const entry of listed) assert.equal(isPermittedEntry(list, entry), true, entry.id);
+      const filtered = createCandidateFilter({ bank, allowlist: () => list })(courseId);
+      assert.deepEqual(
+        (filtered.listQuestions(courseId) ?? []).map((e) => e.id),
+        listed.map((e) => e.id),
+      );
+    }
+    assert.equal(isPermittedEntry(list, undefined), false, "a question the bank does not hold");
+    assert.equal(isPermittedEntry({ ...list, state: "invalid" }, bank.listQuestions("course-m")?.[0]), false);
+  } finally {
+    cleanBanks();
+  }
+});

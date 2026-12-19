@@ -113,6 +113,25 @@ own account only and for a limited time.
   new permission.
 - It gives no rights to anyone else, and every other question stays outside it.
 
+## Permission for practice from chat for everyone (D3-O)
+
+On 2026-12-19 the owner, as rights holder of `content/`, widened D3-P for
+practice from chat open to everyone (owner decision recorded on issue #746):
+when `ACADEMY_MCP_PRACTICE_OPEN` is on, Academy may send to the ChatGPT and
+Claude apps of any signed-in learner the text of every question the website
+offers, of every course, for that learner's own practice.
+
+- It covers the same fields as D3-P: the stem and options of the current
+  question; after the answer, the correct option, the explanations, and the
+  source titles and links; and the stems on the results page. Source excerpts
+  are never sent.
+- "The questions the website offers" is the eligible bundle the server loads.
+  A question that leaves it, for example by quarantine, leaves the permission
+  at once.
+- It gives no rights to the AI host or anyone else beyond showing the text to
+  that learner in that conversation, and while the flag is off D3-P alone
+  applies.
+
 ## Permission request
 
 A positioning and permission request to Nebius Academy has not been sent yet.

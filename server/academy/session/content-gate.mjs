@@ -19,11 +19,17 @@
  * Only `loaded` permits anything, and only `loaded` lets the read phase begin: the MCP tools (mcp-practice.mjs) and
  * `academy:practice.read` at the OAuth scope gate (practice-gate.mjs practiceFlagsFromEnv) both need it. There is no
  * fallback: a list that is not `loaded` is never read as an empty list that is on.
+ *
+ * Practice for everyone (ACADEMY_MCP_PRACTICE_OPEN on, ../pilot-config.mjs; permission D3-O in LEGAL.md): the boot
+ * list is then the open list, `loaded` with no file, which permits every question the loaded bank holds, of every
+ * course. The bank holds only the eligible bundle, the questions the website offers, so "every question of the bank" is
+ * "every question available on the web". The file is not read in that mode.
  */
 import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
 import { PILOT_COURSE, checkAllowlist, disclosureDigest } from "../../../shared/mcp-pilot-allowlist.mjs";
 import { restrictBank } from "./question-bank.mjs";
+import { practiceOpenFromEnv } from "../pilot-config.mjs";
 
 /** Thrown inside a service transaction by the gate: it rolls the transaction back, so nothing is written. */
 export class ContentNotPermitted extends Error {
@@ -37,9 +43,19 @@ export class ContentNotPermitted extends Error {
 export const ALLOWLIST_FILE = new URL("../../../content/mcp-pilot-allowlist.yaml", import.meta.url);
 
 /**
- * @typedef {{ state: "missing" | "invalid" | "loaded", course: string, entries: ReadonlyMap<string, string> }} Allowlist
- *   `entries` maps a question id to its listed `sha256:` digest, and is empty unless `state` is `loaded`
+ * @typedef {{ state: "missing" | "invalid" | "loaded", course: string, entries: ReadonlyMap<string, string>,
+ *   open?: boolean }} Allowlist
+ *   `entries` maps a question id to its listed `sha256:` digest, and is empty unless `state` is `loaded`. `open`: the
+ *   open list of practice for everyone, which permits every question of the bank, of every course; `course` is then
+ *   only the course a tool description names as an example
  */
+
+/**
+ * The open list: `loaded`, no entries, every question of the bank permitted (see the header).
+ * @returns {Allowlist}
+ */
+export const openPracticeList = () =>
+  Object.freeze({ state: "loaded", course: PILOT_COURSE, entries: new Map(), open: true });
 
 /** @param {"missing" | "invalid"} state @param {string} course @returns {Allowlist} */
 const permitsNothing = (state, course) => Object.freeze({ state, course, entries: new Map() });
@@ -87,11 +103,13 @@ let bootList;
  * The first call decides; later calls return the same list without reading again. The argument exists so a test can
  * boot the server on a fixture list by calling this before it imports server/auth.mjs; production passes none.
  *
- * @param {{ file?: URL | string }} [options]
+ * With ACADEMY_MCP_PRACTICE_OPEN on in `env` the first call returns the open list and reads no file.
+ *
+ * @param {{ file?: URL | string, env?: Record<string, string | undefined> }} [options]
  * @returns {Allowlist}
  */
-export function bootPilotAllowlist({ file = ALLOWLIST_FILE } = {}) {
-  bootList ??= loadPilotAllowlist(file);
+export function bootPilotAllowlist({ file = ALLOWLIST_FILE, env = process.env } = {}) {
+  bootList ??= practiceOpenFromEnv(env) ? openPracticeList() : loadPilotAllowlist(file);
   return bootList;
 }
 
@@ -107,6 +125,8 @@ export function bootPilotAllowlist({ file = ALLOWLIST_FILE } = {}) {
  */
 export function isPermittedEntry(list, entry) {
   if (list?.state !== "loaded" || entry === undefined || entry === null) return false;
+  // The open list: the question is in the loaded bank, which holds only what the website offers.
+  if (list.open === true) return true;
   if (entry.courseId !== list.course) return false;
   const listed = list.entries.get(entry.id);
   if (listed === undefined) return false;
