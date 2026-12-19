@@ -208,11 +208,6 @@ const links = [
           <a href="https://academy.mctl.ai/" aria-current="true">Academy</a>
         </div>
       </nav>
-      <div class="mx-tools">
-        <div class="mx-account">
-          <UserNav :user="user" :loading="loading" />
-        </div>
-      </div>
       <button type="button" popovertarget="mx-apps" class="mx-menu" aria-label="MCTL menu">
         <svg
           width="22"
@@ -232,10 +227,11 @@ const links = [
   </header>
   <div
     ref="header"
-    class="app-sections app-nav mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide"
+    class="mx-sub app-sections app-nav mctl-site-header mctl-site-header--app mctl-site-header--drawer-wide"
     :data-nav-open="navOpen ? '' : null"
   >
     <div class="mctl-site-container mctl-site-header__inner">
+      <RouterLink class="mx-sub-name" to="/" aria-label="Academy home">Academy</RouterLink>
       <div
         class="mctl-site-header__context mctl-site-header__context--select app-nav-context"
         data-course-switcher
@@ -289,10 +285,11 @@ const links = [
         </div>
       </nav>
       <div class="mctl-site-header__actions">
-        <span v-if="streak > 0" class="streak">
-          <span aria-hidden="true">●</span> Practiced {{ streak }} {{ streak === 1 ? "day" : "days" }} in a
-          row
+        <span v-if="streak > 0" class="streak" :title="`Practiced ${streak} days in a row`">
+          <span aria-hidden="true">●</span> {{ streak }} {{ streak === 1 ? "day" : "days" }}
+          <span class="sr-only">of practice in a row</span>
         </span>
+        <UserNav class="mx-account" :user="user" :loading="loading" />
         <button
           ref="burger"
           type="button"
@@ -310,11 +307,9 @@ const links = [
 </template>
 
 <style scoped>
-.mx-account {
-  max-width: 11rem;
-}
-.mx-account :deep(.user-nav-name),
-.mx-account :deep(summary) {
+.mx-account :deep(.user-nav-name) {
+  max-width: 8rem;
+  overflow: hidden;
   white-space: nowrap;
   overflow-wrap: normal;
   text-overflow: ellipsis;
@@ -324,8 +319,20 @@ const links = [
      backdrop on an absolute ::before with inset 0, which would otherwise cover
      the whole viewport. */
   position: relative;
-  width: var(--mx-width, min(1160px, 89%));
-  margin: 0.75rem auto 0;
+  height: auto;
+  min-height: 3.75rem;
+}
+.mctl-site-header__inner {
+  gap: 1.5rem;
+  min-height: 3.75rem;
+}
+/* The name opens the row; the course picker and the tabs follow it. */
+.app-nav .mx-sub-name {
+  margin-inline-end: 0;
+}
+/* The current tab, as in the other services' rows. */
+.app-nav .mctl-site-nav .app-nav-link[aria-current="page"] {
+  text-underline-offset: 0.5em;
 }
 /* site.css draws a "/" before the context for a brand that this row no longer has. */
 .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context::before {
@@ -335,7 +342,7 @@ const links = [
    which supplies the header type, chevron and focus state; only the width
    cap is ours. */
 .course-select {
-  max-width: 14rem;
+  max-width: 12rem;
 }
 
 /* The drawer's own course switcher: only while the nav is the drawer
@@ -479,6 +486,19 @@ const links = [
     padding: 0;
   }
 
+  /* The only sign-in says so; a lone GitHub mark reads as a link to GitHub. */
+  .user-nav-signin :deep(.signin-only) {
+    padding-inline: 0.75rem;
+  }
+
+  .user-nav-signin :deep(.signin-only svg) {
+    display: none;
+  }
+
+  .user-nav-signin :deep(.signin-only .signin-label) {
+    display: inline;
+  }
+
   .user-nav-signin :deep(.signin-zitadel .signin-label-short) {
     display: inline-block;
     max-width: 6rem;
@@ -489,8 +509,13 @@ const links = [
   }
 }
 
-/* Phones: the course name is what changes every tab, so it keeps room. */
+/* Phones: the course name is what changes every tab, so it keeps room. The
+   page title names Academy there. */
 @media (max-width: 560px) {
+  .app-nav .mx-sub-name {
+    display: none;
+  }
+
   .mctl-site-header__inner {
     gap: 4px;
   }
@@ -523,19 +548,10 @@ const links = [
   }
 }
 
-/* Phones: one row, the course select then the section menu button, edge to
-   edge with the page content below (.app-main's own padding). The inner
-   container fills that width instead of insetting by --mx-width again. */
+/* Phones: one row, the course select, the account and the section menu. */
 @media (max-width: 480px) {
-  .app-sections.app-nav {
-    width: auto;
-    margin-inline: calc(var(--mctl-layout-page-padding) + env(safe-area-inset-left))
-      calc(var(--mctl-layout-page-padding) + env(safe-area-inset-right));
-  }
-
   .app-nav.mctl-site-header .mctl-site-header__inner {
     gap: 8px;
-    width: 100%;
   }
 
   .app-nav.mctl-site-header .mctl-site-header__context.app-nav-context {

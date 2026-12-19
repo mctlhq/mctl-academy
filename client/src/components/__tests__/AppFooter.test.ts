@@ -10,21 +10,13 @@ describe("AppFooter", () => {
     expect(text).toContain("any other certification vendor");
   });
 
-  it("uses the hub footer and leaves course pages off that row", () => {
+  it("has one footer, with Academy's own links only", () => {
     const wrapper = mount(AppFooter);
+    expect(wrapper.findAll("nav")).toHaveLength(1);
     const hrefs = wrapper
-      .get('[aria-label="MCTL footer"]')
+      .get('[aria-label="Academy footer"]')
       .findAll("a")
       .map((a) => a.attributes("href"));
-    expect(hrefs).toEqual([
-      "https://github.com/mctlhq",
-      "https://mctl.ai/contact/",
-      "https://mctl.ai/privacy/",
-    ]);
-    const legal = wrapper
-      .get('[aria-label="Academy legal"]')
-      .findAll("a")
-      .map((a) => a.attributes("href"));
-    expect(legal).toEqual(["/privacy", "/terms", "/support"]);
+    expect(hrefs).toEqual(["https://github.com/mctlhq/mctl-academy", "/support", "/privacy", "/terms"]);
   });
 });
