@@ -89,6 +89,7 @@ export const MCP_PERSONAL_HOSTS = Object.freeze([
  */
 export const MCP_PERSONAL_FACTS = Object.freeze([
   "Read-only counts of your own progress, for one course at a time. Only attempts saved to your account are counted.",
+  "With practice access, a practice card in ChatGPT or Claude: you answer course questions there, and each answer you choose counts in your progress.",
   "Except with practice access, it cannot read your answers or the questions. It can never read your e-mail address, your name or any account id.",
   "Each app needs your approval. Disconnect it at any time under Connected apps in your account menu.",
 ]);
