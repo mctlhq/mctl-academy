@@ -562,7 +562,7 @@
           if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
           if (r.code === "no_eligible_questions" && !spec.args.filter) {
             S.done = true;
-            S.notice = "You have no new or missed questions left. Nothing was recorded.";
+            S.notice = "No new or missed questions are available. Nothing was recorded.";
             say(S.notice);
             return true;
           }

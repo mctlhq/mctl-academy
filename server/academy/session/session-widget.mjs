@@ -46,7 +46,7 @@
  * a link clicked after teardown sends nothing.
  *
  * 1.9.0 (pinned at tests/session-app/session-widget-1.9.0.html; 1.8.0 stays pinned there too) reads a refused start
- * with `no_eligible_questions` as "no new or missed questions are left", not as a generic refusal, and offers
+ * with `no_eligible_questions` as "no new or missed questions are available", not as a generic refusal, and offers
  * Practice all again, a start of the same course with `filter: "all"`. A start from the card picks only the
  * remaining questions (unseen or last answered wrong) of the permitted list, so a learner who has answered every one
  * of them correctly could not start at all. A refusal of that second start is the generic one.
@@ -55,7 +55,7 @@ import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.9.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "90bb222f825fe9e39c2a13dd0fcdcbb86e26f9df8b1aab206cade0fe8b4bb07b";
+export const SESSION_APP_SHA256 = "b9dec579d21eac88683989059c20f5982ea632c794584d92bb568885441f2b16";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

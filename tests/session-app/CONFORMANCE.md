@@ -70,9 +70,9 @@ comments were
 shortened to stay inside the raw budget.
 The 1.7.0 cases and seven 1.8.0 cases run on it (`client/src/__tests__/sessionWidget18.test.ts`).
 View 1.9.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.9.0.html`, URI
-`ui://academy/session/1.9.0`, SHA-256 `90bb222f825fe9e39c2a13dd0fcdcbb86e26f9df8b1aab206cade0fe8b4bb07b` (45,408 B raw,
-11,048 B gzip; raw budget raised to 45,568 B, gzip budget unchanged). It is 1.8.0 with one change: a start refused with
-`no_eligible_questions` says no new or missed questions are left, instead of the generic refusal, and offers Practice
+`ui://academy/session/1.9.0`, SHA-256 `b9dec579d21eac88683989059c20f5982ea632c794584d92bb568885441f2b16` (45,408 B raw,
+11,039 B gzip; raw budget raised to 45,568 B, gzip budget unchanged). It is 1.8.0 with one change: a start refused with
+`no_eligible_questions` says no new or missed questions are available, instead of the generic refusal, and offers Practice
 all again, a start of the same course with `filter: "all"`. A refusal of that start is the generic one, and a session
 that starts clears the offer.
 The 1.8.0 cases and four 1.9.0 cases run on it (`client/src/__tests__/sessionWidget19.test.ts`).

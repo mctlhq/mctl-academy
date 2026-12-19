@@ -1831,7 +1831,7 @@ describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again",
       await flushPromises();
       expect(calls(sent)[0].params.arguments.filter).toBeUndefined();
       await refuse(calls(sent)[0]);
-      expect(status()).toBe("You have no new or missed questions left. Nothing was recorded.");
+      expect(status()).toBe("No new or missed questions are available. Nothing was recorded.");
       expect(page()).not.toContain("The server refused this request");
       expect(button("Start practice")).toBeUndefined();
       button("Practice all again")!.click();
@@ -1857,7 +1857,7 @@ describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again",
     expect(status()).toBe("The server refused this request. Nothing was recorded.");
   });
 
-  it("a started session clears the offer: a later empty card starts the remaining questions again", async () => {
+  it("a started session clears the offer: once it is gone, Start practice starts the remaining questions again", async () => {
     const sent = await boot();
     deliver({ snapshot: null }, course);
     button("Start practice")!.click();
@@ -1870,9 +1870,13 @@ describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again",
       _meta: LIVE,
     });
     expect(radios()).toHaveLength(4);
-    deliver({ snapshot: null }, course);
+    choose("a");
+    button("Check answer")!.click();
+    await answer(calls(sent)[2], refusedResult("not_found"));
+    expect(page()).toContain("no longer exists");
+    expect(button("Practice all again")).toBeUndefined();
     button("Start practice")!.click();
     await flushPromises();
-    expect(calls(sent)[2].params.arguments.filter).toBeUndefined();
+    expect(calls(sent)[3].params.arguments.filter).toBeUndefined();
   });
 });
