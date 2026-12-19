@@ -32,7 +32,7 @@ import * as z from "zod";
 import { COURSE_ID_PATTERN } from "../catalog.mjs";
 import { authInfoOf } from "../mcp-protocol.mjs";
 import { MCP_AUTH_INVARIANTS } from "../mcp-auth.mjs";
-import { READ_ONLY } from "../mcp-result.mjs";
+import { MOCK_ON_WEBSITE, READ_ONLY } from "../mcp-result.mjs";
 import { SessionError } from "./errors.mjs";
 import { ContentNotPermitted } from "./content-gate.mjs";
 import { SESSION_APP_URI, registerSessionWidget } from "./session-widget.mjs";
@@ -550,6 +550,7 @@ export function createPracticeMcp({
           title: "Your practice session",
           description:
             "The current state of one practice session: where it stands and the current question. " +
+            `${MOCK_ON_WEBSITE} ` +
             (open
               ? "Pass exactly one of sessionId or courseId; without a known sessionId, pass the courseId of the " +
                 "course (academy_catalog lists them)."
