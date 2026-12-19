@@ -1,6 +1,6 @@
 {
   "name": "mctl-academy",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "description": "Explore MCTL Academy courses and see what to study next from your saved practice progress.",
   "author": {
     "name": "MCTL",
@@ -9,6 +9,7 @@
   "homepage": "https://academy.mctl.ai",
   "repository": "https://github.com/mctlhq/mctl-academy",
   "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
   "interface": {
     "displayName": "MCTL Academy",
     "shortDescription": "See your Academy progress",
@@ -86,7 +87,7 @@
         "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152"
       },
       "publication": {
-        "release_notes": "Initial release with the course catalog, course details, and read-only personal progress."
+        "release_notes": "Adds a study plan skill that orders course domains from your recorded practice. The connection stays read-only."
       }
     }
   }
