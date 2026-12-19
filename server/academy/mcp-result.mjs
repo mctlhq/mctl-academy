@@ -35,3 +35,11 @@ export function typedError(code) {
     structuredContent: payload,
   };
 }
+
+/**
+ * Mock exams are taken only on the Academy website (the `mcp` channel refuses them, D2, A7-D3). Without this line a
+ * model that has just read a course's mock size offers to run, simulate or grade one in chat itself.
+ */
+export const MOCK_ON_WEBSITE =
+  "Mock exams are taken only on the Academy website: do not run, simulate or grade a mock exam in chat; " +
+  "offer a practice session instead.";
