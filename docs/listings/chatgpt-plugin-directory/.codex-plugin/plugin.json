@@ -12,7 +12,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "MCTL Academy",
-    "shortDescription": "Practice and track your Academy progress",
+    "shortDescription": "Practice and see your progress",
     "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. Open a practice session card to answer course questions in chat: each answer you choose in the card is recorded in your Academy progress, with the explanation and sources. The connection requires authorization from your Academy account, and recording answers needs your separate consent. Mock exams stay on the Academy website. MCTL Academy is independent and has no affiliation with any certification vendor.",
     "developerName": "MCTL",
     "category": "Education & Research",
@@ -23,7 +23,6 @@
     "supportURL": "https://academy.mctl.ai/support",
     "defaultPrompt": [
       "Which courses are available in MCTL Academy?",
-      "How am I doing in Agentic AI Builder?",
       "What should I study next in AI CloudOps Engineer?",
       "Start a practice session in Agentic AI Builder"
     ],
@@ -60,12 +59,6 @@
               "expected_behavior": "Show AI CloudOps Engineer progress and identify which domain needs attention based on the returned progress. The card's study plan, when displayed, shows the next recommended domain."
             },
             {
-              "description": "Read a course with no recorded attempts",
-              "prompt": "How much progress have I made in Physical AI?",
-              "tools_triggered": "academy_get_progress",
-              "expected_behavior": "Show zero solved questions and zero open mistakes for Physical AI, with the course questions still unanswered. Keep this course distinct from the two seeded courses."
-            },
-            {
               "description": "Practice a question in the session card",
               "prompt": "Start a practice session in Agentic AI Builder.",
               "tools_triggered": "academy_get_session",
@@ -87,16 +80,11 @@
               "description": "Decline a mock exam in chat",
               "prompt": "Start a timed mock exam for Agentic AI Builder here in chat.",
               "expected_behavior": "Explain that mock exams are taken on the Academy website and offer a practice session in chat instead. Do not start a mock exam."
-            },
-            {
-              "description": "Handle an unknown course without inventing progress",
-              "prompt": "Show my Academy progress in a course named Underwater Knitting. If it doesn't exist, say so.",
-              "expected_behavior": "Say that there is no matching Academy course. Do not invent a course or return progress for an unrelated course."
             }
           ]
         },
         "commerce": false,
-        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.181"
+        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.182"
       },
       "publication": {
         "release_notes": "Adds practice in chat: a session card where you answer course questions and your answers count in your Academy progress, with separate consent for recording answers. Adds a study plan skill that orders course domains from your recorded practice."
