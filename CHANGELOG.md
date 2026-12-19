@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.181](https://github.com/mctlhq/mctl-academy/compare/0.1.180...0.1.181) (2026-12-19)
+
+
+### Bug Fixes
+
+* **demo:** record the ChatGPT walkthrough with practice open to all ([0a56b1a](https://github.com/mctlhq/mctl-academy/commit/0a56b1aa0c0796dd011f8d62940167458e2d6709))
+* **demo:** record the ChatGPT walkthrough with practice open to all ([16de4d8](https://github.com/mctlhq/mctl-academy/commit/16de4d82a8985ba104b0d30aac947702ac66253f))
+
 ## [0.1.180](https://github.com/mctlhq/mctl-academy/compare/0.1.179...0.1.180) (2026-12-19)
 
 
