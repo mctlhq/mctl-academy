@@ -1,17 +1,17 @@
 schema_version: 1
 id: q-3ed9d6aa21de
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/supervised-fine-tuning
 stem: What does the `learning_rate` fine-tuning hyperparameter control, and what
   range does the guide call typical?
 options:
   - id: a
-    text: The number of passes over the dataset; typically 1 to 20
+    text: The number of passes over the dataset; allowed range 1 to 20
     correct: false
     explanation: That describes `n_epochs`.
   - id: b
-    text: The rank of the LoRA matrices; typically 8 to 128
+    text: The rank of the LoRA matrices; allowed range 8 to 128
     correct: false
     explanation: That describes `lora_r`.
   - id: c
@@ -30,10 +30,6 @@ evidence:
       Must be `>= 0` * Typical values: `1e-6`–`5e-5`"
     source_sha256: ed8590b426cd2bb1a38cb799dd6f9a927d555a246a3a58f75bc46209760bd04b
 authored:
-  by: agent:claude-fable-5-1
-  at: 2026-09-06T06:56:35Z
+  by: agent:dot
+  at: 2026-12-15T12:08:00Z
 course_id: agentic-ai-builder
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: 833b37e29d4bc5bceb177bfcec80e64bf8f693beeb4e0447c3c387f3f0a3c1e2

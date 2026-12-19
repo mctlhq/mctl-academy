@@ -466,47 +466,6 @@
     ]
   },
   {
-    "id": "q-1d28809ed6da",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-3",
-    "objective": "domain-3/datasets",
-    "stem": "What split between training and validation examples does the fine-tuning guide describe as typical?",
-    "objectiveTitle": "Creating and managing datasets",
-    "sources": [
-      {
-        "title": "Supervised Fine-Tuning",
-        "url": "https://docs.tokenfactory.nebius.com/post-training/how-to-fine-tune.md",
-        "excerpt": "A typical split is: * **80–90%** of examples → training * **10–20%** of examples → validation"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "50% training and 50% validation",
-        "correct": false,
-        "explanation": "The guide reserves only a small share for validation."
-      },
-      {
-        "id": "b",
-        "text": "99% training and 1% validation",
-        "correct": false,
-        "explanation": "The documented validation share is larger than one percent."
-      },
-      {
-        "id": "c",
-        "text": "80–90% training and 10–20% validation",
-        "correct": true,
-        "explanation": "The prerequisites list a typical split of 80–90% of examples for training and 10–20% for validation; the validation dataset is optional."
-      },
-      {
-        "id": "d",
-        "text": "Equal-sized files are mandatory",
-        "correct": false,
-        "explanation": "A validation dataset is optional, and the typical split is unequal."
-      }
-    ]
-  },
-  {
     "id": "q-1e7b4f9a3c62",
     "course_id": "physical-ai",
     "domain": "domain-4",
@@ -1111,47 +1070,6 @@
     ]
   },
   {
-    "id": "q-3ed9d6aa21de",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-3",
-    "objective": "domain-3/supervised-fine-tuning",
-    "stem": "What does the `learning_rate` fine-tuning hyperparameter control, and what range does the guide call typical?",
-    "objectiveTitle": "Running supervised fine-tuning",
-    "sources": [
-      {
-        "title": "Supervised Fine-Tuning",
-        "url": "https://docs.tokenfactory.nebius.com/post-training/how-to-fine-tune.md",
-        "excerpt": "`learning_rate` (float, optional) Step size for gradient descent. * Must be `>= 0` * Typical values: `1e-6`–`5e-5`"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The number of passes over the dataset; typically 1 to 20",
-        "correct": false,
-        "explanation": "That describes `n_epochs`."
-      },
-      {
-        "id": "b",
-        "text": "The rank of the LoRA matrices; typically 8 to 128",
-        "correct": false,
-        "explanation": "That describes `lora_r`."
-      },
-      {
-        "id": "c",
-        "text": "The fraction of steps used for warmup; typically 0 to 1",
-        "correct": false,
-        "explanation": "That describes `warmup_ratio`."
-      },
-      {
-        "id": "d",
-        "text": "The step size for gradient descent; typically `1e-6` to `5e-5`",
-        "correct": true,
-        "explanation": "`learning_rate` is documented as the step size for gradient descent, must be at least 0, with typical values between `1e-6` and `5e-5` and a default of `0.00001`."
-      }
-    ]
-  },
-  {
     "id": "q-3f7a5c9e14d2",
     "course_id": "ai-solutions-architect",
     "domain": "domain-1",
@@ -1203,98 +1121,6 @@
     ]
   },
   {
-    "id": "q-3f7e821d6b04",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-3",
-    "objective": "domain-3/data-lab",
-    "stem": "A team wants to build a training dataset from the chat completions their application has already generated through the API. According to the Data Lab overview, how does that data become available for dataset preparation?",
-    "objectiveTitle": "Data Lab: importing and processing training data",
-    "sources": [
-      {
-        "title": "Data Lab",
-        "url": "https://docs.tokenfactory.nebius.com/data-lab/overview.md",
-        "excerpt": "**Inference Logs:** automatically collected chat completions generated via API or Playground"
-      },
-      {
-        "title": "Data Lab",
-        "url": "https://docs.tokenfactory.nebius.com/data-lab/overview.md",
-        "excerpt": "**Filtered Datasets:** datasets created from inference logs using sql queries."
-      },
-      {
-        "title": "Data Lab",
-        "url": "https://docs.tokenfactory.nebius.com/data-lab/overview.md",
-        "excerpt": "You can upload your own data, connect data from S3-compatible storage, or create datasets from inference logs"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Each completion must be re-sent to a dedicated dataset-building endpoint right after it is generated",
-        "correct": false,
-        "explanation": "The collection of inference logs is automatic; the overview describes no per-completion dataset-building call the application must make."
-      },
-      {
-        "id": "b",
-        "text": "Inference logs of chat completions are automatically collected into Data Lab, and filtered datasets can be created from them using SQL queries",
-        "correct": true,
-        "explanation": "Data Lab stores automatically collected inference logs generated via API or Playground, and filtered datasets are created from inference logs using SQL queries."
-      },
-      {
-        "id": "c",
-        "text": "The completions are exported nightly to an S3-compatible bucket that the team then queries externally",
-        "correct": false,
-        "explanation": "S3-compatible storage is mentioned as a way to connect data into Data Lab datasets, not as the automatic destination of inference logs."
-      },
-      {
-        "id": "d",
-        "text": "The team must pre-upload a structured dataset manually for any dataset to exist in Data Lab",
-        "correct": false,
-        "explanation": "Manually uploaded datasets are one type of data Data Lab manages; they are not required, because filtered datasets can be created from collected inference logs."
-      }
-    ]
-  },
-  {
-    "id": "q-3f9c2a8e61d7",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-3",
-    "objective": "domain-3/data-lab",
-    "stem": "According to the Data Lab overview, how do inference logs arrive in Data Lab?",
-    "objectiveTitle": "Data Lab: importing and processing training data",
-    "sources": [
-      {
-        "title": "Data Lab",
-        "url": "https://docs.tokenfactory.nebius.com/data-lab/overview.md",
-        "excerpt": "automatically collected chat completions generated via API or Playground (unless Zero Data Retention is enabled)."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "They are uploaded manually as user-provided data",
-        "correct": false,
-        "explanation": "Manual upload describes uploaded datasets, which the overview lists separately as user-provided datasets uploaded manually."
-      },
-      {
-        "id": "b",
-        "text": "Chat completions generated via API or Playground are collected automatically, unless Zero Data Retention is enabled",
-        "correct": true,
-        "explanation": "The overview lists inference logs as automatically collected chat completions generated via API or Playground, unless Zero Data Retention is enabled."
-      },
-      {
-        "id": "c",
-        "text": "They are created from inference logs using SQL queries",
-        "correct": false,
-        "explanation": "SQL queries create filtered datasets from inference logs; they do not bring the logs themselves into Data Lab."
-      },
-      {
-        "id": "d",
-        "text": "They are generated as the results of batch inference jobs",
-        "correct": false,
-        "explanation": "Batch inference outputs are a separate data type, the results generated by batch inference jobs."
-      }
-    ]
-  },
-  {
     "id": "q-4210b8e6c3a7",
     "course_id": "physical-ai",
     "domain": "domain-4",
@@ -1332,47 +1158,6 @@
         "text": "Inbound connections over HTTP/2 only, when `protocol: h2` is configured",
         "correct": false,
         "explanation": "`protocol: h2` controls which traffic type the tunnel supports; it does not require the VM to accept any inbound connection."
-      }
-    ]
-  },
-  {
-    "id": "q-46c9e2a7b815",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-3",
-    "objective": "domain-3/fine-tuning-jobs",
-    "stem": "According to the documented fine-tuning job status progression, which status comes first, before `queued` and `running`?",
-    "objectiveTitle": "Fine-tuning job lifecycle, events, and checkpoints",
-    "sources": [
-      {
-        "title": "Supervised Fine-Tuning",
-        "url": "https://docs.tokenfactory.nebius.com/post-training/how-to-fine-tune.md",
-        "excerpt": "`status`: `validating_files` → `queued` → `running` → `succeeded` / `failed`"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`validating_files`",
-        "correct": true,
-        "explanation": "The job's key fields list the status progression as `validating_files` → `queued` → `running` → `succeeded` / `failed`, with `validating_files` first."
-      },
-      {
-        "id": "b",
-        "text": "`queued`",
-        "correct": false,
-        "explanation": "`queued` is the second status in the documented progression, after `validating_files`."
-      },
-      {
-        "id": "c",
-        "text": "`running`",
-        "correct": false,
-        "explanation": "`running` is the third status in the documented progression, after `validating_files` and `queued`."
-      },
-      {
-        "id": "d",
-        "text": "`succeeded`",
-        "correct": false,
-        "explanation": "`succeeded` is one of the two documented terminal statuses, reached at the end of the progression, not the start."
       }
     ]
   },
