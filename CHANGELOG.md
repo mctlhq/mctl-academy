@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.182](https://github.com/mctlhq/mctl-academy/compare/0.1.181...0.1.182) (2026-12-19)
+
+
+### Bug Fixes
+
+* **listing:** meet the ChatGPT portal limits for 1.1.0 ([ed87b08](https://github.com/mctlhq/mctl-academy/commit/ed87b08d7505b4e8c74e0e7257bb72f6f1c60584))
+* **listing:** meet the ChatGPT portal limits for 1.1.0 ([b8f310e](https://github.com/mctlhq/mctl-academy/commit/b8f310ed6a2bc185ad84fa67f08b9e425acb7c2d))
+
 ## [0.1.181](https://github.com/mctlhq/mctl-academy/compare/0.1.180...0.1.181) (2026-12-19)
 
 
