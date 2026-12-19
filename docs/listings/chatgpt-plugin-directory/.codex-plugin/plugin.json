@@ -96,7 +96,7 @@
           ]
         },
         "commerce": false,
-        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152"
+        "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.181"
       },
       "publication": {
         "release_notes": "Adds practice in chat: a session card where you answer course questions and your answers count in your Academy progress, with separate consent for recording answers. Adds a study plan skill that orders course domains from your recorded practice."
