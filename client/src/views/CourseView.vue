@@ -177,7 +177,7 @@ onUnmounted(() => {
 
     <div class="course-content">
       <section class="course-domains" aria-labelledby="domains-heading">
-        <h2 id="domains-heading" class="section-heading">Practice domains & syllabus</h2>
+        <h2 id="domains-heading" class="mx-title">Practice domains & syllabus</h2>
         <div class="domain-cards-list">
           <div v-for="domain in course.mock.domains" :key="domain.id" class="domain-card">
             <div class="domain-card-header">
@@ -211,7 +211,7 @@ onUnmounted(() => {
 
       <!-- Exam structure & format section -->
       <section class="course-guide-section" aria-labelledby="format-heading">
-        <h2 id="format-heading" class="section-heading">Track structure & format</h2>
+        <h2 id="format-heading" class="mx-title">Track structure & format</h2>
         <div class="guide-grid">
           <div class="guide-card">
             <h3 class="guide-card-title">Duration & question format</h3>
@@ -240,7 +240,7 @@ onUnmounted(() => {
 
       <!-- Preparation methodology section -->
       <section class="course-guide-section" aria-labelledby="strategy-heading">
-        <h2 id="strategy-heading" class="section-heading">How to prepare with this practice track</h2>
+        <h2 id="strategy-heading" class="mx-title">How to prepare with this practice track</h2>
         <div class="strategy-steps">
           <div class="strategy-step">
             <span class="step-num">01</span>
@@ -278,7 +278,7 @@ onUnmounted(() => {
 
       <!-- FAQ Section -->
       <section class="course-faq-section" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" class="section-heading">Frequently asked questions</h2>
+        <h2 id="faq-heading" class="mx-title">Frequently asked questions</h2>
         <div class="faq-list">
           <details class="faq-item">
             <summary class="faq-question">What skills are measured in the {{ course.title }} track?</summary>
@@ -317,7 +317,7 @@ onUnmounted(() => {
       </section>
 
       <section v-if="otherCourses.length > 0" class="other-courses" aria-labelledby="other-courses-heading">
-        <h2 id="other-courses-heading" class="section-heading">Explore other courses</h2>
+        <h2 id="other-courses-heading" class="mx-title">Explore other courses</h2>
         <CourseGrid :courses="otherCourses" />
       </section>
     </div>
@@ -368,7 +368,7 @@ onUnmounted(() => {
 
     <div class="course-content">
       <section class="course-domains" aria-labelledby="domains-heading-preview">
-        <h2 id="domains-heading-preview" class="section-heading">Practice domains & syllabus</h2>
+        <h2 id="domains-heading-preview" class="mx-title">Practice domains & syllabus</h2>
         <div class="domain-cards-list">
           <div v-for="domain in course.mock.domains" :key="domain.id" class="domain-card">
             <div class="domain-card-header">
@@ -394,7 +394,7 @@ onUnmounted(() => {
 
       <!-- Exam structure & format section -->
       <section class="course-guide-section" aria-labelledby="format-heading-preview">
-        <h2 id="format-heading-preview" class="section-heading">Practice track structure & syllabus guide</h2>
+        <h2 id="format-heading-preview" class="mx-title">Practice track structure & syllabus guide</h2>
         <div class="guide-grid">
           <div class="guide-card">
             <h3 class="guide-card-title">Track duration & mock format</h3>
@@ -426,7 +426,7 @@ onUnmounted(() => {
         class="other-courses"
         aria-labelledby="other-courses-heading-preview"
       >
-        <h2 id="other-courses-heading-preview" class="section-heading">Explore available courses</h2>
+        <h2 id="other-courses-heading-preview" class="mx-title">Explore available courses</h2>
         <CourseGrid :courses="otherCourses" />
       </section>
     </div>

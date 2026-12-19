@@ -207,20 +207,6 @@ code {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Caption-style section heading shared by Home, the course page and the
-   dashboard: small uppercase mono text that labels a block without
-   competing with the page's own h1. */
-.section-heading {
-  margin: 0 0 1.25rem;
-  color: var(--surface-fg-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--text-caption-size);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: var(--text-caption-leading);
-  text-transform: uppercase;
-}
-
 @media (max-width: 680px) {
   .app-main {
     box-sizing: border-box;
@@ -239,20 +225,12 @@ code {
     padding-top: 1.25rem;
     padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   }
-
-  .section-heading {
-    margin-bottom: 0.75rem;
-  }
 }
 
 @media (max-width: 400px) {
   .app-main--compact {
     padding-top: 1rem;
     padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .section-heading {
-    margin-bottom: 0.5rem;
   }
 }
 

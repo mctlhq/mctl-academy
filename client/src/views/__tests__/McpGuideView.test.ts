@@ -192,7 +192,7 @@ describe("McpGuideView", () => {
     const before = guideRouter.currentRoute.value.fullPath;
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    await w.get('[data-card="' + other + '"] .mcp-url button').trigger("click");
+    await w.get('[data-card="' + other + '"] .mx-endpoint button').trigger("click");
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith(other === "public" ? MCP_URL : MCP_ME_URL);
     expect(guideRouter.currentRoute.value.fullPath).toBe(before);
