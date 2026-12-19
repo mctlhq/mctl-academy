@@ -75,9 +75,9 @@ answer (except with practice access) or token to an app, stores only hashes of
 the tokens it issues, writes no token, consent request or answer to its logs,
 and never uses an app's token to call any other service.
 
-### Practice access (limited trial)
+### Practice access
 
-An app can also ask for practice access. For now only one test account can allow it. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:
+An app can also ask for practice access. Any signed-in learner can allow it from ChatGPT or Claude. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:
 
 - It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct.
 - If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.
