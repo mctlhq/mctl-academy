@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: d956b398bd83960facfa979ebfdf7c2f809841f8bd060aa3a7caf7a45dc6e8e1
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-secrets-audit-compliance

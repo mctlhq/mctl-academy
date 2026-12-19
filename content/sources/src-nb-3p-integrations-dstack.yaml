@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 6c238e7bd3d99caa462d89bc71dd994a395a6dc4c7bcc8633b15a1ca3460ffe6
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-orchestration-overlays

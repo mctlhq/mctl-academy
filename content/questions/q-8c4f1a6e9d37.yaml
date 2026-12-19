@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8c4f1a6e9d37
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/ie-gpu-rollouts
 stem: "A platform team is rolling out a newer GPU platform for a Managed Service

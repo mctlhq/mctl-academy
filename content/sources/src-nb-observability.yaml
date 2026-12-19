@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 51c2f429903a7e8fcdd9d5db4fbd02bb27173786d76a003def35228454a5d844
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-observability-scope

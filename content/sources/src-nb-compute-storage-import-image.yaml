@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-migration-handover

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-e1b8a4d6f128
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/credit-monitoring
 stem: "An agent wants to check how many credits its API key has consumed so far

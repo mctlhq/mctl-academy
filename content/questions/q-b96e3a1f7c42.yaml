@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b96e3a1f7c42
-status: published
+status: needs_review
 domain: domain-2
 objective: domain-2/ie-training-images
 stem: "A Soperator cluster's worker nodes all run the same training job and pull

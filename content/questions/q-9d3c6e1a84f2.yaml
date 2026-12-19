@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9d3c6e1a84f2
-status: published
+status: needs_review
 domain: domain-2
 objective: domain-2/sa-validation-acceptance
 stem: "A platform team is accepting delivery of a new GPU cluster and needs to

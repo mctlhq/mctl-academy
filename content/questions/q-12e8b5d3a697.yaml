@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-12e8b5d3a697
-status: published
+status: needs_review
 domain: domain-4
 objective: domain-4/key-rotation-secrets
 stem: "A team is rotating its Tavily API key and wants to avoid downtime. Per

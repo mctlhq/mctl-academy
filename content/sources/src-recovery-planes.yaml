@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: eb535561f26e4edc7d825b7c0a16c0cc77860c1726bded3e9e345878f5bb2a45
-status: current
+status: drifted
 versions:
   - ffe11185c76bc0b82535a0d81ea41d972fd3d4316cbbe0252c6dd4907b6c5be7
   - 9e00c5b715c4e3de30d3a8c6145403ef60a3a3ade86bb68a2be9c962b6ddcc29

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f5e82a6c91d4
-status: published
+status: needs_review
 domain: domain-2
 objective: domain-2/ie-slurm-admin
 stem: "In a Soperator cluster, a worker node fails its extensive checks after an

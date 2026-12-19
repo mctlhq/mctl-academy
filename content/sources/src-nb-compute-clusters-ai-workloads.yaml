@@ -10,4 +10,4 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: ed67a108582dc064e41d48a70fc5450da17bca79a9fdbfed34d84288b6744c61
-status: current
+status: drifted

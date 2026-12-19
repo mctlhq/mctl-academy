@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: a4edb670b5db36fec98abdd48ff7bbb91d7b3bb2e5af9d775b5d74ddd194b6fc
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-distributed-parallelism

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4b7e2f918ac3
-status: published
+status: needs_review
 domain: domain-1
 objective: domain-1/sa-deployment-shape
 stem: "A team needs an inference deployment with a fixed, user-selected region

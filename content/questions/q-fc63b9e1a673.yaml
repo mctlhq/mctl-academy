@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-fc63b9e1a673
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/crawl-scope
 stem: "A team is configuring a Crawl's scope and is unsure how deep to set

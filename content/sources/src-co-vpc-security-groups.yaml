@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: ac2b9851592249d5505d6760e6bbf2aa0783e03109b18c98851dad46fca5e42b
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-tenant-isolation-least-privilege

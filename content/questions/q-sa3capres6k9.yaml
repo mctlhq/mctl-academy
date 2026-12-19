@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa3capres6k9
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/sa-capacity-quotas-cost
 stem: "A solutions architect is sizing GPU capacity for a production workload
