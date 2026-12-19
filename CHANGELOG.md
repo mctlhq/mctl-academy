@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.179](https://github.com/mctlhq/mctl-academy/compare/0.1.178...0.1.179) (2026-12-19)
+
+
+### Features
+
+* **mcp:** open chat practice to everyone behind a flag ([75594c6](https://github.com/mctlhq/mctl-academy/commit/75594c637b880493be6555569a7d245ed098d06d))
+* **mcp:** open chat practice to everyone behind a flag ([2c429f9](https://github.com/mctlhq/mctl-academy/commit/2c429f99f14e0ef8fca755ee2f16fd61f8dff37e))
+
+
+### Bug Fixes
+
+* **mcp:** drop unused clock parameters of the open eligibility ([6b4ffe6](https://github.com/mctlhq/mctl-academy/commit/6b4ffe6a78c4b6ecd6007010aaa4ca9ee5e50383))
+* **mcp:** type the open eligibility as the pilot's for checkJs ([25e5d44](https://github.com/mctlhq/mctl-academy/commit/25e5d4466c11d6a5bfba24078904191cc9601acb))
+* **privacy:** keep the practice fact free of host names ([0a7fae5](https://github.com/mctlhq/mctl-academy/commit/0a7fae515316ea65355d19689246f4d9febdbfda))
+* **privacy:** name the practice card among the personal endpoint facts ([6b50214](https://github.com/mctlhq/mctl-academy/commit/6b502141732045abbab6cb5c3f10072948bc6292))
+* **privacy:** practice access for every learner on ChatGPT or Claude ([dd17dc9](https://github.com/mctlhq/mctl-academy/commit/dd17dc9a2ecf121f23d5d6ffba93428b8d5cfa56))
+* **privacy:** practice access for every learner on ChatGPT or Claude ([e599ae4](https://github.com/mctlhq/mctl-academy/commit/e599ae49423420fb5430d45e08b3ec681ef157c5))
+
 ## [0.1.178](https://github.com/mctlhq/mctl-academy/compare/0.1.177...0.1.178) (2026-12-19)
 
 
