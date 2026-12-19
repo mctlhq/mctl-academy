@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.177](https://github.com/mctlhq/mctl-academy/compare/0.1.176...0.1.177) (2026-12-19)
+
+
+### Features
+
+* **academy:** use the shared first block and page parts ([f9ebb49](https://github.com/mctlhq/mctl-academy/commit/f9ebb49a694d41190863f15502481048dcd5401b))
+* **academy:** use the shared first block and page parts ([daf2c3d](https://github.com/mctlhq/mctl-academy/commit/daf2c3d4faeee51096ba1aba2bb9cf281be1fd0e))
+
 ## [0.1.176](https://github.com/mctlhq/mctl-academy/compare/0.1.175...0.1.176) (2026-12-19)
 
 
