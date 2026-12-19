@@ -1,6 +1,6 @@
 # ChatGPT and Codex Plugin Directory
 
-MCTL Academy's first submission uses the personal read-only connection at
+MCTL Academy's submission uses the personal connection at
 `https://academy.mctl.ai/mcp/me`. It follows the
 [Claude listing](https://claude.ai/directory/connectors/mctl-academy) and its
 [submission packet](claude-connectors-directory.md). The ChatGPT custom
@@ -10,7 +10,7 @@ needs its own domain verification, OAuth connection and tool scan.
 ## Package
 
 The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
-listing copy and the five positive and three negative review cases. The
+listing copy and the six positive and four negative review cases. The
 [study plan skill](chatgpt-plugin-directory/skills/study-plan/SKILL.md) orders
 course domains the same way as the progress card. The
 [MCP configuration](chatgpt-plugin-directory/.mcp.json) uses a predefined OAuth public client with PKCE for the OpenAI Platform
@@ -98,9 +98,14 @@ recording to a reviewer-accessible URL and verify playback while signed out.
   for `academy.mctl.ai`. Verify that
   `https://academy.mctl.ai/.well-known/openai-apps-challenge` returns HTTP
   200 and the exact token as plain text. Complete Verify and Connect.
-- Confirm the scan sees `academy_catalog`, `academy_course` and
-  `academy_get_progress`, all read-only. Run all eight cases in ChatGPT
-  with the reviewer account and verify the card and text results.
+- Confirm the scan sees `academy_catalog`, `academy_course`,
+  `academy_get_progress` and `academy_get_session` (read-only, visible to the
+  model), and the app-only practice tools `academy_session_results`,
+  `academy_start_session`, `academy_submit_answer` and
+  `academy_finish_session`. Practice needs `ACADEMY_MCP_PRACTICE_OPEN=on` in
+  production. Run all ten cases in ChatGPT with the reviewer account, including
+  a full practice session (start, answer, end), and verify the cards and text
+  results.
 - Add reviewer access and the recording URL. Complete OpenAI's policy
   attestations and submit the draft for manual review. Publish the
   approved version when the owner authorizes publication.

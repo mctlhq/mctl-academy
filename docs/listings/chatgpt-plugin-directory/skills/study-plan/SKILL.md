@@ -5,9 +5,9 @@ description: Build a study plan for an MCTL Academy course from the learner's re
 
 # Academy study plan
 
-Turn the learner's own Academy progress into a short, ordered plan. The
-connection is read-only: it cannot record answers, start practice or change
-progress.
+Turn the learner's own Academy progress into a short, ordered plan. This skill
+only reads progress: it never records answers or changes progress itself.
+Answers are recorded only when the learner chooses one in the practice card.
 
 ## Steps
 
@@ -45,8 +45,9 @@ For each domain that needs work, the next action is:
 - One line with the overall result: solved out of total, open mistakes, unseen.
 - Up to three domains to work on, each with its weight, solved out of total,
   and the next action.
-- One sentence naming what to do first, on the Academy website at
-  https://academy.mctl.ai.
+- One sentence naming what to do first: a practice session in chat (the
+  practice card, `academy_get_session` with the course id) or the Academy
+  website at https://academy.mctl.ai.
 
 Keep it short. State only numbers the tools returned. The counts include only
 attempts recorded on the server, so say so if the user expects practice that
