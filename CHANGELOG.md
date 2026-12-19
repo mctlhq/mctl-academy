@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.178](https://github.com/mctlhq/mctl-academy/compare/0.1.177...0.1.178) (2026-12-19)
+
+
+### Bug Fixes
+
+* **session:** offer Practice all again when no questions remain ([20092fd](https://github.com/mctlhq/mctl-academy/commit/20092fdf91a7362fe2e12826f9099c650e43e9f5))
+* **session:** offer Practice all again when no questions remain ([169268e](https://github.com/mctlhq/mctl-academy/commit/169268e304c92697e1debf4f8e0d81822b682038))
+* **session:** word the 1.9.0 notice for any empty list ([a80474b](https://github.com/mctlhq/mctl-academy/commit/a80474b7d3e70b0e8db22cf9c876b91ae536dae5))
+
 ## [0.1.177](https://github.com/mctlhq/mctl-academy/compare/0.1.176...0.1.177) (2026-12-19)
 
 
