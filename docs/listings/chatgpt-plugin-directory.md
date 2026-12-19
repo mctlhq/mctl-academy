@@ -10,7 +10,7 @@ needs its own domain verification, OAuth connection and tool scan.
 ## Package
 
 The [manifest](chatgpt-plugin-directory/.codex-plugin/plugin.json) contains the
-listing copy and the six positive and four negative review cases. The
+listing copy and the five positive and three negative review cases (the portal accepts exactly five and three). The
 [study plan skill](chatgpt-plugin-directory/skills/study-plan/SKILL.md) orders
 course domains the same way as the progress card. The
 [MCP configuration](chatgpt-plugin-directory/.mcp.json) uses a predefined OAuth public client with PKCE for the OpenAI Platform
@@ -45,8 +45,8 @@ cp -R docs/listings/chatgpt-plugin-directory/skills "$bundle_dir/"
 printf '%s\n' "$bundle_dir/mctl-academy.zip"
 ```
 
-The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.181)
-into Review details. It shows the ten ChatGPT cases in the manifest, including
+The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.182)
+into Review details. It shows the eight ChatGPT cases in the manifest, including
 a full practice session (start, answer, end), captured on Academy 0.1.180 with
 practice open to every signed-in learner.
 
@@ -104,7 +104,7 @@ recording to a reviewer-accessible URL and verify playback while signed out.
   model), and the app-only practice tools `academy_session_results`,
   `academy_start_session`, `academy_submit_answer` and
   `academy_finish_session`. Practice needs `ACADEMY_MCP_PRACTICE_OPEN=on` in
-  production. Run all ten cases in ChatGPT with the reviewer account, including
+  production. Run all eight cases in ChatGPT with the reviewer account, including
   a full practice session (start, answer, end), and verify the cards and text
   results.
 - Add reviewer access and the recording URL. Complete OpenAI's policy
