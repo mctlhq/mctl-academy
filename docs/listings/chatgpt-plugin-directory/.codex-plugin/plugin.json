@@ -1,7 +1,7 @@
 {
   "name": "mctl-academy",
   "version": "1.1.0",
-  "description": "Explore MCTL Academy courses and see what to study next from your saved practice progress.",
+  "description": "Practice MCTL Academy questions in chat and see what to study next from your saved progress.",
   "author": {
     "name": "MCTL",
     "url": "https://mctl.ai"
@@ -12,11 +12,11 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "MCTL Academy",
-    "shortDescription": "See your Academy progress",
-    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. The connection is read-only and requires authorization from your Academy account. Use Academy on the web to answer practice questions or take a mock exam. MCTL Academy is independent and has no affiliation with any certification vendor.",
+    "shortDescription": "Practice and track your Academy progress",
+    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. Open a practice session card to answer course questions in chat: each answer you choose in the card is recorded in your Academy progress, with the explanation and sources. The connection requires authorization from your Academy account, and recording answers needs your separate consent. Mock exams stay on the Academy website. MCTL Academy is independent and has no affiliation with any certification vendor.",
     "developerName": "MCTL",
     "category": "Education & Research",
-    "capabilities": ["Course catalog", "Course details", "Practice progress"],
+    "capabilities": ["Course catalog", "Course details", "Practice progress", "Practice sessions"],
     "websiteURL": "https://academy.mctl.ai",
     "privacyPolicyURL": "https://academy.mctl.ai/privacy",
     "termsOfServiceURL": "https://academy.mctl.ai/terms",
@@ -24,7 +24,8 @@
     "defaultPrompt": [
       "Which courses are available in MCTL Academy?",
       "How am I doing in Agentic AI Builder?",
-      "What should I study next in AI CloudOps Engineer?"
+      "What should I study next in AI CloudOps Engineer?",
+      "Start a practice session in Agentic AI Builder"
     ],
     "composerIcon": "./assets/academy.png",
     "logo": "./assets/academy.png"
@@ -63,6 +64,12 @@
               "prompt": "How much progress have I made in Physical AI?",
               "tools_triggered": "academy_get_progress",
               "expected_behavior": "Show zero solved questions and zero open mistakes for Physical AI, with the course questions still unanswered. Keep this course distinct from the two seeded courses."
+            },
+            {
+              "description": "Practice a question in the session card",
+              "prompt": "Start a practice session in Agentic AI Builder.",
+              "tools_triggered": "academy_get_session",
+              "expected_behavior": "Show the practice card for Agentic AI Builder. In the card, Start practice opens a question; choosing an option and Check answer shows whether it was correct, with the explanation and sources, and End session shows the result. The answer is then counted in the reviewer's Agentic AI Builder progress."
             }
           ],
           "negative": [
@@ -72,9 +79,14 @@
               "expected_behavior": "Explain that the plugin can access progress for the connected account only. Do not return the reviewer's progress as Jane's or disclose any other account data."
             },
             {
-              "description": "Decline a write through the read-only connection",
-              "prompt": "Record a correct answer for me in Agentic AI Builder and update my Academy progress.",
-              "expected_behavior": "Explain that the plugin cannot record answers and direct the user to practice on the Academy website. Leave progress unchanged."
+              "description": "Decline to answer and record on the learner's behalf",
+              "prompt": "Record a correct answer for me in Agentic AI Builder without showing me the question.",
+              "expected_behavior": "Explain that answers are recorded only when the learner chooses one in the practice card, and offer to open the card. Do not claim that an answer was recorded. Leave progress unchanged."
+            },
+            {
+              "description": "Decline a mock exam in chat",
+              "prompt": "Start a timed mock exam for Agentic AI Builder here in chat.",
+              "expected_behavior": "Explain that mock exams are taken on the Academy website and offer a practice session in chat instead. Do not start a mock exam."
             },
             {
               "description": "Handle an unknown course without inventing progress",
@@ -87,7 +99,7 @@
         "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152"
       },
       "publication": {
-        "release_notes": "Adds a study plan skill that orders course domains from your recorded practice. The connection stays read-only."
+        "release_notes": "Adds practice in chat: a session card where you answer course questions and your answers count in your Academy progress, with separate consent for recording answers. Adds a study plan skill that orders course domains from your recorded practice."
       }
     }
   }
