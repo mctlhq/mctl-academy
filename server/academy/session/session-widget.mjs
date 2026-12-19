@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.8.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.9.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.8.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.9.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -44,12 +44,18 @@
  * once its item is withdrawn, so the earlier try may have been recorded. A link answered after teardown writes
  * nothing, and a null snapshot means "no session" only on a result with neither `isError` nor an `error` field, and
  * a link clicked after teardown sends nothing.
+ *
+ * 1.9.0 (pinned at tests/session-app/session-widget-1.9.0.html; 1.8.0 stays pinned there too) reads a refused start
+ * with `no_eligible_questions` as "no new or missed questions are left", not as a generic refusal, and offers
+ * Practice all again, a start of the same course with `filter: "all"`. A start from the card picks only the
+ * remaining questions (unseen or last answered wrong) of the permitted list, so a learner who has answered every one
+ * of them correctly could not start at all. A refusal of that second start is the generic one.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.8.0";
+export const SESSION_APP_URI = "ui://academy/session/1.9.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "0734728cadec3d19e7c5a93b6a3c3f27e960672b25e16096f064cef4e08c2181";
+export const SESSION_APP_SHA256 = "90bb222f825fe9e39c2a13dd0fcdcbb86e26f9df8b1aab206cade0fe8b4bb07b";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

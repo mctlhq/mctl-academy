@@ -560,6 +560,12 @@
             return true;
           }
           if (r.code === "session_busy" || r.code === "temporarily_unavailable") return false;
+          if (r.code === "no_eligible_questions" && !spec.args.filter) {
+            S.done = true;
+            S.notice = "You have no new or missed questions left. Nothing was recorded.";
+            say(S.notice);
+            return true;
+          }
           S.fresh = false;
           S.selected = null;
           S.notice = "The server refused this request. " + (again ? MAYBE : "Nothing was recorded.");
@@ -736,7 +742,9 @@
 
         function start() {
           if (!(canCall && S.answerable && !S.flight) || !S.courseId) return;
-          perform(startSpec({ courseId: S.courseId, idempotencyKey: newKey() }));
+          const args = { courseId: S.courseId, idempotencyKey: newKey() };
+          if (S.done) args.filter = "all";
+          perform(startSpec(args));
         }
 
         function next() {
@@ -1065,7 +1073,8 @@
           nodes.push(element("p", S.notice || WORKING[S.flight] || "No practice session is open."));
           const can = canCall && S.answerable && S.courseId;
           if (can) {
-            nodes.push(actions(button("Start practice", start, !!S.flight, true)));
+            const label = S.done ? "Practice all again" : "Start practice";
+            nodes.push(actions(button(label, start, !!S.flight, true)));
             nodes.push(...recoveryNodes());
           } else nodes.push(...webNodes());
           return nodes;
@@ -1190,7 +1199,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.8.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.9.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

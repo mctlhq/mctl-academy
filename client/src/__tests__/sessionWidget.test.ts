@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV18 = viewFile === "session-widget-1.8.0.html";
+const isV19 = viewFile === "session-widget-1.9.0.html";
+const isV18 = isV19 || viewFile === "session-widget-1.8.0.html";
 const isV17 = isV18 || viewFile === "session-widget-1.7.0.html";
 const isV16 = isV17 || viewFile === "session-widget-1.6.0.html";
 const isV15 = isV16 || viewFile === "session-widget-1.5.0.html";
@@ -1810,5 +1811,65 @@ describe.runIf(isV18)("1.8.0: a refused Retry and a link after teardown", () => 
       expect(linkLine()).toBe("");
       vi.useRealTimers();
     }
+  });
+});
+
+// 1.9.0: a start from the card picks only the remaining questions of the permitted list, so a learner who answered
+// every one of them correctly got a generic refusal and no way on. Control: drop the no_eligible_questions branch of
+// typed(), or the S.done test in start().
+describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again", () => {
+  const course = { ...LIVE, "ai.mctl.academy/course": { id: "course-one", title: "C" } };
+
+  for (const [label, refuse] of [
+    ["as a result", (m: Message) => answer(m, refusedResult("no_eligible_questions", {}, course))],
+    ["as an error", (m: Message) => answer(m, typedErr("no_eligible_questions", {}, course))],
+  ] as const) {
+    it(`a start refused ${label} says so and offers a start of all questions`, async () => {
+      const sent = await boot();
+      deliver({ snapshot: null }, course);
+      button("Start practice")!.click();
+      await flushPromises();
+      expect(calls(sent)[0].params.arguments.filter).toBeUndefined();
+      await refuse(calls(sent)[0]);
+      expect(status()).toBe("You have no new or missed questions left. Nothing was recorded.");
+      expect(page()).not.toContain("The server refused this request");
+      expect(button("Start practice")).toBeUndefined();
+      button("Practice all again")!.click();
+      await flushPromises();
+      const again = calls(sent)[1];
+      expect(again.params.name).toBe("academy_start_session");
+      expect(again.params.arguments.courseId).toBe("course-one");
+      expect(again.params.arguments.filter).toBe("all");
+      expect(again.params.arguments.idempotencyKey).toMatch(UUID_V4);
+      expect(again.params.arguments.idempotencyKey).not.toBe(calls(sent)[0].params.arguments.idempotencyKey);
+    });
+  }
+
+  it("a refusal of the start of all questions is the generic one", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, course);
+    button("Start practice")!.click();
+    await flushPromises();
+    await answer(calls(sent)[0], refusedResult("no_eligible_questions", {}, course));
+    button("Practice all again")!.click();
+    await flushPromises();
+    await answer(calls(sent)[1], refusedResult("no_eligible_questions", {}, course));
+    expect(status()).toBe("The server refused this request. Nothing was recorded.");
+  });
+
+  it("a started session clears the offer: a later empty card starts the remaining questions again", async () => {
+    const sent = await boot();
+    deliver({ snapshot: null }, course);
+    button("Start practice")!.click();
+    await flushPromises();
+    await answer(calls(sent)[0], refusedResult("no_eligible_questions", {}, course));
+    button("Practice all again")!.click();
+    await flushPromises();
+    await answer(calls(sent)[1], { structuredContent: { snapshot: snapshot(), resumed: false }, _meta: LIVE });
+    expect(radios()).toHaveLength(4);
+    deliver({ snapshot: null }, course);
+    button("Start practice")!.click();
+    await flushPromises();
+    expect(calls(sent)[2].params.arguments.filter).toBeUndefined();
   });
 });

@@ -69,7 +69,14 @@ its item is withdrawn); a link answered or timed out after teardown writes no ad
 comments were
 shortened to stay inside the raw budget.
 The 1.7.0 cases and seven 1.8.0 cases run on it (`client/src/__tests__/sessionWidget18.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.8.0; 1.2.0 to 1.7.0 stay pinned in their files.
+View 1.9.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.9.0.html`, URI
+`ui://academy/session/1.9.0`, SHA-256 `90bb222f825fe9e39c2a13dd0fcdcbb86e26f9df8b1aab206cade0fe8b4bb07b` (45,408 B raw,
+11,048 B gzip; raw budget raised to 45,568 B, gzip budget unchanged). It is 1.8.0 with one change: a start refused with
+`no_eligible_questions` says no new or missed questions are left, instead of the generic refusal, and offers Practice
+all again, a start of the same course with `filter: "all"`. A refusal of that start is the generic one, and a session
+that starts clears the offer.
+The 1.8.0 cases and four 1.9.0 cases run on it (`client/src/__tests__/sessionWidget19.test.ts`).
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.9.0; 1.2.0 to 1.8.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).
