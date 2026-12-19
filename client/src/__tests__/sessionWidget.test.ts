@@ -1865,7 +1865,10 @@ describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again",
     await answer(calls(sent)[0], refusedResult("no_eligible_questions", {}, course));
     button("Practice all again")!.click();
     await flushPromises();
-    await answer(calls(sent)[1], { structuredContent: { snapshot: snapshot(), resumed: false }, _meta: LIVE });
+    await answer(calls(sent)[1], {
+      structuredContent: { snapshot: snapshot(), resumed: false },
+      _meta: LIVE,
+    });
     expect(radios()).toHaveLength(4);
     deliver({ snapshot: null }, course);
     button("Start practice")!.click();
