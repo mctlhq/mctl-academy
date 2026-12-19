@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.180](https://github.com/mctlhq/mctl-academy/compare/0.1.179...0.1.180) (2026-12-19)
+
+
+### Bug Fixes
+
+* **mcp:** tell the model that mock exams stay on the website ([477e6c6](https://github.com/mctlhq/mctl-academy/commit/477e6c6dbcda20619cd961a932f1079df747be64))
+* **mcp:** tell the model that mock exams stay on the website ([8aba327](https://github.com/mctlhq/mctl-academy/commit/8aba327daadf2c5e319eab3f2d862bf0c93444c3))
+
 ## [0.1.179](https://github.com/mctlhq/mctl-academy/compare/0.1.178...0.1.179) (2026-12-19)
 
 
