@@ -155,10 +155,10 @@ async function copyUrl(key: string, url: string) {
         <p class="mcp-eyebrow">{{ card.label }}</p>
         <h2>{{ card.title }}</h2>
         <p>{{ card.description }}</p>
-        <div class="mcp-url">
+        <div class="mx-endpoint">
           <code :data-testid="card.testId">{{ card.url }}</code>
           <MButton variant="ghost" size="sm" type="button" @click.stop="copyUrl(card.id, card.url)"
-            >Copy URL</MButton
+            >Copy</MButton
           >
         </div>
         <p
@@ -369,7 +369,7 @@ async function copyUrl(key: string, url: string) {
   letter-spacing: 0.06em;
 }
 .mcp-marker {
-  color: var(--accent-text);
+  color: var(--surface-fg-muted);
 }
 .mcp-eyebrow {
   margin: 0;
@@ -400,7 +400,7 @@ async function copyUrl(key: string, url: string) {
   border-radius: var(--mctl-radius-lg);
   background: var(--surface-card);
 }
-.mcp-card .mcp-url {
+.mcp-card .mx-endpoint {
   align-self: stretch;
 }
 .mcp-card-action {
@@ -423,7 +423,7 @@ async function copyUrl(key: string, url: string) {
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-card));
 }
 .mcp-card code,
-.mcp-card .mcp-url :deep(button) {
+.mcp-card .mx-endpoint :deep(button) {
   cursor: auto;
 }
 .mcp-radio {
@@ -464,23 +464,6 @@ async function copyUrl(key: string, url: string) {
 .mcp-card > p {
   margin: 0;
   color: var(--surface-fg-muted);
-}
-.mcp-url {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.25rem 0.25rem 0.25rem 0.6rem;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-lg);
-}
-.mcp-url code {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 0.85rem;
-  user-select: all;
 }
 .mcp-hint,
 .mcp-card > .mcp-hint {
@@ -582,6 +565,7 @@ async function copyUrl(key: string, url: string) {
   grid-column: 1 / -1;
 }
 .mcp-more summary {
+  padding-block: 0.6rem;
   color: var(--surface-fg);
   font-weight: 600;
   cursor: pointer;
@@ -618,12 +602,6 @@ async function copyUrl(key: string, url: string) {
   margin: 0;
   color: var(--surface-fg-subtle);
   font-size: var(--text-caption-size);
-}
-pre {
-  overflow-x: auto;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-lg);
 }
 @media (max-width: 760px) {
   .mcp-cards,

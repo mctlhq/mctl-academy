@@ -1,11 +1,3 @@
-html.mx-site {
-  --font-display: var(--mx-type);
-  --font-body: var(--mx-type);
-  --surface-bg: var(--mx-paper);
-  --surface-fg: var(--mx-ink);
-  --surface-fg-muted: var(--mx-muted);
-  --surface-line: var(--mx-line);
-}
 /* One sticky bar. Course links sit in the page under it. */
 .app-shell .mx-head {
   position: sticky;
@@ -38,13 +30,12 @@ html.mx-site {
   }
 }
 
-/* Small labels stay mono, and a question is text to read, not a display line. */
-.mx-site .section-heading {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
+/* A question is text to read, not a display line. */
 .mx-site h1.stem {
   font-weight: 500;
   letter-spacing: -0.025em;
+}
+/* The shared first block brings its own space under the header. */
+.app-main:has(.mx-hero) {
+  padding-top: 0;
 }

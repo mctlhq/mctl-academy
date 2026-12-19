@@ -108,26 +108,28 @@ const benefits = [
 
 <template>
   <section class="home-screen page-shell">
-    <div class="home-hero-grid">
+    <div class="home-hero-grid mx-hero">
       <header class="home-hero">
-        <p class="section-marker">Free · open source · no sign-up needed to start</p>
-        <p class="home-tagline" aria-hidden="true">Learn anywhere.<br />Progress everywhere.</p>
-        <h1>Practice questions for AI cloud certifications, each one checked against its source.</h1>
+        <p class="mx-hero-eyebrow">Free · open source · no sign-up needed to start</p>
+        <p class="mx-hero-title" aria-hidden="true">Learn anywhere.<br />Progress everywhere.</p>
+        <h1 class="mx-hero-lead">
+          Practice questions for AI cloud certifications, each one checked against its source.
+        </h1>
         <p class="home-lead">
           Practise here on the site, or connect your AI assistant over MCP. Every question is written from
           public product documentation, reviewed independently, and cites the page that supports its answer.
         </p>
 
-        <div class="home-cta">
-          <MButton v-if="ctaCourse" :as="RouterLink" :to="ctaPath">
+        <div class="home-cta mx-hero-actions">
+          <RouterLink v-if="ctaCourse" class="mx-button" :to="ctaPath">
             <span class="cta-label"
               >{{ showContinue ? "Continue" : "Start practicing" }}: {{ ctaCourse.title }}&nbsp;<span
                 aria-hidden="true"
                 >→</span
               ></span
             >
-          </MButton>
-          <MButton as="a" href="#home-courses-title" variant="ghost">Browse all courses</MButton>
+          </RouterLink>
+          <a class="mx-button mx-button--quiet" href="#home-courses-title">Browse all courses</a>
         </div>
         <p v-if="ctaCourse" class="home-cta-note">
           Practice, Mock exam and Mistakes in the header use the course selected there. Pick another course
@@ -168,7 +170,7 @@ const benefits = [
     <section v-if="showcaseLive" class="home-app" aria-labelledby="home-app-title" data-testid="home-app">
       <div class="home-app-copy">
         <p class="section-marker">MCP App</p>
-        <h2 id="home-app-title" class="section-heading">Try the Academy app</h2>
+        <h2 id="home-app-title" class="mx-title">Try the Academy app</h2>
         <p>
           This is the card ChatGPT and Claude show when you ask about the courses. Here it runs with no
           assistant, account or API key: choose a course to see its domains.
@@ -185,7 +187,7 @@ const benefits = [
 
     <section class="home-courses" aria-labelledby="home-courses-title">
       <div class="home-section-head">
-        <h2 id="home-courses-title" class="section-heading">Choose a course</h2>
+        <h2 id="home-courses-title" class="mx-title">Choose a course</h2>
         <MButton v-if="showContinue" :as="RouterLink" to="/dashboard" variant="ghost" size="sm"
           >My progress</MButton
         >
@@ -194,7 +196,7 @@ const benefits = [
     </section>
 
     <section v-if="upcomingCourses.length" class="home-courses" aria-labelledby="home-upcoming-title">
-      <h2 id="home-upcoming-title" class="section-heading">Coming soon</h2>
+      <h2 id="home-upcoming-title" class="mx-title">Coming soon</h2>
       <CourseGrid :courses="upcomingCourses" />
     </section>
 
@@ -209,7 +211,7 @@ const benefits = [
 
     <div class="home-more">
       <details class="home-steps">
-        <summary><h2 id="home-steps-title" class="section-heading">How it works</h2></summary>
+        <summary><h2 id="home-steps-title" class="mx-title">How it works</h2></summary>
         <ol class="step-list">
           <li v-for="(step, i) in steps" :key="step.title">
             <span class="step-index" aria-hidden="true">{{ String(i + 1).padStart(2, "0") }}</span>
@@ -220,7 +222,7 @@ const benefits = [
       </details>
 
       <details class="home-about">
-        <summary><h2 id="home-about-title" class="section-heading">About MCTL Academy</h2></summary>
+        <summary><h2 id="home-about-title" class="mx-title">About MCTL Academy</h2></summary>
         <div class="about-grid">
           <article v-for="a in about" :key="a.title">
             <h3>{{ a.title }}</h3>
@@ -242,15 +244,6 @@ const benefits = [
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
   align-items: start;
   gap: 2.5rem;
-}
-
-.home-tagline {
-  margin: 0 0 0.75rem;
-  font-family: var(--mx-display);
-  font-size: clamp(2.1rem, 5vw, 3.4rem);
-  font-weight: 300;
-  line-height: 1.05;
-  letter-spacing: -0.06em;
 }
 
 .home-app {
@@ -406,28 +399,12 @@ const benefits = [
   min-width: 0;
 }
 
-.home-hero h1 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
-  font-weight: 500;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
 .home-lead {
   max-width: 62ch;
-  margin: 0;
+  margin: 0.75rem 0 0;
   color: var(--surface-fg-muted);
   font-size: 1rem;
   line-height: 1.55;
-}
-
-.home-cta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
 }
 
 /* One inline run of text with the arrow, balanced across lines: as separate
