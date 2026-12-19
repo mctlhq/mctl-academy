@@ -35,6 +35,7 @@ import {
 } from "../server/academy/session/mcp-tools.mjs";
 import { READ_ONLY } from "../server/academy/mcp-result.mjs";
 import { disclosureDigest } from "../shared/mcp-pilot-allowlist.mjs";
+import { openPracticeList } from "../server/academy/session/content-gate.mjs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   SESSION_APP_HTML,
@@ -131,6 +132,7 @@ function registerBaseline(/** @type {any} */ server) {
  * @param {Date | (() => Date)} [o.now] a fixed instant, or a clock read on every call
  * @param {Record<string, string>} [o.env] overrides of the pilot values
  * @param {boolean} [o.unset] every pilot value unset (the baseline build), READ still on
+ * @param {boolean} [o.open] practice open to everyone: ACADEMY_MCP_PRACTICE_OPEN on, no pilot value, the open list
  * @param {{ service: any, bank: any, course: string }} [o.runtime] another service and bank (the mock block)
  * @param {any} [o.authPool] another pool for the consent read
  * @param {any} [o.verifier] another bearer verifier (the real one, on this database)
@@ -142,6 +144,7 @@ function setup({
   now = INSIDE,
   env = {},
   unset = false,
+  open = false,
   runtime,
   authPool,
   verifier: realVerifier,
@@ -156,12 +159,16 @@ function setup({
       if (permit === "all" || permit.has(entry.id)) entries.set(entry.id, disclosureDigest(entry.question));
     }
   }
-  const allowlist = { state: listState, course, entries };
+  const allowlist = open ? /** @type {any} */ (openPracticeList()) : { state: listState, course, entries };
   const config = { publicBaseUrl: BASE, resource: URL_, practice: true };
   /** @type {string[]} */
   const logs = [];
   const practice = createPracticeFromEnv({
-    env: unset ? { ACADEMY_MCP_SESSION_READ: "on" } : { ...PILOT_ENV(user), ...env },
+    env: unset
+      ? { ACADEMY_MCP_SESSION_READ: "on" }
+      : open
+        ? { ACADEMY_MCP_SESSION_READ: "on", ACADEMY_MCP_PRACTICE_OPEN: "on", ...env }
+        : { ...PILOT_ENV(user), ...env },
     authPool: authPool ?? pool,
     mcpAuthConfig: config,
     sessionsOn: true,
@@ -1087,4 +1094,56 @@ test("the result helpers: success needs a session payload, a refusal needs an ob
   ])
     assert.equal(refused({ thrown }), false, thrown);
   assert.equal(succeeded({ ...ok, isError: true }), false);
+});
+
+describe("practice open to everyone (ACADEMY_MCP_PRACTICE_OPEN on)", () => {
+  /** Long after the pilot window of PILOT_ENV: the open mode has no window. */
+  const LATER = new Date("2027-06-01T10:00:00Z");
+  const CLAUDE = "https://claude.ai/oauth/academy-client-metadata";
+
+  // Control: return the pilot object from readPilotConfig whatever ACADEMY_MCP_PRACTICE_OPEN says (pilot-config.mjs);
+  // with no pilot value set, no account then gets the tools.
+  it("any account on a trusted ChatGPT or Claude client gets the tools at any instant; another client does not", async () => {
+    const first = await account();
+    const second = await account();
+    const t = setup({ open: true, now: LATER });
+    await consent(first, [...BASELINE, READ]);
+    await consent(second, [...BASELINE, READ], CLAUDE);
+    for (const [label, token] of [
+      ["an account on ChatGPT", t.grant(first)],
+      ["another account on Claude", t.grant(second, { clientId: CLAUDE })],
+    ]) {
+      const names = (await (await ERAS.modern(t.app, URL_, token)).listTools()).tools
+        .map((x) => x.name)
+        .sort();
+      assert.deepEqual(names, ["academy_get_session", "academy_session_results", "probe"], label);
+    }
+    const untrusted = t.grant(first, { clientId: `${CHATGPT}?x` });
+    const names = (await (await ERAS.modern(t.app, URL_, untrusted)).listTools()).tools.map((x) => x.name);
+    assert.deepEqual(names, ["probe"], "a client id CIMD would not trust");
+  });
+
+  // Controls: keep `other` as a comparison with allowlist.course (mcp-tools.mjs handler); take the course key from the
+  // list's course in metaOf; drop the predicate from isNoOpenSession.
+  it("every course of the catalogue is served with its own course key; a course it does not list is not", async () => {
+    const bank = mockBankOf([courseM(), mockCourse("course-n", [{ need: 1, bank: 2 }])]);
+    const service = createSessionService({ pool, bank, random: seeded(5) });
+    const learner = await account();
+    const t = setup({ open: true, now: LATER, runtime: { service, bank, course: "course-m" } });
+    await consent(learner, [...BASELINE, READ]);
+    const c = await ERAS.modern(t.app, URL_, t.grant(learner));
+    for (const courseId of ["course-m", "course-n"]) {
+      const r = await call(c, "academy_get_session", { courseId });
+      assert.equal(r.isError, undefined, courseId);
+      assert.deepEqual(r.structuredContent, { snapshot: null }, courseId);
+      assert.equal(r._meta?.[COURSE_KEY]?.id, courseId);
+      assert.equal(r._meta?.[COURSE_KEY]?.title, `Course ${courseId}`);
+    }
+    const unknown = await call(c, "academy_get_session", { courseId: "course-z" });
+    assert.equal(unknown.structuredContent.error.code, "not_found");
+    assert.equal(unknown._meta?.[COURSE_KEY], undefined);
+    const tools = (await c.listTools()).tools;
+    const get = tools.find((x) => x.name === "academy_get_session");
+    assert.match(get?.description ?? "", /academy_catalog/);
+  });
 });

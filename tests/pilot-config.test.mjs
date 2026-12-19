@@ -495,3 +495,72 @@ describe("T4 per-call evaluation", () => {
     assert.equal(ask(), false, "at the window end");
   });
 });
+
+// ---------------------------------------------------------------------------------------------- practice open to all
+
+describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () => {
+  const OPEN = { ACADEMY_MCP_PRACTICE_OPEN: "on" };
+  const LONG_AFTER = at("2028-03-01T12:00:00.000Z");
+
+  // Control: drop the open branch of readPilotConfig; with no pilot value every row below is refused.
+  test("any account on a trusted ChatGPT or Claude client, at any instant, with writes, and no pilot value", () => {
+    const cfg = readPilotConfig(OPEN);
+    assert.equal(cfg.open, true);
+    assert.equal(cfg.valid, true);
+    for (const now of [at("2026-01-01T00:00:00.000Z"), INSIDE, LONG_AFTER]) {
+      assert.equal(cfg.inWindow(now), true);
+      assert.equal(cfg.writeOpen(now), true);
+      for (const clientId of [
+        CHATGPT,
+        CLAUDE,
+        "https://chatgpt.com/oauth/codex/client.json",
+        "openai-platform-review",
+      ]) {
+        assert.equal(cfg.isPilotPair({ userId: "any-account", clientId }, now), true, clientId);
+      }
+    }
+    assert.equal(
+      allowsPracticeScopes(
+        {
+          scopes: ["academy:practice.read", "academy:practice.write"],
+          userId: "any-account",
+          clientId: CLAUDE,
+        },
+        { pilot: cfg, flags: { read: true, write: true }, now: LONG_AFTER },
+      ),
+      true,
+    );
+  });
+
+  test("no account, an empty id, or a client CIMD would not trust is never eligible", () => {
+    const cfg = readPilotConfig(OPEN);
+    /** @type {Array<[string, any]>} */
+    const rows = [
+      ["no user", { clientId: CHATGPT }],
+      ["an empty user", { userId: "", clientId: CHATGPT }],
+      ["no client", { userId: "u" }],
+      ["a query on the client id", { userId: "u", clientId: `${CHATGPT}?x` }],
+      ["another vendor", { userId: "u", clientId: "https://cursor.com/oauth/client.json" }],
+      ["a self-registered client", { userId: "u", clientId: "dcr-client-1" }],
+    ];
+    for (const [label, who] of rows) {
+      assert.equal(cfg.isPilotPair(who, INSIDE), false, label);
+    }
+  });
+
+  test("only the exact value `on` opens it; any other value is invalid and leaves the pilot rules", () => {
+    for (const raw of ["ON", " on", "on ", "true", "1", ""]) {
+      const cfg = readPilotConfig({ ...base, ACADEMY_MCP_PRACTICE_OPEN: raw });
+      assert.equal(cfg.open, false, JSON.stringify(raw));
+      assert.equal(cfg.states.ACADEMY_MCP_PRACTICE_OPEN, "invalid");
+      assert.equal(cfg.isPilotPair({ userId: "another", clientId: CHATGPT }, INSIDE), false);
+      assert.equal(
+        cfg.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE),
+        true,
+        "the pilot still works",
+      );
+    }
+    assert.equal(readPilotConfig(base).states.ACADEMY_MCP_PRACTICE_OPEN, undefined, "unset: no boot line");
+    assert.ok(pilotBootLines(readPilotConfig(OPEN)).includes("[boot] ACADEMY_MCP_PRACTICE_OPEN: ok"));
+  });
+});

@@ -20,8 +20,16 @@
  * without C (amendment of 2026-12-12: Claude is added alongside ChatGPT, not swapped in for it). A configured client id
  * is the pilot's at an instant when its origin is open then: ACADEMY_MCP_PILOT_CLIENT, and the optional second id
  * ACADEMY_MCP_PILOT_CLAUDE_CLIENT, which lets one deployment carry the ChatGPT and the Claude client together.
+ *
+ *   ACADEMY_MCP_PRACTICE_OPEN         env    exactly `on`: practice from chat for every account  missing: the pilot rules
+ *
+ * Practice for everyone (owner decision of 2026-12-19, issue #746 follow-up): with ACADEMY_MCP_PRACTICE_OPEN on, the
+ * values above are not read for eligibility. Every signed-in account is eligible from a ChatGPT or Claude client whose
+ * id CIMD trusts (pilotClientOrigin) or from the hand-issued OpenAI review client, at every instant, and writes are
+ * open. The scope, consent and per-call checks of the pilot stay as they are. Any other value of the flag is `invalid`
+ * and leaves the pilot rules in place.
  */
-import { MCP_AUTH_INVARIANTS } from "./mcp-auth.mjs";
+import { MCP_AUTH_INVARIANTS, OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
 import { isTrustedClientIdUrl } from "./cimd.mjs";
 
 export const DAY = 86_400_000;
@@ -38,6 +46,20 @@ export const PILOT_VARS = Object.freeze({
   claudeClient: "ACADEMY_MCP_PILOT_CLAUDE_CLIENT",
 });
 export const WEB_USERS_VAR = "ACADEMY_WEB_PRACTICE_SESSIONS_USERS";
+/** Practice from chat for every account; see the header. Exactly `on`, nothing else. */
+export const OPEN_FLAG = "ACADEMY_MCP_PRACTICE_OPEN";
+
+/** Whether the environment opens practice from chat to every account. @param {Record<string, string | undefined>} env */
+export const practiceOpenFromEnv = (env) => env[OPEN_FLAG] === "on";
+
+/**
+ * Whether a client id may use practice when it is open to everyone: a ChatGPT or Claude client CIMD trusts, or the
+ * hand-issued OpenAI review client. Every other client, including a self-registered one, stays without it.
+ * @param {unknown} clientId
+ */
+export function isOpenPracticeClient(clientId) {
+  return clientId === OPENAI_REVIEW_PUBLIC_CLIENT_ID || pilotClientOrigin(clientId) !== null;
+}
 /** Values that come from Vault through an ExternalSecret: their missing state names the sync as a cause. */
 const VAULT_VARS = new Set([PILOT_VARS.user, PILOT_VARS.client, PILOT_VARS.claudeClient, WEB_USERS_VAR]);
 
@@ -183,8 +205,26 @@ export function readPilotConfig(env) {
   const allowedOrigins = (now) =>
     claudeMs !== null && now.getTime() >= claudeMs ? [CHATGPT_ORIGIN, CLAUDE_ORIGIN] : [CHATGPT_ORIGIN];
 
+  if (env[OPEN_FLAG] !== undefined) states[OPEN_FLAG] = practiceOpenFromEnv(env) ? "ok" : "invalid";
+  if (practiceOpenFromEnv(env)) {
+    return Object.freeze({
+      states: Object.freeze({ ...states }),
+      open: true,
+      valid: true,
+      inWindow: /** @type {(now: Date) => boolean} */ (() => true),
+      allowedOrigins: /** @type {(now: Date) => string[]} */ (() => [CHATGPT_ORIGIN, CLAUDE_ORIGIN]),
+      /** Any signed-in account on a client isOpenPracticeClient accepts, at every instant. */
+      isPilotPair: /** @type {(who: { userId?: unknown, clientId?: unknown }, now: Date) => boolean} */ (
+        ({ userId, clientId }) =>
+          typeof userId === "string" && userId !== "" && isOpenPracticeClient(clientId)
+      ),
+      writeOpen: /** @type {(now: Date) => boolean} */ (() => true),
+    });
+  }
+
   return Object.freeze({
     states: Object.freeze({ ...states }),
+    open: false,
     /** Every value parsed, and the required ones are present: the pilot can be on at some instant. */
     valid,
     inWindow,
