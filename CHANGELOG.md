@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.176](https://github.com/mctlhq/mctl-academy/compare/0.1.175...0.1.176) (2026-12-19)
+
+
+### Features
+
+* **academy:** use the shared service row, footer and fonts ([fe23a8b](https://github.com/mctlhq/mctl-academy/commit/fe23a8b6d302d469d5b8dc9d59af50e3cb1e72f8))
+* **academy:** use the shared service row, footer and fonts ([67c54c7](https://github.com/mctlhq/mctl-academy/commit/67c54c7dbd91860ca942e7444a497c166db159f9))
+
+
+### Bug Fixes
+
+* **academy:** keep the phone header still while the session loads ([52df783](https://github.com/mctlhq/mctl-academy/commit/52df783df13a559c6a2267ed8cf4ec0d4f838fa7))
+
 ## [0.1.175](https://github.com/mctlhq/mctl-academy/compare/0.1.174...0.1.175) (2026-12-18)
 
 
