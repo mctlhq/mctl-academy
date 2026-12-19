@@ -31,9 +31,20 @@ html.mx-site {
     font-size: 0.82rem;
   }
   .app-shell .app-nav .course-select {
-    width: 8rem;
+    width: 7rem;
   }
   .app-shell .app-nav .streak {
     display: none;
   }
+}
+
+/* Small labels stay mono, and a question is text to read, not a display line. */
+.mx-site .section-heading {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.mx-site h1.stem {
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }

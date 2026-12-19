@@ -168,10 +168,10 @@ async function handleDeleteAccount() {
       same one that hides .course-select-label) -- the icon alone would
       otherwise announce nothing to screen readers.
     -->
-    <MButton
+    <button
       type="button"
-      variant="ghost"
-      class="signin-github"
+      class="mx-button signin-github"
+      :class="{ 'signin-only': !zitadel }"
       :aria-label="zitadel ? 'Log in with GitHub' : 'Log in'"
       title="Sign in to sync your progress across devices"
       :disabled="signInPending"
@@ -183,12 +183,11 @@ async function handleDeleteAccount() {
         />
       </svg>
       <span class="signin-label">{{ zitadel ? "Log in with GitHub" : "Log in" }}</span>
-    </MButton>
-    <MButton
+    </button>
+    <button
       v-if="zitadel"
       type="button"
-      variant="ghost"
-      class="signin-zitadel"
+      class="mx-button mx-button--quiet signin-zitadel"
       :aria-label="`Log in with ${zitadel.label}`"
       title="Sign in to sync your progress across devices"
       :disabled="signInPending"
@@ -201,7 +200,7 @@ async function handleDeleteAccount() {
         instead of turning into an empty ghost button.
       -->
       <span class="signin-label-short" aria-hidden="true">{{ zitadel.label }}</span>
-    </MButton>
+    </button>
     <!--
       Google sign-in is temporarily hidden — the launch flow isn't ready yet.
       Google stays configured server-side (server/auth.mjs); this is a
@@ -271,6 +270,7 @@ async function handleDeleteAccount() {
 
 <style scoped>
 .user-nav-checking {
+  white-space: nowrap;
   font-size: var(--text-caption-size);
   color: var(--surface-fg-muted);
 }
@@ -286,13 +286,6 @@ async function handleDeleteAccount() {
 .signin-google svg {
   display: inline-block;
   flex: none;
-}
-
-/* A narrow header must not wrap "Log in" under its icon. */
-.user-nav-signin :deep(.m-button) {
-  gap: 0.45rem;
-  padding-inline: 0.85rem;
-  white-space: nowrap;
 }
 
 .signin-label-short {
@@ -446,6 +439,16 @@ async function handleDeleteAccount() {
 
 .user-nav-delete:hover {
   color: var(--status-bad-text);
+}
+
+/* Phones: hold the "Log in" button's place, so the row does not jump for a
+   signed-out visitor. The signed-in avatar is a little narrower. */
+@media (max-width: 767px) {
+  .user-nav-checking {
+    width: 4.2rem;
+    overflow: hidden;
+    opacity: 0;
+  }
 }
 
 @media (max-width: 620px) {

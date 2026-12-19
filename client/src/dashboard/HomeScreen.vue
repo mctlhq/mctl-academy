@@ -246,10 +246,11 @@ const benefits = [
 
 .home-tagline {
   margin: 0 0 0.75rem;
+  font-family: var(--mx-display);
   font-size: clamp(2.1rem, 5vw, 3.4rem);
-  font-weight: 700;
+  font-weight: 300;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.06em;
 }
 
 .home-app {
@@ -408,9 +409,9 @@ const benefits = [
 .home-hero h1 {
   margin: 0 0 0.75rem;
   font-size: clamp(1.1rem, 1.8vw, 1.3rem);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 

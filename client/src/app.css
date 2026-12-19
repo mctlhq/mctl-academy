@@ -165,6 +165,15 @@ textarea:focus-visible {
   margin: 0 auto;
 }
 
+/* Home starts and ends on the same lines as the header and the footer. */
+.app-main--compact {
+  padding-inline: calc((100% - var(--mx-width)) / 2);
+}
+
+.app-main--compact > .page-shell {
+  width: 100%;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -227,7 +236,7 @@ code {
   }
 
   .app-main--compact {
-    padding-top: 0.25rem;
+    padding-top: 1.25rem;
     padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   }
 
@@ -238,12 +247,19 @@ code {
 
 @media (max-width: 400px) {
   .app-main--compact {
-    padding-top: 0;
+    padding-top: 1rem;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
   .section-heading {
     margin-bottom: 0.5rem;
+  }
+}
+
+/* Phones: the content's edges are the course row's edges. */
+@media (max-width: 480px) {
+  .app-main {
+    padding-inline: calc((100% - var(--mx-width)) / 2);
   }
 }
 

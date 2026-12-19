@@ -129,8 +129,8 @@ test.describe("responsive layout matrix", () => {
   });
 });
 
-// Phones: the course bar is one row (course select, then the section menu
-// button), and its outer edges are the page content's edges.
+// Phones: the course bar is one row (course select, account, then the section
+// menu button), and its outer edges are the page content's edges.
 test.describe("phone course bar", () => {
   for (const width of [320, 375, 411, 480]) {
     for (const route of ["/", "/practice"]) {
@@ -139,12 +139,15 @@ test.describe("phone course bar", () => {
         await page.goto(route);
         const select = page.locator(".app-nav-context .m-select__control");
         const button = page.locator(".app-sections .mctl-site-burger");
+        const account = page.locator(".app-sections .mx-account");
         const content = page.locator("#main-content > :first-child");
         await expect(select).toBeVisible();
         await expect(button).toBeVisible();
         await expect(content).toBeVisible();
-        const [s, b, c, bar] = await Promise.all([
+        await expect(account).toBeVisible();
+        const [s, a, b, c, bar] = await Promise.all([
           select.boundingBox(),
+          account.boundingBox(),
           button.boundingBox(),
           content.boundingBox(),
           page.locator(".app-sections").boundingBox(),
@@ -154,9 +157,11 @@ test.describe("phone course bar", () => {
         const centre = (box: { y: number; height: number }) => box.y + box.height / 2;
         expect(Math.abs(centre(s!) - centre(b!))).toBeLessThanOrEqual(1);
         expect(Math.abs(centre(s!) - centre(bar!))).toBeLessThanOrEqual(1);
-        expect(s!.x + s!.width).toBeLessThanOrEqual(b!.x);
-        // The select takes whatever the button leaves.
-        expect(b!.x - (s!.x + s!.width)).toBeLessThanOrEqual(12);
+        expect(s!.x + s!.width).toBeLessThanOrEqual(a!.x);
+        expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+        // The select takes whatever the account and the button leave.
+        expect(a!.x - (s!.x + s!.width)).toBeLessThanOrEqual(12);
+        expect(b!.x - (a!.x + a!.width)).toBeLessThanOrEqual(12);
         expect(Math.abs(s!.x - c!.x)).toBeLessThanOrEqual(1);
         expect(Math.abs(b!.x + b!.width - (c!.x + c!.width))).toBeLessThanOrEqual(1);
         await assertNoHorizontalOverflow(page, width);
