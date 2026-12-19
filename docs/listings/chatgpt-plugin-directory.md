@@ -45,9 +45,10 @@ cp -R docs/listings/chatgpt-plugin-directory/skills "$bundle_dir/"
 printf '%s\n' "$bundle_dir/mctl-academy.zip"
 ```
 
-The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.152)
-into Review details. It contains the eight ChatGPT cases captured on Academy
-0.1.149 using the synthetic reviewer account.
+The manifest imports the [review walkthrough](https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.181)
+into Review details. It shows the ten ChatGPT cases in the manifest, including
+a full practice session (start, answer, end), captured on Academy 0.1.180 with
+practice open to every signed-in learner.
 
 ## Reviewer account
 
