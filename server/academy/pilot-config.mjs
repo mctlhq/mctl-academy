@@ -211,15 +211,14 @@ export function readPilotConfig(env) {
       states: Object.freeze({ ...states }),
       open: true,
       valid: true,
-      inWindow: () => true,
-      allowedOrigins: () => [CHATGPT_ORIGIN, CLAUDE_ORIGIN],
-      /**
-       * Any signed-in account on a client isOpenPracticeClient accepts, at every instant.
-       * @param {{ userId?: unknown, clientId?: unknown }} who
-       */
-      isPilotPair: ({ userId, clientId }) =>
-        typeof userId === "string" && userId !== "" && isOpenPracticeClient(clientId),
-      writeOpen: () => true,
+      inWindow: /** @type {(now: Date) => boolean} */ (() => true),
+      allowedOrigins: /** @type {(now: Date) => string[]} */ (() => [CHATGPT_ORIGIN, CLAUDE_ORIGIN]),
+      /** Any signed-in account on a client isOpenPracticeClient accepts, at every instant. */
+      isPilotPair: /** @type {(who: { userId?: unknown, clientId?: unknown }, now: Date) => boolean} */ (
+        ({ userId, clientId }) =>
+          typeof userId === "string" && userId !== "" && isOpenPracticeClient(clientId)
+      ),
+      writeOpen: /** @type {(now: Date) => boolean} */ (() => true),
     });
   }
 

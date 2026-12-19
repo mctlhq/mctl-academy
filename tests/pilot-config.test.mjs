@@ -534,15 +534,17 @@ describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () =
 
   test("no account, an empty id, or a client CIMD would not trust is never eligible", () => {
     const cfg = readPilotConfig(OPEN);
-    for (const [label, who] of [
+    /** @type {Array<[string, any]>} */
+    const rows = [
       ["no user", { clientId: CHATGPT }],
       ["an empty user", { userId: "", clientId: CHATGPT }],
       ["no client", { userId: "u" }],
       ["a query on the client id", { userId: "u", clientId: `${CHATGPT}?x` }],
       ["another vendor", { userId: "u", clientId: "https://cursor.com/oauth/client.json" }],
       ["a self-registered client", { userId: "u", clientId: "dcr-client-1" }],
-    ]) {
-      assert.equal(cfg.isPilotPair(/** @type {any} */ (who), INSIDE), false, label);
+    ];
+    for (const [label, who] of rows) {
+      assert.equal(cfg.isPilotPair(who, INSIDE), false, label);
     }
   });
 

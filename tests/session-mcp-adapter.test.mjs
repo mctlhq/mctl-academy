@@ -159,7 +159,7 @@ function setup({
       if (permit === "all" || permit.has(entry.id)) entries.set(entry.id, disclosureDigest(entry.question));
     }
   }
-  const allowlist = open ? openPracticeList() : { state: listState, course, entries };
+  const allowlist = open ? /** @type {any} */ (openPracticeList()) : { state: listState, course, entries };
   const config = { publicBaseUrl: BASE, resource: URL_, practice: true };
   /** @type {string[]} */
   const logs = [];
