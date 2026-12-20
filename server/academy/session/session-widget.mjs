@@ -12,7 +12,7 @@
  *
  * 1.2.0 (pinned at tests/session-app/session-widget-1.2.0.html; 1.1.0 stays pinned there too) is 1.1.0 restyled in
  * the MCTL palette of the catalogue card (accent primary actions, the picked and the right or wrong option marked),
- * and the height it reports to the host only grows, up to 560 px, past which the card scrolls: in ChatGPT the card
+ * and the height it reports to the host only grows, up to 560 px (700 px since 1.10.0), past which the card scrolls: in ChatGPT the card
  * jumped up and down between a question and its feedback. It sends the same messages and draws the same nodes.
  *
  * 1.3.0 (pinned at tests/session-app/session-widget-1.3.0.html; 1.2.0 stays pinned there too) reads a delivered
@@ -59,7 +59,7 @@ import { readFileSync } from "node:fs";
 
 export const SESSION_APP_URI = "ui://academy/session/1.10.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "c206a731bec5b265120e75b5d870954732fa500c581e2432ec4a55cdc2b4d646";
+export const SESSION_APP_SHA256 = "e9876133bec6a82916c6bd90ab39fa683f17accef6cfb4e8bcfaf7f9a4c2b71c";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({

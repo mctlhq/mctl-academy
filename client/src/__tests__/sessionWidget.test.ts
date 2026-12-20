@@ -1889,5 +1889,6 @@ describe.runIf(isV110)("1.10.0: the count and Next stay at the bottom of an answ
     expect(html).toContain('foot.classList.add("foot")');
     expect(html).toMatch(/\.foot \{\s+position: sticky;\s+bottom: 0;/);
     expect(html).toContain("const MAX_HEIGHT = 700;");
+    expect(html).toContain('version: "1.10.0"');
   });
 });
