@@ -40,7 +40,8 @@ const RECEIPT_PATTERN = /^([1-9a-z][0-9a-z]{0,10})\.([A-Za-z0-9_-]{43})$/;
  */
 export function createViewReceipts({ secret, now = () => new Date(), purpose = "view" }) {
   if (typeof secret !== "string" || secret === "") throw new TypeError("view receipts: no secret");
-  if (!Object.hasOwn(RECEIPT_KEY_INFO, purpose)) throw new TypeError(`view receipts: unknown purpose ${purpose}`);
+  if (!Object.hasOwn(RECEIPT_KEY_INFO, purpose))
+    throw new TypeError(`view receipts: unknown purpose ${purpose}`);
   const macKey = Buffer.from(
     hkdfSync("sha256", Buffer.from(secret, "utf8"), Buffer.alloc(0), RECEIPT_KEY_INFO[purpose], 32),
   );

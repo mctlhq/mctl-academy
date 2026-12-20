@@ -330,7 +330,9 @@ export function createPracticeMcp({
 
   /** Whether a learner is listed for voice answers (D2-V). Nobody when the list is missing or invalid. @param {unknown} userId */
   const listedForVoice = (userId) =>
-    write?.voiceReceipts !== undefined && typeof userId === "string" && write.voiceUsers?.has(userId) === true;
+    write?.voiceReceipts !== undefined &&
+    typeof userId === "string" &&
+    write.voiceUsers?.has(userId) === true;
 
   /** The write phase, for a learner listed for voice answers: the model may submit (D2-V). @param {any} authInfo */
   const voiced = (authInfo) => writable(authInfo) && listedForVoice(authInfo?.extra?.userId);

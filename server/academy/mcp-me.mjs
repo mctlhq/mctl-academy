@@ -147,7 +147,10 @@ export function createPersonalMcpRouter({
     );
     registerTools?.(server);
     if (tools !== "none") {
-      practice?.register(server, { writes: tools === "write" || tools === "voice", voice: tools === "voice" });
+      practice?.register(server, {
+        writes: tools === "write" || tools === "voice",
+        voice: tools === "voice",
+      });
     }
     return server;
   };

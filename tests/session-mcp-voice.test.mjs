@@ -92,7 +92,9 @@ describe("voice receipts, without a database", () => {
   });
 
   test("an unknown purpose is refused", () => {
-    assert.throws(() => createViewReceipts({ secret: RECEIPT_SECRET, purpose: /** @type {any} */ ("other") }));
+    assert.throws(() =>
+      createViewReceipts({ secret: RECEIPT_SECRET, purpose: /** @type {any} */ ("other") }),
+    );
   });
 
   const session = { id: bound.sessionId };
@@ -108,11 +110,13 @@ describe("voice receipts, without a database", () => {
     ...over,
   });
   const check = (/** @type {any} */ a, /** @type {any} */ voiceReceipts, onVoice = () => {}) =>
-    requireReceipt({ receipts: view, bank: undefined, now: () => NOW, who, args: a, voiceReceipts, onVoice })({
-      session,
-      items,
-      replayed: false,
-    });
+    requireReceipt({ receipts: view, bank: undefined, now: () => NOW, who, args: a, voiceReceipts, onVoice })(
+      {
+        session,
+        items,
+        replayed: false,
+      },
+    );
 
   // Control: drop the action check in requireReceipt.
   test("with a voice receipt only an answer with an option passes, and it is marked as voice", () => {
@@ -196,7 +200,11 @@ describe("voice answers in practice (#971, D2-V)", () => {
   it("a learner who is not listed (the reviewer's account, say) sees the same tools and answers as with no list", async () => {
     const plain = await learnerWith(() => ({}));
     const other = await learnerWith(() => ({ [VOICE_USERS_VAR]: "someone-else" }));
-    assert.deepEqual(await listed(other.client), await listed(plain.client), "the same tool list, byte for byte");
+    assert.deepEqual(
+      await listed(other.client),
+      await listed(plain.client),
+      "the same tool list, byte for byte",
+    );
     const started = await call(other.client, START, startArgs());
     assert.deepEqual(Object.keys(started.structuredContent).sort(), ["resumed", "snapshot"]);
     const got = await call(other.client, GET, { sessionId: started.structuredContent.snapshot.sessionId });
@@ -227,7 +235,10 @@ describe("voice answers in practice (#971, D2-V)", () => {
   });
 
   it("the list without the write phase is ignored, with a boot warning", async () => {
-    const p = await learnerWith((user) => ({ [VOICE_USERS_VAR]: user, ACADEMY_MCP_SESSION_WRITE: undefined }));
+    const p = await learnerWith((user) => ({
+      [VOICE_USERS_VAR]: user,
+      ACADEMY_MCP_SESSION_WRITE: undefined,
+    }));
     assert.ok(
       p.logs.some((l) => l.includes(`${VOICE_USERS_VAR} ignored`)),
       p.logs.join("\n"),
@@ -253,7 +264,11 @@ describe("voice answers in practice (#971, D2-V)", () => {
     assert.equal(typeof fb.correctOptionId, "string");
     for (const s of fb.sources ?? []) assert.deepEqual(Object.keys(s).sort(), ["title", "url"], "no excerpt");
     assert.equal(first.structuredContent.snapshot.counts.answered, 1);
-    assert.equal(typeof first.structuredContent[VOICE_RECEIPT_FIELD], "string", "a receipt for the next question");
+    assert.equal(
+      typeof first.structuredContent[VOICE_RECEIPT_FIELD],
+      "string",
+      "a receipt for the next question",
+    );
     const [line] = timingLines(p.logs, from);
     assert.deepEqual([line.tool, line.outcome, line.via], [SUBMIT, "ok", "voice"]);
 

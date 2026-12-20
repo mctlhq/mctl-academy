@@ -105,7 +105,7 @@ export const VOICE_SUBMIT_DESCRIPTION =
   "option yourself and never answer for the learner. If you cannot tell which option the learner means, ask them " +
   "again and do not call this tool. Pass from the latest academy_get_session or academy_submit_answer result: " +
   "sessionId, expectedSessionVersion (the snapshot's sessionVersion), questionId and questionRevision of " +
-  "snapshot.currentItem, and viewReceipt set to its answerReceipt. Pass action \"answer\", the optionId the learner " +
+  'snapshot.currentItem, and viewReceipt set to its answerReceipt. Pass action "answer", the optionId the learner ' +
   "chose, and a new idempotencyKey (a UUID) for each new answer; reuse a key only to retry the same answer. Skipping " +
   "a question, starting and ending a session are done in the practice card. After a recorded answer, tell the " +
   "learner whether it was correct and why, then read the next question from snapshot.currentItem. On stale_item, " +
@@ -299,7 +299,9 @@ export function registerWriteTools(server, { handler, write, now, meta, voiceMet
     "academy_submit_answer",
     {
       title: "Submit an answer",
-      description: voice ? VOICE_SUBMIT_DESCRIPTION : "Records the learner's answer or skip. Used by the practice card.",
+      description: voice
+        ? VOICE_SUBMIT_DESCRIPTION
+        : "Records the learner's answer or skip. Used by the practice card.",
       annotations: WRITES,
       inputSchema: /** @type {any} */ (WRITE_SCHEMAS.academy_submit_answer),
       _meta: voice ? voiceMeta : meta,

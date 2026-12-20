@@ -157,7 +157,8 @@ export function createPracticeFromEnv({
   }
 
   if (env[VOICE_USERS_VAR] !== undefined) {
-    if (voiceListed && write === undefined) warn(`[boot] ${VOICE_USERS_VAR} ignored: there is no write phase`);
+    if (voiceListed && write === undefined)
+      warn(`[boot] ${VOICE_USERS_VAR} ignored: there is no write phase`);
     else log(bootLine(VOICE_USERS_VAR, voiceUsers.state));
   }
 
