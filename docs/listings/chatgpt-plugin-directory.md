@@ -69,7 +69,8 @@ sign-in**. In Review details, give the reviewer the email
 
 1. Connect MCTL Academy in ChatGPT. When redirected to Academy, expand
    **Directory reviewer sign-in**, enter the credentials and select **Sign in**.
-2. Review Academy's consent prompt and approve read access.
+2. Review Academy's consent prompt and approve the requested access: reading
+   progress and practice sessions, and recording practice answers.
 3. Return to ChatGPT, select the plugin and follow the review cases.
 
 Check the login in a clean browser off the company network. Keep the account

@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "MCTL Academy",
     "shortDescription": "Practice and see your progress",
-    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. Open a practice session card to answer course questions in chat: each answer you choose in the card is recorded in your Academy progress, with the explanation and sources. The connection requires authorization from your Academy account, and recording answers needs your separate consent. Mock exams stay on the Academy website. MCTL Academy is independent and has no affiliation with any certification vendor.",
+    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. Open a practice session card to answer course questions in chat: each answer you choose in the card is recorded in your Academy progress, with the explanation and sources. The connection requires authorization from your Academy account, and the consent page lists recording answers as its own permission. Mock exams stay on the Academy website. MCTL Academy is independent and has no affiliation with any certification vendor.",
     "developerName": "MCTL",
     "category": "Education & Research",
     "capabilities": ["Course catalog", "Course details", "Practice progress", "Practice sessions"],
@@ -87,7 +87,7 @@
         "demo_recording_url": "https://academy.mctl.ai/demo/chatgpt-review-walkthrough.mp4?v=0.1.182"
       },
       "publication": {
-        "release_notes": "Adds practice in chat: a session card where you answer course questions and your answers count in your Academy progress, with separate consent for recording answers. Adds a study plan skill that orders course domains from your recorded practice."
+        "release_notes": "Adds practice in chat: a session card where you answer course questions and your answers count in your Academy progress, with recording answers listed separately on the consent page. Adds a study plan skill that orders course domains from your recorded practice."
       }
     }
   }
