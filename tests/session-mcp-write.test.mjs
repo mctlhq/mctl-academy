@@ -269,6 +269,12 @@ for (const era of ERA_NAMES) {
       const missing = await call(p.client, GET, { courseId: COURSE });
       assert.equal(missing.isError, undefined);
       assert.deepEqual(missing.structuredContent, { snapshot: null });
+      assert.deepEqual(missing.content, [
+        {
+          type: "text",
+          text: "No practice session is open. The learner can start one in the practice card.",
+        },
+      ]);
       answering(missing, "get, no session", false);
       const started = await call(p.client, START, startArgs());
       assert.deepEqual(started.content, [

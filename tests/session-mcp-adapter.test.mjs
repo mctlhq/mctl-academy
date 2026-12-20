@@ -27,6 +27,7 @@ import { readsSession, refused, succeeded } from "./helpers/session-result.mjs";
 import { createPracticeFromEnv } from "../server/academy/session/mcp-practice.mjs";
 import {
   CONTENT_TEMPLATES,
+  NO_OPEN_SESSION_CONTENT,
   COURSE_KEY,
   LEARNER_LIMIT,
   PILOT_TOOLS,
@@ -600,7 +601,11 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       const none = await call(c, "academy_get_session", { courseId: "course-one" });
       assert.equal(none.isError, undefined);
       assert.deepEqual(none.structuredContent, { snapshot: null });
-      assert.deepEqual(none.content, [{ type: "text", text: CONTENT_TEMPLATES.academy_get_session }]);
+      assert.deepEqual(none.content, [{ type: "text", text: NO_OPEN_SESSION_CONTENT }]);
+      assert.equal(
+        text(none),
+        "No practice session is open. The learner can start one in the practice card.",
+      );
       assert.deepEqual(none._meta[COURSE_KEY], { id: "course-one", title });
       assert.equal(none._meta["ai.mctl.academy/answerable"], undefined);
       // A session id that names nothing is still the refusal: the card reads it as "that session no longer exists".

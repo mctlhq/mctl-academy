@@ -58,6 +58,12 @@ export const CONTENT_TEMPLATES = Object.freeze({
   academy_get_session: "Practice session state. Open it in the practice card.",
   academy_session_results: "Practice session results.",
 });
+/**
+ * The line of academy_get_session when its answer is `snapshot: null`. The template above says there is a state to
+ * open, and a model told that reported an open session with a question on screen while the card offered Start.
+ */
+export const NO_OPEN_SESSION_CONTENT =
+  "No practice session is open. The learner can start one in the practice card.";
 /** The tools of the read phase. */
 export const PILOT_TOOLS = Object.freeze(
   /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */ (Object.keys(CONTENT_TEMPLATES)),
@@ -455,7 +461,12 @@ export function createPracticeMcp({
         const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
         const _meta = meta(payload.snapshot);
         return {
-          content: [{ type: /** @type {const} */ ("text"), text: TEMPLATES[name] }],
+          content: [
+            {
+              type: /** @type {const} */ ("text"),
+              text: payload.snapshot === null ? NO_OPEN_SESSION_CONTENT : TEMPLATES[name],
+            },
+          ],
           structuredContent: payload,
           ...(_meta ? { _meta } : {}),
         };
