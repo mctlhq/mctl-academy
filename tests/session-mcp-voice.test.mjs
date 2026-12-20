@@ -16,7 +16,7 @@ import pg from "pg";
 import { PILOT_TIMING_EVENT, RECEIPT_KEY } from "../server/academy/session/mcp-tools.mjs";
 import {
   VOICE_RECEIPT_FIELD,
-  VOICE_SUBMIT_DESCRIPTION,
+  voiceSubmitDescription,
   requireReceipt,
 } from "../server/academy/session/mcp-write-tools.mjs";
 import { VOICE_USERS_VAR } from "../server/academy/session/mcp-practice.mjs";
@@ -189,7 +189,7 @@ describe("voice answers in practice (#971, D2-V)", () => {
       (await p.client.listTools()).tools.map((/** @type {any} */ t) => [t.name, t]),
     );
     assert.deepEqual(tools[SUBMIT]._meta.ui, { visibility: ["model", "app"] });
-    assert.equal(tools[SUBMIT].description, VOICE_SUBMIT_DESCRIPTION);
+    assert.equal(tools[SUBMIT].description, voiceSubmitDescription(GET));
     assert.deepEqual(tools[START]._meta.ui, { visibility: ["app"] });
     assert.deepEqual(tools[FINISH]._meta.ui, { visibility: ["app"] });
     assert.match(tools[GET].description, /academy_submit_answer/);

@@ -8,7 +8,7 @@
  *   ACADEMY_MCP_SESSION_WRITE  exactly `on`: the write phase (the three app-only tools of mcp-write-tools.mjs, R9),
  *                              from the write date ACADEMY_MCP_PILOT_WRITE_FROM and only inside the read phase.
  *   ACADEMY_MCP_VOICE_SUBMIT_USERS  Vault, Academy user ids joined by `,` (the rule of
- *                              ACADEMY_WEB_PRACTICE_SESSIONS_USERS): for these learners only, academy_submit_answer is
+ *                              ACADEMY_WEB_PRACTICE_SESSIONS_USERS): for these learners only, the submit tool is
  *                              visible to the model too, for an answer the learner chose aloud or in the chat (issue
  *                              #971, owner decision D2-V of 2026-12-20). Only inside the write phase. Missing or
  *                              invalid: no one, and every tool list is exactly what it was.

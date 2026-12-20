@@ -98,18 +98,24 @@ export const VOICE_RECEIPT_FIELD = "answerReceipt";
 /**
  * The description of academy_submit_answer when the model may call it (D2-V). The rules a server cannot check are
  * stated here: only an option the learner named, never one the model picked, and a question back when it is unclear.
+ * The read tool is passed in by name, so that only the read-phase modules spell it.
+ * @param {string} readTool the name of the session read tool
  */
-export const VOICE_SUBMIT_DESCRIPTION =
+export const voiceSubmitDescription = (readTool) =>
   "Records the learner's answer to the current practice question. Call it only after the learner, in this " +
   "conversation, has said or typed which option they choose for the question you read to them. Never choose an " +
   "option yourself and never answer for the learner. If you cannot tell which option the learner means, ask them " +
-  "again and do not call this tool. Pass from the latest academy_get_session or academy_submit_answer result: " +
+  `again and do not call this tool. Pass from the latest ${readTool} or academy_submit_answer result: ` +
   "sessionId, expectedSessionVersion (the snapshot's sessionVersion), questionId and questionRevision of " +
   'snapshot.currentItem, and viewReceipt set to its answerReceipt. Pass action "answer", the optionId the learner ' +
   "chose, and a new idempotencyKey (a UUID) for each new answer; reuse a key only to retry the same answer. Skipping " +
   "a question, starting and ending a session are done in the practice card. After a recorded answer, tell the " +
-  "learner whether it was correct and why, then read the next question from snapshot.currentItem. On stale_item, " +
-  "call academy_get_session, read the current question again and ask the learner for their choice.";
+  "learner whether it was correct and why, then read the next question from snapshot.currentItem. On stale_item or " +
+  `version_conflict, call ${readTool}, read the current question again and ask the learner for their choice.`;
+
+/** The sentence the session read tool's description gains for a listed learner (D2-V). */
+export const VOICE_GET_SESSION_HINT =
+  "When the learner says or types which option they choose, record it with academy_submit_answer.";
 
 /** A write the transaction did not authorize. It rolls the transaction back, so nothing is written. */
 export class WriteNotAuthorized extends Error {
@@ -273,8 +279,9 @@ const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: tr
  * @param {Record<string, unknown>} deps.meta the tools' `_meta`: app-only, with the scopes of a write
  * @param {Record<string, unknown>} [deps.voiceMeta] the `_meta` of academy_submit_answer when the model may call it
  *   (D2-V): visible to the model and the app. Given only for a server built for a listed learner
+ * @param {string} [deps.readTool] the name of the session read tool, for the voice description
  */
-export function registerWriteTools(server, { handler, write, now, meta, voiceMeta }) {
+export function registerWriteTools(server, { handler, write, now, meta, voiceMeta, readTool = "" }) {
   const voice = write.voiceReceipts !== undefined && voiceMeta !== undefined;
   server.registerTool(
     "academy_start_session",
@@ -301,7 +308,7 @@ export function registerWriteTools(server, { handler, write, now, meta, voiceMet
     {
       title: "Submit an answer",
       description: voice
-        ? VOICE_SUBMIT_DESCRIPTION
+        ? voiceSubmitDescription(readTool)
         : "Records the learner's answer or skip. Used by the practice card.",
       annotations: WRITES,
       inputSchema: /** @type {any} */ (WRITE_SCHEMAS.academy_submit_answer),

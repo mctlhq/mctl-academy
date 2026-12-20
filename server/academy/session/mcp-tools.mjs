@@ -37,6 +37,7 @@ import { SessionError } from "./errors.mjs";
 import { ContentNotPermitted } from "./content-gate.mjs";
 import { SESSION_APP_URI, registerSessionWidget } from "./session-widget.mjs";
 import {
+  VOICE_GET_SESSION_HINT,
   VOICE_RECEIPT_FIELD,
   WRITE_CONTENT_TEMPLATES,
   WRITE_REQUIRED_SCOPES,
@@ -539,7 +540,7 @@ export function createPracticeMcp({
     resolve: async (/** @type {any} */ authInfo) => eligible(authInfo),
     /** Whether the write tools are among them. @param {any} authInfo */
     writes: (/** @type {any} */ authInfo) => writable(authInfo),
-    /** Whether academy_submit_answer is the model's too: a learner listed for voice answers (D2-V). @param {any} authInfo */
+    /** Whether the submit tool is the model's too: a learner listed for voice answers (D2-V). @param {any} authInfo */
     voice: (/** @type {any} */ authInfo) => voiced(authInfo),
     /**
      * The step-up of an eligible request: the scope list of the HTTP 403 `insufficient_scope` challenge when the body
@@ -577,7 +578,7 @@ export function createPracticeMcp({
     /**
      * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
      * @param {{ writes?: boolean, voice?: boolean }} [options] `writes`: the write phase's tools too; without it, the
-     *   read phase. `voice`: with the writes, academy_submit_answer visible to the model too, for a listed learner (D2-V)
+     *   read phase. `voice`: with the writes, the submit tool visible to the model too, for a listed learner (D2-V)
      */
     register(server, { writes = false, voice = false } = {}) {
       const voiceOn = writes && voice && write?.voiceReceipts !== undefined;
@@ -610,9 +611,7 @@ export function createPracticeMcp({
               ? "Pass exactly one of sessionId or courseId; without a known sessionId, pass the courseId of the " +
                 "course (academy_catalog lists them)."
               : `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`) +
-            (voiceOn
-              ? " When the learner says or types which option they choose, record it with academy_submit_answer."
-              : ""),
+            (voiceOn ? ` ${VOICE_GET_SESSION_HINT}` : ""),
           annotations: READ_ONLY,
           inputSchema: /** @type {any} */ (getInput),
           _meta: surface("academy_get_session"),
@@ -656,9 +655,10 @@ export function createPracticeMcp({
           write,
           now,
           meta: { securitySchemes: securitySchemes(READ_SCOPE, WRITE_SCOPE), ui: { visibility: ["app"] } },
-          // D2-V: academy_submit_answer alone is the model's too. Start and finish stay app-only.
+          // D2-V: the submit tool alone is the model's too. Start and finish stay app-only.
           ...(voiceOn
             ? {
+                readTool: "academy_get_session",
                 voiceMeta: {
                   securitySchemes: securitySchemes(READ_SCOPE, WRITE_SCOPE),
                   ui: { visibility: ["model", "app"] },

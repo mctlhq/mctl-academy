@@ -2,7 +2,7 @@
 
 ## Owner decision D2-V, 2026-12-20
 
-Approved by the owner in chat on 2026-12-20 ("Утверждаю"), as an amendment to
+Approved by the owner in chat on 2026-12-20, as an amendment to
 the practice-for-everyone decision of 2026-12-19 (D2 and D3-O, recorded with
 mctlhq/mctl-academy#954).
 
