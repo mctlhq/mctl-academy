@@ -137,7 +137,8 @@ export function createPersonalMcpRouter({
 }) {
   /**
    * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server
-   * @param {"none" | "read" | "write"} tools the practice tools it has: none, the read tools, or read and write
+   * @param {"none" | "read" | "write" | "voice"} tools the practice tools it has: none, the read tools, read and write,
+   *   or read and write with academy_submit_answer visible to the model too (a learner listed for voice answers, #971)
    */
   const buildServer = (Server, tools) => {
     const server = new Server(
@@ -145,14 +146,17 @@ export function createPersonalMcpRouter({
       { capabilities: { tools: {} } },
     );
     registerTools?.(server);
-    if (tools !== "none") practice?.register(server, { writes: tools === "write" });
+    if (tools !== "none") {
+      practice?.register(server, { writes: tools === "write" || tools === "voice", voice: tools === "voice" });
+    }
     return server;
   };
-  // Three builders, made once here and picked per request after the bearer check.
+  // Four builders, made once here and picked per request after the bearer check.
   const modern = {
     none: createModernMcp((Server) => buildServer(Server, "none")),
     read: createModernMcp((Server) => buildServer(Server, "read")),
     write: createModernMcp((Server) => buildServer(Server, "write")),
+    voice: createModernMcp((Server) => buildServer(Server, "voice")),
   };
 
   const inv = MCP_AUTH_INVARIANTS;
@@ -250,8 +254,14 @@ export function createPersonalMcpRouter({
       }
     }
 
-    /** @type {"none" | "read" | "write"} */
-    const tools = !withPractice ? "none" : practice.writes(result.authInfo) ? "write" : "read";
+    /** @type {"none" | "read" | "write" | "voice"} */
+    const tools = !withPractice
+      ? "none"
+      : !practice.writes(result.authInfo)
+        ? "read"
+        : practice.voice?.(result.authInfo) === true
+          ? "voice"
+          : "write";
     // A write reads the token row again in its own transaction (R19): the row's id, never the token, goes with the
     // identity of a request that gets the practice tools, and of no other.
     const authInfo = withPractice

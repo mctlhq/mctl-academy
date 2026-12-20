@@ -131,6 +131,9 @@ offers, of every course, for that learner's own practice.
 - It gives no rights to the AI host or anyone else beyond showing the text to
   that learner in that conversation, and while the flag is off D3-P alone
   applies.
+- Showing includes reading the text aloud to that learner, in a voice
+  conversation of the same app (owner decision D2-V of 2026-12-20, issue #971;
+  `docs/mcp-voice-answer.md`). This adds no field and no recipient.
 
 ## Permission request
 
