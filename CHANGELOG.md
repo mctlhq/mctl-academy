@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.183](https://github.com/mctlhq/mctl-academy/compare/0.1.182...0.1.183) (2026-12-20)
+
+
+### Bug Fixes
+
+* **mcp:** say so when no practice session is open ([c289666](https://github.com/mctlhq/mctl-academy/commit/c28966640e550e4bbb96ad247e2bc9e93de52905))
+* **mcp:** say so when no practice session is open ([8c7fe6e](https://github.com/mctlhq/mctl-academy/commit/8c7fe6eeebe2fbaee16914c7398cd440116b53f7))
+* **session:** keep Next in sight under an answered question ([60af535](https://github.com/mctlhq/mctl-academy/commit/60af535b3f710339fb3b6cf16fabaa95283b6c34))
+* **session:** keep Next in sight under an answered question (view 1.10.0) ([d04eff7](https://github.com/mctlhq/mctl-academy/commit/d04eff7d57fa5fb801f5bfc17737a3014e4da572))
+* **session:** report view 1.10.0 in ui/initialize ([0a55ea4](https://github.com/mctlhq/mctl-academy/commit/0a55ea456e328439dfa1d024bf04bf0ba60cb56c))
+
 ## [0.1.182](https://github.com/mctlhq/mctl-academy/compare/0.1.181...0.1.182) (2026-12-19)
 
 
