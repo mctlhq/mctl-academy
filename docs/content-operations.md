@@ -28,7 +28,7 @@ Two workflows in this repository run every Monday:
    against the R2 snapshot, and reports Mock shortfalls and objectives with
    fewer than `min_per_objective` (default three) published questions. Output: `_run/candidates.json`. The run
    stops here when nothing applies, or when a replenish PR is already open.
-2. **author** — an agent (`agent:claude-author`, `claude-sonnet-5`) chooses at
+2. **author** — an agent (`agent:claude-author`, `claude-sonnet-5-5`) chooses at
    most `max_new` offered pages and their objectives; `scripts/replenish-prepare.mjs`
    validates the choice against the course maps. The workflow then, on the
    branch and before any agent writes: marks live-drifted sources `drifted` and
@@ -51,7 +51,7 @@ Two workflows in this repository run every Monday:
    listed in the job summary. An unreadable snapshot, or a failing item that
    existed at the base, is never set aside and still fails `verify:evidence`.
 3. **review** — a separate job, fresh checkout, different model
-   (`agent:claude-reviewer`, `claude-opus-5`). It sees the final YAML and
+   (`agent:claude-reviewer`, `claude-opus-5-5`). It sees the final YAML and
    `_run/captured/*.md`, judges each item on the two CONTENT-POLICY criteria and
    writes `decisions.json`, which must cover exactly the items under review.
    `scripts/review-receipt.mjs` turns that into the committed receipt with
