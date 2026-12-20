@@ -18,7 +18,7 @@ rendered its view). The 1.0.0 suite runs on it unchanged (`client/src/__tests__/
 View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-1.2.0.html`, URI
 `ui://academy/session/1.2.0`, SHA-256 `b10ca3ea9851d110ad1ed19b415150d751f9506e48dfa64c1d792b2ab8828377` (41,491 B raw, 10,069 B gzip; raw budget raised to
 45,056 for the palette CSS, gzip budget unchanged). It is 1.1.0 in the MCTL palette, and the height it reports never
-shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
+shrinks and stops at 700 px since view 1.10.0, 560 px before (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
 fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
 View 1.3.0 (served by /mcp/me since 0.1.163): `tests/session-app/session-widget-1.3.0.html`, URI
 `ui://academy/session/1.3.0`, SHA-256 `27e22946fa6f621da21b2de18470e2e68dc6bb1ab592481cc04c66f2c5d28f30` (41,516 B raw,
