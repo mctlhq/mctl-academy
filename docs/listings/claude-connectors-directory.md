@@ -8,7 +8,7 @@ through review before they replace it; questions go to
 directory@anthropic.com.
 
 **Update for practice in chat (2026-12-20, release 0.1.182):** the listing
-below is rewritten for the eight tools the server now serves (practice for
+below is rewritten for practice in chat (practice for
 every signed-in learner, `ACADEMY_MCP_PRACTICE_OPEN`, PRs #954-#956). The
 owner pastes it into the published listing's edit page; the edit goes through
 review before it replaces the 2026-12-09 text. The text follows the ChatGPT
@@ -44,6 +44,12 @@ practice card only (`_meta.ui.visibility: ["app"]`), need the
 cannot answer for the learner. `academy_finish_session` carries
 `destructiveHint: true` (it ends the session). The portal still suggests
 `annotations.title` on each; that is a suggestion, not a blocker.
+
+The portal's tool list shows only the four tools the model can call:
+`academy_catalog`, `academy_course`, `academy_get_progress` and
+`academy_get_session` (Refresh from server on 2026-12-20 added
+`academy_get_session` and nothing else). `academy_session_results` and the three
+writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 
 | Tool | Title | Kind |
 |---|---|---|
@@ -114,9 +120,11 @@ the public listing does not.
 
   > A free MCTL Academy account (sign in with GitHub at academy.mctl.ai). No paid plan is needed. Progress counts answers saved on the site or in the practice card, so a new account starts at zero.
 
-- **Reads or writes:** reads and writes. The writes only record practice
-  answers the learner chooses in the session card (start, answer, end a
-  session). Mock exams stay on the website.
+- **Reads or writes:**
+
+  > Reads and writes: the writes start, answer and end practice sessions, and only from the learner's choices in the session card.
+
+  Mock exams stay on the website.
 
 ## 5. Company
 
@@ -148,7 +156,7 @@ the public listing does not.
   it, and a catalogue question answered through `academy_course`.
 - How a reviewer signs in: no credentials go into the portal. Any GitHub
   account can sign in at academy.mctl.ai; a new account shows zero progress
-  until it answers a few questions on the site. Entered under Additional notes:
+  until it answers a few questions, on the site or in the practice card. Entered under Additional notes:
 
   > Sign-in: Claude registers through a Client ID Metadata Document; no pre-registered client or credentials are needed. A reviewer can sign in with their own GitHub account at academy.mctl.ai. To give the progress card data, ask "Start a practice session in Agentic AI Builder." and answer a few questions in the card; recording answers asks for a separate consent. Mock exams are taken only on the website. MCTL Academy is independent and not affiliated with any certification vendor; course titles are vendor-neutral.
 
