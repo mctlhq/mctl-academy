@@ -265,7 +265,8 @@ const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: tr
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {object} deps
  * @param {(name: WriteTool, run: (svc: any, userId: string, args: any, hooks: { gate: any },
- *   who: { userId: string, clientId: string, tokenRowId: unknown }, bank: any) => Promise<any>,
+ *   who: { userId: string, clientId: string, tokenRowId: unknown, voice?: boolean, via?: string },
+ *   bank: any) => Promise<any>,
  *   shape: (payload: any) => any, withMeta: boolean) => any} deps.handler
  * @param {WriteDeps} deps.write
  * @param {() => Date} deps.now

@@ -44,9 +44,13 @@ the model may read that text aloud to the learner in the same conversation.
 
 - `ACADEMY_MCP_VOICE_SUBMIT_USERS` (Vault, like
   `ACADEMY_WEB_PRACTICE_SESSIONS_USERS`): Academy user ids joined by `,`, no
-  spaces. One bad element makes the whole list `invalid`. The boot line is
-  `[boot] ACADEMY_MCP_VOICE_SUBMIT_USERS: ok | invalid | missing`. It takes
-  effect only inside the write phase (`ACADEMY_MCP_SESSION_WRITE` on).
+  spaces. One bad element makes the whole list `invalid`. When the value is
+  set, the boot line is `[boot] ACADEMY_MCP_VOICE_SUBMIT_USERS: ok | invalid`;
+  unset, there is no line, so a boot without the list logs what it always did.
+  It takes effect only inside the write phase (`ACADEMY_MCP_SESSION_WRITE` on).
+- A retried voice answer (an exact replay) records nothing and is not checked
+  for a receipt, so its timing line has no `via`. Count voice answers from the
+  lines with outcome `ok` and `via: "voice"`; replays are not new answers.
 - For a listed learner, `/mcp/me` is built with a fourth tool set: the write
   tools, with `academy_submit_answer` at `visibility: ["model", "app"]` and a
   description that tells the model the rules above. For every other learner,

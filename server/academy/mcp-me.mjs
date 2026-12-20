@@ -119,11 +119,13 @@ function stripped(request) {
  * @param {() => string | undefined} [deps.expectedOrigin]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
  * @param {{ resolve: (authInfo: any) => Promise<boolean>, writes: (authInfo: any) => boolean,
- *   register: (server: McpServer, options: { writes: boolean }) => void,
+ *   voice?: (authInfo: any) => boolean,
+ *   register: (server: McpServer, options: { writes: boolean, voice?: boolean }) => void,
  *   challengeFor: (authInfo: any, body: any, started: number) => Promise<string[] | null> }} [deps.practice]
  *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
  *   request is served by a server built exactly as it was without this dependency. For a request that does get them,
- *   `writes` says whether the write tools are among them (the write phase is in effect), and `challengeFor` decides
+ *   `writes` says whether the write tools are among them (the write phase is in effect), `voice` whether
+ *   academy_submit_answer is the model's too (a learner listed for voice answers, #971), and `challengeFor` decides
  *   the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK sees the request.
  */
 export function createPersonalMcpRouter({
