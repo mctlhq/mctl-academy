@@ -76,7 +76,11 @@ View 1.9.0 (served by /mcp/me from the first release that carries it): `tests/se
 all again, a start of the same course with `filter: "all"`. A refusal of that start is the generic one, and a session
 that starts clears the offer.
 The 1.8.0 cases and four 1.9.0 cases run on it (`client/src/__tests__/sessionWidget19.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.9.0; 1.2.0 to 1.8.0 stay pinned in their files.
+View 1.10.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.10.0.html`,
+URI `ui://academy/session/1.10.0`, SHA-256 `c206a731bec5b265120e75b5d870954732fa500c581e2432ec4a55cdc2b4d646` (45,723 B raw,
+11,107 B gzip; raw budget 46,080 B, gzip budget unchanged). It is 1.9.0 with one change: the count and Next of an
+answered question are one footer stuck to the bottom of the card, and the card may report up to 700 px, not 560.
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.10.0; 1.2.0 to 1.9.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

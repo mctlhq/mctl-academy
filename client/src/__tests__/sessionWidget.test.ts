@@ -10,7 +10,8 @@ const viewFile = process.env.SESSION_VIEW_FILE ?? "session-widget.html";
 const isV2 = viewFile === "session-widget-2.0.0.html";
 // sessionWidget11.test.ts runs this whole file against view 1.1.0 (issue #746): it behaves as
 // 1.0.0 does, and also reads a successful result with a null snapshot as "no practice session is open".
-const isV19 = viewFile === "session-widget-1.9.0.html";
+const isV110 = viewFile === "session-widget-1.10.0.html";
+const isV19 = isV110 || viewFile === "session-widget-1.9.0.html";
 const isV18 = isV19 || viewFile === "session-widget-1.8.0.html";
 const isV17 = isV18 || viewFile === "session-widget-1.7.0.html";
 const isV16 = isV17 || viewFile === "session-widget-1.6.0.html";
@@ -1878,5 +1879,15 @@ describe.runIf(isV19)("1.9.0: no remaining questions offers Practice all again",
     button("Start practice")!.click();
     await flushPromises();
     expect(calls(sent)[3].params.arguments.filter).toBeUndefined();
+  });
+});
+
+// 1.10.0: under four explanations Sources and Next were below the fold. Control: drop the "foot" class in feedbackNodes,
+// or set MAX_HEIGHT back to 560.
+describe.runIf(isV110)("1.10.0: the count and Next stay at the bottom of an answered question", () => {
+  it("the footer is sticky, holds both, and the card may report up to 700 px", () => {
+    expect(html).toContain('foot.classList.add("foot")');
+    expect(html).toMatch(/\.foot \{\s+position: sticky;\s+bottom: 0;/);
+    expect(html).toContain("const MAX_HEIGHT = 700;");
   });
 });

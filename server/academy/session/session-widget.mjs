@@ -1,8 +1,8 @@
 /**
- * The practice session view, `ui://academy/session/1.9.0` (issues #708 and #746): one self-contained HTML document
+ * The practice session view, `ui://academy/session/1.10.0` (issues #708 and #746): one self-contained HTML document
  * served as a resource on /mcp/me only, with the read tools of the practice pilot, and linked by academy_get_session. A changed
  * byte is a new URI (a new constant, and a new pinned copy under tests/), never new bytes at an old URI: hosts cache a
- * view by URI. The same bytes are kept at tests/session-app/session-widget-1.9.0.html, which the local harness and
+ * view by URI. The same bytes are kept at tests/session-app/session-widget-1.10.0.html, which the local harness and
  * the browser suites read;
  * tests/session-app-view-1-served.test.mjs fails when the two copies differ or the digest moves.
  *
@@ -50,12 +50,16 @@
  * Practice all again, a start of the same course with `filter: "all"`. A start from the card picks only the
  * remaining questions (unseen or last answered wrong) of the permitted list, so a learner who has answered every one
  * of them correctly could not start at all. A refusal of that second start is the generic one.
+ *
+ * 1.10.0 (pinned at tests/session-app/session-widget-1.10.0.html; 1.9.0 stays pinned there too) keeps the count and
+ * Next of an answered question in a footer stuck to the bottom of the card, and raises the reported height from 560 to
+ * 700 px: under the explanations of four options, Sources and Next were out of sight.
  */
 import { readFileSync } from "node:fs";
 
-export const SESSION_APP_URI = "ui://academy/session/1.9.0";
+export const SESSION_APP_URI = "ui://academy/session/1.10.0";
 export const SESSION_APP_MIME = "text/html;profile=mcp-app";
-export const SESSION_APP_SHA256 = "b9dec579d21eac88683989059c20f5982ea632c794584d92bb568885441f2b16";
+export const SESSION_APP_SHA256 = "c206a731bec5b265120e75b5d870954732fa500c581e2432ec4a55cdc2b4d646";
 
 /** Empty allowlists: the host applies its default-src 'none' baseline, because the view reaches no origin. */
 export const SESSION_UI_META = Object.freeze({
