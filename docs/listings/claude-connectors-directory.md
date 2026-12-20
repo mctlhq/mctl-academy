@@ -39,7 +39,8 @@ of an exam outcome. Course titles are the vendor-neutral ones the site shows.
 Eight tools, each with a top-level `title`. Five are annotated read-only and
 idempotent. The three practice writes are not read-only, are visible to the
 practice card only (`_meta.ui.visibility: ["app"]`), need the
-`academy:practice.write` scope with the learner's separate consent, and
+`academy:practice.write` scope, which Academy's consent page lists as its own
+permission, and
 `academy_submit_answer` also needs a receipt from the card's view. Neither
 proves that a person chose the answer: visibility is a request to the host, and
 Academy cannot tell whether the learner or the app answered.
@@ -74,7 +75,7 @@ writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 
 > Practice MCTL Academy questions in chat and see your progress: solved questions, open mistakes and a study plan per exam domain.
 
-**Description** (max 2,000; this text is 1,964 characters):
+**Description** (max 2,000; this text is 1,947 characters):
 
 > MCTL Academy is a free, English-first practice site for agentic AI and AI infrastructure certification exams. Its question banks are written from public product documentation, each question cites its source, and courses with enough questions offer timed mock exams.
 >
@@ -84,7 +85,7 @@ writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 >
 > It also lists the courses and describes any of them: exam domains with their weights, published question counts, and the mock exam's size and time limit.
 >
-> What it never does: it cannot read your e-mail address, your name or any account id, and it cannot see or change another learner's data. Reading progress and recording practice answers are separate permissions, and recording answers needs your own consent.
+> What it never does: it cannot read your e-mail address, your name or any account id, and it cannot see or change another learner's data. Academy's consent page lists reading progress and recording practice answers as separate permissions.
 >
 > Signing in uses OAuth: you sign in to MCTL Academy (GitHub or an MCTL account) and approve the connection on Academy's own consent page. You can disconnect at any time under Connected apps in your Academy account menu, which also ends access at once.
 >
@@ -160,7 +161,7 @@ the public listing does not.
   account can sign in at academy.mctl.ai; a new account shows zero progress
   until it answers a few questions, on the site or in the practice card. Entered under Additional notes:
 
-  > Sign-in: Claude registers through a Client ID Metadata Document; no pre-registered client or credentials are needed. A reviewer can sign in with their own GitHub account at academy.mctl.ai. To give the progress card data, ask "Start a practice session in Agentic AI Builder." and answer a few questions in the card; recording answers asks for a separate consent. Mock exams are taken only on the website. MCTL Academy is independent and not affiliated with any certification vendor; course titles are vendor-neutral.
+  > Sign-in: Claude registers through a Client ID Metadata Document; no pre-registered client or credentials are needed. A reviewer can sign in with their own GitHub account at academy.mctl.ai. To give the progress card data, ask "Start a practice session in Agentic AI Builder." and answer a few questions in the card; the consent page lists recording answers as its own permission. Mock exams are taken only on the website. MCTL Academy is independent and not affiliated with any certification vendor; course titles are vendor-neutral.
 
 - Practice in chat was accepted in claude.ai during the pilot (2026-12-12);
   after it opened to every learner (0.1.179+) it was run end to end in ChatGPT,
