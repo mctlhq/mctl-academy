@@ -445,7 +445,7 @@ async function copyUrl(key: string, url: string) {
 }
 .mcp-panel {
   display: grid;
-  grid-template-columns: minmax(0, 45rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
   gap: 1.5rem 3rem;
 }
 .mcp-panel > div {
@@ -458,6 +458,9 @@ async function copyUrl(key: string, url: string) {
   margin-left: 0.35rem;
   color: var(--surface-fg-subtle);
   font-size: var(--text-caption-size);
+}
+.mx-tabs small[data-state="verified"] {
+  color: var(--surface-fg);
 }
 .mx-faq > details > :last-child {
   margin-bottom: 1.5rem;
@@ -491,9 +494,13 @@ async function copyUrl(key: string, url: string) {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
-@media (max-width: 760px) {
-  .mcp-cards,
+@media (max-width: 960px) {
   .mcp-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .mcp-cards {
     grid-template-columns: minmax(0, 1fr);
   }
 }
