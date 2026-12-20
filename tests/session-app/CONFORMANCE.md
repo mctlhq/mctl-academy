@@ -18,7 +18,7 @@ rendered its view). The 1.0.0 suite runs on it unchanged (`client/src/__tests__/
 View 1.2.0 (served by /mcp/me since 0.1.162): `tests/session-app/session-widget-1.2.0.html`, URI
 `ui://academy/session/1.2.0`, SHA-256 `b10ca3ea9851d110ad1ed19b415150d751f9506e48dfa64c1d792b2ab8828377` (41,491 B raw, 10,069 B gzip; raw budget raised to
 45,056 for the palette CSS, gzip budget unchanged). It is 1.1.0 in the MCTL palette, and the height it reports never
-shrinks and stops at 560 px (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
+shrinks and stops at 700 px since view 1.10.0, 560 px before (the card scrolls past that); `e2e/session-app.spec.mjs` checks the reported heights, and
 fails on 1.1.0. The 1.1.0 suite runs on it unchanged (`client/src/__tests__/sessionWidget12.test.ts`).
 View 1.3.0 (served by /mcp/me since 0.1.163): `tests/session-app/session-widget-1.3.0.html`, URI
 `ui://academy/session/1.3.0`, SHA-256 `27e22946fa6f621da21b2de18470e2e68dc6bb1ab592481cc04c66f2c5d28f30` (41,516 B raw,
@@ -76,7 +76,11 @@ View 1.9.0 (served by /mcp/me from the first release that carries it): `tests/se
 all again, a start of the same course with `filter: "all"`. A refusal of that start is the generic one, and a session
 that starts clears the offer.
 The 1.8.0 cases and four 1.9.0 cases run on it (`client/src/__tests__/sessionWidget19.test.ts`).
-The harness and `tests/session-app-harness.test.mjs` serve and pin 1.9.0; 1.2.0 to 1.8.0 stay pinned in their files.
+View 1.10.0 (served by /mcp/me from the first release that carries it): `tests/session-app/session-widget-1.10.0.html`,
+URI `ui://academy/session/1.10.0`, SHA-256 `e9876133bec6a82916c6bd90ab39fa683f17accef6cfb4e8bcfaf7f9a4c2b71c` (45,724 B raw,
+11,107 B gzip; raw budget 46,080 B, gzip budget unchanged). It is 1.9.0 with one change: the count and Next of an
+answered question are one footer stuck to the bottom of the card, and the card may report up to 700 px, not 560.
+The harness and `tests/session-app-harness.test.mjs` serve and pin 1.10.0; 1.2.0 to 1.9.0 stay pinned in their files.
 Harness: `tests/session-app/session-harness.mjs`, synthetic fixtures only (D3), submit marked
 `_meta.ui.visibility: ["app"]`, never imported by production code (static check in
 `tests/session-app-production-unchanged.test.mjs`).

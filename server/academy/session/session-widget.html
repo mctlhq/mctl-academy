@@ -30,6 +30,7 @@
         color-scheme: dark;
       }
       html {
+        scroll-padding-bottom: 64px;
         scrollbar-gutter: stable;
         scrollbar-width: thin;
         scrollbar-color: var(--muted) transparent;
@@ -167,6 +168,14 @@
         flex-wrap: wrap;
         gap: 8px;
       }
+      .foot {
+        position: sticky;
+        bottom: 0;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        background: var(--surface);
+      }
       button {
         min-height: 44px;
         min-width: 44px;
@@ -213,7 +222,7 @@
         const SITE = "https://academy.mctl.ai/";
         const PROTOCOL = "2026-01-26";
         const CALL_TIMEOUT_MS = 30000;
-        const MAX_HEIGHT = 560;
+        const MAX_HEIGHT = 700;
         const INIT_TIMEOUT_MS = 10000;
         const RESULT_WAIT_MS = 10000;
         const ANSWERABLE = "ai.mctl.academy/answerable";
@@ -1014,9 +1023,13 @@
               );
             }
           }
-          nodes.push(element("p", progress(snap), "muted"));
           const done = snap.status === "finished";
-          nodes.push(actions(button(done ? "See summary" : "Next", next, false, true)));
+          const foot = actions(
+            element("p", progress(snap), "muted"),
+            button(done ? "See summary" : "Next", next, false, true),
+          );
+          foot.classList.add("foot");
+          nodes.push(foot);
           return nodes;
         }
 
@@ -1199,7 +1212,7 @@
 
         request("ui/initialize", {
           protocolVersion: PROTOCOL,
-          appInfo: { name: "mctl-academy-session", version: "1.9.0" },
+          appInfo: { name: "mctl-academy-session", version: "1.10.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
         }).then(
           (result) => {

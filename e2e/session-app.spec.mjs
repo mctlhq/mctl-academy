@@ -248,7 +248,7 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
       expect(rows.rows[0].n).toBe(2);
     });
 
-    test("the card height the host is told never shrinks and stops at the ceiling (view 1.2.0)", async ({
+    test("the card height the host is told never shrinks and stops at the ceiling (views 1.2.0, 1.10.0)", async ({
       page,
     }) => {
       const c = await card(page, { era });
@@ -266,10 +266,12 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
         .map((m) => m.params.height);
       expect(heights.length).toBeGreaterThan(1);
       for (let i = 1; i < heights.length; i += 1) expect(heights[i]).toBeGreaterThanOrEqual(heights[i - 1]);
-      expect(Math.max(...heights)).toBeLessThanOrEqual(560);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(700);
     });
 
-    test("a card taller than the ceiling reports exactly 560 and scrolls (view 1.2.0)", async ({ page }) => {
+    test("a card reports its height up to 700, and Next stays in sight in a shorter one (view 1.10.0)", async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       const c = await card(page, { era });
       await c.mount();
@@ -286,16 +288,16 @@ for (const era of /** @type {const} */ (["legacy", "modern"])) {
             .map((m) => m.params.height)
             .at(-1),
         )
-        .toBe(560);
-      // A host that applies the reported height: the last action is reached by scrolling the card.
+        .toBe(Math.min(natural, 700));
+      // A host that gives less than the card asks for: the last action is stuck to the bottom, no scrolling needed.
       await page.evaluate(() => {
-        document.getElementById("card").style.height = "560px";
+        document.getElementById("card").style.height = "400px";
       });
       const last = c.frame.locator("button", { hasText: /^(Next|See summary)$/ });
-      await expect(last).not.toBeInViewport();
-      await last.scrollIntoViewIfNeeded();
-      await expect(last).toBeInViewport();
-      expect(await c.frame.locator("main").evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect(last).toBeInViewport({ ratio: 1 });
+      expect(
+        await c.frame.locator("main").evaluate((m) => m.scrollHeight - window.innerHeight),
+      ).toBeGreaterThan(0);
       const widths = (await c.log())
         .filter((m) => m.method === "ui/notifications/size-changed")
         .map((m) => m.params.width);
