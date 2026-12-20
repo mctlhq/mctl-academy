@@ -40,8 +40,10 @@ Eight tools, each with a top-level `title`. Five are annotated read-only and
 idempotent. The three practice writes are not read-only, are visible to the
 practice card only (`_meta.ui.visibility: ["app"]`), need the
 `academy:practice.write` scope with the learner's separate consent, and
-`academy_submit_answer` also needs a receipt from the card's view, so the model
-cannot answer for the learner. `academy_finish_session` carries
+`academy_submit_answer` also needs a receipt from the card's view. Neither
+proves that a person chose the answer: visibility is a request to the host, and
+Academy cannot tell whether the learner or the app answered.
+`academy_finish_session` carries
 `destructiveHint: true` (it ends the session). The portal still suggests
 `annotations.title` on each; that is a suggestion, not a blocker.
 
@@ -72,13 +74,13 @@ writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 
 > Practice MCTL Academy questions in chat and see your progress: solved questions, open mistakes and a study plan per exam domain.
 
-**Description** (max 2,000; this text is 1,974 characters):
+**Description** (max 2,000; this text is 1,964 characters):
 
 > MCTL Academy is a free, English-first practice site for agentic AI and AI infrastructure certification exams. Its question banks are written from public product documentation, each question cites its source, and courses with enough questions offer timed mock exams.
 >
 > This connector brings your Academy practice into Claude. Ask how you are doing in a course and Claude reads the counts behind your account: questions solved correctly, open mistakes and questions not yet answered, overall and for each exam domain. The answer comes with an interactive card: a bar per domain, the domain to work on next, a study plan ordered by what needs attention, and a list of all courses you can switch between without leaving the chat.
 >
-> You can also practice in chat, in any course. Ask for a practice session and Claude opens a session card: Start practice shows a question, you choose an option and check it, and the card shows whether you were right, with the explanation and its sources. Each answer you choose in the card is recorded in your Academy progress, as on the website. Claude cannot answer for you: an answer is recorded only when you choose it in the card. Mock exams stay on academy.mctl.ai.
+> You can also practice in chat, in any course. Ask for a practice session and Claude opens a session card: Start practice shows a question, you choose an option and check it, and the card shows whether you were right, with the explanation and its sources. Each answer you choose in the card is recorded in your Academy progress, as on the website. The card records answers; Academy cannot tell whether you or the app chose one. Mock exams stay on academy.mctl.ai.
 >
 > It also lists the courses and describes any of them: exam domains with their weights, published question counts, and the mock exam's size and time limit.
 >
@@ -122,7 +124,7 @@ the public listing does not.
 
 - **Reads or writes:**
 
-  > Reads and writes: the writes start, answer and end practice sessions, and only from the learner's choices in the session card.
+  > Reads and writes: the writes start, answer and end practice sessions. They are offered to the session card, not to the model.
 
   Mock exams stay on the website.
 
