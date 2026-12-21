@@ -616,3 +616,17 @@ export function stalePinnedQuestions(contentDir) {
     .sort()
     .map((id) => ({ source_id: id, question_ids: [...bySource.get(id)].sort() }));
 }
+
+/**
+ * The block the docs hosts prepend to their Markdown twins to tell AI agents
+ * how to search the site: front matter whose only top-level key is `agent`.
+ * It is not part of the document, so it is neither hashed nor snapshotted.
+ * Deliberately narrow: only at the very start, and only indented lines under
+ * `agent:`. Any other front matter, or one with a sibling key, stays in the
+ * text and so still shows up as drift.
+ */
+const AGENT_FRONT_MATTER = /^---\nagent:\n(?:[ \t]+[^\n]*\n)+---\n\n*/;
+
+export function stripAgentFrontMatter(text) {
+  return text.replace(AGENT_FRONT_MATTER, "");
+}

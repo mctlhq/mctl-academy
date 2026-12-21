@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { checkSources, fetchSource, GONE_STATUSES } from "../scripts/capture-source.mjs";
-import { movedTo } from "../scripts/lib/content-model.mjs";
+import { movedTo, stripAgentFrontMatter } from "../scripts/lib/content-model.mjs";
+import { fetchText } from "../scripts/discover-docs.mjs";
 import { sha256 } from "../scripts/lib/snapshot-store.mjs";
 import { parseDriftReport, umbrellaBody } from "../scripts/drift-intake.mjs";
 
@@ -234,5 +235,38 @@ test("capture refuses a page whose URL now redirects to a different page", async
     assert.equal(await fetchSource(from, { verifyPin: false }), "body");
   } finally {
     globalThis.fetch = real;
+  }
+});
+
+const AGENT_BLOCK = "---\nagent:\n  instructions: Use this search API.\n  method: GET\n---\n\n";
+
+async function withPage(url, body, run) {
+  const original = globalThis.fetch;
+  globalThis.fetch = /** @type {any} */ (
+    async () => ({ ok: true, status: 200, url, text: async () => body })
+  );
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test("both fetchers drop the host's agent front matter", async () => {
+  const url = "https://docs.nebius.com/observability/alerts.md";
+  for (const fetcher of [fetchSource, fetchText]) {
+    assert.equal(await withPage(url, `${AGENT_BLOCK}# Page\n`, () => fetcher(url)), "# Page\n");
+  }
+});
+
+test("anything else that looks like front matter stays part of the document", () => {
+  for (const text of [
+    "---\ntitle: Page\n---\n\n# Page\n",
+    "---\nagent:\n  method: GET\ntitle: Page\n---\n\n# Page\n",
+    "---\ntitle: Page\nagent:\n  method: GET\n---\n\n# Page\n",
+    `# Page\n\n${AGENT_BLOCK}`,
+    "---\nagent:\n  method: GET\n\n# Page\n",
+  ]) {
+    assert.equal(stripAgentFrontMatter(text), text);
   }
 });
