@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.184](https://github.com/mctlhq/mctl-academy/compare/0.1.183...0.1.184) (2026-12-21)
+
+
+### Features
+
+* **web:** use the shared document template on the public pages ([4dccb12](https://github.com/mctlhq/mctl-academy/commit/4dccb1269e3255d7da6c3ad78e095d1ca238abcd))
+* **web:** use the shared document template on the public pages ([4d0898d](https://github.com/mctlhq/mctl-academy/commit/4d0898d42d0b9feb81c02bebbf79c3392d581af6))
+
+
+### Bug Fixes
+
+* **content:** keep the 25 pilot entries that are not actually drifted ([6be690e](https://github.com/mctlhq/mctl-academy/commit/6be690e6cd82a877165a0e2f50caff3faa43465d))
+* **content:** unlist the drifted questions from the MCP pilot ([0df979f](https://github.com/mctlhq/mctl-academy/commit/0df979f01d1679a0c25cb4c3aedec272b782cc71))
+* **content:** unlist the five drifted questions from the MCP pilot ([fd16c92](https://github.com/mctlhq/mctl-academy/commit/fd16c921ffa756287558f9307eae4ff46a098517))
+* **web:** keep the guide steps readable beside the test prompt ([bfcd6f6](https://github.com/mctlhq/mctl-academy/commit/bfcd6f6cbd58ef8166ea4adc801c4365dedc2ae3))
+
 ## [0.1.183](https://github.com/mctlhq/mctl-academy/compare/0.1.182...0.1.183) (2026-12-20)
 
 
