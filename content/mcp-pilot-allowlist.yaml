@@ -10,10 +10,6 @@ course: agentic-ai-builder
 questions:
   - id: q-3f7e821d6b04
     disclosure: sha256:9132e0ea90abb5ab7ee7429d9b198994442553d715829763c37d7919b25830cd
-  - id: q-5e8a2c91f06d
-    disclosure: sha256:ff25e19827518f7498eeb800bc1fb8c504d70f61bc3b8a6353797ef12a061536
-  - id: q-7b2d9f4a1c63
-    disclosure: sha256:940cc817964ed3b5c3384c0b920d28d401df729be9a980b8082465fe0ed57346
   - id: q-8b2e5f1a9c34
     disclosure: sha256:326150d97fafcfd8d718791e2c5ff0a2ade6973b2aec28c65432971178cf0e96
   - id: q-a83c5e2f9b17
@@ -26,10 +22,6 @@ questions:
     disclosure: sha256:753558da0112b1c38056e24db324b0844c76f6e08d1370debf6aa5edd3366e00
   - id: q-c9e5a2f8d164
     disclosure: sha256:56b8b09f5950ae7439583a2a71b90cba480aa11598db42b16a60849eb44d0146
-  - id: q-cc01a1b2c3d4
-    disclosure: sha256:1848f991dda9ed762d802d30b25c74ca1ea1c8b852667ec1fafc55c11fec97a4
-  - id: q-cc02b2c3d4e5
-    disclosure: sha256:32fdce1dc101749fed3e31bef07bf8cda582374704b43c0f71b745f2b8048352
   - id: q-cs02a5b6c7d8
     disclosure: sha256:c673810719cdd200122785aac52b7aa284760428d9ebe99fcf5aa2d9801d80a2
   - id: q-de02b2c3d4e5
@@ -54,8 +46,6 @@ questions:
     disclosure: sha256:a1ef7c195956a82cb2e4932729d23857e97163c5eed77fb2fd7ace0e8201bd7b
   - id: q-pf07b5c6d7e8
     disclosure: sha256:4e8911256f52e215685c0c7c2029ea908a7fc306c3ce1eb7bec9f8477a332788
-  - id: q-pf11f0a1b2c3
-    disclosure: sha256:25531cec307578d5a8f40847865ee0022b2910b59bd5335b73106dee8ea57bcf
   - id: q-pf12a1b2c3d4
     disclosure: sha256:6db67ed018b2622269e42f2af27b7a4f715c82342424f1b65dba93b3fa8b362d
   - id: q-rl01d7e8f9a0
