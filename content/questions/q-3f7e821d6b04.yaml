@@ -1,11 +1,12 @@
 schema_version: 1
 id: q-3f7e821d6b04
-status: published
+status: needs_review
 domain: domain-3
 objective: domain-3/data-lab
 stem: A team wants to build a training dataset from the chat completions their
-  application has already generated through the API. According to the Data Lab
-  overview, how does that data become available for dataset preparation?
+  application has already generated through the API. Zero Data Retention is
+  not enabled. According to the Data Lab overview, how does that data become
+  available for dataset preparation?
 options:
   - id: a
     text: Each completion must be re-sent to a dedicated dataset-building endpoint
@@ -36,8 +37,8 @@ options:
       collected inference logs.
 evidence:
   - source_id: src-recovery-data-lab
-    excerpt: "**Inference Logs:** automatically collected chat completions generated
-      via API or Playground"
+    excerpt: automatically collected chat completions generated via API or
+      Playground (unless Zero Data Retention is enabled).
     source_sha256: 52a3b1ecbbec34b921d9103a1cf15046b3328a14c363a76233dfbbe915b48c75
   - source_id: src-recovery-data-lab
     excerpt: "**Filtered Datasets:** datasets created from inference logs using sql
@@ -48,10 +49,6 @@ evidence:
       or create datasets from inference logs
     source_sha256: 52a3b1ecbbec34b921d9103a1cf15046b3328a14c363a76233dfbbe915b48c75
 authored:
-  by: agent:glm-author
-  at: 2026-09-13T05:17:47Z
+  by: agent:dot
+  at: 2026-12-15T12:08:00Z
 course_id: agentic-ai-builder
-reviewed:
-  by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: 72859aada9495e918698e81dbe563e403c9c83caa350fc298d25d4d8816f11ae
