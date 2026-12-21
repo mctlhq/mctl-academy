@@ -123,35 +123,100 @@ export function classifyMarkdownPath(path, catalog) {
 }
 
 /**
- * Whether an Accept header asks for Markdown: a `text/markdown` entry whose
- * q is not zero. Wildcards do not count; a browser's Accept never names it.
+ * Splits a header value on `separator`, except inside a quoted string (RFC
+ * 9110 quoted-string, with backslash escapes): a comma or a semicolon in a
+ * parameter's quoted value does not start a new entry.
+ */
+function splitOutsideQuotes(value, separator) {
+  const parts = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (quoted && ch === "\\") {
+      current += ch + (value[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (ch === '"') quoted = !quoted;
+    if (ch === separator && !quoted) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
+/**
+ * Whether an Accept header asks for Markdown: an entry whose media range is
+ * exactly `text/markdown` (any case) and whose q, wherever it stands among the
+ * parameters, is a number above zero. A q that cannot be read refuses.
+ * Wildcards do not count; a browser's Accept never names text/markdown.
  */
 export function acceptsMarkdown(accept) {
   if (typeof accept !== "string") return false;
-  return accept.split(",").some((entry) => {
-    const [type, ...params] = entry.split(";").map((part) => part.trim().toLowerCase());
-    if (type !== "text/markdown") return false;
-    const q = params.find((p) => p.startsWith("q="));
-    return q === undefined || Number(q.slice(2)) > 0;
+  return splitOutsideQuotes(accept, ",").some((entry) => {
+    const [range, ...params] = splitOutsideQuotes(entry, ";").map((part) => part.trim());
+    if (range.toLowerCase() !== "text/markdown") return false;
+    return params.every((param) => {
+      const eq = param.indexOf("=");
+      if (eq === -1 || param.slice(0, eq).trim().toLowerCase() !== "q") return true;
+      const raw = param.slice(eq + 1).trim();
+      return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(raw) && Number(raw) > 0;
+    });
   });
 }
 
-/** Text as Markdown shows it: punctuation that would start markup is escaped, and the text is one line. */
-function text(value) {
+/**
+ * Text as Markdown shows it, inline: whitespace collapsed to single spaces
+ * (kept at the ends, so fragments joined around a link or a code span keep
+ * their spaces), and punctuation that would start markup escaped -- `<`
+ * included, so no text can become raw HTML.
+ */
+function inline(value) {
   return String(value)
     .replace(/\s+/g, " ")
-    .trim()
     .replace(/[\\`*_[\]<>|]/g, "\\$&");
 }
 
-function absolute(href) {
-  return href.startsWith("/") ? `${SITE_ORIGIN}${href}` : href;
+/** One whole piece of text: inline, then trimmed. */
+const text = (value) => inline(value).trim();
+
+/**
+ * A link target the copy may carry: http(s), mailto, or a site path (made
+ * absolute). Anything else (`//host`, `javascript:`, `data:`) is refused, and
+ * spaces and parentheses are encoded so the target cannot end the link early.
+ */
+export function linkTarget(href) {
+  const value = String(href);
+  let url;
+  if (value.startsWith("/") && !value.startsWith("//")) url = `${SITE_ORIGIN}${value}`;
+  else if (/^(?:https?:\/\/|mailto:)/i.test(value)) url = value;
+  else throw new Error(`markdown copy: a link to ${value} is not http(s), mailto or a site path`);
+  return url.replace(/[\s()<>]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
 }
 
-const link = (label, href) => `[${text(label)}](${absolute(href)})`;
-const code = (value) => `\`${String(value)}\``;
+const link = (label, href) => `[${text(label)}](${linkTarget(href)})`;
+
+/** A code span fenced with one backtick more than the longest run inside it. */
+export function code(value) {
+  const body = String(value).replace(/\s+/g, " ");
+  const longest = Math.max(0, ...(body.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  const pad = body.startsWith("`") || body.endsWith("`") ? " " : "";
+  return `${fence}${pad}${body}${pad}${fence}`;
+}
 const list = (items) => items.map((item) => `- ${item}`).join("\n");
 const HOME_LINK = link("mctl academy home", "/");
+
+function unreadableMock(course, field, value) {
+  return new Error(
+    `markdown copy: the mock ${field} of course ${course.id} could not be read: ${String(value)} (${typeof value})`,
+  );
+}
 
 function unreadable(course, field) {
   return new Error(
@@ -219,14 +284,26 @@ function coursePage(course, catalog) {
       `${link("Start practice", "/practice")}`,
     );
   }
+  // The course page reads the mock block whole (CourseView.vue): a block that
+  // cannot be read fails the copy, never turns into "no domains".
   const mock = course.mock;
-  const domains = Array.isArray(mock?.domains) ? mock.domains : [];
-  if (
-    count !== null &&
-    Number.isInteger(mock?.questionCount) &&
-    Number.isInteger(mock?.timeLimitMinutes) &&
-    mock.questionCount > 0
-  ) {
+  if (!mock || typeof mock !== "object") throw unreadable(course, "mock");
+  if (!Array.isArray(mock.domains)) throw unreadableMock(course, "domains", mock.domains);
+  const domains = mock.domains;
+  for (const d of domains) {
+    if (typeof d?.title !== "string" || !d.title.trim())
+      throw unreadableMock(course, "domain title", d?.title);
+    if (typeof d.weight !== "number" || !Number.isFinite(d.weight)) {
+      throw unreadableMock(course, `weight of ${d.title}`, d.weight);
+    }
+  }
+  if (count !== null) {
+    for (const field of ["questionCount", "timeLimitMinutes"]) {
+      if (!Number.isInteger(mock[field]) || mock[field] <= 0)
+        throw unreadableMock(course, field, mock[field]);
+    }
+  }
+  if (count !== null) {
     blocks.push(
       "## Mock exam",
       `A timed ${mock.timeLimitMinutes}-minute run with ${mock.questionCount} questions, ` +
@@ -235,7 +312,7 @@ function coursePage(course, catalog) {
   }
   if (domains.length > 0) {
     const items = domains.map((d) => {
-      const weight = typeof d.weight === "number" ? ` (${d.weight}%)` : "";
+      const weight = ` (${d.weight}%)`;
       const quota = Number.isInteger(d.mockQuestions) ? `. Mock exam: ${d.mockQuestions} questions.` : "";
       const objectives = (d.objectives ?? []).map((o) => `  - ${text(o.title)}`);
       return [`- ${text(d.title)}${weight}${quota}`, ...objectives].join("\n");
@@ -282,12 +359,13 @@ function mcpGuidePage(now) {
 function policySpans(spans) {
   return spans
     .map((span) => {
-      if (span.kind === "text") return text(span.text);
+      if (span.kind === "text") return inline(span.text);
       if (span.kind === "strong") return `**${text(span.text)}**`;
       if (span.kind === "code") return code(span.text);
       throw new Error(`privacy policy: unknown inline kind "${span.kind}"`);
     })
-    .join("");
+    .join("")
+    .trim();
 }
 
 /** PRIVACY.md as the page shows it, block for block (client/src/seo/privacyPolicy.mjs). */
@@ -320,7 +398,10 @@ function privacyPage() {
 
 function supportPage() {
   const paragraph = (parts) =>
-    parts.map((part) => (typeof part === "string" ? text(part) : link(part.text, part.href))).join("");
+    parts
+      .map((part) => (typeof part === "string" ? inline(part) : link(part.text, part.href)))
+      .join("")
+      .trim();
   return [
     `# ${text(SUPPORT_TITLE)}`,
     text(SUPPORT_LEAD),

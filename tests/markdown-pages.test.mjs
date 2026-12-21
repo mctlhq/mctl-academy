@@ -12,6 +12,8 @@ import {
   MARKDOWN_STATIC_PATHS,
   acceptsMarkdown,
   buildMarkdownPage,
+  code,
+  linkTarget,
   markdownBody,
   markdownPathOf,
 } from "../server/markdown-pages.mjs";
@@ -31,7 +33,9 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const catalog = loadCourseCatalog();
 
 /** The regex readers strip before hashing a page (mctlhq/mctl-academy#975). */
-const AGENT_FRONT_MATTER = /^---\nagent:\n(?:[ \t]+[^\n]*\n)+---\n\n*/;
+// The same language as the spec's `(?:[ \t]+[^\n]*\n)+` without its
+// ambiguous repetition, which CodeQL reports as a ReDoS risk (js/redos).
+const AGENT_FRONT_MATTER = /^---\nagent:\n(?:[ \t][^\n]*\n)+---\n\n*/;
 
 /** The block, exactly as agreed for this site. Changing it is changing an endpoint. */
 const EXPECTED_BLOCK = `---
@@ -197,10 +201,31 @@ describe("serving", () => {
       "TEXT/MARKDOWN",
       "text/html;q=0.9, text/markdown",
       "text/markdown;q=0.1",
+      "text/markdown; charset=utf-8; q=1",
+      'text/html;profile="a,b", text/markdown',
+      " text/markdown ;q=0.5",
     ]) {
       assert.equal(acceptsMarkdown(yes), true, yes);
     }
-    for (const no of [undefined, "", "*/*", "text/*", "text/html", "text/markdown;q=0", "text/markdownx"]) {
+    for (const no of [
+      undefined,
+      "",
+      "*/*",
+      "text/*",
+      "text/html",
+      "text/markdown;q=0",
+      "text/markdown;q=0.000",
+      "text/markdown; charset=utf-8; q=0",
+      "text/markdown;q=abc",
+      "text/markdown;q=2",
+      "text/markdownx",
+      "text/markdown-extra",
+      "xtext/markdown",
+      // A quoted parameter value is not an entry of the list.
+      'text/html;profile="a,text/markdown,b"',
+      'text/html;profile="a\\",text/markdown"',
+      'text/html;p="x;q=1, text/markdown"',
+    ]) {
       assert.equal(acceptsMarkdown(no), false, String(no));
     }
   });
@@ -280,6 +305,72 @@ describe("made from the same sources as the HTML", () => {
       /could not be read/,
     );
     assert.match(buildMarkdownPage(page({ ...first, available: false }), catalog), /Coming soon\./);
+    // A mock block that cannot be read is not a course with no domains.
+    for (const mock of [
+      undefined,
+      { ...first.mock, domains: undefined },
+      { ...first.mock, domains: "domain-1" },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], title: 7 }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], weight: undefined }] },
+      { ...first.mock, questionCount: undefined },
+      { ...first.mock, timeLimitMinutes: "60" },
+    ]) {
+      assert.throws(
+        () => buildMarkdownPage(page({ ...first, mock }), catalog),
+        /could not be read/,
+        JSON.stringify(mock)?.slice(0, 80),
+      );
+    }
+  });
+
+  test("text around links, emphasis and code keeps its spaces", () => {
+    const now = new Date();
+    const body = (path) => markdownBody(classifySpaPath(path, catalog), catalog, now);
+    assert.ok(
+      body("/support").includes(
+        "Open an issue in the project repository: [https://github.com/mctlhq/mctl-academy/issues](https://github.com/mctlhq/mctl-academy/issues). Issues are public",
+      ),
+    );
+    assert.ok(body("/support").includes("Setup steps are on the [Connect via MCP]("));
+    assert.ok(body("/privacy").includes("the minimal `read:user` GitHub scope"));
+    for (const path of pagePaths) {
+      // A word glued to a link, an emphasis or a code span, before or after it.
+      // Code spans are taken out first, so their own backticks are not read as text.
+      const glued = body(path)
+        .split("\n")
+        .map((line) => line.replace(/(`+)[^`]*?\1/g, "\u00a7").replace(/\]\([^)\s]*\)/g, "]\u00b6"))
+        .filter((line) =>
+          /[\p{L}\p{N}](?:\[|\u00a7)|(?:\u00a7|\u00b6)[\p{L}\p{N}]|[\p{L}\p{N}]\*\*[\p{L}]/u.test(line),
+        );
+      assert.deepEqual(glued, [], path);
+    }
+  });
+
+  test("links are http(s), mailto or site paths; code spans outlast the backticks inside", () => {
+    const copy = buildMarkdownPage({ kind: "page", path: "/mcp-guide" }, catalog, new Date());
+    for (const [, target] of copy.matchAll(/\]\(([^)]*)\)/g)) {
+      assert.match(target, /^(?:https?:\/\/|mailto:)/, target);
+    }
+    const course = (title) => ({ ...catalog[0], title, summary: "Plain <b>bold</b> text." });
+    const md = buildMarkdownPage({ kind: "course", course: course("A [bracket] title") }, catalog);
+    assert.ok(md.includes("# A \\[bracket\\] title"));
+    assert.ok(md.includes("Plain \\<b\\>bold\\</b\\> text."), "< in prose is escaped");
+    assert.equal(linkTarget("/practice"), `${SITE_ORIGIN}/practice`);
+    assert.equal(linkTarget("mailto:a@example.com"), "mailto:a@example.com");
+    assert.equal(linkTarget("https://example.com/a (b)"), "https://example.com/a%20%28b%29");
+    for (const bad of [
+      "//evil.example/x",
+      "javascript:alert(1)",
+      "JaVaScRiPt:x",
+      "data:text/html,x",
+      "vbscript:x",
+      "x",
+    ]) {
+      assert.throws(() => linkTarget(bad), /not http\(s\), mailto or a site path/, bad);
+    }
+    assert.equal(code("plain"), "`plain`");
+    assert.equal(code("a `b` c"), "``a `b` c``");
+    assert.equal(code("``x"), "``` ``x ```");
   });
 });
 
