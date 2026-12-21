@@ -82,6 +82,24 @@ if [ "$robots" != 'noindex' ]; then
 else
   echo "ok   GET /llms.txt X-Robots-Tag -> $robots"
 fi
+# The Markdown copies (server/markdown-pages.mjs) get their type from the
+# route in the same way, on the page's .md address and on the page itself
+# when asked for text/markdown; an unknown copy is a 404, not the SPA.
+expect 8080 GET /index.md 200
+expect 8080 GET /no-such-page.md 404
+for spec in "/index.md|" "/practice|text/markdown"; do
+  path=${spec%%|*}
+  accept=${spec#*|}
+  headers=()
+  if [ -n "$accept" ]; then headers=(-H "Accept: $accept"); fi
+  ctype=$(curl -s -o /dev/null -w '%{content_type}' "${headers[@]}" "http://localhost:8080$path" || true)
+  if [ "$ctype" != 'text/markdown; charset=utf-8' ]; then
+    echo "FAIL GET $path (Accept: ${accept:-default}) content type: ${ctype:-none}" >&2
+    fail=1
+  else
+    echo "ok   GET $path (Accept: ${accept:-default}) content type -> $ctype"
+  fi
+done
 for m in GET POST; do expect 8080 "$m" /mcp 404; done
 for p in /mcp/me /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp \
   /.well-known/oauth-authorization-server /api/auth/oauth2/authorize /api/auth/oauth2/token; do

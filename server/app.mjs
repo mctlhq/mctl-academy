@@ -38,8 +38,17 @@ import {
   applySecurityHeaders,
   applySecurityHeadersToResponse,
 } from "./middleware/security-headers.mjs";
-import { NOINDEX_ROBOTS_TAG, createSpaHandler, loadCourseCatalog } from "./spa.mjs";
+import { NOINDEX_ROBOTS_TAG, classifySpaPath, createSpaHandler, loadCourseCatalog } from "./spa.mjs";
 import { LLMS_TXT_CONTENT_TYPE, LLMS_TXT_PATH, buildLlmsTxt } from "./llms-txt.mjs";
+import {
+  MARKDOWN_CONTENT_TYPE,
+  MARKDOWN_DESCRIBEDBY_LINK,
+  acceptsMarkdown,
+  buildMarkdownPage,
+  classifyMarkdownPath,
+  markdownPagePath,
+  markdownPathOf,
+} from "./markdown-pages.mjs";
 import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
 import { loadAcademyCatalog } from "./academy/catalog.mjs";
@@ -642,6 +651,49 @@ app.get(LLMS_TXT_PATH, (c) =>
     "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
   }),
 );
+
+// Markdown copies of the public pages for AI agents (server/markdown-pages.mjs),
+// built per request from the catalog loaded at boot, like /llms.txt.
+// Registered before the static middleware and the SPA handler, so a .md path
+// is answered here and nowhere else: a copy, or a real 404 -- never a file of
+// that name in client/dist and never the SPA document. The page URL itself
+// answers with the copy when the request asks for text/markdown, and its HTML
+// names the copy in a Link header; both vary on Accept.
+//
+// The Content-Type is given explicitly for the reason the /llms.txt route
+// gives. No Cache-Control is set, as for /llms.txt.
+const markdownHeaders = (vary) => ({
+  "Content-Type": MARKDOWN_CONTENT_TYPE,
+  "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+  Link: MARKDOWN_DESCRIBEDBY_LINK,
+  ...(vary ? { Vary: "Accept" } : {}),
+});
+app.get("/*", async (c, next) => {
+  const path = c.req.path;
+  if (path.endsWith(".md")) {
+    const page = classifyMarkdownPath(path, courseCatalog);
+    if (!page) {
+      return c.text("Not found", 404, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": NOINDEX_ROBOTS_TAG,
+      });
+    }
+    return c.text(buildMarkdownPage(page, courseCatalog), 200, markdownHeaders(false));
+  }
+  const page = classifySpaPath(path, courseCatalog);
+  const pagePath = markdownPagePath(page);
+  if (pagePath === null) return next();
+  if (acceptsMarkdown(c.req.header("accept"))) {
+    return c.text(buildMarkdownPage(page, courseCatalog), 200, markdownHeaders(true));
+  }
+  await next();
+  if (c.res.status === 200 && /^text\/html\b/i.test(c.res.headers.get("content-type") ?? "")) {
+    c.header("Vary", "Accept", { append: true });
+    c.header("Link", `<${markdownPathOf(pagePath)}>; rel="alternate"; type="text/markdown"`, {
+      append: true,
+    });
+  }
+});
 
 // OpenAI checks this origin directly. Keep the exact configured bytes and
 // avoid caching an old challenge or a 404 while the domain is being verified.
