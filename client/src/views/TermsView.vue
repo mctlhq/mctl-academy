@@ -9,9 +9,9 @@ onUnmounted(() => restoreHeadMeta(saved));
 </script>
 
 <template>
-  <article class="terms page-shell">
+  <article class="mx-doc page-shell">
     <h1>{{ TERMS_TITLE }}</h1>
-    <p>{{ TERMS_LEAD }}</p>
+    <p class="mx-hero-lead">{{ TERMS_LEAD }}</p>
     <section v-for="section in TERMS_SECTIONS" :key="section.heading">
       <h2>{{ section.heading }}</h2>
       <p>{{ section.body }}</p>
@@ -22,15 +22,3 @@ onUnmounted(() => restoreHeadMeta(saved));
     </p>
   </article>
 </template>
-
-<style scoped>
-.terms {
-  line-height: 1.6;
-}
-.terms h2 {
-  margin: 2rem 0 0.75rem;
-}
-.terms p {
-  max-width: 72ch;
-}
-</style>

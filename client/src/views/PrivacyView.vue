@@ -35,7 +35,7 @@ function sectionHeadingId(index: number): string | undefined {
 </script>
 
 <template>
-  <article class="privacy page-shell" data-testid="privacy-policy">
+  <article class="mx-doc page-shell" data-testid="privacy-policy">
     <template v-for="(block, index) in PRIVACY_POLICY" :key="index">
       <component :is="`h${block.level}`" v-if="block.type === 'heading'" :id="headingId(index)">
         <PolicyText :spans="block.content" />
@@ -46,7 +46,7 @@ function sectionHeadingId(index: number): string | undefined {
       </ul>
       <div
         v-else-if="block.type === 'table'"
-        class="privacy-table"
+        class="mx-table"
         role="region"
         tabindex="0"
         :aria-labelledby="sectionHeadingId(index)"
@@ -67,55 +67,3 @@ function sectionHeadingId(index: number): string | undefined {
     </template>
   </article>
 </template>
-
-<style scoped>
-.privacy {
-  line-height: 1.6;
-}
-.privacy h1 {
-  margin: 0 0 1rem;
-}
-.privacy h2 {
-  margin: 2.25rem 0 0.75rem;
-}
-.privacy p,
-.privacy ul {
-  max-width: 72ch;
-  margin: 0 0 1rem;
-}
-.privacy ul {
-  padding-left: 1.25rem;
-}
-.privacy li + li {
-  margin-top: 0.5rem;
-}
-.privacy-table {
-  margin: 0 0 1rem;
-  /* The table keeps a readable column width and scrolls here, so the page
-     itself never scrolls sideways. */
-  overflow-x: auto;
-}
-.privacy-table:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.privacy-table table {
-  width: 100%;
-  min-width: 46rem;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-.privacy-table th,
-.privacy-table td {
-  /* Keeps a short column (Source) from being squeezed to a word per line. */
-  min-width: 10rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--surface-line);
-  text-align: left;
-  vertical-align: top;
-}
-.privacy-table th {
-  color: var(--surface-fg-muted);
-}
-</style>
