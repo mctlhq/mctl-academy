@@ -622,10 +622,12 @@ export function stalePinnedQuestions(contentDir) {
  * how to search the site: front matter whose only top-level key is `agent`.
  * It is not part of the document, so it is neither hashed nor snapshotted.
  * Deliberately narrow: only at the very start, and only indented lines under
- * `agent:`. Any other front matter, or one with a sibling key, stays in the
- * text and so still shows up as drift.
+ * `agent:`, and at most the one blank line that separates the block from the
+ * page. Any other front matter, or one with a sibling key, stays in the text
+ * and so still shows up as drift. Applied to every allowlisted host: the shape
+ * decides, not the URL.
  */
-const AGENT_FRONT_MATTER = /^---\nagent:\n(?:[ \t]+[^\n]*\n)+---\n\n*/;
+const AGENT_FRONT_MATTER = /^---\r?\nagent:\r?\n(?:[ \t][^\n]*\n)+---\r?\n(?:\r?\n)?/;
 
 export function stripAgentFrontMatter(text) {
   return text.replace(AGENT_FRONT_MATTER, "");

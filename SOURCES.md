@@ -166,7 +166,8 @@ A docs host may prepend a front matter block for AI agents (only an `agent:`
 key, with instructions for searching the site). Capture, the drift check and
 discovery drop that block before hashing: it is not part of the document, it is
 not stored in new snapshots, and adding or editing it is not drift. Any other
-change to the page, including other front matter, still is.
+change to the page, including other front matter, still is. The rule depends on
+the block's shape, not on the host, and takes at most one blank line with it.
 
 ## Evidence records
 

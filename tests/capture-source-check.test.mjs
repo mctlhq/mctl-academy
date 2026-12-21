@@ -270,3 +270,18 @@ test("anything else that looks like front matter stays part of the document", ()
     assert.equal(stripAgentFrontMatter(text), text);
   }
 });
+
+test("only the block and its one separating blank line are dropped", () => {
+  for (const page of ["# Page\n", "\n# Page\n", "\n\n# Page\n"]) {
+    assert.equal(stripAgentFrontMatter(AGENT_BLOCK + page), page);
+  }
+  const crlf = (text) => text.replaceAll("\n", "\r\n");
+  assert.equal(stripAgentFrontMatter(crlf(`${AGENT_BLOCK}# Page\n`)), crlf("# Page\n"));
+});
+
+test("an unterminated block of indented lines is matched in linear time", () => {
+  const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
+  const started = performance.now();
+  assert.equal(stripAgentFrontMatter(text), text);
+  assert.ok(performance.now() - started < 1000);
+});
