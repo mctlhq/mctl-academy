@@ -279,6 +279,11 @@ test("only the block and its one separating blank line are dropped", () => {
   assert.equal(stripAgentFrontMatter(crlf(`${AGENT_BLOCK}# Page\n`)), crlf("# Page\n"));
 });
 
+test("an empty line between fields under agent: is still the same block", () => {
+  const block = "---\nagent:\n  method: GET\n\n  endpoint: x\n---\n\n";
+  assert.equal(stripAgentFrontMatter(`${block}# Page\n`), "# Page\n");
+});
+
 test("an unterminated block of indented lines is matched in linear time", () => {
   const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
   const started = performance.now();
