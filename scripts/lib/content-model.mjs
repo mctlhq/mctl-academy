@@ -623,13 +623,15 @@ export function stalePinnedQuestions(contentDir) {
  * It is not part of the document, so it is neither hashed nor snapshotted.
  * Deliberately narrow: only at the very start, only when the YAML parser reads
  * the block without an error or warning as a single `agent` mapping, and at
- * most the one blank line that separates it from the page. A block that lost its
- * closing `---` would otherwise end at the page's first thematic break, with
- * headings read as YAML comments and indented lines as part of a value. So the
- * only indented lines are the fields the hosts send, two spaces deep and one
- * line each, and the closing `---` follows such a field (or a one-line
- * `agent:`) with nothing in between. Anything else stays in the text and so still shows up as drift. Applied to every allowlisted
- * host: the shape decides, not the URL.
+ * most the one blank line that separates it from the page.
+ *
+ * A block that lost its closing `---` would otherwise end at the page's first
+ * thematic break, with headings read as YAML comments and indented lines as
+ * part of a value. So the block is an `agent:` line followed only by the fields
+ * the hosts send, two spaces deep and one line each: no blank or comment line.
+ *
+ * Anything else stays in the text and so still shows up as drift. Applied to
+ * every allowlisted host: the shape decides, not the URL.
  */
 const LEADING_FRONT_MATTER = /^---\r?\n((?:[^\n]*\n)*?)---\r?\n(?:\r?\n)?/;
 const AGENT_FIELD = /^ {2}(?:instructions|endpoint|method|documentation):(?:[ \t]|$)/;
@@ -644,9 +646,8 @@ function isAgentOnlyMapping(yaml) {
   // The parser reads a lone CR as ordinary text, where YAML 1.2 has a line break.
   if (/\r(?!\n)/.test(yaml)) return false;
   const lines = yaml.split(/\r?\n/).slice(0, -1);
-  if (lines.some((line) => /^[ \t]+\S/.test(line) && !AGENT_FIELD.test(line))) return false;
-  const last = lines.at(-1) ?? "";
-  if (!AGENT_FIELD.test(last) && !last.startsWith("agent:")) return false;
+  const [opener = "", ...fields] = lines;
+  if (!opener.startsWith("agent:") || !fields.every((line) => AGENT_FIELD.test(line))) return false;
   try {
     const document = parseDocument(yaml);
     if (document.errors.length > 0 || document.warnings.length > 0) return false;

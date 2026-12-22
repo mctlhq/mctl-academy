@@ -279,9 +279,17 @@ test("only the block and its one separating blank line are dropped", () => {
   assert.equal(stripAgentFrontMatter(crlf(`${AGENT_BLOCK}# Page\n`)), crlf("# Page\n"));
 });
 
-test("an empty line between fields under agent: is still the same block", () => {
-  const block = "---\nagent:\n  method: GET\n\n  endpoint: x\n---\n\n";
-  assert.equal(stripAgentFrontMatter(`${block}# Page\n`), "# Page\n");
+test("a blank or comment line makes it a different block", () => {
+  for (const inner of [
+    "agent:\n  method: GET\n\n  endpoint: x",
+    "agent:\n  method: GET\n# Search API\n  endpoint: x",
+    "agent:\n  method: GET\n\n# Page\n  documentation: Setup guide",
+    "agent:\n  instructions: x\n\n# Page\n\n  method: GET",
+    "# Page\nagent:\n  method: GET",
+  ]) {
+    const page = `---\n${inner}\n---\n\nAfter the break.\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
 });
 
 test("a bare carriage return cannot carry a sibling key out of the hash", () => {
@@ -290,8 +298,6 @@ test("a bare carriage return cannot carry a sibling key out of the hash", () => 
 });
 
 test("the YAML parser decides what the block is", () => {
-  const commented = "---\nagent:\n  method: GET\n# Search API\n  endpoint: x\n---\n\n";
-  assert.equal(stripAgentFrontMatter(`${commented}# Page\n`), "# Page\n");
   for (const inner of ["\tmethod: GET", "  a: 1\nagent:\n  b: 2", "  just text"]) {
     const page = `---\nagent:\n${inner}\n---\n\n# Page\n`;
     assert.equal(stripAgentFrontMatter(page), page);
@@ -299,11 +305,7 @@ test("the YAML parser decides what the block is", () => {
 });
 
 test("the first line of the block is read as YAML too", () => {
-  for (const inner of [
-    "agent: # Search API\n  method: GET",
-    "# hint\nagent:\n  method: GET",
-    "agent: {method: GET}",
-  ]) {
+  for (const inner of ["agent: # Search API\n  method: GET", "agent: {method: GET}"]) {
     assert.equal(stripAgentFrontMatter(`---\n${inner}\n---\n\n# Page\n`), "# Page\n");
   }
   for (const inner of ["agent: {a: 1} # c\rtitle: Page", "agent:\n  a: 1\n...\ntitle: Page"]) {

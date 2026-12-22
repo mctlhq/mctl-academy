@@ -168,11 +168,11 @@ discovery drop that block before hashing: it is not part of the document, it is
 not stored in new snapshots, and adding or editing it is not drift. Any other
 change to the page, including other front matter, still is. The rule depends on
 what the block parses to as YAML and on its lines, not on the host, and takes at
-most one blank line with it. The indented lines must be the fields the hosts send
-(`instructions`, `endpoint`, `method`, `documentation`), each on one line two
-spaces deep, and the closing `---` must directly follow one of them or a one-line
-`agent:`. So a block that lost its closing `---` cannot carry page content out of
-the hash; a host that changes the block's shape shows up as drift.
+most one blank line with it. The block must be an `agent:` line followed only by
+the fields the hosts send (`instructions`, `endpoint`, `method`,
+`documentation`), each on one line two spaces deep, with no blank or comment
+line. So a block that lost its closing `---` cannot carry headings or prose out
+of the hash; a host that changes the block's shape shows up as drift.
 
 ## Evidence records
 
