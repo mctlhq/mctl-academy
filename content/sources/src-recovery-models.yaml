@@ -2,14 +2,14 @@ schema_version: 1
 id: src-recovery-models
 url: https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md
 title: List models API
-retrieved_at: 2026-12-07T18:26:50Z
-sha256: 11e3eb03d546124c15342b8dbd6b30e455895a421e80f6b41f00fb7912859d86
+retrieved_at: 2026-12-22T23:56:27Z
+sha256: 63d3d505219468bb9f90866074ab9e979c05e14bc6ceb4a54a49fa345f60fa34
 objectives:
   - domain-1/model-catalog
 snapshot:
   bucket: academy-source-snapshots
-  key: 11e3eb03d546124c15342b8dbd6b30e455895a421e80f6b41f00fb7912859d86
-status: drifted
+  key: 63d3d505219468bb9f90866074ab9e979c05e14bc6ceb4a54a49fa345f60fa34
+status: current
 versions:
   - 5fa7decba80dd0a117fa5d218eb69fc963ff207856d15cda01c089666b009eae
   - f43c029bbe5c6073b957876a6ef9258d7056aae92cdb294ccd64eda317c141f1
@@ -19,3 +19,4 @@ versions:
   - 6c4ea439fb9a7b7ec77841237a192be1d41d6ac7962a96177a1ecb9dd6aa2862
   - db88401f35bd89796196099ecee30cbc1ba7b699cddd53870ebef5441e2e9430
   - c47d7ea29a9288f0ec338b73258db1555af3dbba94db68ae1c3ca6923ac4702b
+  - 11e3eb03d546124c15342b8dbd6b30e455895a421e80f6b41f00fb7912859d86
