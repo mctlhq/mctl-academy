@@ -134,6 +134,8 @@ const DIRECT = {
       "better-auth",
       "hono",
       "jose",
+      // RFC 9110 Accept negotiation for the Markdown copies (server/markdown-pages.mjs); pure, no I/O.
+      "negotiator",
       "node-pg-migrate",
       "pg",
       "yaml",
@@ -753,6 +755,7 @@ const SERVER_LOCAL_IMPORTS = new Set([
   "hono",
   "hono/bun",
   "hono/http-exception",
+  "negotiator",
   "yaml",
   "zod",
 ]);

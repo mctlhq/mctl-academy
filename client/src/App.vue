@@ -15,9 +15,13 @@ const focusedPractice = computed(() => route.name === "practice" || route.name =
 // Screens that set their own vertical rhythm get a padding modifier on <main>
 // (app.css) instead of pulling themselves into its padding with negative
 // margins.
-const mainClass = computed(() =>
-  focusedPractice.value ? "app-main--focused" : route.name === "home" ? "app-main--compact" : "",
-);
+// Documents use the shared .mx-doc, which has its own block padding.
+const DOCUMENT_ROUTES = ["mcp-guide", "privacy", "support", "terms"];
+const mainClass = computed(() => {
+  if (focusedPractice.value) return "app-main--focused";
+  if (DOCUMENT_ROUTES.includes(String(route.name))) return "app-main--compact app-main--document";
+  return route.name === "home" ? "app-main--compact" : "";
+});
 // Every surface that restores learner-scoped state on mount. The mock exam is
 // one too: its in-progress session is keyed per owner, and rendering it as the
 // guest first would show the start screen instead of the exam being taken.

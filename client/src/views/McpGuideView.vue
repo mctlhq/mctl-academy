@@ -134,11 +134,10 @@ async function copyUrl(key: string, url: string) {
 </script>
 
 <template>
-  <section class="mcp-guide page-shell">
+  <section class="mcp-guide mx-doc page-shell">
     <header>
-      <p class="mcp-marker">MCP · read-only access</p>
       <h1>Connect MCTL Academy to your AI assistant</h1>
-      <p class="mcp-intro">
+      <p class="mx-hero-lead">
         Explore the course catalog or check your learning progress with an MCP-compatible assistant.
       </p>
     </header>
@@ -147,12 +146,12 @@ async function copyUrl(key: string, url: string) {
       <article
         v-for="card in cards"
         :key="card.id"
-        class="mcp-card"
+        class="mcp-card mx-card"
         :data-card="card.id"
         :data-selected="mode === card.id ? '' : null"
         @click="chooseMode(card.id)"
       >
-        <p class="mcp-eyebrow">{{ card.label }}</p>
+        <p class="mx-label">{{ card.label }}</p>
         <h2>{{ card.title }}</h2>
         <p>{{ card.description }}</p>
         <div class="mx-endpoint">
@@ -193,7 +192,7 @@ async function copyUrl(key: string, url: string) {
           Steps for: <strong>{{ mode === "personal" ? "Personal · OAuth" : "Public · no sign-in" }}</strong>
         </span>
       </div>
-      <div class="mcp-tabs" role="tablist" aria-label="Assistant">
+      <div class="mx-tabs" role="tablist" aria-label="Assistant">
         <button
           v-for="h in setupHosts"
           :key="h.id"
@@ -213,7 +212,7 @@ async function copyUrl(key: string, url: string) {
         <template v-if="selected.entry">
           <div>
             <h3>{{ selected.name }} · {{ mode === "personal" ? "Personal" : "Public" }}</h3>
-            <ol class="mcp-steps">
+            <ol class="mcp-steps mx-steps">
               <li v-for="step in selected.entry.steps" :key="step">{{ step }}</li>
             </ol>
             <pre v-if="selected.snippet" class="setup-snippet"><code>{{ selected.snippet }}</code></pre>
@@ -251,7 +250,7 @@ async function copyUrl(key: string, url: string) {
       Read-only. No question bank or answers are shared. Practice and mock exams stay on the website.
     </p>
 
-    <div class="mcp-more">
+    <div class="mx-faq">
       <details>
         <summary>Permissions and privacy</summary>
         <h3>Personal connection</h3>
@@ -336,7 +335,7 @@ async function copyUrl(key: string, url: string) {
       </details>
     </div>
 
-    <p class="mcp-links">
+    <p class="mcp-links mx-updated">
       <RouterLink to="/">Back to the courses</RouterLink> · <a :href="PRIVACY_PATH">Privacy</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/LEGAL.md">Legal</a> ·
       <a href="https://github.com/mctlhq/mctl-academy/blob/main/SOURCES.md">Source policy</a> ·
@@ -347,44 +346,11 @@ async function copyUrl(key: string, url: string) {
 </template>
 
 <style scoped>
-.mcp-guide {
-  display: grid;
-  /* minmax(0, 1fr): a <pre> must scroll inside its card, not widen the track */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  max-width: 66rem;
-}
-.mcp-guide h1 {
-  margin: 0 0 0.5rem;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.mcp-marker,
-.mcp-eyebrow {
-  margin: 0 0 0.5rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-caption-size);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.mcp-marker {
-  color: var(--surface-fg-muted);
-}
-.mcp-eyebrow {
-  margin: 0;
-  color: var(--surface-fg-subtle);
-}
-.mcp-intro {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--surface-fg-muted);
-  line-height: 1.55;
-}
 .mcp-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+  margin-top: 2.5rem;
 }
 /* A column whose last item, the choice button, sits on the bottom edge: the
    two cards share a row height, so their buttons line up whatever the status
@@ -395,10 +361,6 @@ async function copyUrl(key: string, url: string) {
   align-items: flex-start;
   gap: 0.6rem;
   min-width: 0;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-lg);
-  background: var(--surface-card);
 }
 .mcp-card .mx-endpoint {
   align-self: stretch;
@@ -457,11 +419,11 @@ async function copyUrl(key: string, url: string) {
 .mcp-mode-pill strong {
   color: var(--accent-text);
 }
-.mcp-card h2 {
+.mcp-guide.mx-doc .mcp-card h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
-.mcp-card > p {
+.mcp-guide.mx-doc .mcp-card > p {
   margin: 0;
   color: var(--surface-fg-muted);
 }
@@ -471,109 +433,43 @@ async function copyUrl(key: string, url: string) {
   color: var(--surface-fg-subtle);
   font-size: var(--text-caption-size);
 }
-.mcp-setup {
-  display: grid;
-  gap: 0.75rem;
-}
 .mcp-setup-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.5rem 1rem;
+  margin: 3rem 0 1rem;
 }
-.mcp-setup-head h2 {
+.mcp-guide.mx-doc .mcp-setup-head h2 {
   margin: 0;
-  font-size: 1.2rem;
-}
-.mcp-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-.mcp-tab {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-lg);
-  background: var(--surface-card);
-  color: var(--surface-fg);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.mcp-tab[aria-selected="true"] {
-  border-color: var(--accent);
-}
-.mcp-tab[aria-selected="true"] strong {
-  color: var(--accent-text);
-}
-.mcp-tab small {
-  color: var(--surface-fg-subtle);
-  font-size: var(--text-caption-size);
-}
-.mcp-tab small[data-state="verified"] {
-  color: var(--surface-fg);
 }
 .mcp-panel {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--surface-line);
-  border-radius: var(--mctl-radius-lg);
-  background: var(--surface-card);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  gap: 1.5rem 3rem;
 }
 .mcp-panel > div {
   min-width: 0;
 }
-.mcp-panel h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+.mcp-guide.mx-doc .mcp-panel h3 {
+  margin-top: 0;
 }
-.mcp-panel p {
-  margin: 0 0 0.5rem;
-  color: var(--surface-fg-muted);
+.mx-tabs small {
+  margin-left: 0.35rem;
+  color: var(--surface-fg-subtle);
+  font-size: var(--text-caption-size);
 }
-.mcp-steps {
-  margin: 0;
-  padding-left: 1.2rem;
-  color: var(--surface-fg-muted);
-  line-height: 1.55;
+.mx-tabs small[data-state="verified"] {
+  color: var(--surface-fg);
+}
+.mx-faq > details > :last-child {
+  margin-bottom: 1.5rem;
 }
 .mcp-prompt {
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--surface-line);
   border-radius: var(--mctl-radius-lg);
   color: var(--surface-fg) !important;
-}
-.mcp-more {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 1.5rem;
-}
-.mcp-more details {
-  min-width: 0;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--surface-line);
-  color: var(--surface-fg-muted);
-  line-height: 1.5;
-}
-.mcp-more details[open] {
-  grid-column: 1 / -1;
-}
-.mcp-more summary {
-  padding-block: 0.6rem;
-  color: var(--surface-fg);
-  font-weight: 600;
-  cursor: pointer;
-}
-.mcp-more h3 {
-  margin: 1rem 0 0.35rem;
-  color: var(--surface-fg);
-  font-size: 1rem;
 }
 .mcp-host {
   margin-top: 1rem;
@@ -598,22 +494,14 @@ async function copyUrl(key: string, url: string) {
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
-.mcp-links {
-  margin: 0;
-  color: var(--surface-fg-subtle);
-  font-size: var(--text-caption-size);
-}
-@media (max-width: 760px) {
-  .mcp-cards,
-  .mcp-panel,
-  .mcp-more {
+@media (max-width: 960px) {
+  .mcp-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mcp-tabs {
-    gap: 0.4rem;
-  }
-  .mcp-tab {
-    padding: 0.5rem 0.6rem;
+}
+@media (max-width: 760px) {
+  .mcp-cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -31,38 +31,20 @@ SupportText.props = ["parts"];
 </script>
 
 <template>
-  <article class="support page-shell" data-testid="support-page">
+  <article class="mx-doc page-shell" data-testid="support-page">
     <h1>{{ SUPPORT_TITLE }}</h1>
-    <p>{{ SUPPORT_LEAD }}</p>
+    <p class="mx-hero-lead">{{ SUPPORT_LEAD }}</p>
     <template v-for="section in SUPPORT_SECTIONS" :key="section.heading">
       <h2>{{ section.heading }}</h2>
       <p><SupportText :parts="section.body" /></p>
     </template>
-    <p class="support-independence">{{ SUPPORT_INDEPENDENCE }}</p>
+    <p class="mx-updated">{{ SUPPORT_INDEPENDENCE }}</p>
   </article>
 </template>
 
 <style scoped>
-.support {
-  line-height: 1.6;
-}
-.support h1 {
-  margin: 0 0 1rem;
-}
-.support h2 {
-  margin: 2.25rem 0 0.75rem;
-}
-.support p {
-  max-width: 72ch;
-  margin: 0 0 1rem;
-}
-.support a {
+.mx-doc p {
   /* The two repository addresses are longer than a narrow screen. */
   overflow-wrap: anywhere;
-}
-.support-independence {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--surface-line);
-  color: var(--surface-fg-muted);
 }
 </style>
