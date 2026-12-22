@@ -2,14 +2,15 @@ schema_version: 1
 id: src-pa-lerobot-rollout
 url: https://huggingface.co/docs/lerobot/inference.md
 title: Policy Deployment (lerobot-rollout)
-retrieved_at: 2026-11-14T13:03:32Z
-sha256: 49058adaf4700b2d7511172984dc70d023b90143412199b84d8375dbb9eacc13
+retrieved_at: 2026-12-22T23:55:37Z
+sha256: baf23d83b795d4ddd3e0be5619e56fe750fb3c57276ebefe9ba55380d2b15435
 objectives:
   - domain-3/deployment-evaluation
   - domain-4/application-integration
 snapshot:
   bucket: academy-source-snapshots
-  key: 49058adaf4700b2d7511172984dc70d023b90143412199b84d8375dbb9eacc13
-status: drifted
+  key: baf23d83b795d4ddd3e0be5619e56fe750fb3c57276ebefe9ba55380d2b15435
+status: current
 versions:
   - b27b25d9592811201c7e095484971ab31b9bf2542cc9ac90afedd64b73c0cf4b
+  - 49058adaf4700b2d7511172984dc70d023b90143412199b84d8375dbb9eacc13
