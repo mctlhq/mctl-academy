@@ -105,11 +105,15 @@ for spec in "/index.md|" "/courses/agentic-ai-builder.md|" "/practice|text/markd
   if [ "$ctype" != 'text/markdown; charset=utf-8' ]; then
     echo "FAIL $label content type: ${ctype:-none}" >&2
     fail=1
-  elif [ "$(head -n 2 "$md_body")" != $'---\nagent:' ]; then
+  # Each read is checked for its own exit status: a read that fails is a
+  # failure, never an empty string taken for a match.
+  elif ! first=$(head -n 2 "$md_body") || [ "$first" != $'---\nagent:' ]; then
     echo "FAIL $label: the body does not start with the agent block" >&2
     fail=1
-  elif [ "$(tail -n 1 "$md_body")" != 'mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification vendor.' ] \
-    || [ -n "$(tail -c 1 "$md_body")" ]; then
+  elif ! last_line=$(tail -n 1 "$md_body") \
+    || [ "$last_line" != 'mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification vendor.' ] \
+    || ! last_byte=$(tail -c 1 "$md_body" | od -An -tx1) \
+    || [ "${last_byte// /}" != 0a ]; then
     echo "FAIL $label: the body does not end with the independence sentence and a newline" >&2
     fail=1
   else

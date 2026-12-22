@@ -111,6 +111,12 @@ describe("the agent block", () => {
       // Stripped by the readers' regex, what is left is the page and nothing of the block.
       const stripped = body.replace(AGENT_FRONT_MATTER, "");
       assert.ok(stripped.startsWith("# "), path);
+      assert.ok(
+        stripped.endsWith(
+          "\n\nmctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification vendor.\n",
+        ),
+        `${path} ends with the independence sentence`,
+      );
       assert.ok(!stripped.includes("agent:"), path);
       assert.equal(stripped, markdownBody(classifySpaPath(path, catalog), catalog, new Date()), path);
     }
@@ -329,6 +335,9 @@ describe("made from the same sources as the HTML", () => {
       { ...first.mock, domains: "domain-1" },
       { ...first.mock, domains: [{ ...first.mock.domains[0], title: 7 }] },
       { ...first.mock, domains: [{ ...first.mock.domains[0], weight: undefined }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], mockQuestions: null }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], mockQuestions: "6" }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], mockQuestions: undefined }] },
       { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: undefined }] },
       { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: null }] },
       { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: "api-authentication" }] },

@@ -25,6 +25,11 @@
  * `agent`, a mapping: readers that hash pages strip front matter of exactly
  * that shape. It changes only when one of its endpoints changes. Counts
  * belong in the page body, never in the block.
+ *
+ * The block deliberately ignores the mount state that /llms.txt follows: it
+ * names the production endpoints, and a block that changed with a flag would
+ * break the rule above. On a deploy with the public MCP endpoint off, its
+ * `mcp` line points at a 404 by design; do not make it conditional.
  */
 import Negotiator from "negotiator";
 import { SITE_ORIGIN, courseCanonicalUrl, PRACTICE_DESCRIPTION } from "../client/src/seo/courseMeta.mjs";
@@ -274,6 +279,9 @@ function coursePage(course, catalog) {
     if (typeof d.weight !== "number" || !Number.isFinite(d.weight)) {
       throw unreadableMock(course, `weight of ${d.title}`, d.weight);
     }
+    if (!Number.isInteger(d.mockQuestions) || d.mockQuestions < 0) {
+      throw unreadableMock(course, `quota of ${d.title}`, d.mockQuestions);
+    }
     if (!Array.isArray(d.objectives)) throw unreadableMock(course, `objectives of ${d.title}`, d.objectives);
     for (const o of d.objectives) {
       if (typeof o?.title !== "string" || !o.title.trim()) {
@@ -297,7 +305,7 @@ function coursePage(course, catalog) {
   if (domains.length > 0) {
     const items = domains.map((d) => {
       const weight = ` (${d.weight}%)`;
-      const quota = Number.isInteger(d.mockQuestions) ? `. Mock exam: ${d.mockQuestions} questions.` : "";
+      const quota = `. Mock exam: ${d.mockQuestions} questions.`;
       const objectives = d.objectives.map((o) => `  - ${text(o.title)}`);
       return [`- ${text(d.title)}${weight}${quota}`, ...objectives].join("\n");
     });
@@ -390,7 +398,6 @@ function supportPage() {
     `# ${text(SUPPORT_TITLE)}`,
     text(SUPPORT_LEAD),
     ...SUPPORT_SECTIONS.flatMap((s) => [`## ${text(s.heading)}`, paragraph(s.body)]),
-    text(SUPPORT_INDEPENDENCE),
     HOME_LINK,
   ];
 }
@@ -430,13 +437,11 @@ function pageBlocks(page, catalog, now) {
 
 /**
  * The page's text without the agent block. The independence sentence of
- * LEGAL.md ends every copy, as the footer ends every page; the support page
- * already carries it in its own text.
+ * LEGAL.md ends every copy, as the footer ends every page; the support page,
+ * whose own text carries it, gets it here once, at the end, like the others.
  */
 export function markdownBody(page, catalog, now) {
-  const blocks = pageBlocks(page, catalog, now);
-  const independence = text(SUPPORT_INDEPENDENCE);
-  if (!blocks.includes(independence)) blocks.push(independence);
+  const blocks = [...pageBlocks(page, catalog, now), text(SUPPORT_INDEPENDENCE)];
   return `${blocks.join("\n\n")}\n`;
 }
 
