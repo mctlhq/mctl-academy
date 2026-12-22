@@ -17,7 +17,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 
 import { join, resolve } from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
-import { isAllowedSourceUrl, movedTo, pinnedCommitOf } from "./lib/content-model.mjs";
+import { isAllowedSourceUrl, movedTo, pinnedCommitOf, stripAgentFrontMatter } from "./lib/content-model.mjs";
 import { storeFromEnv, sha256 } from "./lib/snapshot-store.mjs";
 import { isMainModule } from "./lib/entry-point.mjs";
 
@@ -102,7 +102,7 @@ export async function fetchSource(url, { verifyPin = true } = {}) {
       /** @type {any} */ (err).movedTo = moved;
       throw err;
     }
-    return await res.text();
+    return stripAgentFrontMatter(await res.text());
   } catch (e) {
     if (e.name === "AbortError") throw new Error(`fetch ${url}: timed out after ${FETCH_TIMEOUT_MS}ms`);
     throw e;

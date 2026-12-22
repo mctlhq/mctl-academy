@@ -16,7 +16,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseDocument, parse as parseYaml } from "yaml";
 import { reviewProblems } from "./question-review.mjs";
 
 /** Source states that permanently disqualify anything citing them. */
@@ -615,4 +615,37 @@ export function stalePinnedQuestions(contentDir) {
   return [...bySource.keys()]
     .sort()
     .map((id) => ({ source_id: id, question_ids: [...bySource.get(id)].sort() }));
+}
+
+/**
+ * The block the docs hosts prepend to their Markdown twins to tell AI agents
+ * how to search the site: front matter whose only top-level key is `agent`.
+ * It is not part of the document, so it is neither hashed nor snapshotted.
+ * Deliberately narrow: only at the very start, only when the YAML parser reads
+ * the block without an error or warning as a single `agent` mapping, and at
+ * most the one blank line that separates it from the page. Anything else stays
+ * in the text and so still shows up as drift. Applied to every allowlisted
+ * host: the shape decides, not the URL.
+ */
+const LEADING_FRONT_MATTER = /^---\r?\n((?:[^\n]*\n)*?)---\r?\n(?:\r?\n)?/;
+
+export function stripAgentFrontMatter(text) {
+  const match = LEADING_FRONT_MATTER.exec(text);
+  if (!match || !isAgentOnlyMapping(match[1])) return text;
+  return text.slice(match[0].length);
+}
+
+function isAgentOnlyMapping(yaml) {
+  // The parser reads a lone CR as ordinary text, where YAML 1.2 has a line break.
+  if (/\r(?!\n)/.test(yaml)) return false;
+  try {
+    const document = parseDocument(yaml);
+    if (document.errors.length > 0 || document.warnings.length > 0) return false;
+    const value = document.toJS();
+    const keys = Object.keys(value ?? {});
+    const agent = value?.agent;
+    return keys.length === 1 && typeof agent === "object" && agent !== null && !Array.isArray(agent);
+  } catch {
+    return false;
+  }
 }

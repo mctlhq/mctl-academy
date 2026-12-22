@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { checkSources, fetchSource, GONE_STATUSES } from "../scripts/capture-source.mjs";
-import { movedTo } from "../scripts/lib/content-model.mjs";
+import { movedTo, stripAgentFrontMatter } from "../scripts/lib/content-model.mjs";
+import { fetchText } from "../scripts/discover-docs.mjs";
 import { sha256 } from "../scripts/lib/snapshot-store.mjs";
 import { parseDriftReport, umbrellaBody } from "../scripts/drift-intake.mjs";
 
@@ -235,4 +236,85 @@ test("capture refuses a page whose URL now redirects to a different page", async
   } finally {
     globalThis.fetch = real;
   }
+});
+
+const AGENT_BLOCK = "---\nagent:\n  instructions: Use this search API.\n  method: GET\n---\n\n";
+
+async function withPage(url, body, run) {
+  const original = globalThis.fetch;
+  globalThis.fetch = /** @type {any} */ (
+    async () => ({ ok: true, status: 200, url, text: async () => body })
+  );
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test("both fetchers drop the host's agent front matter", async () => {
+  const url = "https://docs.nebius.com/observability/alerts.md";
+  for (const fetcher of [fetchSource, fetchText]) {
+    assert.equal(await withPage(url, `${AGENT_BLOCK}# Page\n`, () => fetcher(url)), "# Page\n");
+  }
+});
+
+test("anything else that looks like front matter stays part of the document", () => {
+  for (const text of [
+    "---\ntitle: Page\n---\n\n# Page\n",
+    "---\nagent:\n  method: GET\ntitle: Page\n---\n\n# Page\n",
+    "---\ntitle: Page\nagent:\n  method: GET\n---\n\n# Page\n",
+    `# Page\n\n${AGENT_BLOCK}`,
+    "---\nagent:\n  method: GET\n\n# Page\n",
+  ]) {
+    assert.equal(stripAgentFrontMatter(text), text);
+  }
+});
+
+test("only the block and its one separating blank line are dropped", () => {
+  for (const page of ["# Page\n", "\n# Page\n", "\n\n# Page\n"]) {
+    assert.equal(stripAgentFrontMatter(AGENT_BLOCK + page), page);
+  }
+  const crlf = (text) => text.replaceAll("\n", "\r\n");
+  assert.equal(stripAgentFrontMatter(crlf(`${AGENT_BLOCK}# Page\n`)), crlf("# Page\n"));
+});
+
+test("an empty line between fields under agent: is still the same block", () => {
+  const block = "---\nagent:\n  method: GET\n\n  endpoint: x\n---\n\n";
+  assert.equal(stripAgentFrontMatter(`${block}# Page\n`), "# Page\n");
+});
+
+test("a bare carriage return cannot carry a sibling key out of the hash", () => {
+  const page = "---\nagent:\n  method: GET\rtitle: Page\n---\n\n# Page\n";
+  assert.equal(stripAgentFrontMatter(page), page);
+});
+
+test("the YAML parser decides what the block is", () => {
+  const commented = "---\nagent:\n  method: GET\n# Search API\n  endpoint: x\n---\n\n";
+  assert.equal(stripAgentFrontMatter(`${commented}# Page\n`), "# Page\n");
+  for (const inner of ["\tmethod: GET", "  a: 1\nagent:\n  b: 2", "  just text"]) {
+    const page = `---\nagent:\n${inner}\n---\n\n# Page\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
+});
+
+test("the first line of the block is read as YAML too", () => {
+  for (const inner of [
+    "agent: # Search API\n  method: GET",
+    "# hint\nagent:\n  method: GET",
+    "agent: {method: GET}",
+  ]) {
+    assert.equal(stripAgentFrontMatter(`---\n${inner}\n---\n\n# Page\n`), "# Page\n");
+  }
+  for (const inner of ["agent: {a: 1} # c\rtitle: Page", "agent:\n  a: 1\n...\ntitle: Page"]) {
+    const page = `---\n${inner}\n---\n\n# Page\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
+});
+
+test("an unterminated block of indented lines is matched in linear time", () => {
+  const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
+  const started = performance.now();
+  assert.equal(stripAgentFrontMatter(text), text);
+  assert.ok(performance.now() - started < 1000);
 });
