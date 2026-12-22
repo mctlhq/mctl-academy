@@ -3,16 +3,16 @@ id: src-nb-kubernetes-gpu-nccl-test
 url: https://docs.nebius.com/kubernetes/gpu/nccl-test.md
 title: Running NCCL tests in a Managed Service for Kubernetes cluster with
   InfiniBand-connected GPUs
-retrieved_at: 2026-12-07T18:57:18Z
-sha256: 3449fd226c2095904033eced107365759983344fbbe23fbaba9e0593598bbc1a
+retrieved_at: 2026-12-22T23:42:56Z
+sha256: 68edce60f8fca7a8b84ac5a9cee39a54b43ff896c2a29b82fae2b6932990a411
 objectives:
   - domain-2/ie-gpu-fabric
   - domain-2/ie-distributed-parallelism
   - domain-2/sa-validation-acceptance
 snapshot:
   bucket: academy-source-snapshots
-  key: 3449fd226c2095904033eced107365759983344fbbe23fbaba9e0593598bbc1a
-status: drifted
+  key: 68edce60f8fca7a8b84ac5a9cee39a54b43ff896c2a29b82fae2b6932990a411
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-gpu-fabric
@@ -24,3 +24,4 @@ versions:
   - 6f966f011dc3b92c9ffac689e019956abb0fbf8baa427b010dc1fc9054c28bf3
   - 5205e9a06f2ce73d26644f9d9e883936f743aa1f70d81e74c82790f352f104bb
   - efe9c5849b3532fcd8c5281eec3a679fa5998a3e51be03f89f7c5be35b637ab4
+  - 3449fd226c2095904033eced107365759983344fbbe23fbaba9e0593598bbc1a
