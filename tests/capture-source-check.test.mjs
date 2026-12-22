@@ -289,6 +289,15 @@ test("a bare carriage return cannot carry a sibling key out of the hash", () => 
   assert.equal(stripAgentFrontMatter(page), page);
 });
 
+test("the YAML parser decides what the block is", () => {
+  const commented = "---\nagent:\n  method: GET\n# Search API\n  endpoint: x\n---\n\n";
+  assert.equal(stripAgentFrontMatter(`${commented}# Page\n`), "# Page\n");
+  for (const inner of ["\tmethod: GET", "  a: 1\nagent:\n  b: 2", "  just text"]) {
+    const page = `---\nagent:\n${inner}\n---\n\n# Page\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
+});
+
 test("an unterminated block of indented lines is matched in linear time", () => {
   const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
   const started = performance.now();

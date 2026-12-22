@@ -16,7 +16,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseDocument, parse as parseYaml } from "yaml";
 import { reviewProblems } from "./question-review.mjs";
 
 /** Source states that permanently disqualify anything citing them. */
@@ -621,14 +621,29 @@ export function stalePinnedQuestions(contentDir) {
  * The block the docs hosts prepend to their Markdown twins to tell AI agents
  * how to search the site: front matter whose only top-level key is `agent`.
  * It is not part of the document, so it is neither hashed nor snapshotted.
- * Deliberately narrow: only at the very start, and only indented lines under
- * `agent:`, and at most the one blank line that separates the block from the
- * page. Empty lines inside the block are part of it. Any other front matter, or one with a sibling key, stays in the text
- * and so still shows up as drift. Applied to every allowlisted host: the shape
- * decides, not the URL.
+ * Deliberately narrow: only at the very start, only when the YAML parser reads
+ * the block without an error or warning as a single `agent` mapping, and at
+ * most the one blank line that separates it from the page. Anything else stays
+ * in the text and so still shows up as drift. Applied to every allowlisted
+ * host: the shape decides, not the URL.
  */
-const AGENT_FRONT_MATTER = /^---\r?\nagent:\r?\n(?:(?:[ \t][^\r\n]*)?\r?\n)+---\r?\n(?:\r?\n)?/;
+const AGENT_FRONT_MATTER = /^---\r?\n(agent:\r?\n(?:[^\n]*\n)*?)---\r?\n(?:\r?\n)?/;
 
 export function stripAgentFrontMatter(text) {
-  return text.replace(AGENT_FRONT_MATTER, "");
+  const match = AGENT_FRONT_MATTER.exec(text);
+  if (!match || !isAgentOnlyMapping(match[1])) return text;
+  return text.slice(match[0].length);
+}
+
+function isAgentOnlyMapping(yaml) {
+  try {
+    const document = parseDocument(yaml);
+    if (document.errors.length > 0 || document.warnings.length > 0) return false;
+    const value = document.toJS();
+    const keys = Object.keys(value ?? {});
+    const agent = value?.agent;
+    return keys.length === 1 && typeof agent === "object" && agent !== null && !Array.isArray(agent);
+  } catch {
+    return false;
+  }
 }
