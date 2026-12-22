@@ -255,7 +255,7 @@ sources:
       - domain-3/inference-setup
 
   - id: src-pa-serverless-fine-tuning
-    url: https://docs.nebius.com/serverless/tutorials/fine-tuning.md
+    url: https://docs.nebius.com/use-cases/training-and-fine-tuning/fine-tuning.md
     title: "Fine-tuning a large language model by using a Serverless AI job and
       Axolotl"
     objectives:
@@ -275,7 +275,7 @@ sources:
       - domain-4/application-integration
 
   - id: src-pa-serverless-deploy-model
-    url: https://docs.nebius.com/serverless/tutorials/deploy-model.md
+    url: https://docs.nebius.com/use-cases/inference/deploy-model.md
     title: "Deploying a large language model and chatting with it by using
       Serverless AI endpoints"
     objectives:
@@ -790,7 +790,7 @@ sources:
       - course_id: ai-infrastructure-engineer
         objective: domain-2/ie-distributed-parallelism
   - id: src-nb-3p-integrations-multi-cloud-skypilot
-    url: https://docs.nebius.com/3p-integrations/multi-cloud-skypilot.md
+    url: https://docs.nebius.com/skypilot/integrations/3p-platforms.md
     title: "Multi-platform orchestration in Managed Service for SkyPilot"
     batch: q4-01
     coverage:
@@ -808,7 +808,7 @@ sources:
       - course_id: ai-solutions-architect
         objective: domain-1/sa-orchestration-overlays
   - id: src-nb-3p-integrations-skypilot-mk8s
-    url: https://docs.nebius.com/3p-integrations/skypilot-mk8s.md
+    url: https://docs.nebius.com/skypilot/integrations/kubernetes.md
     title: "Managing AI workloads across Managed Service for Kubernetes clusters
       with SkyPilot"
     batch: q4-01
@@ -816,7 +816,7 @@ sources:
       - course_id: ai-solutions-architect
         objective: domain-1/sa-orchestration-overlays
   - id: src-nb-3p-integrations-skypilot-vllm-inference
-    url: https://docs.nebius.com/3p-integrations/skypilot-vllm-inference.md
+    url: https://docs.nebius.com/skypilot/integrations/vllm-inference.md
     title: "Running vLLM inference on a Managed Service for Kubernetes cluster with
       SkyPilot"
     batch: q4-01
@@ -1470,7 +1470,7 @@ sources:
     objectives:
       - domain-1/sa-orchestration-overlays
   - id: src-nb-3p-integrations-skypilot
-    url: https://docs.nebius.com/3p-integrations/skypilot.md
+    url: https://docs.nebius.com/skypilot/integrations/compute-vms.md
     title: Managing AI workloads on Compute virtual machines with SkyPilot
     objectives:
       - domain-1/sa-orchestration-overlays
