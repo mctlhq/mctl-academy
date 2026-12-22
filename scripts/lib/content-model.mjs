@@ -627,7 +627,7 @@ export function stalePinnedQuestions(contentDir) {
  * and so still shows up as drift. Applied to every allowlisted host: the shape
  * decides, not the URL.
  */
-const AGENT_FRONT_MATTER = /^---\r?\nagent:\r?\n(?:(?:[ \t][^\n]*|\r?)\n)+---\r?\n(?:\r?\n)?/;
+const AGENT_FRONT_MATTER = /^---\r?\nagent:\r?\n(?:(?:[ \t][^\r\n]*)?\r?\n)+---\r?\n(?:\r?\n)?/;
 
 export function stripAgentFrontMatter(text) {
   return text.replace(AGENT_FRONT_MATTER, "");

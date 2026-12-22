@@ -284,6 +284,11 @@ test("an empty line between fields under agent: is still the same block", () => 
   assert.equal(stripAgentFrontMatter(`${block}# Page\n`), "# Page\n");
 });
 
+test("a bare carriage return cannot carry a sibling key out of the hash", () => {
+  const page = "---\nagent:\n  method: GET\rtitle: Page\n---\n\n# Page\n";
+  assert.equal(stripAgentFrontMatter(page), page);
+});
+
 test("an unterminated block of indented lines is matched in linear time", () => {
   const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
   const started = performance.now();
