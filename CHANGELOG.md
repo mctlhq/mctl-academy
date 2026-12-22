@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.185](https://github.com/mctlhq/mctl-academy/compare/0.1.184...0.1.185) (2026-12-22)
+
+
+### Features
+
+* **server:** serve Markdown copies of the public pages for agents ([dc618e2](https://github.com/mctlhq/mctl-academy/commit/dc618e21779e4ac360ca092e4159c9a06e56f8f8))
+
+
+### Bug Fixes
+
+* **content:** do not let a bare carriage return extend the agent block ([1767499](https://github.com/mctlhq/mctl-academy/commit/1767499da8c549d92154d7edee9e1b64506c254d))
+* **content:** ignore the docs hosts' agent front matter in source hashes ([10b1aef](https://github.com/mctlhq/mctl-academy/commit/10b1aef5bb75c3aa87972e14bb778c2b0341bc2d))
+* **content:** let the YAML parser decide what the agent block is ([aabe1d2](https://github.com/mctlhq/mctl-academy/commit/aabe1d2ad8be8008d3563f22273acc4f81927cec))
+* **content:** read the first line of the agent block as YAML too ([2a240f7](https://github.com/mctlhq/mctl-academy/commit/2a240f7d1bc7f9c3b3e7ce83e80d334f290a272e))
+* **server:** negotiate Markdown with negotiator; strict course reads ([4be8e24](https://github.com/mctlhq/mctl-academy/commit/4be8e24f3195006d2956d3bda280a64d06da8a88))
+* **server:** require domain quotas; end every copy with the notice ([ebcc959](https://github.com/mctlhq/mctl-academy/commit/ebcc95925f990e319564bc84bbd2ab9a70ea9025))
+
 ## [0.1.184](https://github.com/mctlhq/mctl-academy/compare/0.1.183...0.1.184) (2026-12-21)
 
 
