@@ -10,12 +10,13 @@ import { fileURLToPath } from "node:url";
 import {
   AGENT_BLOCK,
   MARKDOWN_STATIC_PATHS,
-  acceptsMarkdown,
+  PAGE_OFFERS,
   buildMarkdownPage,
   code,
   linkTarget,
   markdownBody,
   markdownPathOf,
+  prefersMarkdown,
 } from "../server/markdown-pages.mjs";
 import { MARKDOWN_COPIES_NOTE, buildLlmsTxt } from "../server/llms-txt.mjs";
 import { classifySpaPath, loadCourseCatalog } from "../server/spa.mjs";
@@ -195,38 +196,54 @@ describe("serving", () => {
     assert.match(api.headers.get("content-type") ?? "", /application\/json/);
   });
 
-  test("only an Accept that names text/markdown with a q above zero asks for Markdown", () => {
-    for (const yes of [
-      "text/markdown",
-      "TEXT/MARKDOWN",
-      "text/html;q=0.9, text/markdown",
-      "text/markdown;q=0.1",
-      "text/markdown; charset=utf-8; q=1",
-      'text/html;profile="a,b", text/markdown',
-      " text/markdown ;q=0.5",
-    ]) {
-      assert.equal(acceptsMarkdown(yes), true, yes);
+  // negotiator's answers (RFC 9110 proactive negotiation over PAGE_OFFERS),
+  // pinned: a change of library version that changes one of them fails here.
+  /** @type {Array<[string | undefined, boolean]>} */
+  const NEGOTIATION = [
+    [undefined, false],
+    ["", false],
+    ["*/*", false],
+    ["text/*", false],
+    ["text/html", false],
+    ["application/json", false],
+    ["text/markdown", true],
+    ["TEXT/MARKDOWN", true],
+    ["text/markdown; charset=utf-8", true],
+    ["text/markdown;q=0.1", true],
+    ["text/markdown, */*;q=0.1", true],
+    ["text/markdown, text/html", true],
+    // At equal q the client's order decides.
+    ["text/html, text/markdown", false],
+    ["text/html;q=0.9, text/markdown", true],
+    ["text/markdown;q=0.5, text/html;q=0.9", false],
+    ["text/html;q=0.5, text/markdown;q=0.9", true],
+    ["text/markdown;q=0", false],
+    ["text/markdown;q=abc", false],
+    // The most specific range sets the offer's q: q=0 on the exact type refuses it.
+    ["text/markdown;charset=utf-8;q=0, text/markdown;q=1, text/html", false],
+    // Parameters the copy does not have do not match it.
+    ["text/markdown;variant=GFM", false],
+    ["text/markdown;charset=iso-8859-1", false],
+    ["text/markdown-extra", false],
+    // A quoted parameter value is not an entry of the list.
+    ['text/html;profile="a,text/markdown,b"', false],
+    ['text/html;profile="a,b", text/markdown', true],
+    ['text/html;p="x;q=1, text/markdown"', false],
+  ];
+  test("Markdown is served only when its offer wins RFC 9110 negotiation (negotiator)", () => {
+    assert.deepEqual(PAGE_OFFERS, ["text/html; charset=utf-8", "text/markdown; charset=utf-8"]);
+    for (const [accept, markdown] of NEGOTIATION) {
+      assert.equal(prefersMarkdown(accept), markdown, String(accept));
     }
-    for (const no of [
-      undefined,
-      "",
-      "*/*",
-      "text/*",
-      "text/html",
-      "text/markdown;q=0",
-      "text/markdown;q=0.000",
-      "text/markdown; charset=utf-8; q=0",
-      "text/markdown;q=abc",
-      "text/markdown;q=2",
-      "text/markdownx",
-      "text/markdown-extra",
-      "xtext/markdown",
-      // A quoted parameter value is not an entry of the list.
-      'text/html;profile="a,text/markdown,b"',
-      'text/html;profile="a\\",text/markdown"',
-      'text/html;p="x;q=1, text/markdown"',
-    ]) {
-      assert.equal(acceptsMarkdown(no), false, String(no));
+  });
+
+  test("the served response follows the same negotiation", async () => {
+    for (const [accept, markdown] of NEGOTIATION) {
+      const res = await app.request("/practice", accept === undefined ? {} : { headers: { accept } });
+      assert.equal(res.status, 200, String(accept));
+      const type = res.headers.get("content-type") ?? "";
+      assert.match(type, markdown ? /^text\/markdown/ : /^text\/html/, String(accept));
+      assert.match(res.headers.get("vary") ?? "", /\bAccept\b/, String(accept));
     }
   });
 });
@@ -312,6 +329,10 @@ describe("made from the same sources as the HTML", () => {
       { ...first.mock, domains: "domain-1" },
       { ...first.mock, domains: [{ ...first.mock.domains[0], title: 7 }] },
       { ...first.mock, domains: [{ ...first.mock.domains[0], weight: undefined }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: undefined }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: null }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: "api-authentication" }] },
+      { ...first.mock, domains: [{ ...first.mock.domains[0], objectives: [{ id: "x" }] }] },
       { ...first.mock, questionCount: undefined },
       { ...first.mock, timeLimitMinutes: "60" },
     ]) {

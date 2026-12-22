@@ -43,11 +43,11 @@ import { LLMS_TXT_CONTENT_TYPE, LLMS_TXT_PATH, buildLlmsTxt } from "./llms-txt.m
 import {
   MARKDOWN_CONTENT_TYPE,
   MARKDOWN_DESCRIBEDBY_LINK,
-  acceptsMarkdown,
   buildMarkdownPage,
   classifyMarkdownPath,
   markdownPagePath,
   markdownPathOf,
+  prefersMarkdown,
 } from "./markdown-pages.mjs";
 import { FLAG_GATED_SPA_PATHS } from "../client/src/seo/spaRoutes.mjs";
 import { apiErrorLog } from "./middleware/request-log.mjs";
@@ -683,7 +683,7 @@ app.get("/*", async (c, next) => {
   const page = classifySpaPath(path, courseCatalog);
   const pagePath = markdownPagePath(page);
   if (pagePath === null) return next();
-  if (acceptsMarkdown(c.req.header("accept"))) {
+  if (prefersMarkdown(c.req.header("accept"))) {
     return c.text(buildMarkdownPage(page, courseCatalog), 200, markdownHeaders(true));
   }
   await next();

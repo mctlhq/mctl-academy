@@ -26,6 +26,7 @@
  * that shape. It changes only when one of its endpoints changes. Counts
  * belong in the page body, never in the block.
  */
+import Negotiator from "negotiator";
 import { SITE_ORIGIN, courseCanonicalUrl, PRACTICE_DESCRIPTION } from "../client/src/seo/courseMeta.mjs";
 import {
   MCP_GLAMA_URL,
@@ -123,51 +124,28 @@ export function classifyMarkdownPath(path, catalog) {
 }
 
 /**
- * Splits a header value on `separator`, except inside a quoted string (RFC
- * 9110 quoted-string, with backslash escapes): a comma or a semicolon in a
- * parameter's quoted value does not start a new entry.
+ * The two representations of a page that has a copy, each exactly as it is
+ * served, HTML first. Negotiation is RFC 9110 proactive negotiation as the
+ * `negotiator` package (Express's) implements it: the most specific matching
+ * range gives an offer its q, the client's order breaks ties between ranges it
+ * named, and the offer order (HTML first) breaks ties the header leaves open
+ * (`*\/*`, `text/*`, no Accept at all). A range with parameters the copy lacks
+ * (`variant=GFM`, another charset) does not match it.
  */
-function splitOutsideQuotes(value, separator) {
-  const parts = [];
-  let current = "";
-  let quoted = false;
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i];
-    if (quoted && ch === "\\") {
-      current += ch + (value[i + 1] ?? "");
-      i++;
-      continue;
-    }
-    if (ch === '"') quoted = !quoted;
-    if (ch === separator && !quoted) {
-      parts.push(current);
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  parts.push(current);
-  return parts;
-}
+export const PAGE_OFFERS = Object.freeze(["text/html; charset=utf-8", MARKDOWN_CONTENT_TYPE]);
 
 /**
- * Whether an Accept header asks for Markdown: an entry whose media range is
- * exactly `text/markdown` (any case) and whose q, wherever it stands among the
- * parameters, is a number above zero. A q that cannot be read refuses.
- * Wildcards do not count; a browser's Accept never names text/markdown.
+ * Whether the request's Accept header makes the Markdown copy the preferred
+ * representation. Anything negotiator cannot settle, or throws on, is HTML.
+ *
+ * @param {string | undefined} accept
  */
-export function acceptsMarkdown(accept) {
-  if (typeof accept !== "string") return false;
-  return splitOutsideQuotes(accept, ",").some((entry) => {
-    const [range, ...params] = splitOutsideQuotes(entry, ";").map((part) => part.trim());
-    if (range.toLowerCase() !== "text/markdown") return false;
-    return params.every((param) => {
-      const eq = param.indexOf("=");
-      if (eq === -1 || param.slice(0, eq).trim().toLowerCase() !== "q") return true;
-      const raw = param.slice(eq + 1).trim();
-      return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(raw) && Number(raw) > 0;
-    });
-  });
+export function prefersMarkdown(accept) {
+  try {
+    return new Negotiator({ headers: { accept } }).mediaType([...PAGE_OFFERS]) === MARKDOWN_CONTENT_TYPE;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -296,6 +274,12 @@ function coursePage(course, catalog) {
     if (typeof d.weight !== "number" || !Number.isFinite(d.weight)) {
       throw unreadableMock(course, `weight of ${d.title}`, d.weight);
     }
+    if (!Array.isArray(d.objectives)) throw unreadableMock(course, `objectives of ${d.title}`, d.objectives);
+    for (const o of d.objectives) {
+      if (typeof o?.title !== "string" || !o.title.trim()) {
+        throw unreadableMock(course, `objective title in ${d.title}`, o?.title);
+      }
+    }
   }
   if (count !== null) {
     for (const field of ["questionCount", "timeLimitMinutes"]) {
@@ -314,7 +298,7 @@ function coursePage(course, catalog) {
     const items = domains.map((d) => {
       const weight = ` (${d.weight}%)`;
       const quota = Number.isInteger(d.mockQuestions) ? `. Mock exam: ${d.mockQuestions} questions.` : "";
-      const objectives = (d.objectives ?? []).map((o) => `  - ${text(o.title)}`);
+      const objectives = d.objectives.map((o) => `  - ${text(o.title)}`);
       return [`- ${text(d.title)}${weight}${quota}`, ...objectives].join("\n");
     });
     blocks.push("## Practice domains & syllabus", items.join("\n"));
