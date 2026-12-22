@@ -198,11 +198,11 @@ objectives:
     note: SkyPilot with vLLM, Run:ai and Serverless endpoints are documented as
       separate integrations; there is no end-to-end pipeline page.
     sources:
-      - url: https://docs.nebius.com/3p-integrations/skypilot-vllm-inference.md
+      - url: https://docs.nebius.com/skypilot/integrations/vllm-inference.md
       - url: https://docs.nebius.com/3p-integrations/run-ai.md
       - url: https://docs.nebius.com/serverless/endpoints/manage.md
         existing: src-pa-serverless-endpoints
-      - url: https://docs.nebius.com/serverless/tutorials/deploy-model.md
+      - url: https://docs.nebius.com/use-cases/inference/deploy-model.md
         existing: src-pa-serverless-deploy-model
 
   - id: domain-3/ie-marketplace-apps
@@ -270,7 +270,7 @@ objectives:
       documented; cluster-to-cluster service meshes are not. CloudOps tests VPC
       isolation as a fault.
     sources:
-      - url: https://docs.nebius.com/3p-integrations/multi-cloud-skypilot.md
+      - url: https://docs.nebius.com/skypilot/integrations/3p-platforms.md
       - url: https://docs.nebius.com/vpc/routing/overview.md
       - url: https://docs.nebius.com/vpc/nebius-vpn-gateway.md
       - url: https://docs.nebius.com/vpc/networking/isolation.md

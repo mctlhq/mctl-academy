@@ -78,7 +78,7 @@ objectives:
     sources:
       - url: https://docs.nebius.com/3p-integrations/run-ai.md
       - url: https://docs.nebius.com/3p-integrations/dstack.md
-      - url: https://docs.nebius.com/3p-integrations/skypilot-mk8s.md
+      - url: https://docs.nebius.com/skypilot/integrations/kubernetes.md
 
   - id: domain-1/sa-distributed-training
     status: open
@@ -230,7 +230,7 @@ objectives:
     sources:
       - url: https://docs.nebius.com/object-storage/transfer/overview.md
         existing: src-pa-object-storage-transfer
-      - url: https://docs.nebius.com/3p-integrations/multi-cloud-skypilot.md
+      - url: https://docs.nebius.com/skypilot/integrations/3p-platforms.md
       - url: https://docs.nebius.com/object-storage/interfaces/s3-api-compatibility.md
 
   # ------------------------------------------------- domain-4
