@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-7a3e9f2c6b85
-status: published
+status: needs_review
 domain: domain-2
 objective: domain-2/ie-training-cluster-lifecycle
 stem: "A platform team wants to upgrade an existing Managed Service for

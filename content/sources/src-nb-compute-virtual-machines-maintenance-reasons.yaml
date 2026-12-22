@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 2b1fe1a489541eefe3b4ab606c355b28c714755bc7a0146583d48a089c3187f9
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-2/sa-failure-support-model

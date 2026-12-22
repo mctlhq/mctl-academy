@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 2fa70554f1e4b2bef4790e673de2d55c328b0f88ac7a20baaafb70ff1fc1eb56
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-gpu-selection

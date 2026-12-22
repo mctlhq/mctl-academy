@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-identity-model
