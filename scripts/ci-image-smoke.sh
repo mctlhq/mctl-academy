@@ -82,6 +82,45 @@ if [ "$robots" != 'noindex' ]; then
 else
   echo "ok   GET /llms.txt X-Robots-Tag -> $robots"
 fi
+# The Markdown copies (server/markdown-pages.mjs) get their type from the
+# route in the same way, on the page's .md address and on the page itself
+# when negotiation picks Markdown; an unknown copy is a 404, not the SPA.
+# curl -f fails on any HTTP error and its exit code is checked: a failed
+# request is a failure here, never an empty type. The whole body is read:
+# it starts with the agent block and ends with the independence sentence and
+# one newline, so a truncated copy fails too.
+expect 8080 GET /no-such-page.md 404
+md_body=$(mktemp)
+for spec in "/index.md|" "/courses/agentic-ai-builder.md|" "/practice|text/markdown"; do
+  path=${spec%%|*}
+  accept=${spec#*|}
+  label="GET $path (Accept: ${accept:-default})"
+  headers=()
+  if [ -n "$accept" ]; then headers=(-H "Accept: $accept"); fi
+  if ! ctype=$(curl -fsS -o "$md_body" -w '%{content_type}' ${headers[@]+"${headers[@]}"} "http://localhost:8080$path"); then
+    echo "FAIL $label: curl failed" >&2
+    fail=1
+    continue
+  fi
+  if [ "$ctype" != 'text/markdown; charset=utf-8' ]; then
+    echo "FAIL $label content type: ${ctype:-none}" >&2
+    fail=1
+  # Each read is checked for its own exit status: a read that fails is a
+  # failure, never an empty string taken for a match.
+  elif ! first=$(head -n 2 "$md_body") || [ "$first" != $'---\nagent:' ]; then
+    echo "FAIL $label: the body does not start with the agent block" >&2
+    fail=1
+  elif ! last_line=$(tail -n 1 "$md_body") \
+    || [ "$last_line" != 'mctl Academy is not affiliated with, endorsed by, or sponsored by Nebius, or by any other certification vendor.' ] \
+    || ! last_byte=$(tail -c 1 "$md_body" | od -An -tx1) \
+    || [ "${last_byte// /}" != 0a ]; then
+    echo "FAIL $label: the body does not end with the independence sentence and a newline" >&2
+    fail=1
+  else
+    echo "ok   $label -> $ctype, $(wc -c < "$md_body" | tr -d ' ') bytes"
+  fi
+done
+rm -f "$md_body"
 for m in GET POST; do expect 8080 "$m" /mcp 404; done
 for p in /mcp/me /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp \
   /.well-known/oauth-authorization-server /api/auth/oauth2/authorize /api/auth/oauth2/token; do

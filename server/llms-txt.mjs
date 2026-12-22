@@ -25,6 +25,9 @@
  * state that is missing or is anything else was not determined, and is not
  * rendered as mounted.
  *
+ * The file also lists the Markdown copies of the pages it links to
+ * (server/markdown-pages.mjs) and says how to strip their agent block.
+ *
  * The route sends X-Robots-Tag: noindex. The file is meant to be fetched by
  * assistants, not to be a search result, and LEGAL.md rules out targeting
  * certification keywords in search.
@@ -35,13 +38,24 @@ import {
   MCP_PERSONAL_FACTS,
   MCP_PERSONAL_TOOL,
   MCP_TOOLS,
+  MCP_GUIDE_PATH,
   MCP_URL,
   mcpGuideHeadMeta,
 } from "../client/src/seo/mcpGuide.mjs";
 import { HOME_HEADING, HOME_LEAD } from "../client/src/seo/noscriptContent.mjs";
+import { markdownUrlOf } from "./markdown-pages.mjs";
 
 export const LLMS_TXT_PATH = "/llms.txt";
 export const LLMS_TXT_CONTENT_TYPE = "text/plain; charset=utf-8";
+
+/**
+ * Free text about the Markdown copies (server/markdown-pages.mjs). The second
+ * sentence is the one the shared spec asks every MCTL site to carry, word for
+ * word: readers that compare page versions strip that block first.
+ */
+export const MARKDOWN_COPIES_NOTE =
+  "Every page listed here has a Markdown copy, listed under Markdown copies, and its own URL answers `Accept: text/markdown` with that copy. " +
+  "Each copy starts with the same short front-matter block whose only key is `agent`; strip it before comparing page versions.";
 
 /**
  * The independence sentence of LEGAL.md, as the footer shows it on every page
@@ -142,6 +156,7 @@ export function buildLlmsTxt(catalog, mounted = {}) {
       list([`It adds ${MCP_PERSONAL_TOOL.name} after you sign in.`, ...MCP_PERSONAL_FACTS]),
     );
   }
+  blocks.push(MARKDOWN_COPIES_NOTE);
   // The guide page is always there, but its description offers both
   // connections, so it goes with the link only while both are mounted.
   const guideLink = `[Connect via MCP](${guide.canonicalUrl})`;
@@ -155,5 +170,16 @@ export function buildLlmsTxt(catalog, mounted = {}) {
   );
   // A link section with no link says nothing; an empty catalog gets no heading.
   if (catalog.length > 0) blocks.push("## Courses", list(catalog.map(courseEntry)));
+  // The copies of the pages above, in the same order. The course lines were
+  // checked by courseEntry already, so a title here is text.
+  blocks.push(
+    "## Markdown copies",
+    list([
+      `[Home](${markdownUrlOf("/")})`,
+      `[Practice](${markdownUrlOf("/practice")})`,
+      `[Connect via MCP](${markdownUrlOf(MCP_GUIDE_PATH)})`,
+      ...catalog.map((c) => `[${linkText(c.title)}](${markdownUrlOf(`/courses/${c.id}`)})`),
+    ]),
+  );
   return `${blocks.join("\n\n")}\n`;
 }

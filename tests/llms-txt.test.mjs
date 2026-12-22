@@ -219,12 +219,12 @@ describe("generated from the catalog", () => {
 
   test("the layout is the llms.txt one: title, summary, free text, then link sections only", async () => {
     const cases = [
-      { text: await servedFile(), sections: ["Pages", "Courses"] },
+      { text: await servedFile(), sections: ["Pages", "Courses", "Markdown copies"] },
       // A link section with no link says nothing: an empty catalog gets no heading.
-      { text: FIXED_WORDING, sections: ["Pages"] },
+      { text: FIXED_WORDING, sections: ["Pages", "Markdown copies"] },
       ...MOUNT_STATES.map((state) => ({
         text: buildLlmsTxt(catalog, state),
-        sections: ["Pages", "Courses"],
+        sections: ["Pages", "Courses", "Markdown copies"],
       })),
     ];
     for (const { text, sections } of cases) {
@@ -291,7 +291,9 @@ describe("could not read is never nothing published", () => {
       assert.throws(() => build([course({ summary })]), /the summary of course alpha-track/, String(summary));
     }
     // The catalog may omit a summary.
-    assert.match(build([course({ summary: undefined })]), /\): 7 practice questions\.\n$/);
+    assert.deepEqual(section(build([course({ summary: undefined })]), "Courses"), [
+      `- [Alpha Track](${courseUrl("alpha-track")}): 7 practice questions.`,
+    ]);
   });
 });
 
@@ -370,14 +372,23 @@ describe("public facts only", () => {
     const pages = [`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/practice`, `${SITE_ORIGIN}/mcp-guide`].concat(
       catalog.map((c) => courseUrl(c.id)),
     );
+    // The Markdown copy of each page (server/markdown-pages.mjs).
+    const copies = pages.map((url) => (url === `${SITE_ORIGIN}/` ? `${url}index.md` : `${url}.md`));
     // Exact equality, so a new URL of any kind (a per-learner page, an API
     // path, another origin) fails here until it is added on purpose.
-    assert.deepEqual([...urls].sort(), [...pages, MCP_URL, MCP_ME_URL].sort());
+    assert.deepEqual([...urls].sort(), [...pages, ...copies, MCP_URL, MCP_ME_URL].sort());
     for (const url of pages) {
       const res = await app.request(new URL(url).pathname);
       assert.equal(res.status, 200, url);
       assert.match(res.headers.get("content-type") ?? "", /text\/html/, url);
       assert.equal(res.headers.get("x-robots-tag"), null, `${url} must not be a noindex page`);
+    }
+    // A copy is for agents, not a search result: it is served, and kept out of the index.
+    for (const url of copies) {
+      const res = await app.request(new URL(url).pathname);
+      assert.equal(res.status, 200, url);
+      assert.equal(res.headers.get("content-type"), "text/markdown; charset=utf-8", url);
+      assert.equal(res.headers.get("x-robots-tag"), "noindex", url);
     }
   });
 
