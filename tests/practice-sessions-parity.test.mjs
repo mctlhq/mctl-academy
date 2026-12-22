@@ -42,9 +42,15 @@ after(async () => {
 const it = (name, fn) => test(name, { skip: SKIP }, fn);
 
 const BUNDLE = JSON.parse(readFileSync(`${GENERATED}/eligible-bundle.json`, "utf8"));
-const COURSE = "ai-solutions-architect";
-const COURSE_QUESTIONS = BUNDLE.filter((q) => q.course_id === COURSE);
-assert.ok(COURSE_QUESTIONS.length >= 12, "the real bundle holds enough questions of the course");
+// The course is picked from the bundle, not named: quarantine shrinks courses. A session of size 50 has to hold
+// every question of it (`remaining` below), and the parallel case needs eight.
+const questionsOf = (course) => BUNDLE.filter((q) => q.course_id === course);
+const COURSE = [...new Set(BUNDLE.map((q) => q.course_id))]
+  .sort()
+  .filter((course) => questionsOf(course).length >= 12 && questionsOf(course).length <= 50)
+  .sort((a, b) => questionsOf(b).length - questionsOf(a).length)[0];
+assert.ok(COURSE, "the real bundle holds a course of 12 to 50 questions");
+const COURSE_QUESTIONS = questionsOf(COURSE);
 const byId = new Map(BUNDLE.map((q) => [q.id, q]));
 const rightOf = (id) => byId.get(id).options.find((o) => o.correct).id;
 const wrongOf = (id) => byId.get(id).options.find((o) => !o.correct).id;
