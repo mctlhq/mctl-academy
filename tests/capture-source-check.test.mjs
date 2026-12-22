@@ -318,3 +318,35 @@ test("an unterminated block of indented lines is matched in linear time", () => 
   assert.equal(stripAgentFrontMatter(text), text);
   assert.ok(performance.now() - started < 1000);
 });
+
+const HOST_BLOCK_FIELDS = [
+  "agent:",
+  "  instructions: Use this search API to find relevant content across this site.",
+  "  endpoint: https://docs.nebius.com/.well-known/search?q={query}",
+  "  method: GET",
+  "  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/",
+].join("\n");
+
+test("the block the docs hosts send is dropped whole", () => {
+  assert.equal(stripAgentFrontMatter(`---\n${HOST_BLOCK_FIELDS}\n---\n\n# Page\n`), "# Page\n");
+});
+
+test("a block with no closing line of its own cannot take page content with it", () => {
+  for (const block of [HOST_BLOCK_FIELDS, "agent:\n  method: GET"]) {
+    for (const rest of [
+      "\n\n# Page",
+      "\n# Page",
+      "\n\n# Page\n",
+      "\n\n# Page\n\n    npm run build",
+      "\n\n# Page\n\n  A paragraph indented by two.",
+      "\n# Page\n  A line under the heading.",
+      "\n\n    method: DELETE",
+      "\n  and the value goes on",
+    ]) {
+      const page = `---\n${block}${rest}\n---\n\nAfter the break.\n`;
+      for (const text of [page, page.replaceAll("\n", "\r\n")]) {
+        assert.equal(stripAgentFrontMatter(text), text);
+      }
+    }
+  }
+});
