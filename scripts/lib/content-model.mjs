@@ -627,15 +627,17 @@ export function stalePinnedQuestions(contentDir) {
  * in the text and so still shows up as drift. Applied to every allowlisted
  * host: the shape decides, not the URL.
  */
-const AGENT_FRONT_MATTER = /^---\r?\n(agent:\r?\n(?:[^\n]*\n)*?)---\r?\n(?:\r?\n)?/;
+const LEADING_FRONT_MATTER = /^---\r?\n((?:[^\n]*\n)*?)---\r?\n(?:\r?\n)?/;
 
 export function stripAgentFrontMatter(text) {
-  const match = AGENT_FRONT_MATTER.exec(text);
+  const match = LEADING_FRONT_MATTER.exec(text);
   if (!match || !isAgentOnlyMapping(match[1])) return text;
   return text.slice(match[0].length);
 }
 
 function isAgentOnlyMapping(yaml) {
+  // The parser reads a lone CR as ordinary text, where YAML 1.2 has a line break.
+  if (/\r(?!\n)/.test(yaml)) return false;
   try {
     const document = parseDocument(yaml);
     if (document.errors.length > 0 || document.warnings.length > 0) return false;

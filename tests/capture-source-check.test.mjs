@@ -298,6 +298,20 @@ test("the YAML parser decides what the block is", () => {
   }
 });
 
+test("the first line of the block is read as YAML too", () => {
+  for (const inner of [
+    "agent: # Search API\n  method: GET",
+    "# hint\nagent:\n  method: GET",
+    "agent: {method: GET}",
+  ]) {
+    assert.equal(stripAgentFrontMatter(`---\n${inner}\n---\n\n# Page\n`), "# Page\n");
+  }
+  for (const inner of ["agent: {a: 1} # c\rtitle: Page", "agent:\n  a: 1\n...\ntitle: Page"]) {
+    const page = `---\n${inner}\n---\n\n# Page\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
+});
+
 test("an unterminated block of indented lines is matched in linear time", () => {
   const text = `---\nagent:\n${"\t\t\n".repeat(50_000)}`;
   const started = performance.now();
