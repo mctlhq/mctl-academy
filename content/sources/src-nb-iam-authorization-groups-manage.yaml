@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: e8f010d311627742e132573cbde42fc5547dcfa8c518c9e64958689133583f40
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-rbac-key-rotation

@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-slo-tuning

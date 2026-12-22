@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 18f83ff55444cd262405457e027cc322016d3c8e9571f19c44d0b51be7bcc7f2
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-identity-federation

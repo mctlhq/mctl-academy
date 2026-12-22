@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: fbfa1fb50f5b74ecbd6c146a21cf8cf7b2484c0fc40e6085c42ff6c4bb3ef475
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-2/ie-slurm-admin

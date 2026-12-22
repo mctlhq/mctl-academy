@@ -10,7 +10,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: c77568a22ffce4bc5361cf3616ce893fef7d93911546a3b50ed12d561aa648f3
-status: current
+status: drifted
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-1/sa-distributed-training

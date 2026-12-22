@@ -9,7 +9,7 @@ objectives:
 snapshot:
   bucket: academy-source-snapshots
   key: 48c426ac164b506c88a0bd2f6b6a1e90ca4964bdae8ca33cfc3d7748ec7ef0f8
-status: current
+status: drifted
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-billing-quotas
