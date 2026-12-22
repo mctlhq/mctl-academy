@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.186](https://github.com/mctlhq/mctl-academy/compare/0.1.185...0.1.186) (2026-12-22)
+
+
+### Content
+
+* **quarantine:** auto-quarantine drifted sources and rebuild bundle ([55aacf8](https://github.com/mctlhq/mctl-academy/commit/55aacf807b715d8cb5322953d37d51dc208a158c))
+
 ## [0.1.185](https://github.com/mctlhq/mctl-academy/compare/0.1.184...0.1.185) (2026-12-22)
 
 
