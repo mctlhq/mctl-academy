@@ -627,8 +627,9 @@ export function stalePinnedQuestions(contentDir) {
  *
  * A block that lost its closing `---` would otherwise end at the page's first
  * thematic break, with headings read as YAML comments and indented lines as
- * part of a value. So the block is an `agent:` line followed only by the fields
- * the hosts send, two spaces deep and one line each: no blank or comment line.
+ * part of a value. So the block is a bare `agent:` line followed only by the
+ * fields the hosts send, two spaces deep and one line each: no blank or comment
+ * line, and no inline mapping that could name another field.
  *
  * Anything else stays in the text and so still shows up as drift. Applied to
  * every allowlisted host: the shape decides, not the URL.
@@ -647,7 +648,7 @@ function isAgentOnlyMapping(yaml) {
   if (/\r(?!\n)/.test(yaml)) return false;
   const lines = yaml.split(/\r?\n/).slice(0, -1);
   const [opener = "", ...fields] = lines;
-  if (!opener.startsWith("agent:") || !fields.every((line) => AGENT_FIELD.test(line))) return false;
+  if (opener !== "agent:" || !fields.every((line) => AGENT_FIELD.test(line))) return false;
   try {
     const document = parseDocument(yaml);
     if (document.errors.length > 0 || document.warnings.length > 0) return false;

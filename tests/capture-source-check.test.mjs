@@ -304,11 +304,16 @@ test("the YAML parser decides what the block is", () => {
   }
 });
 
-test("the first line of the block is read as YAML too", () => {
-  for (const inner of ["agent: # Search API\n  method: GET", "agent: {method: GET}"]) {
-    assert.equal(stripAgentFrontMatter(`---\n${inner}\n---\n\n# Page\n`), "# Page\n");
-  }
-  for (const inner of ["agent: {a: 1} # c\rtitle: Page", "agent:\n  a: 1\n...\ntitle: Page"]) {
+test("the first line of the block is a bare agent:", () => {
+  for (const inner of [
+    "agent: {method: GET}",
+    "agent: {method: GET, title: Setup}",
+    "agent: {method: GET,\n  endpoint: x, title: Setup}",
+    "agent: &a\n  method: GET",
+    "agent: # Search API\n  method: GET",
+    "agent: {a: 1} # c\rtitle: Page",
+    "agent:\n  a: 1\n...\ntitle: Page",
+  ]) {
     const page = `---\n${inner}\n---\n\n# Page\n`;
     assert.equal(stripAgentFrontMatter(page), page);
   }
