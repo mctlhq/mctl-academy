@@ -2,15 +2,16 @@ schema_version: 1
 id: src-nb-compute-storage-detach-volume
 url: https://docs.nebius.com/compute/storage/detach-volume.md
 title: How to detach additional volumes from virtual machines
-retrieved_at: 2026-12-07T18:53:29Z
-sha256: b8a4e2a8d37ea1ff41dbf7fa3c46e05ec1f117746c64574fcbc58d2d9a2e5625
+retrieved_at: 2026-12-22T23:33:15Z
+sha256: c0f03e58105fdd138a78186511cb677908dd9c85c9e8ff85276009879aa7b336
 objectives:
   - domain-2/ie-storage-tiers
 snapshot:
   bucket: academy-source-snapshots
-  key: b8a4e2a8d37ea1ff41dbf7fa3c46e05ec1f117746c64574fcbc58d2d9a2e5625
-status: drifted
+  key: c0f03e58105fdd138a78186511cb677908dd9c85c9e8ff85276009879aa7b336
+status: current
 versions:
   - c61b807b83437bb5bf99a703ff614a4c86345555feb88776de7d10c4497738a2
   - bbab87fc942683a61126b039ff7e50718adb7a8166358150ce018f1fbdc69858
   - c52adbb8fdb7cdb75762a1ac412a4c4da71a879503648c74ed1834b5438dcf3b
+  - b8a4e2a8d37ea1ff41dbf7fa3c46e05ec1f117746c64574fcbc58d2d9a2e5625
