@@ -1,0 +1,146 @@
+{
+  "reviewer": "agent:claude-drift-reviewer-b5",
+  "reviewed_at": "2026-12-23T00:10:11Z",
+  "questions": [
+    {
+      "id": "q-co220dde0756",
+      "content_sha256": "6e27813a8bc3b7d17bb04c97943552eec6ea4ebf359c28640edb19d68b70f893",
+      "approved": true,
+      "reason": "The GPU-clusters page still states that GPUDirect RDMA lets data flow directly between each GPU and its NIC, avoiding the CPU. It also gives each GPU a 400 Gbps NIC, which supports the explanation against option a; only option c describes this mechanism.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co2331c8572e",
+      "content_sha256": "6c3e90597c064f9bc1255bf108d3f9853ed159add28eb4db483134287a4528d3",
+      "approved": true,
+      "reason": "The fabric section and table confirm that each InfiniBand fabric serves a particular GPU platform, including the fabric-7/H200 example. The limited-capacity note does not fix a cluster's node count, and the P-Key section says keys are per cluster for isolation, so only d holds.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co24917d1a57",
+      "content_sha256": "7c63f92c0218cdf78e05e229fc8d6b3ea2d3cf5182c6d6b7087ef474f5d73e63",
+      "approved": true,
+      "reason": "The quickstart console step says an enabled public endpoint makes the cluster available from the internet from any machine. SDK tabs that give nodes public IPs do so through node-group settings, not the endpoint, so b remains false and only a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co253cd43986",
+      "content_sha256": "8276f0acb4b10f4b4b760c0a0be7f0bb65653f517e2350f259f056987dd290f2",
+      "approved": true,
+      "reason": "The isolation page's warning still says a resource cannot be moved to another network or subnet after creation, with no exception elsewhere on the page. Recreating the VM is the only option consistent with it.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co26744a9769",
+      "content_sha256": "a29071f9f4240a9601cf6985a8ec7eada9765c5ebe10696b54bdd4c7f0487424",
+      "approved": true,
+      "reason": "The page intro directs users to separate networks both to disable private connectivity and to reuse the same private IP address. Option d breaks the same-region requirement and a and b keep one network, so only c works.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co29b9f076dc",
+      "content_sha256": "50000dfc7b1a6b78a45d611caef91fcf136a52dab87a4ad2f4e533c3b5359124",
+      "approved": true,
+      "reason": "The local SSD section and the comparison table say the data is ephemeral and erased when the VM is stopped or deleted. No exception appears on the page, and local disks are not separately managed resources, which supports the explanations.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co3086b69871",
+      "content_sha256": "cc72547679e78c48134b3f8f0a598d87ab49fa22c1b87e91c570fb9df421073f",
+      "approved": true,
+      "reason": "The page states that one shared filesystem can be attached to multiple VMs at once, while a network SSD disk attaches to only one running VM at a time. Images are only sources for boot disks, so d is the single direct answer.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co3128de5d55",
+      "content_sha256": "c5e1d0e074e8cd39674a74a7f5bb9925507eb285342745fb1a6bb2f5f97e5b2a",
+      "approved": true,
+      "reason": "The NRD description says namespaces are 93 GiB and the disk size must be a multiple of 93 GiB, and the comparison table repeats this. 100 GiB is not a multiple, and no other option is supported.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co32676fb56d",
+      "content_sha256": "7a10d5498849dfde03dea886c3b2c21b651aa5da6d5a62849e24cb331fb042fc",
+      "approved": true,
+      "reason": "The shared filesystems section says all attached VMs must be in the same project and cross-project sharing is unsupported even in the same region. The virtiofs and always-on encryption explanations also match that section.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co33486f6ab7",
+      "content_sha256": "0cafef07d0bcbc998949cf9e3e2c6b18a69904994a0d00ab6299a06c1e46c2b3",
+      "approved": true,
+      "reason": "The access management section says being on the tenant user list grants no access and each account should be assigned to a group. No other option is supported by the page.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co3467c7f2ed",
+      "content_sha256": "a7733a1f91469062fd0ae03bd9ccab7744bda3130402903c64076501143399a7",
+      "approved": true,
+      "reason": "The accounts section says a service account belongs to its project but its access is defined by its groups and can reach any resource in the tenant. Only option a matches, and the explanations are consistent with it.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "0edc66eea5b67a2c5247f172f395a377f0474e0b9c74cba06b1774df7f4a778e",
+      "approved": true,
+      "reason": "The Compute roles list and permission table give compute.instance-power-operator start and stop rights without broader Compute permissions. The editor, serial-console and viewer descriptions on the page confirm the other options are broader or cannot change power state.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "d0cebb5e9bce945fe12c2558a01f76a04fed194815621d0209b416ec5facf795",
+      "approved": true,
+      "reason": "The Object Storage role list and table show storage.uploader can view buckets and upload objects but not list or download them. The viewer, lister and editor roles each grant reading, listing or far wider rights, so only c fits.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co37d7aa468e",
+      "content_sha256": "d8c6f5c44bcc2b91ee9f298562c495d8abd54b5a2ab56c519a9204cde09c6b5f",
+      "approved": true,
+      "reason": "The edit section says only the name is editable and a project cannot move to another region or tenant. The stem now excludes multi-regional access, so the migration path in the page intro does not apply and new projects keep all resources in their own region. Only d is consistent with the page, and the explanations match it.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co38a7131e83",
+      "content_sha256": "80c2f92e80a598ff328f31c58dd5f1dab52d4461b225c0fb97fc00ff3b29414b",
+      "approved": true,
+      "reason": "The tenants section states that you cannot delete a tenant, with no exception elsewhere on the page. Only b reflects this.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "7af7e6e3475a57ac8d0c763a05fd760f5294c1b6aade8e9dd4d8a209957fe742",
+      "approved": true,
+      "reason": "The page allows uploading and deleting certificates on an existing federation, and the certificate section covers adding and removing them plus the need for at least one valid certificate. Deactivation blocks sign-in and deletion is irreversible as the distractor explanations say, and no automatic rotation is described.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "00a99d87cc5721d9a66c0cbd897ae67bd141dfc6e2cfbc275f94e17757d4b494",
+      "approved": true,
+      "reason": "The prerequisites in every interface tab list SAML application metadata (login URL, identifier, certificate) from the IdP admin portal. No private key, access key or user list is requested, so only c is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co49d3cee498",
+      "content_sha256": "e6aff1fcf05ebf799f209abead4341708ee76215bd70e1a51cd68f5d0dca7214",
+      "approved": true,
+      "reason": "The deployment strategy section says scaling up or down, by a user or the autoscaler, does not recreate any nodes, while template changes trigger a rolling update. This supports a and the explanations against b and c.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co502cd7b152",
+      "content_sha256": "ab3ed0428c94085015d7aac5c2803480984152cee78c3a8eded3d9df9f05a6ec",
+      "approved": true,
+      "reason": "The quotas page says a VM and its resources count toward quotas from creation to deletion whether running or stopped. The reservation exception only means those GPUs do not count at all, so stopping still frees nothing and d is the only correct option.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co51437baad6",
+      "content_sha256": "a3bcb317de6795df887e8eeea9c3471dc40e163d94e5d4a07a7a9ec40d409f33",
+      "approved": true,
+      "reason": "The quotas page says the VM quotas also apply to Soperator and Managed Kubernetes nodes because they are based on Compute VMs. This directly supports b, and no other option is supported.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    }
+  ]
+}

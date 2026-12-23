@@ -5298,6 +5298,216 @@
     ]
   },
   {
+    "id": "q-co220dde0756",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/environment-deployment",
+    "stem": "A training job on a GPU cluster is bottlenecked moving tensors between GPUs on different nodes. Which property of the cluster's networking is intended to address this?",
+    "objectiveTitle": "Deploying standard GPU environments and managed cluster infrastructure",
+    "sources": [
+      {
+        "title": "InfiniBand networking for Compute virtual machines with GPUs",
+        "url": "https://docs.nebius.com/compute/clusters/gpu/index.md",
+        "excerpt": "allows data to flow directly between each GPU and its NIC, avoiding CPU, thus boosting the data exchange speed"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Each node's traffic is serialized through a single shared host NIC",
+        "correct": false,
+        "explanation": "Serializing through one shared NIC would create a bottleneck rather than relieve one; each GPU has its own NIC."
+      },
+      {
+        "id": "b",
+        "text": "Transfers are staged through object storage to decouple the endpoints",
+        "correct": false,
+        "explanation": "Staging through object storage adds a slower hop; it is not the mechanism that accelerates GPU-to-GPU exchange."
+      },
+      {
+        "id": "c",
+        "text": "Data moves directly between each GPU and its NIC without passing through the CPU",
+        "correct": true,
+        "explanation": "Correct. GPUDirect RDMA takes the CPU out of the transfer path, which is what raises data exchange speed for this pattern."
+      },
+      {
+        "id": "d",
+        "text": "The CPU copies each buffer into host memory before the NIC transmits it",
+        "correct": false,
+        "explanation": "That host-memory bounce is precisely the step the technology removes."
+      }
+    ]
+  },
+  {
+    "id": "q-co2331c8572e",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/environment-deployment",
+    "stem": "You are creating a GPU cluster and must pick an InfiniBand fabric. Why does the choice constrain the cluster later?",
+    "objectiveTitle": "Deploying standard GPU environments and managed cluster infrastructure",
+    "sources": [
+      {
+        "title": "InfiniBand networking for Compute virtual machines with GPUs",
+        "url": "https://docs.nebius.com/compute/clusters/gpu/index.md",
+        "excerpt": "if you select `fabric-7`, you can only add NVIDIA® H200 NVLink GPUs to this cluster"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The fabric fixes how many nodes the cluster may ever contain",
+        "correct": false,
+        "explanation": "Fabric capacity is finite, but the documented consequence of the choice is which GPU platform can be added, not a fixed node count."
+      },
+      {
+        "id": "b",
+        "text": "The fabric determines which project the cluster's resources belong to",
+        "correct": false,
+        "explanation": "Project membership is an IAM concern and is unrelated to the physical fabric a cluster sits in."
+      },
+      {
+        "id": "c",
+        "text": "The fabric sets the partition key that other tenants use to reach the cluster",
+        "correct": false,
+        "explanation": "A partition key isolates a cluster rather than granting anyone access, and it is assigned per cluster."
+      },
+      {
+        "id": "d",
+        "text": "The fabric limits which GPU platform can be added to that cluster",
+        "correct": true,
+        "explanation": "Correct. Each fabric serves particular GPU platforms, so the fabric must be chosen against the GPU type you intend to run."
+      }
+    ]
+  },
+  {
+    "id": "q-co24917d1a57",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/environment-deployment",
+    "stem": "A colleague creating their first Managed Service for Kubernetes cluster asks what leaving the public endpoint enabled will mean in practice. What should you tell them?",
+    "objectiveTitle": "Deploying standard GPU environments and managed cluster infrastructure",
+    "sources": [
+      {
+        "title": "How to get started with Managed Service for Kubernetes: Create your first cluster",
+        "url": "https://docs.nebius.com/kubernetes/quickstart.md",
+        "excerpt": "Keep the public endpoint enabled. As a result, the cluster is available from the internet, and you can connect to it from any machine."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The cluster becomes reachable from the internet, so they can connect from any machine",
+        "correct": true,
+        "explanation": "Correct. That is what the public endpoint provides, and it is why the quickstart path can connect with kubectl from anywhere."
+      },
+      {
+        "id": "b",
+        "text": "The cluster's nodes are moved onto public IP addresses in the default subnet",
+        "correct": false,
+        "explanation": "The endpoint concerns how the control plane is reached; the cluster's control plane and nodes still use private addresses from the subnet."
+      },
+      {
+        "id": "c",
+        "text": "Every workload scheduled on the cluster is exposed on the internet automatically",
+        "correct": false,
+        "explanation": "Exposing workloads is done per service; enabling the cluster endpoint does not publish what runs inside."
+      },
+      {
+        "id": "d",
+        "text": "The cluster can only be reached from inside the same node group",
+        "correct": false,
+        "explanation": "That describes no available option, and it is the opposite of what a public endpoint does."
+      }
+    ]
+  },
+  {
+    "id": "q-co253cd43986",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/network-vpc",
+    "stem": "A VM was created in the wrong subnet. The team wants it moved to the correct subnet without rebuilding it. What is the outcome?",
+    "objectiveTitle": "VPC networking, subnets, and security group configuration",
+    "sources": [
+      {
+        "title": "Isolating Nebius AI Cloud resources in separate networks",
+        "url": "https://docs.nebius.com/vpc/networking/isolation.md",
+        "excerpt": "You cannot move a resource to another network or subnet after creation."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It can be moved once the VM is stopped, then restarted in the new subnet",
+        "correct": false,
+        "explanation": "Stopping the VM does not unlock the change; the assignment is fixed at creation regardless of power state."
+      },
+      {
+        "id": "b",
+        "text": "It cannot be moved; the VM has to be recreated in the correct subnet",
+        "correct": true,
+        "explanation": "Correct. Network and subnet are set at creation and cannot be changed afterwards, so recreating the resource is the only route."
+      },
+      {
+        "id": "c",
+        "text": "It can be moved by attaching a second network interface in the target subnet",
+        "correct": false,
+        "explanation": "Adding an interface does not relocate the resource, and the documented rule admits no such workaround."
+      },
+      {
+        "id": "d",
+        "text": "It can be moved by editing the security group assigned to its interface",
+        "correct": false,
+        "explanation": "Security groups filter traffic; they do not determine which subnet a resource lives in."
+      }
+    ]
+  },
+  {
+    "id": "q-co26744a9769",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/network-vpc",
+    "stem": "A team wants two test environments in the same region that use identical private IP addressing and must not be able to reach each other. What arrangement achieves this?",
+    "objectiveTitle": "VPC networking, subnets, and security group configuration",
+    "sources": [
+      {
+        "title": "Isolating Nebius AI Cloud resources in separate networks",
+        "url": "https://docs.nebius.com/vpc/networking/isolation.md",
+        "excerpt": "If you want to disable connectivity between resources or allocate the same private IP address to multiple different resources"
+      },
+      {
+        "title": "Isolating Nebius AI Cloud resources in separate networks",
+        "url": "https://docs.nebius.com/vpc/networking/isolation.md",
+        "excerpt": "create separate networks for them."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Put both in one network and rely on distinct subnet CIDR ranges",
+        "correct": false,
+        "explanation": "One network gives direct private connectivity between resources, and duplicate addressing is not possible within it."
+      },
+      {
+        "id": "b",
+        "text": "Put both in one network and deny all traffic with security rules",
+        "correct": false,
+        "explanation": "Rules could block traffic, but they cannot let the same private IP address be assigned to resources in both environments."
+      },
+      {
+        "id": "c",
+        "text": "Create a separate network for each environment",
+        "correct": true,
+        "explanation": "Correct. Separate networks are the documented answer both for disabling connectivity and for reusing the same private addresses."
+      },
+      {
+        "id": "d",
+        "text": "Create one network per region and place the environments in different regions",
+        "correct": false,
+        "explanation": "This places the environments in different regions, violating the requirement that both environments run in the same region."
+      }
+    ]
+  },
+  {
     "id": "q-co2738f2a8fd",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-1",
@@ -5376,6 +5586,503 @@
         "text": "Whichever rule is stateful, regardless of the priority values",
         "correct": false,
         "explanation": "Stateful versus stateless controls connection tracking, not which of two matching rules is applied."
+      }
+    ]
+  },
+  {
+    "id": "q-co29b9f076dc",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/storage-volumes",
+    "stem": "A workload writes intermediate shards to a local SSD disk. The VM is stopped overnight to save cost. What happens to that data?",
+    "objectiveTitle": "Block storage, shared filesystems, and object storage setup",
+    "sources": [
+      {
+        "title": "Types of storage volumes in Compute",
+        "url": "https://docs.nebius.com/compute/storage/types.md",
+        "excerpt": "Local SSD disks are ephemeral, meaning temporary: their data is erased when the VM is stopped or deleted."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It is erased, because local SSD disks are ephemeral",
+        "correct": true,
+        "explanation": "Correct. Local SSD data is erased when the VM is stopped or deleted, which is why it suits only recreatable data."
+      },
+      {
+        "id": "b",
+        "text": "It is preserved, because the disk is physically attached to the host",
+        "correct": false,
+        "explanation": "Physical attachment is what makes the storage fast and host-local; it does not make it durable across a stop."
+      },
+      {
+        "id": "c",
+        "text": "It is preserved only if the disk was created from a disk snapshot",
+        "correct": false,
+        "explanation": "Local SSD disks are not created as separate managed resources from images or snapshots."
+      },
+      {
+        "id": "d",
+        "text": "It is migrated automatically to a network SSD disk on shutdown",
+        "correct": false,
+        "explanation": "No such migration happens; nothing moves the data off the host."
+      }
+    ]
+  },
+  {
+    "id": "q-co3086b69871",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/storage-volumes",
+    "stem": "Four running VMs must read and write one common dataset at the same time. Which storage option supports this directly?",
+    "objectiveTitle": "Block storage, shared filesystems, and object storage setup",
+    "sources": [
+      {
+        "title": "Types of storage volumes in Compute",
+        "url": "https://docs.nebius.com/compute/storage/types.md",
+        "excerpt": "One shared filesystem can be attached to multiple VMs at once."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "One network SSD disk attached to all four VMs",
+        "correct": false,
+        "explanation": "A network SSD disk can only be added to one running VM at a time, so it cannot serve four simultaneously."
+      },
+      {
+        "id": "b",
+        "text": "A local SSD disk on each VM holding its own copy",
+        "correct": false,
+        "explanation": "Per-VM copies are not one common dataset, and local SSD data does not survive a stop."
+      },
+      {
+        "id": "c",
+        "text": "A boot disk image shared between the four VMs",
+        "correct": false,
+        "explanation": "Images are a source for creating boot disks, not a medium several VMs read and write concurrently."
+      },
+      {
+        "id": "d",
+        "text": "A shared filesystem attached to all four VMs",
+        "correct": true,
+        "explanation": "Correct. A shared filesystem is file storage that can be attached to multiple VMs at once."
+      }
+    ]
+  },
+  {
+    "id": "q-co3128de5d55",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/storage-volumes",
+    "stem": "An engineer tries to create a 100 GiB Network SSD Non-replicated disk and the request is rejected. What explains this?",
+    "objectiveTitle": "Block storage, shared filesystems, and object storage setup",
+    "sources": [
+      {
+        "title": "Types of storage volumes in Compute",
+        "url": "https://docs.nebius.com/compute/storage/types.md",
+        "excerpt": "The size of each namespace is 93 GiB, so the disk size must be a multiple of 93 GiB."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Non-replicated disks have a fixed size that cannot be chosen",
+        "correct": false,
+        "explanation": "The size is chosen; it is the permitted increment that is constrained."
+      },
+      {
+        "id": "b",
+        "text": "The size must be a multiple of 93 GiB, and 100 GiB is not",
+        "correct": true,
+        "explanation": "Correct. Data blocks sit in 93 GiB NVMe namespaces, so the disk size has to be a multiple of that."
+      },
+      {
+        "id": "c",
+        "text": "Non-replicated disks cannot be used as additional disks",
+        "correct": false,
+        "explanation": "Their suitability is about redundancy, not about the additional-disk role."
+      },
+      {
+        "id": "d",
+        "text": "Disks under 128 GiB must be local SSD disks",
+        "correct": false,
+        "explanation": "No such threshold governs the choice between the two kinds of disk."
+      }
+    ]
+  },
+  {
+    "id": "q-co32676fb56d",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/storage-volumes",
+    "stem": "Two teams keep their VMs in separate projects in the same region and want both to mount one shared filesystem. What should you tell them?",
+    "objectiveTitle": "Block storage, shared filesystems, and object storage setup",
+    "sources": [
+      {
+        "title": "Types of storage volumes in Compute",
+        "url": "https://docs.nebius.com/compute/storage/types.md",
+        "excerpt": "Sharing a filesystem across projects is not supported, even if the projects are in the same"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It works if both projects belong to the same tenant",
+        "correct": false,
+        "explanation": "Sharing a tenant does not lift the restriction; the boundary that matters here is the project."
+      },
+      {
+        "id": "b",
+        "text": "It works once the filesystem is mounted as a virtiofs device on each VM",
+        "correct": false,
+        "explanation": "Mounting as virtiofs is required on any VM the filesystem is attached to, but it does not permit crossing projects."
+      },
+      {
+        "id": "c",
+        "text": "It is not supported; all attached VMs must be in the same project",
+        "correct": true,
+        "explanation": "Correct. Cross-project sharing is explicitly unsupported, even when the projects sit in the same region."
+      },
+      {
+        "id": "d",
+        "text": "It works only if encryption is disabled on the filesystem",
+        "correct": false,
+        "explanation": "Filesystem encryption is on by default and cannot be disabled, and it has no bearing on project scope."
+      }
+    ]
+  },
+  {
+    "id": "q-co33486f6ab7",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/iam-roles",
+    "stem": "A new engineer appears on the tenant user list but cannot see any resources. What is the most likely reason?",
+    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
+    "sources": [
+      {
+        "title": "How resources, identities and access are managed in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/overview.md",
+        "excerpt": "Being on the tenant user list does not grant access to resources. Each account should be assigned to a group"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Their account has not finished federation sync and will populate shortly",
+        "correct": false,
+        "explanation": "Appearing on the user list already means the account exists; nothing further populates access on its own."
+      },
+      {
+        "id": "b",
+        "text": "They need a service account key before resources become visible",
+        "correct": false,
+        "explanation": "Service account keys authenticate service accounts, not a human user browsing resources."
+      },
+      {
+        "id": "c",
+        "text": "Resources are only visible to the user who created them",
+        "correct": false,
+        "explanation": "Visibility follows group membership rather than who created a resource."
+      },
+      {
+        "id": "d",
+        "text": "They have not been assigned to a group, so no access has been granted",
+        "correct": true,
+        "explanation": "Correct. Being on the tenant user list grants nothing by itself; access comes from the group an account is assigned to."
+      }
+    ]
+  },
+  {
+    "id": "q-co3467c7f2ed",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/iam-roles",
+    "stem": "A service account was created in the tooling project. It now needs to manage buckets that live in a different project in the same tenant. Is that possible?",
+    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
+    "sources": [
+      {
+        "title": "How resources, identities and access are managed in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/overview.md",
+        "excerpt": "a service account can be granted access to any resource in the tenant regardless of the project"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Yes, its access follows the groups it is added to, not the project it was created in",
+        "correct": true,
+        "explanation": "Correct. The creating project sets where the account lives, while group membership can extend its access anywhere in the tenant."
+      },
+      {
+        "id": "b",
+        "text": "No, a service account can only ever act inside the project that created it",
+        "correct": false,
+        "explanation": "That is the intuition the documentation explicitly corrects; the account is not confined to its home project."
+      },
+      {
+        "id": "c",
+        "text": "No, it must be recreated in the target project for each additional project",
+        "correct": false,
+        "explanation": "Recreating per project is unnecessary given how group membership determines access."
+      },
+      {
+        "id": "d",
+        "text": "Yes, but only after the two projects are merged into one",
+        "correct": false,
+        "explanation": "Projects are not merged to share access, and nothing requires it here."
+      }
+    ]
+  },
+  {
+    "id": "q-co356433d8e1",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/iam-roles",
+    "stem": "An on-call rotation must be able to stop and start VMs during incidents, but should not gain broader Compute permissions. Which role fits?",
+    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
+    "sources": [
+      {
+        "title": "Roles for Nebius AI Cloud groups",
+        "url": "https://docs.nebius.com/iam/authorization/roles.md",
+        "excerpt": "`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`editor`, scoped to the project containing the VMs",
+        "correct": false,
+        "explanation": "The editor role grants management of most resource types, which is broader than the task requires."
+      },
+      {
+        "id": "b",
+        "text": "`compute.instance-power-operator`",
+        "correct": true,
+        "explanation": "Correct. It exists precisely to allow power operations on VMs without broader Compute permissions."
+      },
+      {
+        "id": "c",
+        "text": "`compute.serial-console-user`",
+        "correct": false,
+        "explanation": "That role covers interactive troubleshooting over the serial console, not powering machines on and off."
+      },
+      {
+        "id": "d",
+        "text": "`viewer`, which permits state changes on resources it can see",
+        "correct": false,
+        "explanation": "The viewer role is for viewing resources and accessing data in them, not for changing their power state."
+      }
+    ]
+  },
+  {
+    "id": "q-co36b9e8169f",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/iam-roles",
+    "stem": "A data-collection agent must drop files into a bucket but must not be able to read back or enumerate what is already there. Which role matches?",
+    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
+    "sources": [
+      {
+        "title": "Roles for Nebius AI Cloud groups",
+        "url": "https://docs.nebius.com/iam/authorization/roles.md",
+        "excerpt": "`storage.uploader`: view buckets, upload objects but not list or download them"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`storage.object-viewer`",
+        "correct": false,
+        "explanation": "That grants reading objects, which is what this agent must not be able to do."
+      },
+      {
+        "id": "b",
+        "text": "`storage.object-lister`",
+        "correct": false,
+        "explanation": "Listing objects and viewing version metadata is exactly the enumeration being withheld."
+      },
+      {
+        "id": "c",
+        "text": "`storage.uploader`",
+        "correct": true,
+        "explanation": "Correct. It allows viewing buckets and uploading objects while withholding listing and downloading."
+      },
+      {
+        "id": "d",
+        "text": "`storage.editor`",
+        "correct": false,
+        "explanation": "That is a broad Object Storage role and grants far more than write-only submission."
+      }
+    ]
+  },
+  {
+    "id": "q-co37d7aa468e",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/organization-hierarchy",
+    "stem": "A tenant without access to multi-regional projects has a project that was created in the wrong region. What can be changed on it afterwards?",
+    "objectiveTitle": "Managing organizations, projects, and resource boundaries",
+    "sources": [
+      {
+        "title": "Managing projects in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/manage-projects.md",
+        "excerpt": "For an existing project, you can only edit the name. You cannot move a project to another region or tenant."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Its region, by editing the project and selecting another one",
+        "correct": false,
+        "explanation": "Region is fixed once the project exists."
+      },
+      {
+        "id": "b",
+        "text": "Its tenant, by transferring the project to another tenant",
+        "correct": false,
+        "explanation": "A project cannot be moved to another tenant."
+      },
+      {
+        "id": "c",
+        "text": "Both its region and tenant, provided the project holds no resources",
+        "correct": false,
+        "explanation": "Being empty does not unlock either change."
+      },
+      {
+        "id": "d",
+        "text": "Only its name; the project must be recreated in the correct region",
+        "correct": true,
+        "explanation": "Correct. Name is the only editable field, so a wrong region means creating a new project."
+      }
+    ]
+  },
+  {
+    "id": "q-co38a7131e83",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/organization-hierarchy",
+    "stem": "During a cleanup, a team asks you to delete an unused tenant along with its projects. What is the correct response?",
+    "objectiveTitle": "Managing organizations, projects, and resource boundaries",
+    "sources": [
+      {
+        "title": "How resources, identities and access are managed in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/overview.md",
+        "excerpt": "You cannot delete a tenant."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Delete it after all its projects have been deleted first",
+        "correct": false,
+        "explanation": "Emptying the tenant does not make it deletable."
+      },
+      {
+        "id": "b",
+        "text": "Tenants cannot be deleted, so the cleanup must stop at its contents",
+        "correct": true,
+        "explanation": "Correct. A tenant cannot be deleted; only what it contains can be cleaned up."
+      },
+      {
+        "id": "c",
+        "text": "Delete it only if it was created after sign-up rather than automatically",
+        "correct": false,
+        "explanation": "How the tenant came to exist does not change whether it can be removed."
+      },
+      {
+        "id": "d",
+        "text": "Delete it by removing every user account from it",
+        "correct": false,
+        "explanation": "Removing accounts changes who can act in the tenant, not whether the tenant exists."
+      }
+    ]
+  },
+  {
+    "id": "q-co40c9898d9e",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/security-policies",
+    "stem": "Your organization's IdP has rotated the signing certificate used for single sign-on. What does the federation configuration in Nebius AI Cloud let you do about it?",
+    "objectiveTitle": "Enforcing security policies and single sign-on",
+    "sources": [
+      {
+        "title": "How to manage federations in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/federations/manage.md",
+        "excerpt": "you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates."
+      },
+      {
+        "title": "How to manage federations in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/federations/manage.md",
+        "excerpt": "A federation cannot function correctly without at least one valid certificate."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Nothing; the federation must be deleted and created again",
+        "correct": false,
+        "explanation": "Certificates are managed on an existing federation, so a rebuild is not required. Deleting a federation cannot even be reversed, so it would be the destructive option."
+      },
+      {
+        "id": "b",
+        "text": "Only deactivate the federation until the IdP is rolled back",
+        "correct": false,
+        "explanation": "Deactivation is available, but while a federation is inactive its users cannot sign in until it is reactivated; it is not the mechanism for handling a rotated certificate."
+      },
+      {
+        "id": "c",
+        "text": "Rotate it automatically, since certificates are synced from the IdP",
+        "correct": false,
+        "explanation": "Certificates are uploaded and managed deliberately rather than synchronized on their own; the page describes uploading or deleting attached certificates, not automatic rotation."
+      },
+      {
+        "id": "d",
+        "text": "Upload the new certificate and delete the old one on the existing federation",
+        "correct": true,
+        "explanation": "Correct. You can upload or delete attached certificates as part of managing a federation, so the rotated certificate replaces the old one in place."
+      }
+    ]
+  },
+  {
+    "id": "q-co427b99b29e",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/security-policies",
+    "stem": "You are preparing to create a federation and want to gather everything needed beforehand. What must you obtain from the identity provider?",
+    "objectiveTitle": "Enforcing security policies and single sign-on",
+    "sources": [
+      {
+        "title": "How to manage federations in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/federations/manage.md",
+        "excerpt": "you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate)"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A service account access key issued by the identity provider",
+        "correct": false,
+        "explanation": "Access keys authenticate service accounts against AWS-compatible APIs; they are unrelated to configuring an IdP."
+      },
+      {
+        "id": "b",
+        "text": "The private signing key used by the identity provider",
+        "correct": false,
+        "explanation": "A private key is never handed over; the federation is configured with the public certificate instead."
+      },
+      {
+        "id": "c",
+        "text": "The SAML application metadata: login URL, identifier and certificate",
+        "correct": true,
+        "explanation": "Correct. These are the values the federation is built from, obtained through the IdP admin portal."
+      },
+      {
+        "id": "d",
+        "text": "A list of every user account that should be allowed to sign in",
+        "correct": false,
+        "explanation": "Users arrive through the federation itself; enumerating them up front is not part of creating it."
       }
     ]
   },
@@ -5581,6 +6288,129 @@
         "text": "An operator must have drained and deleted it manually",
         "correct": false,
         "explanation": "No manual action is needed; the service performs this recovery itself."
+      }
+    ]
+  },
+  {
+    "id": "q-co49d3cee498",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/node-recovery",
+    "stem": "A team plans to scale a node group from six nodes to ten and worries the running workloads will be disrupted by node replacement. What should you tell them?",
+    "objectiveTitle": "Handling failed GPU nodes, node restarts, and health checks",
+    "sources": [
+      {
+        "title": "Creating and modifying Managed Service for Kubernetes node groups",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/manage.md",
+        "excerpt": "scales a node group up or down, Managed Kubernetes does not recreate any nodes"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Scaling does not recreate nodes, so existing nodes are left in place",
+        "correct": true,
+        "explanation": "Correct. Scaling a node group up or down does not recreate any nodes; replacement comes from template changes instead."
+      },
+      {
+        "id": "b",
+        "text": "Every node is replaced on any change to the node group's size",
+        "correct": false,
+        "explanation": "Replacement is triggered by modifying the node group template, not by changing its size."
+      },
+      {
+        "id": "c",
+        "text": "Scaling always drains and recreates one node at a time",
+        "correct": false,
+        "explanation": "That describes the rolling update that follows a template change."
+      },
+      {
+        "id": "d",
+        "text": "Scaling is only safe when the group is first cordoned entirely",
+        "correct": false,
+        "explanation": "No such precaution is required for scaling."
+      }
+    ]
+  },
+  {
+    "id": "q-co502cd7b152",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/resource-quotas",
+    "stem": "A team stops several GPU VMs overnight and expects the freed quota to let them launch a new cluster. Does it?",
+    "objectiveTitle": "Quota management, capacity planning, and usage limits",
+    "sources": [
+      {
+        "title": "Quotas in Compute",
+        "url": "https://docs.nebius.com/compute/resources/quotas-limits.md",
+        "excerpt": "count toward the quotas throughout the VM's lifecycle, from its creation to deletion, regardless of whether it is running or stopped"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Yes, stopped VMs release their quota until they are started again",
+        "correct": false,
+        "explanation": "Stopping does not release quota; the reservation persists while the VM exists."
+      },
+      {
+        "id": "b",
+        "text": "Yes, but only for GPU quotas, not for storage quotas",
+        "correct": false,
+        "explanation": "The rule does not distinguish stopped from running for either category."
+      },
+      {
+        "id": "c",
+        "text": "No, quota is only released once the region's capacity is rebalanced",
+        "correct": false,
+        "explanation": "Quota accounting is not tied to capacity rebalancing."
+      },
+      {
+        "id": "d",
+        "text": "No, a VM counts toward quota from creation to deletion regardless of power state",
+        "correct": true,
+        "explanation": "Correct. Only deleting the VM releases what it counts against."
+      }
+    ]
+  },
+  {
+    "id": "q-co51437baad6",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/resource-quotas",
+    "stem": "A Managed Kubernetes node group fails to grow because of a quota limit, though no standalone VMs were created. Why is a Compute quota involved?",
+    "objectiveTitle": "Quota management, capacity planning, and usage limits",
+    "sources": [
+      {
+        "title": "Quotas in Compute",
+        "url": "https://docs.nebius.com/compute/resources/quotas-limits.md",
+        "excerpt": "These quotas apply to Compute VMs and also to Managed Service for Soperator and Managed Service for Kubernetes® nodes"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Node groups consume a separate Kubernetes quota that mirrors Compute limits",
+        "correct": false,
+        "explanation": "There is no mirrored quota; the nodes count against the Compute quotas themselves."
+      },
+      {
+        "id": "b",
+        "text": "Managed Kubernetes nodes are based on Compute VMs and count against the same quotas",
+        "correct": true,
+        "explanation": "Correct. The quotas cover Compute VMs and equally the Kubernetes and Soperator nodes built on them."
+      },
+      {
+        "id": "c",
+        "text": "The cluster's control plane counts as a virtual machine in the quota",
+        "correct": false,
+        "explanation": "The nodes are what consume the quota here, not the managed control plane."
+      },
+      {
+        "id": "d",
+        "text": "Compute quota is only consulted when a node group uses a GPU cluster",
+        "correct": false,
+        "explanation": "The accounting does not depend on whether the node group is attached to a GPU cluster."
       }
     ]
   },

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co253cd43986
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/network-vpc
 stem: A VM was created in the wrong subnet. The team wants it moved to the
@@ -30,12 +30,12 @@ options:
 evidence:
   - source_id: src-co-vpc-isolation
     excerpt: You cannot move a resource to another network or subnet after creation.
-    source_sha256: 3be898e4d34c2e004b204ed24e029988bc46717c691250bb9ca5528b2a151e67
+    source_sha256: 7176ff1c135bf92eb5a124a3101ba6d80c53adbf7e2478df5604745bef9c56c3
 authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: 0dba0cb6f30d27d2b0ecc26da0f7476a691795c26c2b01031ced2cd9e182bdae
+  by: agent:claude-drift-reviewer-b5
+  at: 2026-12-23T00:14:05Z
+  content_sha256: 8276f0acb4b10f4b4b760c0a0be7f0bb65653f517e2350f259f056987dd290f2
