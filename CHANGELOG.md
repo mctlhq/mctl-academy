@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.189](https://github.com/mctlhq/mctl-academy/compare/0.1.188...0.1.189) (2026-12-23)
+
+
+### Features
+
+* **mcp:** open practice from chat to Cursor and Grok ([32cdea2](https://github.com/mctlhq/mctl-academy/commit/32cdea252ec79cf10913abd7d436b1e7e684000b))
+* **mcp:** open practice from chat to Cursor and Grok ([b9b013d](https://github.com/mctlhq/mctl-academy/commit/b9b013dbbd881b85831f8d0881cf32a33f654016))
+
 ## [0.1.188](https://github.com/mctlhq/mctl-academy/compare/0.1.187...0.1.188) (2026-12-23)
 
 
