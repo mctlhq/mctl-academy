@@ -78,7 +78,7 @@ const glyphs: Record<string, CourseGlyph> = {
   },
   // Rising bars under a trend line: decisions and direction.
   "ai-leader": {
-    hue: "--accent-terracotta",
+    hue: "--accent",
     shapes: [
       path("M18 56 H78"),
       rect(24, 40, 10, 16, 2),
