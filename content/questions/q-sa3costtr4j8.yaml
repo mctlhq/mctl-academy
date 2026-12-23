@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-sa3costtr4j8
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/sa-cost-tradeoffs
 stem: "A GPU batch-inference workload checkpoints its progress to persistent
@@ -54,3 +54,7 @@ authored:
   by: "agent:claude-editor"
   at: "2026-12-23T00:35:03Z"
 course_id: ai-solutions-architect
+reviewed:
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:36:45Z
+  content_sha256: b5b0c3567b56c47f1c86c729ed41230cd0b2151c9a2c161e68521b49aa6cd889
