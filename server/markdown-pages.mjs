@@ -243,7 +243,9 @@ const courseLinks = (catalog, exceptId) =>
 function homePage(catalog) {
   const blocks = [`# ${text(HOME_HEADING)}`, text(HOME_LEAD)];
   if (catalog.length > 0) blocks.push("## Courses", list(catalog.map(courseLine)));
-  blocks.push(`${link("Practice", "/practice")} · ${link("Connect via MCP", MCP_GUIDE_PATH)} · ${link("Support", SUPPORT_PATH)}`);
+  blocks.push(
+    `${link("Practice", "/practice")} · ${link("Connect via MCP", MCP_GUIDE_PATH)} · ${link("Support", SUPPORT_PATH)}`,
+  );
   return blocks;
 }
 
