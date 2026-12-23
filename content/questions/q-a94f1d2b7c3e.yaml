@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-a94f1d2b7c3e
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/retrieval-pipelines
 stem: Which `/v1/embeddings` request parameter lets you request a specific
@@ -31,13 +31,13 @@ options:
 evidence:
   - source_id: src-recovery-embedding
     excerpt: The dimensions to use for the request.
-    source_sha256: ce2cd01bf732b3ea67e27c714e06c66359835c2167fdac725e3e0a86e80786b7
+    source_sha256: b2d2460b293b49a1f01ae40ee632202a42dc8f0e979828c963fea837dd1dd9f6
     locator: EmbeddingRequest > dimensions
 authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:drift-reviewer-b
-  at: 2026-12-07T19:07:15Z
-  content_sha256: 48782ab114df9a6b7d35d4e32774522d9a1dba27cf04c0ef02db90697779e31d
+  by: agent:claude-drift-reviewer-b3
+  at: 2026-12-23T00:12:14Z
+  content_sha256: f34fa2736aaa7d5a605032e57cc1f15d5e207e4bce5a15b39d857a4cd28c968c

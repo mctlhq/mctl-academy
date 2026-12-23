@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-pf11f0a1b2c3
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/playground
 stem: Which model parameter makes generated output more random at higher values
@@ -28,12 +28,12 @@ evidence:
   - source_id: src-recovery-chat
     excerpt: Higher values like 0.8 will make the output more random, while lower
       values like 0.2 will make it more focused and deterministic.
-    source_sha256: 3239efbcd5e81d8bff380f5634ac1195c29794ae00a88baf7bb93bce1c2b4ace
+    source_sha256: a10717554869057f622b7ba2dd723e2e8da39ffce0e6fb462d5e7d0fd0e1099a
 authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:52:37Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:drift-reviewer-b
-  at: 2026-12-07T19:07:15Z
-  content_sha256: e390945a825f120df5c5e15aeccfb972f4f059f72e75cad8d2b1ca5d5478867d
+  by: agent:claude-drift-reviewer-b3
+  at: 2026-12-23T00:12:14Z
+  content_sha256: d0fe8d9a812a69c0800585990c46cf4c65217f29e9d949afa275462aeed99b4d

@@ -1,0 +1,97 @@
+{
+  "reviewer": "agent:claude-drift-reviewer-b3",
+  "reviewed_at": "2026-12-23T00:10:11Z",
+  "questions": [
+    {
+      "id": "q-0f3d9a7c2b56",
+      "content_sha256": "303e43f681a72e5fe482b5aa37355a43946b39e189b91e71344a2d6edd045342",
+      "approved": true,
+      "reason": "On the List models page the `verbose` query parameter schema is boolean with `default: false`, and no other text on the page overrides it. The distractor explanations about `n` defaulting to 1 and `service_tier` to `auto` match the captured Chat Completions page, so only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-5e8a2c91f06d",
+      "content_sha256": "badf292bb86878eadb05378da4cdccc2dbb996ebc3744da25d80df5e23652c49",
+      "approved": true,
+      "reason": "RerankResult on the Rerank page requires `index`, `document` and `relevance_score`, the last described as the relevance score of the document. `total_tokens` belongs to RerankUsage, and `embedding` and `owned_by` belong to other endpoints, so only option a answers the stem.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-6b9e2f4a17c3",
+      "content_sha256": "1eb96332d1789560aaf842deeb82ad72b0905484c84774668c00cbb658ee78bd",
+      "approved": true,
+      "reason": "The Rerank page states the operation reranks documents by relevance to a query and returns per-document index and relevance_score. The Embeddings, Chat Completions and List models pages describe no ranking of supplied documents, so option c is the only best choice and the explanations hold.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-7b2d9f4a1c63",
+      "content_sha256": "a04a86df3624de9b2a9af675a8f8a1dcb23b713235721918776a371c364529d1",
+      "approved": true,
+      "reason": "EmbeddingRequest on the Create embeddings page lists exactly `model` and `input` as required. `encoding_format` (default float), `dimensions` (integer or null) and `user` are optional, matching the explanations.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-a94f1d2b7c3e",
+      "content_sha256": "f34fa2736aaa7d5a605032e57cc1f15d5e207e4bce5a15b39d857a4cd28c968c",
+      "approved": true,
+      "reason": "EmbeddingRequest `dimensions` is documented as the dimensions to use for the request, with 4096 and 8192 as examples, and the page adds no restriction. `encoding_format`, `service_tier` and `model` do not set vector size.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-b58e3f9a2c71",
+      "content_sha256": "6404806f9942f60e8e0d6b2c33fb10decbfd0dc2d01737dc9af84ea0bd9e65a0",
+      "approved": true,
+      "reason": "The `system_fingerprint` description on the Chat Completions page matches the keyed option, including use with `seed` to understand determinism-affecting backend changes. It is documented on ChatCompletionChunk (not the non-streaming object), which is one of the endpoint's two 200 response schemas, so the stem holds; the distractors describe `user`, `usage` or nothing on the page.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-c56f1a9d4e82",
+      "content_sha256": "ae8f28ca2f382b6a5ce8ecf8b9cd1116897b034c4c6befb01a3788ff283bfad7",
+      "approved": true,
+      "reason": "RerankRequest on the Rerank page lists `model`, `query` and `documents` as required. `user` and `service_tier` (default auto) are optional, so only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-cc01a1b2c3d4",
+      "content_sha256": "2ca0b82904560d973dc6ad3e76805fd22cfdf3ec1f7a7f047daa6281d4293760",
+      "approved": true,
+      "reason": "The `stream` parameter description says tokens are sent as data-only server-sent events terminated by `data: [DONE]`, and the text/event-stream examples on the page agree. No WebSocket, multipart or single-array transport is described.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-cc02b2c3d4e5",
+      "content_sha256": "3be9698c2e587c989e011df4522d1d66d81ffaa82ab1360ff1ac19915aa9aa12",
+      "approved": true,
+      "reason": "The `temperature` description says lower values like 0.2 make output more focused and deterministic and higher values like 0.8 more random. The page only recommends not altering both temperature and top_p and promises no byte-identical output, so option b is the only correct one.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-d49a1e7f3c82",
+      "content_sha256": "e62e76bd51f5c3e35b9f9df3601e52787c06dd21ae8bd9b0ea78b3605be77ebd",
+      "approved": true,
+      "reason": "The `max_tokens` description on the current page states that an omitted or null value defaults to 131072 tokens, or less when the prompt leaves less room in the context. The separate `max_completion_tokens` parameter adds no conflicting default, and 100 appears only as an example, so option a is the only best answer.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-ob02a9b0c1d2",
+      "content_sha256": "38a035d7d3233616b51958fd69d7032a6b92a64a77716a3e0afae973a8911fef",
+      "approved": true,
+      "reason": "The Usage schema requires `completion_tokens`, `prompt_tokens` and `total_tokens`, with total defined as prompt plus completion; the optional details breakdowns do not conflict. The distractor fields appear nowhere on the page.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-pf06a4b5c6d7",
+      "content_sha256": "24933cc71c4bde36cb156bd15a7d25dc6670aa268d1ea39569511f45159f51b7",
+      "approved": true,
+      "reason": "The UI & Playground page says to call List models with `verbose=true` for the extended parameter list, and the List models page shows `context_length` on the RichModel schema, not the basic Model. The other options are not documented ways to retrieve model parameters.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-pf11f0a1b2c3",
+      "content_sha256": "d0fe8d9a812a69c0800585990c46cf4c65217f29e9d949afa275462aeed99b4d",
+      "approved": true,
+      "reason": "The `temperature` description (0 to 2, higher more random, lower more focused and deterministic) supports the keyed answer. `top_p` is not offered as an option and the three distractors are not model parameters.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    }
+  ]
+}
