@@ -133,6 +133,9 @@ offers, of every course, for that learner's own practice.
   applies.
 - On 2026-12-23 the owner extended it, on the same terms, to the Cursor and
   Grok apps (their exact client ids in `server/academy/pilot-config.mjs`).
+- Showing includes reading the text aloud to that learner, in a voice
+  conversation of the same app (owner decision D2-V of 2026-12-20, issue #971;
+  `docs/mcp-voice-answer.md`). This adds no field and no recipient.
 
 ## Permission request
 

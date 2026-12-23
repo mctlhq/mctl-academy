@@ -37,6 +37,8 @@ import { SessionError } from "./errors.mjs";
 import { ContentNotPermitted } from "./content-gate.mjs";
 import { SESSION_APP_URI, registerSessionWidget } from "./session-widget.mjs";
 import {
+  VOICE_GET_SESSION_HINT,
+  VOICE_RECEIPT_FIELD,
   WRITE_CONTENT_TEMPLATES,
   WRITE_REQUIRED_SCOPES,
   WRITE_SCHEMAS,
@@ -300,8 +302,9 @@ export function createPracticeMcp({
   /**
    * @param {string} tool @param {string} outcome @param {number} started
    * @param {ReturnType<typeof errorFields>} [fault] only for outcome `error`
+   * @param {string} [via] `voice` for a submit the model made with a voice receipt (D2-V), so those can be counted
    */
-  const timing = (tool, outcome, started, fault) =>
+  const timing = (tool, outcome, started, fault, via) =>
     log(
       JSON.stringify({
         event: PILOT_TIMING_EVENT,
@@ -309,6 +312,7 @@ export function createPracticeMcp({
         outcome,
         ms: Math.round(performance.now() - started),
         ...fault,
+        ...(via === undefined ? {} : { via }),
       }),
     );
 
@@ -324,6 +328,15 @@ export function createPracticeMcp({
 
   /** The write phase for this request at this instant: the read phase, the WRITE flag, and W reached. @param {any} authInfo */
   const writable = (authInfo) => write !== undefined && eligible(authInfo) && pilot.writeOpen(now());
+
+  /** Whether a learner is listed for voice answers (D2-V). Nobody when the list is missing or invalid. @param {unknown} userId */
+  const listedForVoice = (userId) =>
+    write?.voiceReceipts !== undefined &&
+    typeof userId === "string" &&
+    write.voiceUsers?.has(userId) === true;
+
+  /** The write phase, for a learner listed for voice answers: the model may submit (D2-V). @param {any} authInfo */
+  const voiced = (authInfo) => writable(authInfo) && listedForVoice(authInfo?.extra?.userId);
 
   /**
    * The consented scopes, and whether the effective scopes cover a required set. The effective scopes are the token's
@@ -342,8 +355,10 @@ export function createPracticeMcp({
   }
 
   /**
-   * @typedef {{ userId: string, clientId: string, tokenRowId: unknown, answerable: boolean }} Caller `answerable`: the
-   *   write phase is in effect and the effective scopes cover a write, so a card may offer an answer
+   * @typedef {{ userId: string, clientId: string, tokenRowId: unknown, answerable: boolean, voice: boolean,
+   *   via?: string }} Caller `answerable`: the write phase is in effect and the effective scopes cover a write, so a
+   *   card may offer an answer; `voice`: answerable, and the learner is listed for voice answers (D2-V); `via`: set to
+   *   `voice` by a submit that brought the model's receipt
    */
 
   /**
@@ -377,6 +392,7 @@ export function createPracticeMcp({
       clientId: String(authInfo.clientId),
       tokenRowId: authInfo.extra.tokenRowId,
       answerable,
+      voice: answerable && listedForVoice(userId),
     };
   }
 
@@ -438,6 +454,26 @@ export function createPracticeMcp({
   };
 
   /**
+   * The model's receipt for the question a snapshot shows (D2-V), as a `structuredContent` field: only with
+   * ACADEMY_MCP_VOICE_SUBMIT on, for a caller that may answer, and only when there is a current question. It is minted
+   * with its own key, so it never passes as a card's receipt. @param {Caller} who @param {any} snapshot
+   */
+  const voiceReceiptOf = (who, snapshot) => {
+    const item = snapshot?.currentItem;
+    if (write?.voiceReceipts === undefined || !who.voice || !item) return {};
+    return {
+      [VOICE_RECEIPT_FIELD]: write.voiceReceipts.mint({
+        userId: who.userId,
+        clientId: who.clientId,
+        sessionId: snapshot.sessionId,
+        sessionVersion: snapshot.sessionVersion,
+        position: item.position,
+        questionRevision: item.questionRevision,
+      }),
+    };
+  };
+
+  /**
    * @param {PracticeTool} name
    * @param {(svc: any, userId: string, args: any, hooks: { gate: typeof gate }, who: Caller, bank: any) => Promise<any>} run
    *   calls the service with at least the content gate among its hooks
@@ -445,10 +481,11 @@ export function createPracticeMcp({
    * @param {boolean} withMeta put the keys of `metaOf` on every answer of the service (get, start and submit, design.md)
    */
   const handler = (name, run, shape, withMeta) => {
-    /** @param {any} args @param {any} extra */
-    const inner = async (args, extra) => {
+    /** @param {any} args @param {any} extra @param {{ who?: Caller }} seen the caller, for the timing line */
+    const inner = async (args, extra, seen) => {
       const g = await guard(extra, { writes: isWrite(name) });
       if ("fail" in g) return g.fail;
+      seen.who = g;
       const rt = runtime();
       if (rt === undefined) return refusal("not_available");
       // A lookup by another course gets no course key and no answerable flag: a card drawn from its refusal would
@@ -460,6 +497,8 @@ export function createPracticeMcp({
       try {
         const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
         const _meta = meta(payload.snapshot);
+        // The model's receipt sits beside the payload, for the same answers that carry the card's (get, start, submit).
+        const voiceReceipt = withMeta && !other ? voiceReceiptOf(g, payload.snapshot) : {};
         return {
           content: [
             {
@@ -467,7 +506,7 @@ export function createPracticeMcp({
               text: payload.snapshot === null ? NO_OPEN_SESSION_CONTENT : TEMPLATES[name],
             },
           ],
-          structuredContent: payload,
+          structuredContent: { ...payload, ...voiceReceipt },
           ...(_meta ? { _meta } : {}),
         };
       } catch (err) {
@@ -481,14 +520,16 @@ export function createPracticeMcp({
     };
     return async (/** @type {any} */ args, /** @type {any} */ extra) => {
       const started = performance.now();
+      /** @type {{ who?: Caller }} */
+      const seen = {};
       try {
-        const result = await inner(args, extra);
+        const result = await inner(args, extra, seen);
         // A refusal answered as a result still logs its code, never `ok`.
         const code = result.structuredContent?.error?.code ?? (result.isError ? "busy" : "ok");
-        timing(name, code, started);
+        timing(name, code, started, undefined, seen.who?.via);
         return result;
       } catch (err) {
-        timing(name, "error", started, errorFields(err));
+        timing(name, "error", started, errorFields(err), seen.who?.via);
         return failed();
       }
     };
@@ -499,6 +540,8 @@ export function createPracticeMcp({
     resolve: async (/** @type {any} */ authInfo) => eligible(authInfo),
     /** Whether the write tools are among them. @param {any} authInfo */
     writes: (/** @type {any} */ authInfo) => writable(authInfo),
+    /** Whether the submit tool is the model's too: a learner listed for voice answers (D2-V). @param {any} authInfo */
+    voice: (/** @type {any} */ authInfo) => voiced(authInfo),
     /**
      * The step-up of an eligible request: the scope list of the HTTP 403 `insufficient_scope` challenge when the body
      * calls a pilot tool or reads the view without the required effective scopes, else null. Throws when the consent
@@ -534,9 +577,11 @@ export function createPracticeMcp({
     },
     /**
      * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
-     * @param {{ writes?: boolean }} [options] `writes`: the write phase's tools too; without it, the read phase
+     * @param {{ writes?: boolean, voice?: boolean }} [options] `writes`: the write phase's tools too; without it, the
+     *   read phase. `voice`: with the writes, the submit tool visible to the model too, for a listed learner (D2-V)
      */
-    register(server, { writes = false } = {}) {
+    register(server, { writes = false, voice = false } = {}) {
+      const voiceOn = writes && voice && write?.voiceReceipts !== undefined;
       // The view is read through the same per-call check as the tools (R18): a read it refuses is an error, never
       // the document. The router has already answered a missing scope with the 403 challenge.
       registerSessionWidget(server, async (/** @type {any} */ extra) => {
@@ -565,7 +610,8 @@ export function createPracticeMcp({
             (open
               ? "Pass exactly one of sessionId or courseId; without a known sessionId, pass the courseId of the " +
                 "course (academy_catalog lists them)."
-              : `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`),
+              : `Pass exactly one of sessionId or courseId; without a known sessionId, pass courseId "${allowlist.course}".`) +
+            (voiceOn ? ` ${VOICE_GET_SESSION_HINT}` : ""),
           annotations: READ_ONLY,
           inputSchema: /** @type {any} */ (getInput),
           _meta: surface("academy_get_session"),
@@ -609,6 +655,16 @@ export function createPracticeMcp({
           write,
           now,
           meta: { securitySchemes: securitySchemes(READ_SCOPE, WRITE_SCOPE), ui: { visibility: ["app"] } },
+          // D2-V: the submit tool alone is the model's too. Start and finish stay app-only.
+          ...(voiceOn
+            ? {
+                readTool: "academy_get_session",
+                voiceMeta: {
+                  securitySchemes: securitySchemes(READ_SCOPE, WRITE_SCOPE),
+                  ui: { visibility: ["model", "app"] },
+                },
+              }
+            : {}),
         });
       }
     },

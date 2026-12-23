@@ -7,6 +7,11 @@
  *                              is ignored, with a boot warning.
  *   ACADEMY_MCP_SESSION_WRITE  exactly `on`: the write phase (the three app-only tools of mcp-write-tools.mjs, R9),
  *                              from the write date ACADEMY_MCP_PILOT_WRITE_FROM and only inside the read phase.
+ *   ACADEMY_MCP_VOICE_SUBMIT_USERS  Vault, Academy user ids joined by `,` (the rule of
+ *                              ACADEMY_WEB_PRACTICE_SESSIONS_USERS): for these learners only, the submit tool is
+ *                              visible to the model too, for an answer the learner chose aloud or in the chat (issue
+ *                              #971, owner decision D2-V of 2026-12-20). Only inside the write phase. Missing or
+ *                              invalid: no one, and every tool list is exactly what it was.
  *
  * The session view belongs to the read phase: it is served and linked whenever the read tools are, and never without
  * them. There is no separate flag for it.
@@ -32,7 +37,13 @@ import {
 } from "./content-gate.mjs";
 
 import { createPracticeMcp } from "./mcp-tools.mjs";
-import { PILOT_VARS, practiceOpenFromEnv, readPilotConfig } from "../pilot-config.mjs";
+import {
+  PILOT_VARS,
+  bootLine,
+  parseWebPracticeUsers,
+  practiceOpenFromEnv,
+  readPilotConfig,
+} from "../pilot-config.mjs";
 import { createWriteAuthorizer } from "./mcp-write-tools.mjs";
 import { createViewReceipts } from "./view-receipt.mjs";
 
@@ -45,6 +56,7 @@ function readTestList(file, log) {
 
 export const SESSION_READ_FLAG = "ACADEMY_MCP_SESSION_READ";
 export const SESSION_WRITE_FLAG = "ACADEMY_MCP_SESSION_WRITE";
+export const VOICE_USERS_VAR = "ACADEMY_MCP_VOICE_SUBMIT_USERS";
 
 /**
  * @param {object} deps
@@ -72,8 +84,12 @@ export function createPracticeFromEnv({
   log = (line) => console.log(line),
 }) {
   const writeFlag = env[SESSION_WRITE_FLAG] === "on";
+  // The same parse and fail-closed rule as the web list: one bad element makes the whole list `invalid`, which is no one.
+  const voiceUsers = parseWebPracticeUsers(env[VOICE_USERS_VAR]);
+  const voiceListed = voiceUsers.users.size > 0;
   if (env[SESSION_READ_FLAG] !== "on") {
     if (writeFlag) warn(`[boot] ${SESSION_WRITE_FLAG}=on ignored: ${SESSION_READ_FLAG} is not on`);
+    if (voiceListed) warn(`[boot] ${VOICE_USERS_VAR} ignored: ${SESSION_READ_FLAG} is not on`);
     return undefined;
   }
   const missing = [
@@ -124,6 +140,12 @@ export function createPracticeFromEnv({
           allowDynamic: mcpAuthConfig.dcr === true,
         }),
         receipts: createViewReceipts({ secret, ...(now ? { now } : {}) }),
+        ...(voiceListed
+          ? {
+              voiceReceipts: createViewReceipts({ secret, purpose: "voice", ...(now ? { now } : {}) }),
+              voiceUsers: voiceUsers.users,
+            }
+          : {}),
         bankFor: (courseId) => {
           const rt = runtime();
           if (rt === undefined) throw new Error("practice tools: no session runtime");
@@ -132,6 +154,12 @@ export function createPracticeFromEnv({
         },
       };
     }
+  }
+
+  if (env[VOICE_USERS_VAR] !== undefined) {
+    if (voiceListed && write === undefined)
+      warn(`[boot] ${VOICE_USERS_VAR} ignored: there is no write phase`);
+    else log(bootLine(VOICE_USERS_VAR, voiceUsers.state));
   }
 
   /** @type {ReturnType<typeof createCandidateFilter> | undefined} */
