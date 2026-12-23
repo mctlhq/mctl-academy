@@ -55,7 +55,9 @@ const coursePath = computed(() => `/courses/${encodeURIComponent(props.course.id
       <MPill v-else tone="neutral" variant="outline">Coming soon</MPill>
       <MPill v-if="current" tone="accent">Selected</MPill>
     </div>
-    <h3 :id="titleId" class="course-card-title">{{ course.title }}</h3>
+    <h3 :id="titleId" class="course-card-title">
+      <RouterLink :to="coursePath">{{ course.title }}</RouterLink>
+    </h3>
     <p v-if="course.summary" class="course-card-summary">{{ course.summary }}</p>
     <p v-if="course.available" class="course-card-meta">
       {{ course.publishedQuestionCount }} questions ·
@@ -138,6 +140,10 @@ const coursePath = computed(() => `/courses/${encodeURIComponent(props.course.id
   margin-bottom: 0.6rem;
 }
 
+.course-card-title a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
 .course-card-title {
   margin: 0 0 0.4rem;
   color: var(--surface-fg);

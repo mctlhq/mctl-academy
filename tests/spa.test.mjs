@@ -333,6 +333,8 @@ describe("initial HTML carries content without JavaScript", () => {
       assert.match(inner, /<h1>[^<]+<\/h1>/);
       for (const c of catalog) assert.ok(inner.includes(`<a href="/courses/${c.id}">`), c.id);
       assert.ok(inner.includes('<a href="/practice">'));
+      assert.ok(inner.includes('<a href="/support">'));
+      assert.ok(inner.includes('<a href="/courses/ai-infrastructure-engineer">'));
       assert.ok(fetcherWords(html) >= 100, `only ${fetcherWords(html)} words`);
     });
 
