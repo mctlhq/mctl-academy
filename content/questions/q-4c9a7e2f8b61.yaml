@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-4c9a7e2f8b61
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/sa-migration-handover
 stem: "A solutions architect is migrating a team's existing VM image, built
@@ -41,12 +41,12 @@ options:
       workload's image is not what the plan preserves."
 evidence:
   - source_id: src-nb-compute-storage-import-image
-    source_sha256: 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990
+    source_sha256: c4963bccb591875104c42e6c7863b474054f67b8f24bd701ef147b76e333f3a8
     excerpt: "To make an import, upload an image file to a bucket in Object Storage
       and create an image in Compute."
     locator: "Importing your own image into Compute"
   - source_id: src-nb-compute-storage-import-image
-    source_sha256: 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990
+    source_sha256: c4963bccb591875104c42e6c7863b474054f67b8f24bd701ef147b76e333f3a8
     excerpt: "The bucket, image, and VM should be in the same region."
     locator: "Importing your own image into Compute, Steps"
 authored:
@@ -54,6 +54,6 @@ authored:
   at: "2026-11-30T19:34:59Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: 76a39b88cbff67feb57abc217fc62f105d0372f6890d3f90be8d9a87f0167db0
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:10:12Z
+  content_sha256: 9af09ac1e46bbe0a07ff16a727ef51b7210d36d487fea5522d03bba56c35bbf6

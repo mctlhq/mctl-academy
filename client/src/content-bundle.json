@@ -410,6 +410,93 @@
     ]
   },
   {
+    "id": "q-1f84b3e9c572",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-4",
+    "objective": "domain-4/sa-secrets-audit-compliance",
+    "stem": "A compliance team is designing the workflow that exports audit events to Object Storage for long-term retention, and is choosing the destination bucket for a given region's events. What constraint does the design need to satisfy?",
+    "objectiveTitle": "Secrets handling, audit trails and the resulting compliance posture",
+    "sources": [
+      {
+        "title": "How to export audit events to Object Storage",
+        "url": "https://docs.nebius.com/audit-logs/events/export.md",
+        "excerpt": "the destination bucket must be in the same region as the events"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The destination bucket must be in the same region as the events being exported.",
+        "correct": true,
+        "explanation": "Correct. The documentation says the destination bucket must be in the same region as the events, and repeats this requirement for the bucket ID parameter in each interface."
+      },
+      {
+        "id": "b",
+        "text": "The destination bucket can be in any region, since audit event export is documented as copying events across regions automatically.",
+        "correct": false,
+        "explanation": "The documentation requires the destination bucket to be in the same region as the exported events; it does not describe cross-region copying as part of the export."
+      },
+      {
+        "id": "c",
+        "text": "The exporting identity needs the admin or auditlogs.audit-event-exporter role on the destination bucket, while the storage.uploader role applies to the tenant instead.",
+        "correct": false,
+        "explanation": "The documentation assigns the admin or auditlogs.audit-event-exporter role to the tenant and the storage.uploader role to the destination bucket, the reverse of what this option describes."
+      },
+      {
+        "id": "d",
+        "text": "The export writes events under a custom object prefix, since the documentation requires a prefix to be specified for every export.",
+        "correct": false,
+        "explanation": "The documentation says the object prefix is optional and the auditlogs prefix is used by default when omitted, not required on every export."
+      }
+    ]
+  },
+  {
+    "id": "q-2a8f4c91e637",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-2",
+    "objective": "domain-2/sa-failure-support-model",
+    "stem": "An architect is deciding whether a Serverless AI job's built-in on-failure restart policy is sufficient on its own, or whether the workload also needs checkpoint-and-resubmit logic to recover from a different kind of interruption. Which situation still needs that separate checkpoint-and-resubmit design?",
+    "objectiveTitle": "Handling failures and defining who supports the system in operation",
+    "sources": [
+      {
+        "title": "Automatic job restarts",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
+        "excerpt": "Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)."
+      },
+      {
+        "title": "Automatic job restarts",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
+        "excerpt": "If the container exits with a non-zero exit code, Serverless AI automatically restarts it."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The underlying VM being preempted while the job runs on preemptible compute, since the restart policy does not recover from preempted jobs.",
+        "correct": true,
+        "explanation": "Correct. The documentation lists preemption of the underlying VM as one of the failures the restart policy doesn't recover from, so checkpoint-and-resubmit logic is still needed for it."
+      },
+      {
+        "id": "b",
+        "text": "The job's container exiting with a non-zero exit code after an application error, since the restart policy also does not recover from this failure.",
+        "correct": false,
+        "explanation": "The documentation says the on-failure restart policy automatically restarts the container specifically when it exits with a non-zero exit code, so this failure is already recovered without separate logic."
+      },
+      {
+        "id": "c",
+        "text": "The restart policy left at its default configuration, which the documentation ties to the same recovery behavior as explicitly setting on-failure.",
+        "correct": false,
+        "explanation": "The documentation says the default configuration marks a failed job as failed without restarting it, which is not the same recovery behavior as the on-failure setting."
+      },
+      {
+        "id": "d",
+        "text": "A Serverless AI endpoint's container exiting with an error, since restart policies recover endpoint containers the same way they recover job containers.",
+        "correct": false,
+        "explanation": "The documentation says automatic restarts aren't available for Serverless AI endpoints at all, so this scenario isn't a restart-policy case to begin with."
+      }
+    ]
+  },
+  {
     "id": "q-2d8f6a19c5e3",
     "course_id": "agentic-web-search",
     "domain": "domain-1",
@@ -1019,6 +1106,52 @@
     ]
   },
   {
+    "id": "q-4c9a7e2f8b61",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-2",
+    "objective": "domain-2/sa-migration-handover",
+    "stem": "A solutions architect is migrating a team's existing VM image, built outside Nebius AI Cloud, onto the platform so the workload can keep running unmodified. What should the migration plan do to bring the image onto Compute?",
+    "objectiveTitle": "Migrating workloads in and handing the platform over to its operators",
+    "sources": [
+      {
+        "title": "Importing your own image into Compute",
+        "url": "https://docs.nebius.com/compute/storage/import-image.md",
+        "excerpt": "To make an import, upload an image file to a bucket in Object Storage and create an image in Compute."
+      },
+      {
+        "title": "Importing your own image into Compute",
+        "url": "https://docs.nebius.com/compute/storage/import-image.md",
+        "excerpt": "The bucket, image, and VM should be in the same region."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Build a new boot disk image with the Nebius Packer plug-in, since Packer provisions a temporary VM from a base image and then creates a new boot disk image.",
+        "correct": false,
+        "explanation": "Packer builds a new image by provisioning on top of an existing Nebius base image, so it does not bring the team's own external image file onto the platform unmodified."
+      },
+      {
+        "id": "b",
+        "text": "Copy the VM image into a Container Registry registry and reference it from a new VM, since Container Registry copies images between registries.",
+        "correct": false,
+        "explanation": "Container Registry copies container images between registries; the documentation describes importing a Compute VM boot image through Object Storage and Compute instead."
+      },
+      {
+        "id": "c",
+        "text": "Upload the image file to an Object Storage bucket in the same region and create a Compute image from the uploaded object.",
+        "correct": true,
+        "explanation": "Correct. The documentation describes importing an image by uploading the image file to a bucket in Object Storage, in the same region as the resulting image and VM, and creating a Compute image from that upload."
+      },
+      {
+        "id": "d",
+        "text": "Create a VM from a standard platform image, connect to it and reinstall the required software, then save a custom boot disk image from that VM's disk.",
+        "correct": false,
+        "explanation": "This rebuilds the environment from a standard platform image rather than bringing in the team's existing image file, so the original workload's image is not what the plan preserves."
+      }
+    ]
+  },
+  {
     "id": "q-5a3f7d9c1e48",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -1102,6 +1235,57 @@
         "text": "The derived dataset's output prefix must be identical to the source dataset's prefix",
         "correct": false,
         "explanation": "The export requires a new, empty output prefix distinct from the source; the original dataset is never rewritten in place."
+      }
+    ]
+  },
+  {
+    "id": "q-5c3a7e9b1f48",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-reuse-automation",
+    "stem": "A platform team wants several engineers and an automation pipeline to run the same Terraform configuration against Nebius AI Cloud infrastructure without one run overwriting another's changes. How should the architect configure where Terraform keeps that infrastructure state?",
+    "objectiveTitle": "Cutting operational toil with infrastructure as code and reusable building blocks",
+    "sources": [
+      {
+        "title": "How to store a Terraform state in an Object Storage bucket",
+        "url": "https://docs.nebius.com/object-storage/store-terraform-state.md",
+        "excerpt": "store the `.tf` files under version control (for example, in a Git repository) and to store the `.tfstate` files in S3-compatible storage"
+      },
+      {
+        "title": "How to store a Terraform state in an Object Storage bucket",
+        "url": "https://docs.nebius.com/object-storage/store-terraform-state.md",
+        "excerpt": "several users or automation systems can access and update the same infrastructure state safely"
+      },
+      {
+        "title": "How to store a Terraform state in an Object Storage bucket",
+        "url": "https://docs.nebius.com/object-storage/store-terraform-state.md",
+        "excerpt": "Lock the state from concurrent modifications"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Configure Terraform's backend to store the .tfstate file in an Object Storage bucket with locking enabled, so every apply updates the same shared state safely.",
+        "correct": true,
+        "explanation": "Correct. Storing the .tfstate file in an Object Storage bucket with state locking enabled lets several users or automation systems access and update the same infrastructure state safely, since the lock prevents conflicting changes."
+      },
+      {
+        "id": "b",
+        "text": "Keep the .tfstate file under version control in the same Git repository as the .tf configuration files, relying on commit history to track state changes.",
+        "correct": false,
+        "explanation": "Incorrect. The .tf configuration files belong under version control, but the .tfstate file is kept separately in S3-compatible storage; tracking state through git commits does not give several users or automation systems the same shared, lockable state."
+      },
+      {
+        "id": "c",
+        "text": "Store the .tfstate file in an Object Storage bucket with versioning enabled, and skip locking because multiple object versions already prevent conflicting writes.",
+        "correct": false,
+        "explanation": "Incorrect. Enabling bucket versioning is a separate, cost-affecting choice; the state file still needs the lock to prevent conflicting changes, and multiple object versions do not substitute for that lock."
+      },
+      {
+        "id": "d",
+        "text": "Have each engineer keep a local .tfstate file on their own machine and manually reconcile differences before each apply.",
+        "correct": false,
+        "explanation": "Incorrect. A local .tfstate file per machine is exactly the unsynchronized setup a shared, lockable bucket backend replaces, and manual reconciliation is the conflicting-change problem the lock is meant to prevent."
       }
     ]
   },
@@ -1491,6 +1675,47 @@
         "text": "Use soft resets instead of hard resets, since soft resets are faster for comparison runs",
         "correct": false,
         "explanation": "The documentation says to use hard resets when reproducing benchmark results, because soft resets are not bit-identical to hard resets."
+      }
+    ]
+  },
+  {
+    "id": "q-7f1a93cd5e82",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-1",
+    "objective": "domain-1/sa-storage-architecture",
+    "stem": "An architecture team is designing storage for a training pipeline's checkpoints and model artifacts, and is deciding whether to expose an existing shared filesystem through Object Storage as a filesystem bucket, or create a regular Object Storage bucket for the same artifacts instead. What constraint should shape this decision before either bucket is created?",
+    "objectiveTitle": "Storage design for training data, checkpoints and model artifacts",
+    "sources": [
+      {
+        "title": "How to manage filesystem buckets",
+        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
+        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The bucket's type must be chosen at creation, since a bucket cannot be changed from regular to filesystem or from filesystem to regular afterward.",
+        "correct": true,
+        "explanation": "Correct. The documentation says that after you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular, so the choice has to match the storage needed from the start."
+      },
+      {
+        "id": "b",
+        "text": "Favor the filesystem bucket, since bucket policies grant it anonymous access the same way they do for a regular bucket.",
+        "correct": false,
+        "explanation": "The documentation says bucket policies cannot be used to grant anonymous access to a filesystem bucket, so this is not a capability the two bucket types share."
+      },
+      {
+        "id": "c",
+        "text": "Favor the filesystem bucket, since it supports delayed deletion and bucket restoration the same way a regular bucket does.",
+        "correct": false,
+        "explanation": "The documentation lists delayed deletion and bucket restoration as unsupported for filesystem buckets, so this protection is not available the way it is for a regular bucket."
+      },
+      {
+        "id": "d",
+        "text": "Favor either bucket type freely, since object integrity checksums are supported identically for filesystem and regular buckets.",
+        "correct": false,
+        "explanation": "The documentation lists object integrity checksums as a limitation of filesystem buckets, so the two types do not support this identically."
       }
     ]
   },
@@ -2622,6 +2847,52 @@
         "text": "In a public repository's README so teammates can find it easily",
         "correct": false,
         "explanation": "Committing a key to a public repository is the leak scenario the guidance treats as an emergency, not a storage recommendation."
+      }
+    ]
+  },
+  {
+    "id": "q-b6e1f9a3c758",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-right-sizing",
+    "stem": "A solutions architect is designing a GPU node group in Managed Kubernetes for a training workload whose demand varies through the week, and wants the node count to track both unmet Pod demand and idle spend rather than stay fixed. What should the node group design use?",
+    "objectiveTitle": "Right-sizing resources using both cost and performance signals",
+    "sources": [
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "If there are unschedulable Pods in the cluster due to resource constraints, the cluster autoscaler adds new nodes to accommodate these Pods."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "If nodes in the cluster are underutilized, the cluster autoscaler removes these nodes in order to optimize resource usage and reduce costs."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Autoscaling with a minimum and maximum node count, since the cluster autoscaler adds nodes when Pods are unschedulable and removes underutilized nodes to reduce costs.",
+        "correct": true,
+        "explanation": "Correct. The documentation says the cluster autoscaler adds new nodes when Pods are unschedulable due to resource constraints, and removes underutilized nodes to optimize resource usage and reduce costs."
+      },
+      {
+        "id": "b",
+        "text": "A capacity reservation sized to the group's peak historical demand, since a reservation keeps a guaranteed number of GPUs available for the workload during demand spikes.",
+        "correct": false,
+        "explanation": "A reservation guarantees GPU availability during spikes, but it does not remove nodes or lower spend when the workload is idle, so it tracks only the demand signal, not the cost signal."
+      },
+      {
+        "id": "c",
+        "text": "Preemptible VMs for every node in the group, since preemptible pricing follows the current spot price and lowers the cost of running GPU nodes.",
+        "correct": false,
+        "explanation": "Preemptible pricing lowers the cost of a node, but it does not add or remove nodes based on Pod scheduling, so it does not track unmet demand the way the cluster autoscaler does."
+      },
+      {
+        "id": "d",
+        "text": "A fixed node count sized to the group's peak expected demand, since a fixed count keeps enough nodes running for Pods to schedule immediately at any time.",
+        "correct": false,
+        "explanation": "A fixed count sized to peak demand keeps the same nodes running, and billed, even when demand drops, so it does not track the cost signal the cluster autoscaler responds to."
       }
     ]
   },
@@ -4865,6 +5136,47 @@
         "text": "Only the embedding and output head layers",
         "correct": false,
         "explanation": "Wrong. The documentation describes targeting `q_proj`/`v_proj` and the state and action projection matrices, not the embedding or output head layers."
+      }
+    ]
+  },
+  {
+    "id": "q-e3a7c5912b48",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-multicloud-ingestion",
+    "stem": "A platform team runs production workloads through an existing Managed SkyPilot server and wants to add a new third-party cloud platform to it so workloads can also run there. Which documented behavior should the team plan a maintenance window around before making the change?",
+    "objectiveTitle": "Connecting other clouds and bringing data in for AI workloads",
+    "sources": [
+      {
+        "title": "Multi-platform orchestration in Managed Service for SkyPilot",
+        "url": "https://docs.nebius.com/skypilot/integrations/3p-platforms.md",
+        "excerpt": "Connecting third-party platforms restarts the server."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Connecting a third-party platform to an existing server restarts the server, the same as disconnecting a platform does.",
+        "correct": true,
+        "explanation": "Correct. The documentation notes that connecting third-party platforms restarts the server, and separately notes the same for disconnecting them."
+      },
+      {
+        "id": "b",
+        "text": "The Google Cloud service account JSON key is generated automatically by the Managed SkyPilot form instead of being created in Google Cloud first.",
+        "correct": false,
+        "explanation": "The documentation says you create the service account and generate its JSON key in Google Cloud yourself, then add that key to the Managed SkyPilot form."
+      },
+      {
+        "id": "c",
+        "text": "The AWS secret access key stays retrievable at any later time from the Managed SkyPilot form after the platform is connected.",
+        "correct": false,
+        "explanation": "The documentation says the secret access key can only be retrieved right after creation in AWS, not later from the Managed SkyPilot form."
+      },
+      {
+        "id": "d",
+        "text": "The external Kubernetes platform is connected using the cluster's existing kubeconfig without preparing a namespace to use.",
+        "correct": false,
+        "explanation": "The documentation says to prepare a kubeconfig file with access credentials and a namespace to be used, so a namespace still needs to be prepared."
       }
     ]
   },
@@ -9317,6 +9629,262 @@
         "text": "Schedule workers without regard to their location in the cluster, since the InfiniBand topology layers exist purely for documentation and do not affect scheduling.",
         "correct": false,
         "explanation": "Topology-aware scheduling using the topology file is what places workers close together and reduces latency; the layers describe real placement that scheduling decisions act on, not a documentation-only detail."
+      }
+    ]
+  },
+  {
+    "id": "q-sa1gpusel9x2",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-1",
+    "objective": "domain-1/sa-gpu-selection",
+    "stem": "A solutions architect is sizing capacity for a workload that only needs non-GPU compute, and wants to use Nebius AI Cloud's capacity advisor before onboarding to see how much capacity they can expect to launch. Can the capacity advisor answer this for a non-GPU workload?",
+    "objectiveTitle": "Matching GPU types and platform services to a workload",
+    "sources": [
+      {
+        "title": "Capacity advisor for GPU availability in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/compute/virtual-machines/capacity-advisor.md",
+        "excerpt": "Data about computing resource availability of VMs without GPUs isn't provided."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "No -- the capacity advisor only provides availability data for virtual machines with GPUs; data about non-GPU VMs isn't provided.",
+        "correct": true,
+        "explanation": "Correct. The documentation states that data about computing resource availability of VMs without GPUs isn't provided by the capacity advisor."
+      },
+      {
+        "id": "b",
+        "text": "Yes -- the capacity advisor reports availability for every VM platform, with and without GPUs, based on the project's quotas and current physical capacity.",
+        "correct": false,
+        "explanation": "The capacity advisor's documented scope is limited to virtual machines with GPUs; it does not report availability data for non-GPU platforms."
+      },
+      {
+        "id": "c",
+        "text": "No -- but only because the architect's group has the viewer role rather than the editor role; editor access unlocks non-GPU availability data too.",
+        "correct": false,
+        "explanation": "Viewer is the documented minimum role to read capacity advisor data at all, but the GPU-only scope is not a role restriction -- a higher role does not add non-GPU data."
+      },
+      {
+        "id": "d",
+        "text": "Yes -- as long as the request goes through the Nebius AI Cloud provider for Terraform rather than the CLI or web console.",
+        "correct": false,
+        "explanation": "The documentation says the opposite: the Terraform provider does not support the capacity advisor at all, so this path would not work even for GPU platforms."
+      }
+    ]
+  },
+  {
+    "id": "q-sa2chkpt7m3v",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-2",
+    "objective": "domain-2/sa-checkpoint-strategy",
+    "stem": "A training team takes disk snapshots of their checkpoint volumes in Project A as part of their recovery plan, and is now designing Project B, a separate project, where they want to restore training state directly from Project A's snapshots. Does this plan work as documented?",
+    "objectiveTitle": "Planning how training saves progress and recovers from interruption",
+    "sources": [
+      {
+        "title": "Managing disk snapshots in Compute",
+        "url": "https://docs.nebius.com/compute/storage/disk-snapshots.md",
+        "excerpt": "Every snapshot is only available in the project where it was created. Therefore, you can only work with snapshots and disks within the project."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "No -- a snapshot is only available in the project where it was created, so it can't be used to create a disk in another project.",
+        "correct": true,
+        "explanation": "Correct. The documentation says every snapshot is only available in the project where it was created, so you can only work with snapshots and disks within that project."
+      },
+      {
+        "id": "b",
+        "text": "Yes -- snapshots are tenant-level resources, so any project within the same tenant can create a disk from them.",
+        "correct": false,
+        "explanation": "The documentation scopes a snapshot to the project where it was created, not to the tenant as a whole."
+      },
+      {
+        "id": "c",
+        "text": "No -- but once the snapshot is attached to a shared filesystem, that makes it usable from Project B.",
+        "correct": false,
+        "explanation": "The documentation does not describe attaching a snapshot to a shared filesystem as a way to move it between projects; the project scoping applies regardless."
+      },
+      {
+        "id": "d",
+        "text": "Yes -- as long as the disk type is SSD Non-replicated, which the documentation marks as portable across projects.",
+        "correct": false,
+        "explanation": "SSD Non-replicated is one of the disk types that snapshots support, but the documentation does not tie disk type to cross-project portability."
+      }
+    ]
+  },
+  {
+    "id": "q-sa2obscope5r",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-2",
+    "objective": "domain-2/sa-observability-scope",
+    "stem": "A platform team is scoping observability tooling for a large GPU fleet and expects a high volume of monitoring data. They are deciding whether to connect Prometheus directly to Observability Metrics or connect a Grafana data source instead. Which should the architect recommend, and why?",
+    "objectiveTitle": "Deciding what to collect in metrics, logs and traces",
+    "sources": [
+      {
+        "title": "How to view metrics in Prometheus",
+        "url": "https://docs.nebius.com/observability/metrics/prometheus.md",
+        "excerpt": "Prometheus can only show a limited amount of monitoring data. If you have a large infrastructure, consider connecting a data source in [Grafana®](https://docs.nebius.com/observability/metrics/grafana.md) instead."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Grafana, because Prometheus can only show a limited amount of monitoring data for a large infrastructure.",
+        "correct": true,
+        "explanation": "Correct. The documentation recommends connecting a Grafana data source instead of Prometheus for a large infrastructure, since Prometheus can only show a limited amount of monitoring data."
+      },
+      {
+        "id": "b",
+        "text": "Prometheus, because it is documented as the only integration that exposes GPU-specific metrics, which Grafana data sources are said to lack entirely.",
+        "correct": false,
+        "explanation": "GPU metrics reach Prometheus through the same Observability Metrics data as other services; the documentation does not restrict Grafana data sources from GPU metrics."
+      },
+      {
+        "id": "c",
+        "text": "Either option scales identically at high volume, since both read from the same Observability Metrics endpoint without any documented limit on data.",
+        "correct": false,
+        "explanation": "The documentation explicitly notes a limit on how much monitoring data Prometheus can show, so the two options are not equivalent at scale."
+      },
+      {
+        "id": "d",
+        "text": "Prometheus, but with the scrape interval lowered well below the documentation's recommended minimum so it can keep pace with a large fleet's data volume.",
+        "correct": false,
+        "explanation": "The documentation recommends a scrape interval no shorter than the minimum it states, and shortening it further does not address Prometheus's limited display capacity."
+      }
+    ]
+  },
+  {
+    "id": "q-sa3capres6k9",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-capacity-quotas-cost",
+    "stem": "A solutions architect is sizing GPU capacity for a production workload that must be able to launch at a specific future date without competing for shared on-demand capacity, and the team already has enough quota. What should the architect arrange before onboarding?",
+    "objectiveTitle": "Sizing capacity and quotas and estimating cost before onboarding",
+    "sources": [
+      {
+        "title": "Capacity reservations for Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/reservations.md",
+        "excerpt": "GPUs from a reservation remain available, even if a VM is stopped."
+      },
+      {
+        "title": "Capacity reservations for Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/reservations.md",
+        "excerpt": "Without reservations, GPU capacity is taken from a shared pool and returned when a VM is stopped"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A capacity reservation, since GPUs from a reservation remain available even when a VM is stopped, instead of returning to the shared capacity pool.",
+        "correct": true,
+        "explanation": "Correct. The documentation says GPUs from a reservation remain available even if a VM is stopped, while without a reservation, GPU capacity is taken from a shared pool and returned when a VM is stopped."
+      },
+      {
+        "id": "b",
+        "text": "A larger compute quota, since GPUs allocated under quota alone remain reserved to the project even after a VM stops.",
+        "correct": false,
+        "explanation": "The documentation says the opposite: without a reservation, GPU capacity comes from the shared pool and is returned to it when the VM stops, regardless of quota."
+      },
+      {
+        "id": "c",
+        "text": "A capacity reservation, understanding that reserved GPUs still count toward the project's GPU quota like any other allocation.",
+        "correct": false,
+        "explanation": "The documentation says GPUs allocated from reservations do not count towards quotas on the number of GPUs, so this understanding of the arrangement is incorrect."
+      },
+      {
+        "id": "d",
+        "text": "Preemptible VMs with a high maximum spot price, since that keeps the same GPUs allocated to the workload between stops.",
+        "correct": false,
+        "explanation": "Preemptible VMs preserve data on attached volumes when stopped, but they do not reserve GPU capacity; a reservation, not a pricing setting, is what keeps GPUs allocated."
+      }
+    ]
+  },
+  {
+    "id": "q-sa3costtr4j8",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-3",
+    "objective": "domain-3/sa-cost-tradeoffs",
+    "stem": "A batch-inference workload checkpoints its progress to persistent network storage and resumes automatically after an interruption. The team wants the lowest-cost VM option that still fits this pattern. What should the architect recommend, and what does the design still need to account for?",
+    "objectiveTitle": "When a cheaper option beats the fastest one, and how to argue it",
+    "sources": [
+      {
+        "title": "Preemptible virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/preemptible.md",
+        "excerpt": "Preemptible VMs can help reduce computing costs for workloads that tolerate interruptions, but they don't provide guaranteed availability."
+      },
+      {
+        "title": "Preemptible virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/preemptible.md",
+        "excerpt": "Local SSD disks are ephemeral, meaning any data stored on them will be lost when the preemptible VM stops."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Preemptible VMs, which reduce computing costs for interruption-tolerant workloads but don't persist local SSD data when stopped.",
+        "correct": true,
+        "explanation": "Correct. The documentation says preemptible VMs can help reduce computing costs for workloads that tolerate interruptions, and separately warns that local SSD disks are ephemeral and lose their data when a preemptible VM stops."
+      },
+      {
+        "id": "b",
+        "text": "Preemptible VMs, which guarantee availability for interruption-tolerant workloads and are billed at a fixed discounted rate regardless of demand.",
+        "correct": false,
+        "explanation": "The documentation says preemptible VMs don't provide guaranteed availability and are charged at the current spot price, not a fixed discounted rate."
+      },
+      {
+        "id": "c",
+        "text": "Reserved VMs, since the documentation ties checkpoint-and-resume support specifically to reservations rather than to preemptible pricing.",
+        "correct": false,
+        "explanation": "Reservations guarantee GPU availability, but the documentation ties preemptible VMs, not reservations, to reduced cost for interruption-tolerant workloads like this one."
+      },
+      {
+        "id": "d",
+        "text": "Regular on-demand VMs, since the documentation allows converting an existing VM between preemptible and regular whenever the spot price changes.",
+        "correct": false,
+        "explanation": "The documentation says you can't convert an existing VM from regular to preemptible or the other way around; a new VM is required either way."
+      }
+    ]
+  },
+  {
+    "id": "q-sa4identsvc2",
+    "course_id": "ai-solutions-architect",
+    "domain": "domain-4",
+    "objective": "domain-4/sa-identity-model",
+    "stem": "An architect is designing a service account that a CI/CD pipeline will use to manage GPU clusters across several projects in the same tenant, even though the service account itself is created in just one of those projects. Can it still be granted access to resources in the other projects?",
+    "objectiveTitle": "Designing identities, groups and permissions for a solution",
+    "sources": [
+      {
+        "title": "How resources, identities and access are managed in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/iam/overview.md",
+        "excerpt": "This means that a service account can be granted access to any resource in the tenant regardless of the project."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Yes -- because access is defined by the groups a service account belongs to, not by the project where it was created.",
+        "correct": true,
+        "explanation": "Correct. The documentation says a service account's access to resources is defined by the groups it's added to, and this means it can be granted access to any resource in the tenant regardless of the project."
+      },
+      {
+        "id": "b",
+        "text": "No -- a service account's access is scoped to the project where it was created, so a separate service account would be needed for each project.",
+        "correct": false,
+        "explanation": "The documentation says the opposite: a service account belongs to the project where it was created, but its access to resources is defined by group membership, not by that project."
+      },
+      {
+        "id": "c",
+        "text": "Yes -- but first the service account must be promoted into a full user account through an identity federation sign-on.",
+        "correct": false,
+        "explanation": "The documentation does not describe promoting a service account into a federation user account; cross-project access comes from group membership, not a change of account type."
+      },
+      {
+        "id": "d",
+        "text": "No -- cross-project access for service accounts is granted specifically through membership in the auditors group, not through other groups.",
+        "correct": false,
+        "explanation": "The auditors group is the lowest-access default group, limited to viewing certain resources without access to data; the documentation does not tie cross-project access to that specific group."
       }
     ]
   },

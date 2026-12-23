@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-5c3a7e9b1f48
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/sa-reuse-automation
 stem: "A platform team wants several engineers and an automation pipeline to run
@@ -45,17 +45,17 @@ options:
       to prevent."
 evidence:
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 83ea86b9bb806d844e44719c4c6750397b70b0ec086ccff1675fdba5c7cc50b3
+    source_sha256: 24bf87dd594fe2030dc0c609b632d2a449379c27ad8bf23eed1f83137b0e4ca3
     excerpt: "store the `.tf` files under version control (for example, in a Git
       repository) and to store the `.tfstate` files in S3-compatible storage"
     locator: "How to store a Terraform state in an Object Storage bucket"
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 83ea86b9bb806d844e44719c4c6750397b70b0ec086ccff1675fdba5c7cc50b3
+    source_sha256: 24bf87dd594fe2030dc0c609b632d2a449379c27ad8bf23eed1f83137b0e4ca3
     excerpt: "several users or automation systems can access and update the same
       infrastructure state safely"
     locator: "How to store a Terraform state in an Object Storage bucket"
   - source_id: src-nb-object-storage-store-terraform-state
-    source_sha256: 83ea86b9bb806d844e44719c4c6750397b70b0ec086ccff1675fdba5c7cc50b3
+    source_sha256: 24bf87dd594fe2030dc0c609b632d2a449379c27ad8bf23eed1f83137b0e4ca3
     excerpt: "Lock the state from concurrent modifications"
     locator: "How to store the Terraform state file, example backend configuration"
 authored:
@@ -63,6 +63,6 @@ authored:
   at: "2026-11-15T01:06:11Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: 5c521afdedb3dd9e0c3a2b8f8c74c7dfc550fee4448b08cecea41e9ae06fd2a1
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:10:12Z
+  content_sha256: d7480595e96424b412226afba38c6218aaa49f2d6cf9ed9cdc2d3c987acf74a7
