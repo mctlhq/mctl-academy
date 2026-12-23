@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-3a9e7c2f5b84
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-slo-tuning
 stem: "An inference platform team runs a Managed Service for Kubernetes cluster
@@ -39,16 +39,16 @@ options:
       networking add-ons off the GPU node group."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    source_sha256: 65ea33a64a6e5efeb44e5e29ea910d8749153476c47a660224575a12f52b4ec9
     excerpt: "add a CPU node group with at least two nodes (or with autoscaling) to
       the cluster."
     locator: "Autoscaling in Managed Service for Kubernetes, tip"
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    source_sha256: 65ea33a64a6e5efeb44e5e29ea910d8749153476c47a660224575a12f52b4ec9
     excerpt: "so that the GPU node group can scale down and reduce your costs."
     locator: "Autoscaling in Managed Service for Kubernetes, tip"
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    source_sha256: 65ea33a64a6e5efeb44e5e29ea910d8749153476c47a660224575a12f52b4ec9
     excerpt: "[CoreDNS and Cilium networking
       add-ons](https://docs.nebius.com/kubernetes/networking/add-ons.md) can run
       on CPU nodes"
@@ -58,6 +58,6 @@ authored:
   at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:codex-fix-reviewer
-  at: 2026-12-05T09:38:14Z
-  content_sha256: 3690c3ba198dbaac36318f66aadf3f43181f0c76c9da63bd6d098a193001b972
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 06ab90d001358d08f7dc8ca08f637c0662b9d282b21aa2ffdacef75c3c729c38

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8c4f1a6e9d37
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/ie-gpu-rollouts
 stem: "A platform team is rolling out a newer GPU platform for a Managed Service
@@ -38,12 +38,12 @@ options:
       nodes elsewhere, not restarting in place."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-moving-workload
-    source_sha256: 5997ea5307d843e5f9f91cf183ca7ebf3740e7620b60a5aadc827f9336704755
+    source_sha256: 41af2e74cf030c22ee12a0e5fd7850e7166ded107f09e563e21543cf016ed0a0
     excerpt: "The workload is moved automatically after you evict it from the
       existing node group."
     locator: "Moving workload from the existing node group"
   - source_id: src-nb-kubernetes-node-groups-moving-workload
-    source_sha256: 5997ea5307d843e5f9f91cf183ca7ebf3740e7620b60a5aadc827f9336704755
+    source_sha256: 41af2e74cf030c22ee12a0e5fd7850e7166ded107f09e563e21543cf016ed0a0
     excerpt: "Kubernetes will automatically move evicted Pods to suitable nodes."
     locator: "Moving workload from the existing node group"
 authored:
@@ -51,6 +51,6 @@ authored:
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: fe3b28e04c557589492285b573bedaa37fa20deeadc9e43b2ec0825576d17ac9
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 8bc2001210069b1bdfb0954476481e43e3aab1d096195645f4e789b4ccc8a4b0

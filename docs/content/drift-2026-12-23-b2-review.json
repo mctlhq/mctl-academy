@@ -1,0 +1,125 @@
+{
+  "reviewer": "agent:claude-drift-reviewer-b2",
+  "reviewed_at": "2026-12-23T00:10:11Z",
+  "questions": [
+    {
+      "id": "q-1a5d8c4b3f97",
+      "content_sha256": "20025e2682d0d4e1a04376d6ac25094895b6d5f4d502d7df009f62db9878df3d",
+      "approved": true,
+      "reason": "Re-reviewed: the key is supported by the maintenance page, and new explanation b agrees with that page's automatic handling and with the captured Soperator health page on drain, re-creation and interruption at the deadline. Note for the editor, not blocking: those last details come from the health page, which is not listed in this item's evidence, and it states them for Managed and Pro Solution Soperator clusters.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-1b6f4a9c8e53",
+      "content_sha256": "d77050b5ae5eac1ba698e52284d2f5b6c8e4b323e82e360ed5622b904b6d4f99",
+      "approved": true,
+      "reason": "The compatibility section states that all GPU platforms support preemptible VMs except NVIDIA B300 NVLink SM (gpu-b300-sxm-a), which matches the key and its explanation. Nothing on the page ties eligibility to GPU clusters, separate projects or platform age, so only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-2b7f84ac5d19",
+      "content_sha256": "682611f7f92ac2cfd58bdf7adaf6c8c867144da0db3347e4001a226761745e29",
+      "approved": true,
+      "reason": "The data-deletion page says deleted objects cannot be restored unless bucket versioning is enabled, and the versioning page (hash also verified) says it allows restoring previous versions. None of the distractors is a documented recovery path, and the stem excludes lifecycle or manual permanent removal.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-2c8e4f9a6b53",
+      "content_sha256": "786c49a34a062200f22523cade98d9f52bc505f2d8f8ad2bd850e332fe30f59e",
+      "approved": true,
+      "reason": "The endpoint creation page says Nebius can revoke a preemptible VM at any time, the endpoint stops and can be started again, the VM type does not affect provisioning time, and non-GPU VMs support only the regular type. These support the key and each explanation, and only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-3a9e7c2f5b84",
+      "content_sha256": "06ab90d001358d08f7dc8ca08f637c0662b9d282b21aa2ffdacef75c3c729c38",
+      "approved": true,
+      "reason": "The autoscaling tip advises adding a CPU node group with at least two nodes or autoscaling so CoreDNS and Cilium can run there and the GPU group can scale down. The troubleshooting section adds no exception to this, and no distractor moves the add-ons off GPU nodes.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-4b9f2e6a8c17",
+      "content_sha256": "d740f45df35e8afb8a8648352642976ccb0a7a2d0ec2167e65d07c974210efef",
+      "approved": true,
+      "reason": "The Run:ai overview says it dynamically allocates GPUs, prevents idle GPUs and enables sharing across workloads and users, and the page says GPU Operator manages the driver and Container Toolkit. The SkyPilot and Kubeflow distractor descriptions are general knowledge not found on this page, but they are not attributed to it and neither option is competitive.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-5e2a9c7f4b16",
+      "content_sha256": "145d3ae3f34d07fd5476701849c9e64c108975e1e2fcab8c5051b279e783e08e",
+      "approved": true,
+      "reason": "Re-reviewed: the GPU-cluster preset table supports the key, explanation c now only relies on the page's rule that the boot disk image must be compatible with the platform, and explanation d correctly says the guide sets no region link to other node groups. Only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-7a3e9f2c6b85",
+      "content_sha256": "7eb50dd2e07fc7a2141a20dc3f62593e78ac0ba876498b01528f6d3a96ab49df",
+      "approved": true,
+      "reason": "The GPU set-up warning says verbatim that the VM platform and preset or GPU cluster of an existing node group cannot be changed and to create a new group, and no other option is correct. Caveat for the editor: the separately captured node-group management page lists platform and preset under web console parameters available for editing, a vendor documentation inconsistency; I relied on the explicit, GPU-specific warning.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-7e4a9c3f1d86",
+      "content_sha256": "4262a962e556706c8f786afc64eb623ace34da12c8c8007732c746f8bf912fd7",
+      "approved": true,
+      "reason": "The Costs section says Nebius only charges for running Managed Kubernetes nodes and that Managed Service for SkyPilot is free of charge. The rest of the tutorial adds no other billable item for this setup (the SkyPilot server is called a free resource), so only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-8c4f1a6e9d37",
+      "content_sha256": "8bc2001210069b1bdfb0954476481e43e3aab1d096195645f4e789b4ccc8a4b0",
+      "approved": true,
+      "reason": "The moving-workload page says the workload moves automatically after eviction and that Kubernetes moves evicted Pods to suitable nodes during the drain step, with deletion of the old group as a later step. That supports the key and explanations, and the distractors contradict the procedure.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-8d2f6b9a4e17",
+      "content_sha256": "5520271cd63bb08f98d01bd8a11515b1f42d0d1091e0b918f828fc64f5367ef7",
+      "approved": true,
+      "reason": "The auto-restarts page says the restart policy does not recover from preemption, the job goes to ERROR, and recommends checkpointing and resubmitting. It also says automatic restarts are unavailable for endpoints, which makes option d and the other distractors wrong.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-97c4f1a3e8b5",
+      "content_sha256": "8ea01a23fc3886b068a8e35a51501f0435c9aafa427220e1561f7f760c6ecc7f",
+      "approved": true,
+      "reason": "The rotation page says a rotation period can be configured at key creation and that rotation creates a new key version while the same key resource stays in use. The manual-rotation quota adds no exception to the periodic option, and no distractor keeps the existing role grants on a schedule.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-9e3c5a187db2",
+      "content_sha256": "05176d91ccf274f8ad0551f6881015e83e9aaa3cf47df0e71ab49f4505ae57e3",
+      "approved": true,
+      "reason": "Re-reviewed: the preview claim is gone from option c and its explanation, and the page's limitation that a bucket's type cannot be changed supports the key and rules out the new option c. The update section still covers only ownership, permissions and logging, so only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-c62e9f3a518d",
+      "content_sha256": "7bf842a86185c587ac3f67a4770b3ec9feabf8f939a3371ab8df9baeda6a306a",
+      "approved": true,
+      "reason": "The limits page says request rate and bandwidth are separate configurable limits set at create or modify time, useful when a source provider imposes restrictions, that unset or zero means defaults, and that they cannot be unlimited. This supports the key and all explanations.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-f29b6e4a1c83",
+      "content_sha256": "eae55a77702d18593ad323b25279aeb6eaf3a53a826c05c6b256001ab99d13a7",
+      "approved": true,
+      "reason": "The default routing rules say traffic between resources in a network always stays in the network, ignoring default and custom tables, and cannot be modified or disabled. The empty-table and default-route sections support the distractor explanations, and no new exception appears.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-f3b6e2a84c17",
+      "content_sha256": "3054a828783e61e26b7763d4d38f86445e56f03606313f9da6e481351245b722",
+      "approved": true,
+      "reason": "The node-group management page says scaling up or down, manually or by the autoscaler, does not recreate any nodes, while template changes trigger the cordon-drain-delete-create rolling update. No exception for GPU clusters or autoscaling appears.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-f5e82a6c91d4",
+      "content_sha256": "f17c0da60b26e1cd36aae369b1ec0f548f097cb91638dba584738d3059194573",
+      "approved": true,
+      "reason": "Re-reviewed: explanation d now matches the Node replacement section, where Soperator stops checks when Compute schedules maintenance during them, while a failed extensive check drains the node with the [hardware_problem] prefix. The key is unchanged and supported, and only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    }
+  ]
+}

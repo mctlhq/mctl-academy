@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9e3c5a187db2
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/ie-storage-tiers
 stem: "A platform team created a regular Object Storage bucket for a training
@@ -25,13 +25,13 @@ options:
       ownership, permission and logging settings; it is not a way to turn a
       regular bucket into a filesystem bucket."
   - id: c
-    text: "Enable the filesystem interface from the existing bucket's advanced
-      settings, since filesystem buckets are still in preview and preview
-      settings can be toggled on any existing bucket"
+    text: "Enable the filesystem interface in the existing bucket's advanced
+      settings, since any regular bucket can be switched to a filesystem
+      interface there"
     correct: false
-    explanation: "Preview status describes the filesystem bucket feature's maturity;
-      the guide ties attaching a filesystem to creating a filesystem bucket, not
-      to a setting toggled on an existing regular bucket."
+    explanation: "The guide creates a filesystem bucket as such; an existing
+      bucket's type cannot be changed, so no setting switches a regular bucket
+      over."
   - id: d
     text: "Attach the shared filesystem to the existing bucket from the shared
       filesystem's Attached buckets tab, since that tab links a filesystem to
@@ -42,15 +42,15 @@ options:
       that was created as a regular bucket."
 evidence:
   - source_id: src-nb-object-storage-buckets-filesystem-buckets
-    source_sha256: 3dafe7829c463332a1f31633bed273d9399941ae3802deb07fbd5a926e4cc1cc
+    source_sha256: 6c8baf9d54fabcb3165e38998f565f5b5dfafc97d5ff50a897337f3eeab9f45a
     excerpt: "After you create a bucket, you cannot change its type from regular to
       filesystem or from filesystem to regular."
     locator: "Limitations, bucket management"
 authored:
-  by: "agent:claude-author"
-  at: "2026-11-15T00:39:50Z"
+  by: "agent:claude-editor"
+  at: "2026-12-23T00:09:43Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: a68b1e2f8411bc2096d9dedbec278534c03087403704d508899277af861898b0
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 05176d91ccf274f8ad0551f6881015e83e9aaa3cf47df0e71ab49f4505ae57e3

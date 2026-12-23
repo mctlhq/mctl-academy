@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-7e4a9c3f1d86
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-pipelines
 stem: "A platform team wants to orchestrate a vLLM inference server on a Managed
@@ -36,11 +36,11 @@ options:
       requests."
 evidence:
   - source_id: src-nb-3p-integrations-skypilot-vllm-inference
-    source_sha256: b2cb4cc1907122197e8f4cf6a8f1f7abaaa00ec62a84da38f02634477020bb03
+    source_sha256: 083153ec91048e4ce464044bd4d63f408292e8db7f512786cb8141d06dcbed88
     excerpt: "Nebius AI Cloud only charges you for running Managed Kubernetes nodes."
     locator: "Costs"
   - source_id: src-nb-3p-integrations-skypilot-vllm-inference
-    source_sha256: b2cb4cc1907122197e8f4cf6a8f1f7abaaa00ec62a84da38f02634477020bb03
+    source_sha256: 083153ec91048e4ce464044bd4d63f408292e8db7f512786cb8141d06dcbed88
     excerpt: "Managed Service for SkyPilot is free of charge."
     locator: "Costs"
 authored:
@@ -48,6 +48,6 @@ authored:
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: 09efb89a05d1c8217267e6e388cdbe38276368a91f6e220ed81585391c0c3229
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 4262a962e556706c8f786afc64eb623ace34da12c8c8007732c746f8bf912fd7

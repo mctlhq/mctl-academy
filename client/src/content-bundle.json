@@ -287,6 +287,103 @@
     ]
   },
   {
+    "id": "q-1a5d8c4b3f97",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-long-run-reliability",
+    "stem": "A platform team running a multi-day training job on a Soperator cluster gets a maintenance notice for the underlying VMs, with a due date that falls before the job is expected to finish. They cannot stop the job early. What should they do to keep it running as long as possible without risking the instability an overdue maintenance causes?",
+    "objectiveTitle": "Keeping multi-day training and always-on inference healthy",
+    "sources": [
+      {
+        "title": "Maintenance of Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
+        "excerpt": "If you need to keep your VMs running, [contact the support team](https://console.nebius.com/support/create-ticket) to request rescheduling maintenance of the affected VMs."
+      },
+      {
+        "title": "Maintenance of Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
+        "excerpt": "The Compute service performs maintenance for all virtual machines, including nodes of [Managed Service for Kubernetes®](https://docs.nebius.com/kubernetes/index.md) clusters and [Soperator](https://docs.nebius.com/slurm-soperator/overview/why-slurm-soperator.md) clusters."
+      },
+      {
+        "title": "Maintenance of Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
+        "excerpt": "Delayed maintenance may cause VM instability."
+      },
+      {
+        "title": "Maintenance of Compute virtual machines",
+        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
+        "excerpt": "You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Contact support to request that the maintenance be rescheduled, since Compute lets owners postpone a VM's maintenance date through a support request",
+        "correct": true,
+        "explanation": "Correct. The guide says that if you need to keep your VMs running, you can contact the support team to request rescheduling the maintenance."
+      },
+      {
+        "id": "b",
+        "text": "Ignore the maintenance notice and keep the Soperator cluster's VMs running past the due date, since Compute's maintenance process excludes Soperator cluster nodes",
+        "correct": false,
+        "explanation": "Maintenance does apply to Soperator cluster nodes. Soperator handles it by draining and re-creating a node, but jobs still running at the deadline can be interrupted."
+      },
+      {
+        "id": "c",
+        "text": "Request one reschedule of the maintenance that postpones it indefinitely, since Compute lets owners push back a VM's maintenance date for as long as a workload needs",
+        "correct": false,
+        "explanation": "The guide caps a reschedule request at up to two times, each postponing the date by up to seven days, so a single request cannot postpone maintenance indefinitely."
+      },
+      {
+        "id": "d",
+        "text": "Wait for Compute to automatically stop the VMs on the due date, since an automatic stop performs the maintenance without affecting the workload's stability",
+        "correct": false,
+        "explanation": "The guide warns that delayed maintenance performed by an automatic stop may cause VM instability, the opposite of an outcome with no effect on stability."
+      }
+    ]
+  },
+  {
+    "id": "q-1b6f4a9c8e53",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-gpu-rollouts",
+    "stem": "A platform team is moving a cost-sensitive batch inference workload to a newer GPU platform and wants to keep using preemptible VMs to control spend. What should they expect about preemptible VM support?",
+    "objectiveTitle": "Planning a move to a newer GPU platform without breaking workloads",
+    "sources": [
+      {
+        "title": "Types of virtual machines and GPUs in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/compute/virtual-machines/types.md",
+        "excerpt": "All platforms with GPUs also support [preemptible VMs](https://docs.nebius.com/compute/virtual-machines/preemptible.md), except NVIDIA® B300 NVLink SM (`gpu-b300-sxm-a`)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Preemptible support depends on the platform: GPU platforms offer it except NVIDIA B300 NVLink SM, so the target must be checked",
+        "correct": true,
+        "explanation": "Correct. The guide states that all platforms with GPUs support preemptible VMs except NVIDIA B300 NVLink SM (`gpu-b300-sxm-a`)."
+      },
+      {
+        "id": "b",
+        "text": "The new platform drops preemptible VM support, since newer GPU platforms are reserved exclusively for regular, non-preemptible VMs",
+        "correct": false,
+        "explanation": "The guide offers preemptible VMs on GPU platforms with one documented exception; it does not reserve newer platforms for regular VMs."
+      },
+      {
+        "id": "c",
+        "text": "The new platform supports preemptible VMs when the workload also uses a GPU cluster with InfiniBand interconnect, and not otherwise",
+        "correct": false,
+        "explanation": "GPU cluster membership and InfiniBand do not decide preemptible eligibility; the guide describes it by platform."
+      },
+      {
+        "id": "d",
+        "text": "The new platform requires a separate preemptible-dedicated project, since preemptible and regular VMs cannot coexist on the same GPU platform",
+        "correct": false,
+        "explanation": "The guide does not require a separate project for preemptible VMs."
+      }
+    ]
+  },
+  {
     "id": "q-1c9e4a7f3d62",
     "course_id": "agentic-web-search",
     "domain": "domain-3",
@@ -497,6 +594,98 @@
     ]
   },
   {
+    "id": "q-2b7f84ac5d19",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/ie-compliance-residency",
+    "stem": "A compliance team stores a regulated dataset in an Object Storage bucket and wants to be able to recover an object after an ordinary accidental deletion. Assume that no lifecycle rule or later manual action has permanently removed its earlier versions. What must the infrastructure engineer have configured before the deletion happens?",
+    "objectiveTitle": "Choosing regions, deleting and exporting data, and auditing actions",
+    "sources": [
+      {
+        "title": "Data deletion in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/overview/data-deletion.md",
+        "excerpt": "Deleted objects cannot be restored unless [bucket versioning](https://docs.nebius.com/object-storage/buckets/versioning.md) is enabled."
+      },
+      {
+        "title": "How to manage object versioning in a bucket",
+        "url": "https://docs.nebius.com/object-storage/buckets/versioning.md",
+        "excerpt": "Versioning helps protect data from accidental deletion, overwriting or application errors and allows you to restore previous versions of objects."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Bucket versioning, since a deleted object cannot be restored unless it is enabled on the bucket",
+        "correct": true,
+        "explanation": "Correct. Deleted objects cannot be restored unless bucket versioning is enabled, and versioning allows previous versions of objects to be restored while those versions are still retained."
+      },
+      {
+        "id": "b",
+        "text": "A Compute disk snapshot of the volume backing the bucket, since disk snapshots preserve data after it is deleted",
+        "correct": false,
+        "explanation": "The documented condition for restoring a deleted object is bucket versioning; a Compute disk snapshot does not meet it for objects in an Object Storage bucket."
+      },
+      {
+        "id": "c",
+        "text": "Audit Logs export of bucket events to Object Storage, since the exported events retain the full content of every deleted object",
+        "correct": false,
+        "explanation": "Exported event records do not meet the documented condition for restoring a deleted object, which is bucket versioning."
+      },
+      {
+        "id": "d",
+        "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
+        "correct": false,
+        "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
+      }
+    ]
+  },
+  {
+    "id": "q-2c8e4f9a6b53",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/ie-inference-pipelines",
+    "stem": "A team wants to cut costs for a Serverless AI endpoint serving a lower-priority inference pipeline by running its underlying VM as preemptible. What should they accept about that choice?",
+    "objectiveTitle": "Inference pipelines and integrating external orchestration tools",
+    "sources": [
+      {
+        "title": "How to create an endpoint",
+        "url": "https://docs.nebius.com/serverless/endpoints/create.md",
+        "excerpt": "If the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke the VM at any time."
+      },
+      {
+        "title": "How to create an endpoint",
+        "url": "https://docs.nebius.com/serverless/endpoints/create.md",
+        "excerpt": "The VM type doesn't affect how long capacity for an endpoint is being provisioned."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Nebius AI Cloud can revoke the underlying VM at any time, stopping the endpoint until it is started again",
+        "correct": true,
+        "explanation": "Correct. The documentation states that if the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke the VM at any time, and the endpoint stops as a result."
+      },
+      {
+        "id": "b",
+        "text": "Choosing the preemptible VM type provisions capacity for the endpoint faster than a regular VM, cutting its startup time",
+        "correct": false,
+        "explanation": "The documentation states that the VM type does not affect how long capacity for an endpoint takes to be provisioned, so preemptible does not provision faster."
+      },
+      {
+        "id": "c",
+        "text": "A GPU-backed inference endpoint cannot use the preemptible VM type, since that VM type is reserved for workloads without GPUs",
+        "correct": false,
+        "explanation": "This reverses the documented constraint: VMs without GPUs support only the regular type, while GPU-backed VMs are the ones that can use the preemptible type."
+      },
+      {
+        "id": "d",
+        "text": "The endpoint automatically switches back to a regular VM once traffic volume justifies the extra cost",
+        "correct": false,
+        "explanation": "The documentation does not describe an automatic switch between VM types based on traffic; the VM type is a setting the team chooses, not one the platform changes for them."
+      }
+    ]
+  },
+  {
     "id": "q-2d8f6a19c5e3",
     "course_id": "agentic-web-search",
     "domain": "domain-1",
@@ -616,6 +805,57 @@
         "text": "Because a secret's primary version updates automatically whenever the application runs",
         "correct": false,
         "explanation": "The primary version only changes when explicitly set to a different version; it does not update automatically on application use."
+      }
+    ]
+  },
+  {
+    "id": "q-3a9e7c2f5b84",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/ie-inference-slo-tuning",
+    "stem": "An inference platform team runs a Managed Service for Kubernetes cluster whose only node group is a GPU node group with autoscaling. When there are no tasks to perform, they want that GPU node group to be able to scale down and reduce cost. What does the autoscaling guide advise adding to the cluster?",
+    "objectiveTitle": "Tuning latency, throughput and scaling to meet serving targets",
+    "sources": [
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "add a CPU node group with at least two nodes (or with autoscaling) to the cluster."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "so that the GPU node group can scale down and reduce your costs."
+      },
+      {
+        "title": "Autoscaling in Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/autoscaling.md",
+        "excerpt": "[CoreDNS and Cilium networking add-ons](https://docs.nebius.com/kubernetes/networking/add-ons.md) can run on CPU nodes"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A CPU node group with at least two nodes or with autoscaling enabled, so that cluster networking add-ons can run there when there are no tasks",
+        "correct": true,
+        "explanation": "Correct. For a GPU node group with autoscaling, the guide advises adding a CPU node group with at least two nodes (or with autoscaling), so that when there are no tasks the CoreDNS and Cilium networking add-ons can run on CPU nodes and the GPU node group can scale down."
+      },
+      {
+        "id": "b",
+        "text": "A second GPU node group running the same platform and preset, so idle networking add-on Pods can be spread across more GPU nodes instead",
+        "correct": false,
+        "explanation": "Adding a second GPU node group keeps the networking add-ons on GPU-backed nodes; the guide's fix is to move those add-ons to CPU nodes instead, not to add more GPU capacity."
+      },
+      {
+        "id": "c",
+        "text": "A larger preset on the existing GPU node group, so each node has enough spare capacity to host the networking add-ons without blocking scale-down",
+        "correct": false,
+        "explanation": "A larger preset keeps the networking add-on Pods on the GPU node group itself; the guide's fix is to give those Pods a CPU node group to run on instead."
+      },
+      {
+        "id": "d",
+        "text": "A dedicated GPU cluster with InfiniBand interconnect attached to the node group, so networking add-on traffic moves off the regular network path",
+        "correct": false,
+        "explanation": "A GPU cluster with InfiniBand interconnect addresses high-speed communication between training workers; it does not move cluster networking add-ons off the GPU node group."
       }
     ]
   },
@@ -1106,6 +1346,47 @@
     ]
   },
   {
+    "id": "q-4b9f2e6a8c17",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/ie-inference-pipelines",
+    "stem": "A platform team runs several inference workloads from different users on one Managed Service for Kubernetes cluster and wants a management layer that actively prevents GPUs from sitting idle between those workloads. Which integration addresses this directly?",
+    "objectiveTitle": "Inference pipelines and integrating external orchestration tools",
+    "sources": [
+      {
+        "title": "Configuring a Managed Service for Kubernetes cluster to work in Run:ai",
+        "url": "https://docs.nebius.com/3p-integrations/run-ai.md",
+        "excerpt": "It dynamically allocates GPU resources, prevents idle GPUs, and enables GPU sharing across multiple workloads and users to make full use of available resources."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Run:ai, since it dynamically allocates GPU resources, prevents idle GPUs and enables GPU sharing across multiple workloads and users",
+        "correct": true,
+        "explanation": "Correct. The guide describes Run:ai as dynamically allocating GPU resources, preventing idle GPUs and enabling GPU sharing across multiple workloads and users."
+      },
+      {
+        "id": "b",
+        "text": "The NVIDIA GPU Operator, since the same cluster setup installs it to manage GPU scheduling across every workload",
+        "correct": false,
+        "explanation": "The GPU Operator manages the GPU driver and Container Toolkit on the node group; sharing idle GPU capacity across workloads and users is the capability the guide attributes to Run:ai, not the GPU Operator."
+      },
+      {
+        "id": "c",
+        "text": "Managed Service for SkyPilot, since it schedules inference tasks across clusters by specifying the container image, GPU requirements and commands in a configuration file",
+        "correct": false,
+        "explanation": "SkyPilot focuses on launching and scheduling a task from a configuration file; sharing idle GPU capacity across workloads and users is the capability the guide attributes to Run:ai."
+      },
+      {
+        "id": "d",
+        "text": "The Kubeflow Training Operator, since deploying its `MPIJob` resource lets several workloads share the same GPU node group without contention",
+        "correct": false,
+        "explanation": "The Kubeflow Training Operator runs MPIJob-based distributed training and test jobs on Kubernetes; preventing idle GPUs across multiple inference workloads and users is the capability the guide attributes to Run:ai, not this operator."
+      }
+    ]
+  },
+  {
     "id": "q-4c9a7e2f8b61",
     "course_id": "ai-solutions-architect",
     "domain": "domain-2",
@@ -1332,6 +1613,47 @@
         "text": "Replica counts are fixed at deployment time and cannot change without recreating the endpoint",
         "correct": false,
         "explanation": "The documentation describes scaling between minimum and maximum replicas as normal operation, not something that requires recreating the endpoint."
+      }
+    ]
+  },
+  {
+    "id": "q-5e2a9c7f4b16",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-gpu-rollouts",
+    "stem": "A platform team runs a multi-node training workload in a GPU cluster on an older GPU platform and is planning to move it to a newer GPU platform while keeping the workload in a GPU cluster. When choosing the preset for the new platform's VMs, what must they confirm?",
+    "objectiveTitle": "Planning a move to a newer GPU platform without breaking workloads",
+    "sources": [
+      {
+        "title": "Types of virtual machines and GPUs in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/compute/virtual-machines/types.md",
+        "excerpt": "Other presets and platforms are not compatible with GPU clusters."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "That the chosen preset is one of the ones compatible with GPU clusters for that platform, since other presets are not compatible with GPU clusters",
+        "correct": true,
+        "explanation": "Correct. The guide states that if you are adding a VM to a GPU cluster, you select from the platforms and presets compatible with GPU clusters, and that other presets and platforms are not compatible with GPU clusters."
+      },
+      {
+        "id": "b",
+        "text": "That the chosen preset matches the exact preset name used on the old platform's GPU cluster configuration, since preset names carry over unchanged across every GPU platform",
+        "correct": false,
+        "explanation": "Preset names describe the resources of a specific platform, such as its GPU count; the guide does not describe preset names as shared or interchangeable across different GPU platforms."
+      },
+      {
+        "id": "c",
+        "text": "That the VMs are created without a boot disk image, since GPU cluster VMs install their GPU drivers through the GPU cluster instead of the boot disk",
+        "correct": false,
+        "explanation": "Joining a GPU cluster does not replace the boot disk image; the VM still needs one that is compatible with its platform."
+      },
+      {
+        "id": "d",
+        "text": "That the new platform's region also hosts the team's existing non-GPU node groups, since a GPU cluster must share a region with every other node group in the project",
+        "correct": false,
+        "explanation": "The guide sets no requirement linking a GPU cluster to the region of the other, unrelated node groups in a project."
       }
     ]
   },
@@ -1597,6 +1919,47 @@
     ]
   },
   {
+    "id": "q-7a3e9f2c6b85",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/ie-training-cluster-lifecycle",
+    "stem": "A platform team wants to upgrade an existing Managed Service for Kubernetes GPU node group to a different VM platform and preset by editing that node group's configuration in place. What should they expect?",
+    "objectiveTitle": "Creating, scaling and retiring GPU clusters for training",
+    "sources": [
+      {
+        "title": "Working with GPUs in the Managed Service for Kubernetes",
+        "url": "https://docs.nebius.com/kubernetes/gpu/set-up.md",
+        "excerpt": "You cannot change the VM platform and preset or the GPU cluster of an existing node group. Create a new node group instead."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "They cannot change the VM platform and preset of an existing node group; they must create a new node group instead",
+        "correct": true,
+        "explanation": "Correct. The guide states plainly that you cannot change the VM platform and preset or the GPU cluster of an existing node group, and that you should create a new node group instead."
+      },
+      {
+        "id": "b",
+        "text": "The change applies immediately to the node group's existing nodes without recreating any of them, the same way a scaling change does",
+        "correct": false,
+        "explanation": "Scaling a node group up or down does not recreate nodes, but that applies to changing the node count, not to changing the node group's VM platform and preset, which the guide says cannot be changed at all."
+      },
+      {
+        "id": "c",
+        "text": "The change is accepted, but just after the team first removes the GPU drivers preset from the node group's template",
+        "correct": false,
+        "explanation": "Removing the GPU drivers preset first is not a documented way to unlock a platform or preset change; the guide states that platform and preset cannot be changed on an existing node group regardless."
+      },
+      {
+        "id": "d",
+        "text": "The change is accepted for the node group's preset, but the VM platform field remains locked to its original value permanently",
+        "correct": false,
+        "explanation": "The guide ties the restriction to both the platform and the preset together, not to the preset alone remaining changeable while the platform stays fixed."
+      }
+    ]
+  },
+  {
     "id": "q-7d1f4a9c2b65",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -1675,6 +2038,52 @@
         "text": "Use soft resets instead of hard resets, since soft resets are faster for comparison runs",
         "correct": false,
         "explanation": "The documentation says to use hard resets when reproducing benchmark results, because soft resets are not bit-identical to hard resets."
+      }
+    ]
+  },
+  {
+    "id": "q-7e4a9c3f1d86",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-3",
+    "objective": "domain-3/ie-inference-pipelines",
+    "stem": "A platform team wants to orchestrate a vLLM inference server on a Managed Service for Kubernetes cluster by using Managed Service for SkyPilot, and needs to know what Nebius AI Cloud bills for in this setup. What should they expect?",
+    "objectiveTitle": "Inference pipelines and integrating external orchestration tools",
+    "sources": [
+      {
+        "title": "Running vLLM inference on a Managed Service for Kubernetes cluster with SkyPilot",
+        "url": "https://docs.nebius.com/skypilot/integrations/vllm-inference.md",
+        "excerpt": "Nebius AI Cloud only charges you for running Managed Kubernetes nodes."
+      },
+      {
+        "title": "Running vLLM inference on a Managed Service for Kubernetes cluster with SkyPilot",
+        "url": "https://docs.nebius.com/skypilot/integrations/vllm-inference.md",
+        "excerpt": "Managed Service for SkyPilot is free of charge."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Charges only for the Managed Kubernetes nodes that run the vLLM workload, since Managed Service for SkyPilot itself is free of charge",
+        "correct": true,
+        "explanation": "Correct. The tutorial states that Nebius AI Cloud only charges for running Managed Kubernetes nodes, and that Managed Service for SkyPilot is free of charge."
+      },
+      {
+        "id": "b",
+        "text": "Charges for both the Managed Kubernetes nodes and a separate fee for the Managed SkyPilot server's API endpoint",
+        "correct": false,
+        "explanation": "The tutorial describes Managed Service for SkyPilot as free of charge; there is no separate fee for its API endpoint."
+      },
+      {
+        "id": "c",
+        "text": "Charges based on the number of SkyPilot environments launched, regardless of which cluster runs them",
+        "correct": false,
+        "explanation": "Billing is tied to the Managed Kubernetes nodes running the workload, not to the count of SkyPilot environments launched."
+      },
+      {
+        "id": "d",
+        "text": "Charges only while the vLLM server is actively answering chat requests, with no charge for idle GPU time on the node",
+        "correct": false,
+        "explanation": "Managed Kubernetes node charges apply to the running nodes themselves, not only to the time the vLLM server is actively serving requests."
       }
     ]
   },
@@ -1853,6 +2262,98 @@
     ]
   },
   {
+    "id": "q-8c4f1a6e9d37",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-gpu-rollouts",
+    "stem": "A platform team is rolling out a newer GPU platform for a Managed Service for Kubernetes training workload. They create a new node group with the new platform, then cordon and drain the nodes in the old node group. What happens to the Pods that were running on the old node group?",
+    "objectiveTitle": "Planning a move to a newer GPU platform without breaking workloads",
+    "sources": [
+      {
+        "title": "Moving workload from the existing node group",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/moving-workload.md",
+        "excerpt": "The workload is moved automatically after you evict it from the existing node group."
+      },
+      {
+        "title": "Moving workload from the existing node group",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/moving-workload.md",
+        "excerpt": "Kubernetes will automatically move evicted Pods to suitable nodes."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Kubernetes automatically moves the evicted Pods to suitable nodes, which is how the workload moves to the new node group",
+        "correct": true,
+        "explanation": "Correct. The guide states that the workload is moved automatically after you evict it from the existing node group, and that Kubernetes automatically moves evicted Pods to suitable nodes."
+      },
+      {
+        "id": "b",
+        "text": "The evicted Pods stay unscheduled until the team manually reschedules each one onto a node in the new node group",
+        "correct": false,
+        "explanation": "The guide describes the move as automatic once nodes are drained; manually rescheduling each evicted Pod is not a step the procedure calls for."
+      },
+      {
+        "id": "c",
+        "text": "The evicted Pods are moved after the team deletes the old node group, rather than right after the drain",
+        "correct": false,
+        "explanation": "The guide moves Pods automatically right after the drain step; deleting the old node group is a separate, later step in the procedure, not a precondition for the move."
+      },
+      {
+        "id": "d",
+        "text": "The evicted Pods restart on the same old nodes once draining finishes, since draining does not remove running Pods permanently",
+        "correct": false,
+        "explanation": "Draining evicts Pods from the old nodes rather than letting them restart there; the guide describes those evicted Pods moving to suitable nodes elsewhere, not restarting in place."
+      }
+    ]
+  },
+  {
+    "id": "q-8d2f6b9a4e17",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/ie-checkpoint-restart",
+    "stem": "A training workload runs as a Serverless AI job with the restart policy set to on-failure. The underlying preemptible VM is reclaimed mid-run, and the job moves to the ERROR status without restarting automatically. What should the team have done so this failure is recoverable?",
+    "objectiveTitle": "Saving checkpoints and resuming interrupted training runs",
+    "sources": [
+      {
+        "title": "Automatic job restarts",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
+        "excerpt": "design your workload to be resumable, for example, write and resume from checkpoints, and resubmit the job rather than relying on automatic restarts"
+      },
+      {
+        "title": "Automatic job restarts",
+        "url": "https://docs.nebius.com/serverless/reliability/auto-restarts.md",
+        "excerpt": "The restart policy responds only to the container's own exit code. It doesn't recover from:"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Design the workload to write and resume from checkpoints, then resubmit the job after a preemption instead of relying on the restart policy",
+        "correct": true,
+        "explanation": "Correct. The documentation recommends designing a workload to be resumable, for example by writing and resuming from checkpoints, and resubmitting the job for resilience against preemption or lost capacity."
+      },
+      {
+        "id": "b",
+        "text": "Increase the number of restart attempts configured on the job, since a higher restart-attempts value also covers preemption and lost capacity",
+        "correct": false,
+        "explanation": "The restart policy responds only to the container's own exit code; the documentation lists preemption and no available capacity at start as cases it doesn't recover from, regardless of the configured number of attempts."
+      },
+      {
+        "id": "c",
+        "text": "Turn off automatic restarts entirely so the job runs once without retrying, since that removes any effect the restart policy could have during a preemption",
+        "correct": false,
+        "explanation": "The restart policy's value doesn't change what preemption does to the underlying VM; the documentation describes preemption as a case that neither restart policy value recovers from automatically."
+      },
+      {
+        "id": "d",
+        "text": "Run the workload on a Serverless AI endpoint instead of a job, since endpoints support automatic restarts that jobs don't",
+        "correct": false,
+        "explanation": "The documentation says the opposite: automatic restarts aren't available for Serverless AI endpoints, so moving the workload to an endpoint would remove the restart capability jobs already have."
+      }
+    ]
+  },
+  {
     "id": "q-8e4f1a6c9b32",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -1931,6 +2432,47 @@
         "text": "Create a Managed Kubernetes cluster and connect a Managed SkyPilot server to it, since SkyPilot picks the best cluster for each job across one or more clusters.",
         "correct": false,
         "explanation": "Managed SkyPilot's placement logic runs workloads across one or more Managed Kubernetes clusters, so using it still requires the team to operate Kubernetes infrastructure."
+      }
+    ]
+  },
+  {
+    "id": "q-97c4f1a3e8b5",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/ie-rbac-key-rotation",
+    "stem": "A platform team wants a KMS symmetric key's cryptographic material refreshed on a recurring schedule, without having to re-grant the IAM roles that were already assigned to that key resource each time. What should they configure?",
+    "objectiveTitle": "Role-based access for several teams and rotating credentials and keys",
+    "sources": [
+      {
+        "title": "How to rotate symmetric keys in Key Management Service",
+        "url": "https://docs.nebius.com/kms/manage/rotate.md",
+        "excerpt": "Rotation helps you refresh the cryptographic material behind the key and create a new key version while you continue using the same key resource."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A rotation period set when creating the symmetric key, so Nebius KMS rotates the key material periodically while the key resource stays the same",
+        "correct": true,
+        "explanation": "Correct. The documentation states that rotation creates a new key version while you continue using the same key resource, and that you can configure a rotation period when you create the key for this to happen periodically."
+      },
+      {
+        "id": "b",
+        "text": "A new symmetric key resource created on the same schedule, then moving the retiring key's IAM role assignments to the new resource each time",
+        "correct": false,
+        "explanation": "The documentation describes rotation as keeping the same key resource and only creating a new key version; replacing the resource itself and re-assigning roles is the manual workaround a rotation period is meant to avoid."
+      },
+      {
+        "id": "c",
+        "text": "Manual rotation performed from the web console each time the material needs refreshing, since the documentation does not describe any scheduled option",
+        "correct": false,
+        "explanation": "The documentation does describe a scheduled option: a rotation period configured when the key is created, in addition to rotating the key manually."
+      },
+      {
+        "id": "d",
+        "text": "Deleting the symmetric key and recreating it under the same name, so the new resource inherits the original's role assignments automatically",
+        "correct": false,
+        "explanation": "Deleting and recreating the key produces a new key resource; the documentation describes rotation as creating a new key version of the same resource, not deleting and remaking the resource."
       }
     ]
   },
@@ -2233,6 +2775,47 @@
         "text": "Gaps between intervals are allowed as long as the gap is shorter than one second",
         "correct": false,
         "explanation": "The guide requires complete coverage of every frame with no gaps; there is no documented gap-duration allowance."
+      }
+    ]
+  },
+  {
+    "id": "q-9e3c5a187db2",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/ie-storage-tiers",
+    "stem": "A platform team created a regular Object Storage bucket for a training dataset, and later wants that same bucket to also serve as the S3-compatible interface for a shared filesystem used by training VMs. What must they do, given the bucket already exists as a regular bucket?",
+    "objectiveTitle": "Picking storage tiers for datasets, checkpoints and scratch data",
+    "sources": [
+      {
+        "title": "How to manage filesystem buckets",
+        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
+        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Create a new filesystem bucket attached to the shared filesystem and migrate the dataset into it, since an existing bucket's type cannot be changed from regular to filesystem",
+        "correct": true,
+        "explanation": "Correct. The guide states that after you create a bucket, you cannot change its type from regular to filesystem or back, so a new filesystem bucket is required."
+      },
+      {
+        "id": "b",
+        "text": "Run a bucket update operation that points the existing bucket at the shared filesystem, since Object Storage's bucket update operation can change an existing bucket's type",
+        "correct": false,
+        "explanation": "The guide's update operation changes a filesystem bucket's ownership, permission and logging settings; it is not a way to turn a regular bucket into a filesystem bucket."
+      },
+      {
+        "id": "c",
+        "text": "Enable the filesystem interface in the existing bucket's advanced settings, since any regular bucket can be switched to a filesystem interface there",
+        "correct": false,
+        "explanation": "The guide creates a filesystem bucket as such; an existing bucket's type cannot be changed, so no setting switches a regular bucket over."
+      },
+      {
+        "id": "d",
+        "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
+        "correct": false,
+        "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
       }
     ]
   },
@@ -3221,6 +3804,62 @@
         "text": "`raw_content`, preferring whichever result extracted the most page text",
         "correct": false,
         "explanation": "raw_content is the extracted page text; how much text a page returns is not a documented relevance measure."
+      }
+    ]
+  },
+  {
+    "id": "q-c62e9f3a518d",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-cross-cloud-data",
+    "stem": "A platform team sets up a Nebius AI Cloud data transfer to move a dataset in from an external S3-compatible store, and that external provider enforces its own request-rate limit on incoming traffic. What should the team configure on the transfer to stay under the source provider's limit?",
+    "objectiveTitle": "Moving and integrating data between clouds and on-premises systems",
+    "sources": [
+      {
+        "title": "Data transfer limits on request rate and bandwidth",
+        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
+        "excerpt": "Your source provider imposes rate or bandwidth restrictions."
+      },
+      {
+        "title": "Data transfer limits on request rate and bandwidth",
+        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
+        "excerpt": "Every data transfer has limits for request rate and bandwidth."
+      },
+      {
+        "title": "Data transfer limits on request rate and bandwidth",
+        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
+        "excerpt": "If you don't set the limits or set them to zero, the default values apply"
+      },
+      {
+        "title": "Data transfer limits on request rate and bandwidth",
+        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
+        "excerpt": "The request rate and bandwidth cannot be unlimited, but you can set high values for them"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Lower the transfer's request rate limit to the source provider's enforced rate, since request rate and bandwidth limits are configurable when a transfer is created or modified",
+        "correct": true,
+        "explanation": "Correct. The guide lists a source provider's rate or bandwidth restriction as exactly the case these configurable limits are useful for."
+      },
+      {
+        "id": "b",
+        "text": "No request rate limit on the transfer, since leaving the limit unset removes any cap on how many requests the transfer sends",
+        "correct": false,
+        "explanation": "The guide states that if the limits are left unset or set to zero, the default values apply instead of removing the cap."
+      },
+      {
+        "id": "c",
+        "text": "The transfer's bandwidth limit instead, since bandwidth and request rate share one configurable limit on a data transfer",
+        "correct": false,
+        "explanation": "The guide describes request rate and bandwidth as two separate limits on a transfer, each set independently, not one shared value."
+      },
+      {
+        "id": "d",
+        "text": "The transfer's request rate limit set as high as it will go, since a data transfer's request rate and bandwidth limits can both be made unlimited for a demanding source that needs maximum throughput",
+        "correct": false,
+        "explanation": "The guide states that the request rate and bandwidth cannot be unlimited, though you can set high values for them."
       }
     ]
   },
@@ -5944,6 +6583,47 @@
     ]
   },
   {
+    "id": "q-f29b6e4a1c83",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-4",
+    "objective": "domain-4/ie-multicluster-networking",
+    "stem": "A platform team wants traffic between two Compute VMs that sit in the same Nebius AI Cloud network to keep working even after they later edit that network's custom routing tables. What should they rely on for that connectivity?",
+    "objectiveTitle": "Connecting networks, clusters and private endpoints",
+    "sources": [
+      {
+        "title": "Routing in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/vpc/routing/overview.md",
+        "excerpt": "Traffic from one resource in a network to another is always routed within that network, ignoring routes from default and custom routing tables."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The network's built-in behavior that routes traffic between two resources in the same network directly, bypassing both default and custom routing tables",
+        "correct": true,
+        "explanation": "Correct. The documentation states that traffic between resources in the same network is always routed within that network, ignoring both default and custom routing tables, and that this behavior cannot be modified, bypassed, or disabled."
+      },
+      {
+        "id": "b",
+        "text": "Keeping the default routing table's route for all internet-bound traffic pointed at the default egress gateway, since that route governs how every resource in the network is reached",
+        "correct": false,
+        "explanation": "That route only governs traffic to public IP addresses leaving the network through the default egress gateway; it has no effect on how traffic between two resources inside the same network is routed."
+      },
+      {
+        "id": "c",
+        "text": "A custom routing table with an explicit route for the other VM's private IP address, assigned to both VMs' subnets",
+        "correct": false,
+        "explanation": "Custom routing tables are exactly what the documentation says intra-network traffic ignores; adding a route for the other VM's address would not change how that traffic is routed."
+      },
+      {
+        "id": "d",
+        "text": "Avoiding ever leaving either VM's subnet with an empty routing table, since the documentation ties an empty table to blocking all traffic, same-network traffic included",
+        "correct": false,
+        "explanation": "The documentation says resources in subnets with an empty routing table can still communicate with other resources in their own network; only traffic to addresses outside the network is discarded, so an empty table does not block same-network traffic."
+      }
+    ]
+  },
+  {
     "id": "q-f2c9b5e7a239",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -6027,6 +6707,47 @@
         "text": "Text",
         "correct": false,
         "explanation": "Text datasets are a single `text` field per line; tokenization is handled for you, not controlled directly."
+      }
+    ]
+  },
+  {
+    "id": "q-f3b6e2a84c17",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/ie-training-cluster-lifecycle",
+    "stem": "A platform team increases a GPU node group's target node count to add training capacity, without changing the node group's template. Does Managed Kubernetes replace any of the group's existing nodes as part of this change?",
+    "objectiveTitle": "Creating, scaling and retiring GPU clusters for training",
+    "sources": [
+      {
+        "title": "Creating and modifying Managed Service for Kubernetes node groups",
+        "url": "https://docs.nebius.com/kubernetes/node-groups/manage.md",
+        "excerpt": "scales a node group up or down, Managed Kubernetes does not recreate any nodes."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "No -- scaling a node group up or down, whether done manually or by the autoscaler, does not recreate any existing nodes",
+        "correct": true,
+        "explanation": "Correct. The documentation states that scaling a node group up or down, whether you or the autoscaler does it, does not recreate any nodes."
+      },
+      {
+        "id": "b",
+        "text": "Yes -- scaling up or down triggers the same cordon, drain, delete and recreate sequence used when the node template changes",
+        "correct": false,
+        "explanation": "That cordon-drain-delete-create sequence is the deployment strategy used when the node group's template changes, not when it is only scaled."
+      },
+      {
+        "id": "c",
+        "text": "Yes, if the node group additionally has a GPU cluster attached for high-speed InfiniBand interconnect",
+        "correct": false,
+        "explanation": "Whether the group uses a GPU cluster is unrelated to whether scaling recreates nodes; the behavior described is the same either way."
+      },
+      {
+        "id": "d",
+        "text": "No, but just when the autoscaler performs the scaling rather than a manual request",
+        "correct": false,
+        "explanation": "The documentation treats manual and autoscaler-driven scaling the same way: neither recreates existing nodes."
       }
     ]
   },
@@ -6150,6 +6871,47 @@
         "text": "Keeping all workers on one scalable unit (SU) but disabling InfiniBand on their virtual machines",
         "correct": false,
         "explanation": "InfiniBand is the high-speed interconnect the topology describes; disabling it removes the benefit of careful placement rather than reducing communication cost."
+      }
+    ]
+  },
+  {
+    "id": "q-f5e82a6c91d4",
+    "course_id": "ai-infrastructure-engineer",
+    "domain": "domain-2",
+    "objective": "domain-2/ie-slurm-admin",
+    "stem": "In a Soperator cluster, a worker node fails its extensive checks after an initial critical-check failure already drained it. How does Soperator's next action differ from that initial drain, and what does the difference trigger?",
+    "objectiveTitle": "Operating a Slurm-based training cluster as a platform team",
+    "sources": [
+      {
+        "title": "Health management of worker nodes in Soperator clusters",
+        "url": "https://docs.nebius.com/slurm-soperator/worker-nodes-health.md",
+        "excerpt": "The drain reason now has the `[hardware_problem]` prefix — Soperator marks all worker nodes with this prefix as unhealthy Kubernetes nodes, which triggers automatic re-creation"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Soperator drains the node again with a `[hardware_problem]` prefix, marking it unhealthy and triggering automatic re-creation",
+        "correct": true,
+        "explanation": "Correct. If the extensive checks fail, Soperator drains the node again, this time with the `[hardware_problem]` prefix, and marks it as an unhealthy Kubernetes node, which triggers automatic re-creation."
+      },
+      {
+        "id": "b",
+        "text": "Soperator drains the node again with the same `[node_problem]` prefix, which re-queues it for another round of extensive checks",
+        "correct": false,
+        "explanation": "The `[node_problem]` prefix is used for the first drain, before extensive checks run; a second failure escalates to the `[hardware_problem]` prefix instead."
+      },
+      {
+        "id": "c",
+        "text": "Soperator removes the node from the suspicious reservation and returns it to normal scheduling without any further action",
+        "correct": false,
+        "explanation": "Removing the node from the suspicious reservation is what happens when a node passes the extensive checks, not when it fails them."
+      },
+      {
+        "id": "d",
+        "text": "Soperator stops all checks immediately and waits for Compute to issue a maintenance event before it takes any further action on the node",
+        "correct": false,
+        "explanation": "Soperator stops the checks when Compute schedules maintenance for the node during them. A failed extensive check instead drains the node again with the `[hardware_problem]` prefix."
       }
     ]
   },

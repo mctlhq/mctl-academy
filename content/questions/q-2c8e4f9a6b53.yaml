@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2c8e4f9a6b53
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/ie-inference-pipelines
 stem: "A team wants to cut costs for a Serverless AI endpoint serving a
@@ -37,12 +37,12 @@ options:
       the platform changes for them."
 evidence:
   - source_id: src-pa-serverless-endpoints-create
-    source_sha256: 420726a42ae1df7f08422104be2a568c94cf89b1d78fae2b093f9759d527e834
+    source_sha256: 4cbe2f76b0bf1bf20485e0e6f458798bc22becc6ec1c167ebff154cba1acb2ff
     excerpt: "If the endpoint runs on a preemptible VM, Nebius AI Cloud can revoke
       the VM at any time."
     locator: "How to create an endpoint, Computing resources"
   - source_id: src-pa-serverless-endpoints-create
-    source_sha256: 420726a42ae1df7f08422104be2a568c94cf89b1d78fae2b093f9759d527e834
+    source_sha256: 4cbe2f76b0bf1bf20485e0e6f458798bc22becc6ec1c167ebff154cba1acb2ff
     excerpt: "The VM type doesn't affect how long capacity for an endpoint is being
       provisioned."
     locator: "How to create an endpoint, Computing resources"
@@ -51,6 +51,6 @@ authored:
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: f5d6c3f5119039ecc3a1236b5b22578563a5bca45621aa673baf6ffa482d4183
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 786c49a34a062200f22523cade98d9f52bc505f2d8f8ad2bd850e332fe30f59e
