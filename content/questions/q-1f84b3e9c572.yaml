@@ -39,7 +39,7 @@ options:
       export."
 evidence:
   - source_id: src-nb-audit-logs-events-export
-    source_sha256: d956b398bd83960facfa979ebfdf7c2f809841f8bd060aa3a7caf7a45dc6e8e1
+    source_sha256: e48cad4e76026a32c1b5e1cfacbf16e46aa632ebffcf5b688a256ab09b340107
     excerpt: "the destination bucket must be in the same region as the events"
     locator: "How to export audit events to Object Storage, How to export events"
 authored:
@@ -47,6 +47,6 @@ authored:
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: 099d964a3ee76fccb165b51cb5ce5cb0c707920bfeeab229e7b78a0d167678e4
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:36:45Z
+  content_sha256: 3c90dd191495cb069e3fbc7a4a117a43317c215ba69e9696d9aa6b677ec66182

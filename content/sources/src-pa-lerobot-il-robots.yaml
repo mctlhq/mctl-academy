@@ -2,15 +2,16 @@ schema_version: 1
 id: src-pa-lerobot-il-robots
 url: https://huggingface.co/docs/lerobot/il_robots.md
 title: Imitation Learning on Real-World Robots
-retrieved_at: 2026-11-14T13:03:28Z
-sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+retrieved_at: 2026-12-22T23:55:34Z
+sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 objectives:
   - domain-1/robot-policy-training
   - domain-1/experiment-tracking
   - domain-2/data-collection
 snapshot:
   bucket: academy-source-snapshots
-  key: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+  key: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 status: current
 versions:
   - 7a020d485666ab3d7265769dbcad4f5d7c6723219e71c090aa4a12e5250ca5f6
+  - dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12

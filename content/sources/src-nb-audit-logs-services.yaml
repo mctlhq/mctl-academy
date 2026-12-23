@@ -2,15 +2,16 @@ schema_version: 1
 id: src-nb-audit-logs-services
 url: https://docs.nebius.com/audit-logs/services.md
 title: Nebius AI Cloud services supported by Audit Logs
-retrieved_at: 2026-12-07T18:53:31Z
-sha256: 74deab3a8215caf4d1a18b8606b6d6e4c6e01467e9c82e9a79933f9b2f60c9df
+retrieved_at: 2026-12-22T23:33:16Z
+sha256: 69fcad0878fc9a784fb8279aa9f7abdf6fb2662b1c6b4986a94b14bfdf14eed0
 objectives:
   - domain-4/sa-data-lifecycle-investigation
   - domain-4/sa-secrets-audit-compliance
 snapshot:
   bucket: academy-source-snapshots
-  key: 74deab3a8215caf4d1a18b8606b6d6e4c6e01467e9c82e9a79933f9b2f60c9df
+  key: 69fcad0878fc9a784fb8279aa9f7abdf6fb2662b1c6b4986a94b14bfdf14eed0
 status: current
 versions:
   - e6dfe2469ff0584cf73edb3e129870ab05d7117f7e096cb73cac81b5085ac4a8
   - 30548d69d492c7024ed92d506ddf0a47a99de135837ad0093a54cdfb8e233378
+  - 74deab3a8215caf4d1a18b8606b6d6e4c6e01467e9c82e9a79933f9b2f60c9df

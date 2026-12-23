@@ -37,7 +37,7 @@ options:
       stays fixed."
 evidence:
   - source_id: src-nb-kubernetes-gpu-set-up
-    source_sha256: 7f47d7ca7f12a024f39c40dee850c53fa18f4d4660f4ef65c2a67e546dd6dfaf
+    source_sha256: c2ac1dd35db44da01a3819a6817f05e747a06330927adf21057484f9d94a27de
     excerpt: "You cannot change the VM platform and preset or the GPU cluster of an
       existing node group. Create a new node group instead."
     locator: "How to add nodes with GPUs to a cluster, warning"
@@ -46,6 +46,6 @@ authored:
   at: "2026-11-15T10:14:50Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 10d845fc189c6b61345844700eb54b97367bedf097a5e412b557c0b95f53c8e0
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 7eb50dd2e07fc7a2141a20dc3f62593e78ac0ba876498b01528f6d3a96ab49df

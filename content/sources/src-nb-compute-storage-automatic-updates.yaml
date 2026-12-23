@@ -2,14 +2,15 @@ schema_version: 1
 id: src-nb-compute-storage-automatic-updates
 url: https://docs.nebius.com/compute/storage/automatic-updates.md
 title: How to enable automatic security updates
-retrieved_at: 2026-11-30T19:37:41Z
-sha256: c7fef92da609cfa8a90f560963b448f2df1ec7b61edc986f45ff4b9ff35e4460
+retrieved_at: 2026-12-22T23:33:13Z
+sha256: 418c0a6becbf66a8c7ca8422f359446e0d23f3a164c6aa3e0ad4f1dda4699da5
 objectives:
   - domain-4/ie-long-run-reliability
   - domain-2/ie-training-images
 snapshot:
   bucket: academy-source-snapshots
-  key: c7fef92da609cfa8a90f560963b448f2df1ec7b61edc986f45ff4b9ff35e4460
+  key: 418c0a6becbf66a8c7ca8422f359446e0d23f3a164c6aa3e0ad4f1dda4699da5
 status: current
 versions:
   - 6ea328b5f44f69fe27177cd43f17c14156045495f855ce9f795201c4eced46ac
+  - c7fef92da609cfa8a90f560963b448f2df1ec7b61edc986f45ff4b9ff35e4460

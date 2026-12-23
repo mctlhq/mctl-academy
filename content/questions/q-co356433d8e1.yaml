@@ -30,12 +30,12 @@ evidence:
   - source_id: src-co-iam-roles
     excerpt: '`compute.instance-power-operator`: perform power operations on virtual
       machines without broader Compute permissions'
-    source_sha256: b2da99a883363831eb6c54ec25f1dae6d4dd51788007b6c39a640029db04f778
+    source_sha256: 5933031b6c3050db5b1ed0950e358501524dd43b13938a26a5228b54ad5fc866
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: a0a36a87da777434040cce8752298dd683f330e86c025cd7eea76d79e6f6dfcf
+  by: agent:claude-drift-reviewer-b5
+  at: 2026-12-23T00:14:05Z
+  content_sha256: 0edc66eea5b67a2c5247f172f395a377f0474e0b9c74cba06b1774df7f4a778e

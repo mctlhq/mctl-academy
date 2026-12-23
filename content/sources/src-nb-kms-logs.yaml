@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-kms-logs
 url: https://docs.nebius.com/kms/logs.md
 title: Logs in Key Management Service
-retrieved_at: 2026-11-30T19:37:55Z
-sha256: 4da556ba6d7beba5f5ada7bf71ae7720272abfd470af10662a7a27b5dabe6b60
+retrieved_at: 2026-12-22T23:39:52Z
+sha256: 826debcf7932ee7a25f6c396b8393181be1fbefe2a81693649a26437f4288d25
 objectives:
   - domain-4/sa-secrets-audit-compliance
 snapshot:
   bucket: academy-source-snapshots
-  key: 4da556ba6d7beba5f5ada7bf71ae7720272abfd470af10662a7a27b5dabe6b60
+  key: 826debcf7932ee7a25f6c396b8393181be1fbefe2a81693649a26437f4288d25
 status: current
 coverage:
   - course_id: ai-solutions-architect
     objective: domain-4/sa-secrets-audit-compliance
 versions:
   - cd31f621c922ac1dd8f7bf9b6842fb14ee4466315bca7df32f4e41c0e6162123
+  - 4da556ba6d7beba5f5ada7bf71ae7720272abfd470af10662a7a27b5dabe6b60

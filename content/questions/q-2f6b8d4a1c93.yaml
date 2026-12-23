@@ -41,12 +41,12 @@ evidence:
     excerpt: "Each pushed checkpoint is tagged with its step (e.g.
       `--policy.pretrained_revision=010000`), so you can recover a checkpoint by
       step without looking up its commit sha."
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+    source_sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:04:42Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 15c0f6439af3f8d404b34476c071afa1ff23237c46e86745adceda6c70da4ac8
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 9c32a58017af8648f768b634b2ce5bc4aad3eb4f283563e97fd03d9147195f5d

@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-overview-data-portability
 url: https://docs.nebius.com/overview/data-portability.md
 title: Data portability in Nebius AI Cloud
-retrieved_at: 2026-11-30T19:38:13Z
-sha256: a48a232dfde8486e031f757ccd184153161090ff3c0a7ee75b57784f08180332
+retrieved_at: 2026-12-22T23:46:13Z
+sha256: 794ff2cc3c130fb1dc320fabf98a9c2854b5537ef811940c4b82cbb5e3177f4b
 objectives:
   - domain-1/ie-compliance-residency
   - domain-2/sa-migration-handover
 snapshot:
   bucket: academy-source-snapshots
-  key: a48a232dfde8486e031f757ccd184153161090ff3c0a7ee75b57784f08180332
+  key: 794ff2cc3c130fb1dc320fabf98a9c2854b5537ef811940c4b82cbb5e3177f4b
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -18,3 +18,4 @@ coverage:
     objective: domain-2/sa-migration-handover
 versions:
   - 3b072e443e915f4ee3f877c6b0d7f9d72ac50d2ee1a8f3473cea999e20bf9d85
+  - a48a232dfde8486e031f757ccd184153161090ff3c0a7ee75b57784f08180332

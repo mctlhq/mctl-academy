@@ -1,14 +1,14 @@
 schema_version: 1
 id: src-pa-serverless-fine-tuning
-url: https://docs.nebius.com/serverless/tutorials/fine-tuning.md
+url: https://docs.nebius.com/use-cases/training-and-fine-tuning/fine-tuning.md
 title: Fine-tuning a large language model by using a Serverless AI job and Axolotl
-retrieved_at: 2026-12-07T18:26:43Z
-sha256: 0df22678cb86051cb2465ac43c9e688228b15e0f65cb778612baf38fd7c65f34
+retrieved_at: 2026-12-22T23:57:37Z
+sha256: 740881f812a71b33ab3e7144bf8d9206a4e4c104426089c5489e7439985976e4
 objectives:
   - domain-1/supervised-fine-tuning
 snapshot:
   bucket: academy-source-snapshots
-  key: 0df22678cb86051cb2465ac43c9e688228b15e0f65cb778612baf38fd7c65f34
+  key: 740881f812a71b33ab3e7144bf8d9206a4e4c104426089c5489e7439985976e4
 status: current
 versions:
   - 4a9d9ef1d3a8b5fa4de3ac1a6dfd0cec5ffe364ce9b6670832f89a1350bf9ece
@@ -17,3 +17,4 @@ versions:
   - 1a867df4aa23148e515063c6a886a222c5fbb7e65df5b78108ca80feba73ffa2
   - a3d66eae3aa8944090c2b949206c8275c6d7ca6d1f297543871a7e6b08d6d062
   - f7617c62f694b011efb9a0fd18ef74762f4c5dd6fcb6bae3efba3987190c2aba
+  - 0df22678cb86051cb2465ac43c9e688228b15e0f65cb778612baf38fd7c65f34

@@ -33,22 +33,23 @@ options:
     text: "By default, Serverless AI automatically restarts the failed command up to
       three times before giving up"
     correct: false
-    explanation: "Wrong. No automatic retry of the failed command is documented; the
-      default behavior is deletion of the VM and boot disk."
+    explanation: "Wrong. Automatic restarts are not enabled by default; by default a
+      failure leads to deletion of the VM and boot disk. An opt-in restart
+      policy exists for jobs."
 evidence:
   - source_id: src-pa-serverless-reliability-failure
     excerpt: "Serverless AI deletes the underlying virtual machine (VM) and boot
       disk to avoid costs."
-    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+    source_sha256: efb7c1f002e93e15fed03bd4f9955475db5718cdab9e9671624e3deecef5452f
   - source_id: src-pa-serverless-reliability-failure
     excerpt: "To keep the VM alive for debugging, run the deployment with a
       \"sleep-on-fail\" wrapper."
-    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+    source_sha256: efb7c1f002e93e15fed03bd4f9955475db5718cdab9e9671624e3deecef5452f
 authored:
-  by: "agent:claude-author"
-  at: "2026-10-30T14:48:37Z"
+  by: "agent:claude-editor"
+  at: "2026-12-23T00:09:27Z"
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: 4217a674386e55ed2881dc5ddf831841e884967e23aa23352f99e88d6ea8145f
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 9b22f9d24cdcde8acdcc13cadb9c489e4d8c5195092d2393d3e96085b1c2b252

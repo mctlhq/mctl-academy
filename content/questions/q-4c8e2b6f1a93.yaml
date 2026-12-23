@@ -36,12 +36,12 @@ evidence:
     excerpt: "the recording control-flow keys (arrow keys, Escape) work on X11,
       Wayland, and headless/SSH sessions as long as `lerobot-record` runs in an
       interactive terminal"
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+    source_sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:04:42Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 06607565bd40e9d3ef1038af57661bd5d477cbe1b0d036cb510a75687f6a32a3
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 8fdaba17a4d207ac5a0acb97fd93081ba30cc8ccb422e038a766734578dc249d

@@ -30,13 +30,13 @@ options:
 evidence:
   - source_id: src-recovery-rerank
     excerpt: Relevance score of the document
-    source_sha256: 27f4650fba5fc2803dc1ff8006bd68a9f5bb94faac741e76a45507d7ba247456
+    source_sha256: bbb58a6682510221cbd03b2c6481a7c49b196f6ece5b65c7061e0f3779585c00
     locator: RerankResult > relevance_score
 authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:drift-reviewer-b
-  at: 2026-12-07T19:07:15Z
-  content_sha256: bf1613f38a6fedf3cec69e215bb2ffddcad19b635fbc02d9be5b44a5e16fb40b
+  by: agent:claude-drift-reviewer-b3
+  at: 2026-12-23T00:12:14Z
+  content_sha256: badf292bb86878eadb05378da4cdccc2dbb996ebc3744da25d80df5e23652c49

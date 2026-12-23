@@ -2,13 +2,13 @@ schema_version: 1
 id: src-nb-compute-storage-import-image
 url: https://docs.nebius.com/compute/storage/import-image.md
 title: Importing your own image into Compute
-retrieved_at: 2026-12-07T18:42:34Z
-sha256: 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990
+retrieved_at: 2026-12-22T23:36:16Z
+sha256: c4963bccb591875104c42e6c7863b474054f67b8f24bd701ef147b76e333f3a8
 objectives:
   - domain-2/sa-migration-handover
 snapshot:
   bucket: academy-source-snapshots
-  key: 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990
+  key: c4963bccb591875104c42e6c7863b474054f67b8f24bd701ef147b76e333f3a8
 status: current
 coverage:
   - course_id: ai-solutions-architect
@@ -16,3 +16,4 @@ coverage:
 versions:
   - 5aade2111a5e6adc58a796d8ea8fa0cc8dd7474fcc82349895c3066bf6fa1c68
   - d3383d45341d7268c868ca8f2fb0a9564a34ec866a0dc3c8e6ee37e890c95336
+  - 05b47cd0990154a14d8fbc585cc2465d94a24b99d4bc05b2265b4cc9f79e8990

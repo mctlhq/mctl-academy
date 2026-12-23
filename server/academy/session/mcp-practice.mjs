@@ -22,8 +22,8 @@
  * content-gate.mjs bootPilotAllowlist (server/auth.mjs is its first caller), its state is logged by server/app.mjs, and
  * that one load is what the tools use.
  *
- * With ACADEMY_MCP_PRACTICE_OPEN on (practice for everyone, ../pilot-config.mjs), every signed-in account on a ChatGPT
- * or Claude client gets the tools, at every instant, with the writes when ACADEMY_MCP_SESSION_WRITE is on, and the list
+ * With ACADEMY_MCP_PRACTICE_OPEN on (practice for everyone, ../pilot-config.mjs), every signed-in account on a ChatGPT,
+ * Claude, Cursor or Grok client gets the tools, at every instant, with the writes when ACADEMY_MCP_SESSION_WRITE is on, and the list
  * is the open list (content-gate.mjs openPracticeList): every question the website offers, of every course. The pilot
  * values are then not needed.
  */

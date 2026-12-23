@@ -3,8 +3,8 @@ id: q-co37d7aa468e
 status: published
 domain: domain-2
 objective: domain-2/organization-hierarchy
-stem: A project was created in the wrong region. What can be changed on it
-  afterwards?
+stem: A tenant without access to multi-regional projects has a project that was
+  created in the wrong region. What can be changed on it afterwards?
 options:
   - id: a
     text: Its region, by editing the project and selecting another one
@@ -27,12 +27,12 @@ evidence:
   - source_id: src-co-manage-projects
     excerpt: For an existing project, you can only edit the name. You cannot move a
       project to another region or tenant.
-    source_sha256: e5d49febdf8ccb1fa866c5bfcd2624645b368b4abf673b8700252a0ac2d83d6f
+    source_sha256: c7af949f57fb07ad4f6057d7e22642904367ddd05b8eeb753ef7a63e13473915
 authored:
-  by: agent:claude
-  at: 2026-08-16T19:20:00Z
+  by: agent:claude-editor
+  at: 2026-12-23T00:09:31Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: 9958efde67e07642c170b67ef6b37cd6a93af9ec89141a366aa35d24608fd66a
+  by: agent:claude-drift-reviewer-b5
+  at: 2026-12-23T00:14:05Z
+  content_sha256: d8c6f5c44bcc2b91ee9f298562c495d8abd54b5a2ab56c519a9204cde09c6b5f

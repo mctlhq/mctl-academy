@@ -38,7 +38,7 @@ options:
       not tie cross-project access to that specific group."
 evidence:
   - source_id: src-co-iam-overview
-    source_sha256: d2885f28961335a2f643a01083bac9817a3b36bb687561317fa82081ecdac18a
+    source_sha256: 33a2627d926c2a5a90942212452e8576c2af74618efe3d6ec6353d5459ba0253
     excerpt: "This means that a service account can be granted access to any
       resource in the tenant regardless of the project."
     locator: "How resources, identities, and access are managed in Nebius AI Cloud,
@@ -48,6 +48,6 @@ authored:
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 50d2daa3e03291678ea8562c97f5e1becb11d8f7bdf26cb36f2ec548657a3bbb
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:36:45Z
+  content_sha256: 8c56b4040f1e95426c923aa830e22ce4ddea6283e27a451a488e8fbd51491670

@@ -2,14 +2,14 @@ schema_version: 1
 id: src-pa-soperator-move-capacity
 url: https://docs.nebius.com/slurm-soperator/capacity/move-capacity.md
 title: Moving capacity between training and inference workloads
-retrieved_at: 2026-12-07T18:30:45Z
-sha256: 6716c16adbe8e539fae500de92dbc71671ebbecd9ec9ec3e605006599d639f91
+retrieved_at: 2026-12-22T23:57:40Z
+sha256: ebfc0c3e8cfb840017a29b549fce219ad0627b543f0315b7f66cb8296b0be0f4
 objectives:
   - domain-1/gpu-orchestration
   - domain-3/inference-capacity
 snapshot:
   bucket: academy-source-snapshots
-  key: 6716c16adbe8e539fae500de92dbc71671ebbecd9ec9ec3e605006599d639f91
+  key: ebfc0c3e8cfb840017a29b549fce219ad0627b543f0315b7f66cb8296b0be0f4
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,4 @@ versions:
   - 49774139fada4b505aec63db1cd03fd690503debd41154a53612edb99ff52d7d
   - 2a3b720d9541a44e0de0a3efc1db7a5ce310de670af09fc8f2e60cbd95a0cb93
   - 442706a475b9c7200f6cbd383c04932982f660689bf0af6fec7f555625ce8842
+  - 6716c16adbe8e539fae500de92dbc71671ebbecd9ec9ec3e605006599d639f91

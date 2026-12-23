@@ -367,7 +367,7 @@
         "id": "b",
         "text": "Ignore the maintenance notice and keep the Soperator cluster's VMs running past the due date, since Compute's maintenance process excludes Soperator cluster nodes",
         "correct": false,
-        "explanation": "The guide states that Compute performs maintenance for all virtual machines, including nodes of Soperator clusters, so this notice does apply to them."
+        "explanation": "Maintenance does apply to Soperator cluster nodes. Soperator handles it by draining and re-creating a node, but jobs still running at the deadline can be interrupted."
       },
       {
         "id": "c",
@@ -388,39 +388,39 @@
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-4",
     "objective": "domain-4/ie-gpu-rollouts",
-    "stem": "A platform team is moving a cost-sensitive batch inference workload from an older GPU platform to a newer GPU platform and wants to keep using preemptible VMs to control spend. What should they expect about preemptible VM support on the new platform?",
+    "stem": "A platform team is moving a cost-sensitive batch inference workload to a newer GPU platform and wants to keep using preemptible VMs to control spend. What should they expect about preemptible VM support?",
     "objectiveTitle": "Planning a move to a newer GPU platform without breaking workloads",
     "sources": [
       {
         "title": "Types of virtual machines and GPUs in Nebius AI Cloud",
         "url": "https://docs.nebius.com/compute/virtual-machines/types.md",
-        "excerpt": "All platforms with GPUs also support [preemptible VMs](https://docs.nebius.com/compute/virtual-machines/preemptible.md)."
+        "excerpt": "All platforms with GPUs also support [preemptible VMs](https://docs.nebius.com/compute/virtual-machines/preemptible.md), except NVIDIA® B300 NVLink SM (`gpu-b300-sxm-a`)."
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "The new platform still supports preemptible VMs, since all platforms with GPUs also support preemptible VMs",
+        "text": "Preemptible support depends on the platform: GPU platforms offer it except NVIDIA B300 NVLink SM, so the target must be checked",
         "correct": true,
-        "explanation": "Correct. The guide states that all platforms with GPUs also support preemptible VMs, so moving to a newer GPU platform does not drop that support."
+        "explanation": "Correct. The guide states that all platforms with GPUs support preemptible VMs except NVIDIA B300 NVLink SM (`gpu-b300-sxm-a`)."
       },
       {
         "id": "b",
         "text": "The new platform drops preemptible VM support, since newer GPU platforms are reserved exclusively for regular, non-preemptible VMs",
         "correct": false,
-        "explanation": "The guide ties preemptible VM support to any platform with GPUs, newer platforms included; it does not reserve newer platforms for regular VMs alone."
+        "explanation": "The guide offers preemptible VMs on GPU platforms with one documented exception; it does not reserve newer platforms for regular VMs."
       },
       {
         "id": "c",
         "text": "The new platform supports preemptible VMs when the workload also uses a GPU cluster with InfiniBand interconnect, and not otherwise",
         "correct": false,
-        "explanation": "GPU cluster membership and InfiniBand interconnect are unrelated to preemptible VM eligibility; the guide ties preemptible support to having GPUs, not to GPU cluster membership."
+        "explanation": "GPU cluster membership and InfiniBand do not decide preemptible eligibility; the guide describes it by platform."
       },
       {
         "id": "d",
         "text": "The new platform requires a separate preemptible-dedicated project, since preemptible and regular VMs cannot coexist on the same GPU platform",
         "correct": false,
-        "explanation": "The guide does not describe preemptible and regular VMs as needing separate projects; both VM types are available on the same GPU-equipped platform."
+        "explanation": "The guide does not require a separate project for preemptible VMs."
       }
     ]
   },
@@ -1893,13 +1893,13 @@
         "id": "c",
         "text": "That the VMs are created without a boot disk image, since GPU cluster VMs install their GPU drivers through the GPU cluster instead of the boot disk",
         "correct": false,
-        "explanation": "GPU cluster VMs still need a boot disk image compatible with the platform; the guide ties GPU driver installation to the boot disk image, not to GPU cluster membership."
+        "explanation": "Joining a GPU cluster does not replace the boot disk image; the VM still needs one that is compatible with its platform."
       },
       {
         "id": "d",
         "text": "That the new platform's region also hosts the team's existing non-GPU node groups, since a GPU cluster must share a region with every other node group in the project",
         "correct": false,
-        "explanation": "The guide does not tie a GPU cluster's region to where a project's other, unrelated node groups are hosted; it requires VMs in the same GPU cluster to share a project, not a region with everything else."
+        "explanation": "The guide sets no requirement linking a GPU cluster to the region of the other, unrelated node groups in a project."
       }
     ]
   },
@@ -2348,18 +2348,13 @@
     "course_id": "physical-ai",
     "domain": "domain-1",
     "objective": "domain-1/experiment-tracking",
-    "stem": "A team trains a robot policy with `lerobot-train` on a rented GPU machine and already passes `--trackio.enable=true`. Teammates without access to that machine need to view the run's training plots in a Hugging Face Space. What should the team add to the command?",
+    "stem": "A team submits `lerobot-train` as a Hugging Face Job and wants the run's Trackio plots in a Space of its own choosing instead of the default one. What should the team add to the command?",
     "objectiveTitle": "Configuring and tracking post-training experiments and hyperparameter searches",
     "sources": [
       {
         "title": "Imitation Learning on Real-World Robots",
         "url": "https://huggingface.co/docs/lerobot/il_robots.md",
-        "excerpt": "We provided `trackio.enable=true` to use [Trackio](https://huggingface.co/docs/trackio) for visualizing training plots."
-      },
-      {
-        "title": "Imitation Learning on Real-World Robots",
-        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
-        "excerpt": "or pass `--trackio.space_id=<user>/<space>` to sync the run to a Hugging Face Space."
+        "excerpt": "Trackio logs the job to the `<user>/lerobot-trackio` Space unless you pass `--trackio.space_id=<user>/<space>`"
       }
     ],
     "options": [
@@ -2379,7 +2374,7 @@
         "id": "c",
         "text": "`--trackio.space_id=<user>/<space>`",
         "correct": true,
-        "explanation": "Correct. Passing `--trackio.space_id=<user>/<space>` syncs the Trackio run to a Hugging Face Space, where it can be viewed without access to the training machine."
+        "explanation": "Correct. Without this flag Trackio logs the job to the `<user>/lerobot-trackio` Space; passing it names a different Space."
       },
       {
         "id": "d",
@@ -2563,12 +2558,12 @@
     "sources": [
       {
         "title": "Running vLLM inference on a Managed Service for Kubernetes cluster with SkyPilot",
-        "url": "https://docs.nebius.com/3p-integrations/skypilot-vllm-inference.md",
+        "url": "https://docs.nebius.com/skypilot/integrations/vllm-inference.md",
         "excerpt": "Nebius AI Cloud only charges you for running Managed Kubernetes nodes."
       },
       {
         "title": "Running vLLM inference on a Managed Service for Kubernetes cluster with SkyPilot",
-        "url": "https://docs.nebius.com/3p-integrations/skypilot-vllm-inference.md",
+        "url": "https://docs.nebius.com/skypilot/integrations/vllm-inference.md",
         "excerpt": "Managed Service for SkyPilot is free of charge."
       }
     ],
@@ -2691,7 +2686,7 @@
     "sources": [
       {
         "title": "Deploying a large language model and chatting with it by using Serverless AI endpoints",
-        "url": "https://docs.nebius.com/serverless/tutorials/deploy-model.md",
+        "url": "https://docs.nebius.com/use-cases/inference/deploy-model.md",
         "excerpt": "The container exposes an OpenAI-compatible `/v1/chat/completions` API."
       }
     ],
@@ -3442,9 +3437,9 @@
       },
       {
         "id": "c",
-        "text": "Enable the filesystem interface from the existing bucket's advanced settings, since filesystem buckets are still in preview and preview settings can be toggled on any existing bucket",
+        "text": "Enable the filesystem interface in the existing bucket's advanced settings, since any regular bucket can be switched to a filesystem interface there",
         "correct": false,
-        "explanation": "Preview status describes the filesystem bucket feature's maturity; the guide ties attaching a filesystem to creating a filesystem bucket, not to a setting toggled on an existing regular bucket."
+        "explanation": "The guide creates a filesystem bucket as such; an existing bucket's type cannot be changed, so no setting switches a regular bucket over."
       },
       {
         "id": "d",
@@ -3762,7 +3757,7 @@
         "id": "d",
         "text": "`dagger`",
         "correct": false,
-        "explanation": "Wrong. `dagger` is human-in-the-loop data collection, not continuous auto-upload recording."
+        "explanation": "Wrong. `dagger` is human-in-the-loop data collection that needs a teleoperator, not the autonomous recorder for large-scale evaluation."
       }
     ]
   },
@@ -3981,7 +3976,7 @@
     "sources": [
       {
         "title": "Fine-tuning a large language model by using a Serverless AI job and Axolotl",
-        "url": "https://docs.nebius.com/serverless/tutorials/fine-tuning.md",
+        "url": "https://docs.nebius.com/use-cases/training-and-fine-tuning/fine-tuning.md",
         "excerpt": "They are stored as files in the `output` directory, in the `fine-tuning-axolotl` bucket."
       }
     ],
@@ -4600,7 +4595,7 @@
         "id": "b",
         "text": "You must manually set `--policy.input_features` and `--policy.output_features` for each robot",
         "correct": false,
-        "explanation": "Those flags are used elsewhere to disable automatic feature inference (for example when loading a pretrained policy for PEFT), not as the normal required step for a new ACT policy."
+        "explanation": "The guide says the ACT policy adapts automatically from what was saved in the dataset, so setting these flags by hand is not a required step."
       },
       {
         "id": "c",
@@ -4662,7 +4657,7 @@
     "course_id": "physical-ai",
     "domain": "domain-3",
     "objective": "domain-3/deployment-evaluation",
-    "stem": "When evaluating a deployed robot policy with `lerobot-rollout`, which `--strategy.type` runs the policy continuously but only saves the last N seconds of telemetry when an operator presses a save key?",
+    "stem": "When evaluating a deployed robot policy with `lerobot-rollout`, which `--strategy.type` runs the policy autonomously, keeps the last N seconds of telemetry in a memory-bounded buffer, and starts recording to the dataset when an operator presses a save key?",
     "objectiveTitle": "Evaluating deployments against physical tasks, failure scenarios and safety checks",
     "sources": [
       {
@@ -4676,7 +4671,7 @@
         "id": "a",
         "text": "`highlight`",
         "correct": true,
-        "explanation": "Correct. The `highlight` strategy is described as autonomous rollout with on-demand recording via a memory-bounded ring buffer, flushed on a save key press."
+        "explanation": "Correct. The `highlight` strategy keeps a memory-bounded ring buffer; the save key flushes it and starts live recording, and a second press saves the episode."
       },
       {
         "id": "b",
@@ -5006,7 +5001,7 @@
         "id": "d",
         "text": "By default, Serverless AI automatically restarts the failed command up to three times before giving up",
         "correct": false,
-        "explanation": "Wrong. No automatic retry of the failed command is documented; the default behavior is deletion of the VM and boot disk."
+        "explanation": "Wrong. Automatic restarts are not enabled by default; by default a failure leads to deletion of the VM and boot disk. An opt-in restart policy exists for jobs."
       }
     ]
   },
@@ -5927,7 +5922,7 @@
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-2",
     "objective": "domain-2/organization-hierarchy",
-    "stem": "A project was created in the wrong region. What can be changed on it afterwards?",
+    "stem": "A tenant without access to multi-regional projects has a project that was created in the wrong region. What can be changed on it afterwards?",
     "objectiveTitle": "Managing organizations, projects, and resource boundaries",
     "sources": [
       {
@@ -6937,33 +6932,33 @@
       {
         "title": "Chat completion API",
         "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "If omitted or set to null, defaults to 8192 tokens."
+        "excerpt": "If omitted or set to null, defaults to 131072 tokens, or less when the prompt leaves less room in the context."
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "8192 tokens",
+        "text": "131072 tokens, or less when the prompt leaves less room in the context",
         "correct": true,
-        "explanation": "The reference states that `max_tokens`, if omitted or set to null, defaults to 8192 tokens."
+        "explanation": "Correct. The reference states this default for an omitted or null `max_tokens`."
       },
       {
         "id": "b",
-        "text": "Unlimited — generation stops only when the model reaches a natural stop point",
+        "text": "8192 tokens, regardless of how long the prompt is",
         "correct": false,
-        "explanation": "The reference defines an explicit numeric default, so generation is not unbounded when the parameter is omitted."
+        "explanation": "The reference does not give 8192 as the default for this parameter."
       },
       {
         "id": "c",
-        "text": "100 tokens",
+        "text": "Unlimited, ignoring the context length of the model",
         "correct": false,
-        "explanation": "100 appears only as an example value for `max_tokens` in the reference, not as its documented default."
+        "explanation": "The reference gives a numeric default that also shrinks to fit the context."
       },
       {
         "id": "d",
-        "text": "1 completion",
+        "text": "100 tokens",
         "correct": false,
-        "explanation": "1 is the documented default for the `n` parameter (number of completions to generate), not for `max_tokens`."
+        "explanation": "100 appears only as an example value of the parameter, not as its default."
       }
     ]
   },
@@ -7806,7 +7801,7 @@
     "sources": [
       {
         "title": "Multi-platform orchestration in Managed Service for SkyPilot",
-        "url": "https://docs.nebius.com/3p-integrations/multi-cloud-skypilot.md",
+        "url": "https://docs.nebius.com/skypilot/integrations/3p-platforms.md",
         "excerpt": "Connecting third-party platforms restarts the server."
       }
     ],
@@ -8929,7 +8924,7 @@
         "id": "d",
         "text": "Soperator stops all checks immediately and waits for Compute to issue a maintenance event before it takes any further action on the node",
         "correct": false,
-        "explanation": "Stopping checks to wait for a Compute maintenance event is a separate upstream health-check path used in Managed Soperator and Pro Solution for Soperator, not the outcome of a failed extensive check."
+        "explanation": "Soperator stops the checks when Compute schedules maintenance for the node during them. A failed extensive check instead drains the node again with the `[hardware_problem]` prefix."
       }
     ]
   },
@@ -12801,7 +12796,7 @@
     "course_id": "ai-solutions-architect",
     "domain": "domain-3",
     "objective": "domain-3/sa-cost-tradeoffs",
-    "stem": "A batch-inference workload checkpoints its progress to persistent network storage and resumes automatically after an interruption. The team wants the lowest-cost VM option that still fits this pattern. What should the architect recommend, and what does the design still need to account for?",
+    "stem": "A GPU batch-inference workload checkpoints its progress to persistent network storage and is resubmitted after an interruption. The team wants the lowest-cost VM option that still fits this pattern. What should the architect recommend, and what does the design still need to account for?",
     "objectiveTitle": "When a cheaper option beats the fastest one, and how to argue it",
     "sources": [
       {

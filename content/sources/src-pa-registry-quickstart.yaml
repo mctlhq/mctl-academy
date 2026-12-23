@@ -3,14 +3,14 @@ id: src-pa-registry-quickstart
 url: https://docs.nebius.com/container-registry/quickstart.md
 title: "Getting started with Container Registry: Create your first registry and
   manage a Docker image in it"
-retrieved_at: 2026-11-30T19:38:30Z
-sha256: 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15
+retrieved_at: 2026-12-22T23:49:18Z
+sha256: 9eeb452d8e8edb88bb805031b2f073fd52ede420af94030dfe943bf14a31a8ed
 objectives:
   - domain-3/release-management
   - domain-4/application-integration
 snapshot:
   bucket: academy-source-snapshots
-  key: 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15
+  key: 9eeb452d8e8edb88bb805031b2f073fd52ede420af94030dfe943bf14a31a8ed
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -19,3 +19,4 @@ versions:
   - a92b5cf38e1704d00d7e98652ff3b989a4f8914bb9c7813c50a554bf722c35b2
   - a36409ce80f86008f70176f9116cd02cea20bca1ee02e8de04737d8a0fc2f73f
   - a0e2270e182a31358634b455643a07e0d7c101d16e3900049e66d7a0e1db264f
+  - 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15

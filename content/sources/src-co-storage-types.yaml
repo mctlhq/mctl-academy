@@ -2,13 +2,13 @@ schema_version: 1
 id: src-co-storage-types
 url: https://docs.nebius.com/compute/storage/types.md
 title: Types of storage volumes in Compute
-retrieved_at: 2026-11-30T19:37:26Z
-sha256: e720b4a1a20c6b4f7867614af9b40e5ecc425d47a677236c345e89b5d9031518
+retrieved_at: 2026-12-23T00:00:46Z
+sha256: b2fc6013aa894dd64f611e5abd49ec422dd5aee4991ca2db2dac3b0d79f14d4f
 objectives:
   - domain-1/storage-volumes
 snapshot:
   bucket: academy-source-snapshots
-  key: e720b4a1a20c6b4f7867614af9b40e5ecc425d47a677236c345e89b5d9031518
+  key: b2fc6013aa894dd64f611e5abd49ec422dd5aee4991ca2db2dac3b0d79f14d4f
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
@@ -23,3 +23,4 @@ versions:
   - 5490f69ecc74bde28f2eace2089e9af2ae0fbac2f5d2f8df7d005d565f045b50
   - 79a494137f6a9864bb08b91eeb76a2356e658c8ac020b6d92166362ab8fc2a78
   - b5f3a4a7e30c92f0bcc84439a13ab2e94ba0ad36ae4abb17a20765ddb5969def
+  - e720b4a1a20c6b4f7867614af9b40e5ecc425d47a677236c345e89b5d9031518

@@ -4,15 +4,16 @@ status: published
 domain: domain-3
 objective: domain-3/deployment-evaluation
 stem: "When evaluating a deployed robot policy with `lerobot-rollout`, which
-  `--strategy.type` runs the policy continuously but only saves the last N
-  seconds of telemetry when an operator presses a save key?"
+  `--strategy.type` runs the policy autonomously, keeps the last N seconds of
+  telemetry in a memory-bounded buffer, and starts recording to the dataset when
+  an operator presses a save key?"
 options:
   - id: a
     text: "`highlight`"
     correct: true
-    explanation: "Correct. The `highlight` strategy is described as autonomous
-      rollout with on-demand recording via a memory-bounded ring buffer, flushed
-      on a save key press."
+    explanation: "Correct. The `highlight` strategy keeps a memory-bounded ring
+      buffer; the save key flushes it and starts live recording, and a second
+      press saves the episode."
   - id: b
     text: "`sentry`"
     correct: false
@@ -32,12 +33,12 @@ evidence:
   - source_id: src-pa-lerobot-rollout
     excerpt: "Autonomous rollout with on-demand recording via a memory-bounded ring
       buffer."
-    source_sha256: 49058adaf4700b2d7511172984dc70d023b90143412199b84d8375dbb9eacc13
+    source_sha256: baf23d83b795d4ddd3e0be5619e56fe750fb3c57276ebefe9ba55380d2b15435
 authored:
-  by: agent:claude-author
-  at: 2026-10-18T08:30:25Z
+  by: agent:claude-editor
+  at: 2026-12-23T00:09:27Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 28f13ff3e86014898eebc6969e1eddfbb0e018d69146913058a0e6eb10a8baa7
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: a29ea8d78c97f3325bf157b65485f28ae35bd9da82806e5257c7d3da849ca8b9

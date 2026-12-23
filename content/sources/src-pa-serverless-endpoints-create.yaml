@@ -2,16 +2,18 @@ schema_version: 1
 id: src-pa-serverless-endpoints-create
 url: https://docs.nebius.com/serverless/endpoints/create.md
 title: How to create an endpoint
-retrieved_at: 2026-12-07T21:53:54Z
-sha256: 420726a42ae1df7f08422104be2a568c94cf89b1d78fae2b093f9759d527e834
+retrieved_at: 2026-12-22T23:57:41Z
+sha256: 4cbe2f76b0bf1bf20485e0e6f458798bc22becc6ec1c167ebff154cba1acb2ff
 objectives:
   - domain-3/inference-setup
   - domain-4/application-integration
   - domain-3/ie-inference-pipelines
 snapshot:
   bucket: academy-source-snapshots
-  key: 420726a42ae1df7f08422104be2a568c94cf89b1d78fae2b093f9759d527e834
+  key: 4cbe2f76b0bf1bf20485e0e6f458798bc22becc6ec1c167ebff154cba1acb2ff
 status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-pipelines
+versions:
+  - 420726a42ae1df7f08422104be2a568c94cf89b1d78fae2b093f9759d527e834

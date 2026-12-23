@@ -202,7 +202,7 @@ export function noscriptBody(page, catalog, now) {
       return courseBody(page.course, catalog);
     case "page":
       if (page.path === "/") {
-        return `<h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_LEAD)}</p><h2>Courses</h2>${courseLinks(catalog, null)}<p><a href="/practice">Practice</a> · <a href="/mcp-guide">Connect via MCP</a></p>`;
+        return `<h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_LEAD)}</p><h2>Courses</h2>${courseLinks(catalog, null)}<p><a href="/practice">Practice</a> · <a href="/mcp-guide">Connect via MCP</a> · <a href="${SUPPORT_PATH}">Support</a></p>`;
       }
       if (page.path === "/practice") {
         return `<h1>${esc(PRACTICE_HEADING)}</h1><p>${esc(PRACTICE_LEAD)}</p><h2>Choose a course</h2>${courseLinks(catalog, null)}<p><a href="/">mctl academy home</a></p>`;
@@ -270,6 +270,6 @@ export function homeRootSummary(catalog) {
   return (
     `<div hidden data-static-summary><h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_LEAD)}</p>` +
     `<h2>Courses</h2><ul>${items}</ul>` +
-    '<p><a href="/practice">Practice</a> across every course, free and with no sign-up needed to start.</p></div>'
+    `<p><a href="/practice">Practice</a> across every course, free and with no sign-up needed to start. <a href="${SUPPORT_PATH}">Get support</a></p></div>`
   );
 }

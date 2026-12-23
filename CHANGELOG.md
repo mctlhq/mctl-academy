@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.1.188](https://github.com/mctlhq/mctl-academy/compare/0.1.187...0.1.188) (2026-12-23)
+
+
+### Bug Fixes
+
+* **web:** link course titles and expose support in static pages ([9ae8f5a](https://github.com/mctlhq/mctl-academy/commit/9ae8f5a9ab2838a24e2db07b1974ca740910e71b))
+* **web:** link course titles and surface support in static pages ([4231fac](https://github.com/mctlhq/mctl-academy/commit/4231facb8289e1049a832f46e5c55e15b243011f))
+
+
+### Content
+
+* restore 13 agentic-ai-builder questions after drift ([3f4e8b3](https://github.com/mctlhq/mctl-academy/commit/3f4e8b335370ef84e7681578b063220aeaedae5d))
+* restore 13 ai-solutions-architect questions after drift ([864c5d2](https://github.com/mctlhq/mctl-academy/commit/864c5d2638f223a628e724bb2233099f37b1661e))
+* restore 17 ai-infrastructure-engineer questions after drift ([37b0635](https://github.com/mctlhq/mctl-academy/commit/37b063586798ecbdb20b9aa659c8b49e218030a1))
+* restore 20 ai-cloudops-engineer questions after drift ([682d1ec](https://github.com/mctlhq/mctl-academy/commit/682d1ec5934fbaa2342d90472744eb36ed0da081))
+* restore 20 physical-ai and ai-cloudops-engineer questions after drift ([637c76b](https://github.com/mctlhq/mctl-academy/commit/637c76b4aad3154a6b6e383b200a2dcf1803f958))
+
+## [0.1.187](https://github.com/mctlhq/mctl-academy/compare/0.1.186...0.1.187) (2026-12-22)
+
+
+### Bug Fixes
+
+* **sources:** keep an unterminated agent block in the hash ([296f12a](https://github.com/mctlhq/mctl-academy/commit/296f12ad02c2e7c91bc55cb2abd25ca8070c6ef6))
+* **sources:** require a bare agent line in the agent block ([0290f6f](https://github.com/mctlhq/mctl-academy/commit/0290f6f0a0c77ecf403d69ae1db4ca475a2c7693))
+
+## [0.1.186](https://github.com/mctlhq/mctl-academy/compare/0.1.185...0.1.186) (2026-12-22)
+
+
+### Content
+
+* **quarantine:** auto-quarantine drifted sources and rebuild bundle ([55aacf8](https://github.com/mctlhq/mctl-academy/commit/55aacf807b715d8cb5322953d37d51dc208a158c))
+
+## [0.1.185](https://github.com/mctlhq/mctl-academy/compare/0.1.184...0.1.185) (2026-12-22)
+
+
+### Features
+
+* **server:** serve Markdown copies of the public pages for agents ([dc618e2](https://github.com/mctlhq/mctl-academy/commit/dc618e21779e4ac360ca092e4159c9a06e56f8f8))
+
+
+### Bug Fixes
+
+* **content:** do not let a bare carriage return extend the agent block ([1767499](https://github.com/mctlhq/mctl-academy/commit/1767499da8c549d92154d7edee9e1b64506c254d))
+* **content:** ignore the docs hosts' agent front matter in source hashes ([10b1aef](https://github.com/mctlhq/mctl-academy/commit/10b1aef5bb75c3aa87972e14bb778c2b0341bc2d))
+* **content:** let the YAML parser decide what the agent block is ([aabe1d2](https://github.com/mctlhq/mctl-academy/commit/aabe1d2ad8be8008d3563f22273acc4f81927cec))
+* **content:** read the first line of the agent block as YAML too ([2a240f7](https://github.com/mctlhq/mctl-academy/commit/2a240f7d1bc7f9c3b3e7ce83e80d334f290a272e))
+* **server:** negotiate Markdown with negotiator; strict course reads ([4be8e24](https://github.com/mctlhq/mctl-academy/commit/4be8e24f3195006d2956d3bda280a64d06da8a88))
+* **server:** require domain quotas; end every copy with the notice ([ebcc959](https://github.com/mctlhq/mctl-academy/commit/ebcc95925f990e319564bc84bbd2ab9a70ea9025))
+
 ## [0.1.184](https://github.com/mctlhq/mctl-academy/compare/0.1.183...0.1.184) (2026-12-21)
 
 

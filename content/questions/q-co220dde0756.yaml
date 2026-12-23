@@ -31,12 +31,12 @@ evidence:
   - source_id: src-co-gpu-clusters
     excerpt: allows data to flow directly between each GPU and its NIC, avoiding
       CPU, thus boosting the data exchange speed
-    source_sha256: 1ffcd6f8b214502e872d7c1cb38eccb89b737a6016eeee73176e2e3273b9bdd6
+    source_sha256: 4222e39d41e8a049aa69499b2d72842084109e406c79980c147d742d44b029e5
 authored:
   by: agent:codex-drift-author
   at: 2026-09-06T11:00:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: 48ccdba8be0bc6d775ba2dcf19b3ff4014fa51b8bab7c9d4647586d687e0ca03
+  by: agent:claude-drift-reviewer-b5
+  at: 2026-12-23T00:14:05Z
+  content_sha256: 6e27813a8bc3b7d17bb04c97943552eec6ea4ebf359c28640edb19d68b70f893

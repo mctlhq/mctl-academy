@@ -34,12 +34,12 @@ evidence:
   - source_id: src-pa-registry-quickstart
     excerpt: "Run the Nebius AI Cloud Docker credential helper. It lets you use
       registries in Container Registry without running the `docker login`."
-    source_sha256: 7f5ccffc3f2dc70a0474ef2d4a99177699d211aac14394e349adcf77da669c15
+    source_sha256: 9eeb452d8e8edb88bb805031b2f073fd52ede420af94030dfe943bf14a31a8ed
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 66f2d594bda1f2b6e972a029e0036c71125201bc92adf5b37cdd8f9aa06fedc5
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 7b71cff407a6657924a93ee879aab27ea245c7445156a7273907ca21de91cc67

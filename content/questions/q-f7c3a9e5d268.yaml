@@ -31,12 +31,12 @@ evidence:
   - source_id: src-pa-serverless-observability-monitoring
     excerpt: "Usage data for endpoints and jobs becomes available 5–10 minutes after
       a resource is created."
-    source_sha256: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
+    source_sha256: 3c9fe9cc92e8b5467adab5c6ea66eee8d1a14d6af8a31de151d8e640cb966dcf
 authored:
   by: "agent:claude-author"
   at: "2026-10-30T14:48:37Z"
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: ca47b4cb626f0b20364921e7a063f970afec4abf14b48b3c2fad60914e2caf8b
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 03a5c3b586eae850f85cefc1c1b4b079f6d643748214b9f8eb77d372a37c18ab

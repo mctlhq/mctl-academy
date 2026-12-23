@@ -37,7 +37,7 @@ options:
       portability."
 evidence:
   - source_id: src-nb-compute-storage-disk-snapshots
-    source_sha256: 460241b05147fc1fb5ae2c90e2f5174b74fd38252847fa52a0cd7dc4f94762fa
+    source_sha256: 94890f9de3c7851c9e45a3a5959efe74cba9cafc10ff5ae06ae67c2639053c2c
     excerpt: "Every snapshot is only available in the project where it was created.
       Therefore, you can only work with snapshots and disks within the project."
     locator: "Managing disk snapshots in Compute"
@@ -46,6 +46,6 @@ authored:
   at: "2026-11-14T14:47:26Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:drift-reviewer-a2
-  at: 2026-12-07T18:50:38Z
-  content_sha256: f3db1429ac56ab959ed41c986c352e16d24fe7484115fc055507e41d66fd0658
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:36:45Z
+  content_sha256: 846e1273e240d7780c92700913bcc382e2744eff469c73f8487d12300f28c1b1

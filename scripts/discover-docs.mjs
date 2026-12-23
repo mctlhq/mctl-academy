@@ -49,6 +49,7 @@ import {
   loadSources,
   loadYamlDir,
   stalePinnedQuestions,
+  stripAgentFrontMatter,
 } from "./lib/content-model.mjs";
 import { storeFromEnv, sha256 } from "./lib/snapshot-store.mjs";
 import { detectDocsDelta } from "./detect-docs-delta.mjs";
@@ -115,7 +116,7 @@ export async function fetchText(url) {
         movedTo: moved,
       });
     }
-    return await res.text();
+    return stripAgentFrontMatter(await res.text());
   } finally {
     clearTimeout(timer);
   }
