@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.188](https://github.com/mctlhq/mctl-academy/compare/0.1.187...0.1.188) (2026-12-23)
+
+
+### Bug Fixes
+
+* **web:** link course titles and expose support in static pages ([9ae8f5a](https://github.com/mctlhq/mctl-academy/commit/9ae8f5a9ab2838a24e2db07b1974ca740910e71b))
+* **web:** link course titles and surface support in static pages ([4231fac](https://github.com/mctlhq/mctl-academy/commit/4231facb8289e1049a832f46e5c55e15b243011f))
+
+
+### Content
+
+* restore 13 agentic-ai-builder questions after drift ([3f4e8b3](https://github.com/mctlhq/mctl-academy/commit/3f4e8b335370ef84e7681578b063220aeaedae5d))
+* restore 13 ai-solutions-architect questions after drift ([864c5d2](https://github.com/mctlhq/mctl-academy/commit/864c5d2638f223a628e724bb2233099f37b1661e))
+* restore 17 ai-infrastructure-engineer questions after drift ([37b0635](https://github.com/mctlhq/mctl-academy/commit/37b063586798ecbdb20b9aa659c8b49e218030a1))
+* restore 20 ai-cloudops-engineer questions after drift ([682d1ec](https://github.com/mctlhq/mctl-academy/commit/682d1ec5934fbaa2342d90472744eb36ed0da081))
+* restore 20 physical-ai and ai-cloudops-engineer questions after drift ([637c76b](https://github.com/mctlhq/mctl-academy/commit/637c76b4aad3154a6b6e383b200a2dcf1803f958))
+
 ## [0.1.187](https://github.com/mctlhq/mctl-academy/compare/0.1.186...0.1.187) (2026-12-22)
 
 
