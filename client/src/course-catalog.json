@@ -279,7 +279,7 @@
     "id": "ai-cloudops-engineer",
     "title": "AI CloudOps Engineer",
     "summary": "Run GPU cloud infrastructure day to day: deploy environments, operate compute nodes, monitor workloads, manage access and storage, and troubleshoot.",
-    "publishedQuestionCount": 14,
+    "publishedQuestionCount": 15,
     "available": true,
     "mock": {
       "questionCount": 30,
@@ -723,7 +723,7 @@
     "id": "physical-ai",
     "title": "Physical AI",
     "summary": "Post-train models and robot policies, build robotics data pipelines, evaluate and deploy inference, and connect models to robot applications.",
-    "publishedQuestionCount": 24,
+    "publishedQuestionCount": 43,
     "available": true,
     "mock": {
       "questionCount": 30,

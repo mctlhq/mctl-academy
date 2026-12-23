@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9d3a5e7c1f46
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/release-management
 stem: "A team submits LeRobot training as a Hugging Face Job. The job fails
@@ -36,12 +36,12 @@ evidence:
   - source_id: src-pa-lerobot-il-robots
     excerpt: "If a run fails before the model is pushed, that repo is left on the
       Hub so you can inspect it"
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+    source_sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:04:42Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: ebdf183ea55e19aa6e5b5db79200a01fabba5c7fbc2c05a3d75b04cb5543d78d
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 0f60cf288413665eb57dba0a9dd47f9d17e59fa78cf4b29bf96276c967a6f1cb

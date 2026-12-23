@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b85c1e49730d
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/observability-tracing
 stem: "By default, what happens to the underlying VM when a Serverless AI job,
@@ -32,12 +32,12 @@ evidence:
   - source_id: src-pa-serverless-reliability-failure
     excerpt: "Serverless AI deletes the underlying virtual machine (VM) and boot
       disk to avoid costs."
-    source_sha256: 42aaf8e3e14621da4f0e1744e317c1c4e685f8db659329b439b182d818198024
+    source_sha256: efb7c1f002e93e15fed03bd4f9955475db5718cdab9e9671624e3deecef5452f
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: 54f632ce53eec2992fd0e72a5534366e3f9d8da6dc81c0fc0d300ea9501565f3
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: e6abb6851fc9ebacc8917301310321d9267c658e946ec2b4dc7c39346ce1c64b

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-a6f3d8c1e975
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/robot-policy-training
 stem: "When running `lerobot-rollout` to evaluate a trained robot policy, which
@@ -26,18 +26,18 @@ options:
   - id: d
     text: "`dagger`"
     correct: false
-    explanation: "Wrong. `dagger` is human-in-the-loop data collection, not
-      continuous auto-upload recording."
+    explanation: "Wrong. `dagger` is human-in-the-loop data collection that needs a
+      teleoperator, not the autonomous recorder for large-scale evaluation."
 evidence:
   - source_id: src-pa-lerobot-il-robots
     excerpt: "`sentry`: Continuous recording with auto-upload (useful for
       large-scale evaluation)"
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+    source_sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 authored:
-  by: "agent:claude-author"
-  at: "2026-10-30T14:48:37Z"
+  by: "agent:claude-editor"
+  at: "2026-12-23T00:09:27Z"
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: f415d13985f4b75ab4ce448dd231264df800ad0a278d1b2b9611064af2e4b90e
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: b5c032485090dfa418ab75faa9c7ec5f1622c15d67d2487f0f3c88fda872f933

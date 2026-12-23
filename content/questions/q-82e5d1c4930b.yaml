@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-82e5d1c4930b
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/inference-setup
 stem: "You deploy an open-source LLM through a Nebius Serverless AI endpoint
@@ -31,12 +31,12 @@ options:
 evidence:
   - source_id: src-pa-serverless-deploy-model
     excerpt: "The container exposes an OpenAI-compatible `/v1/chat/completions` API."
-    source_sha256: 55e11ee121477e3d0aff4b3bf433e736e991c61bf7c2ed0e1e402fed72e655dd
+    source_sha256: 9a9c728780e6174fa2668fc83b67d3fd6d1bb9c1467b18468f34f826c2da850a
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: 4f5b35e848e078675c9950ec8aa2387e9cb46af183c279e1b62a793a954b9a0d
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 7db7b0ae2029bea43a9d1be5bca6d58b452fea9bda7ec59fd1af98a3084358e6

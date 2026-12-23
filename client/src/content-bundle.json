@@ -589,6 +589,47 @@
     ]
   },
   {
+    "id": "q-2a8c4e6f91b7",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/deployment-evaluation",
+    "stem": "A team wants to run a quick evaluation of a deployed robot policy with `lerobot-rollout`, just observing its behavior on the real robot without recording any data. Which `--strategy.type` is designed for this?",
+    "objectiveTitle": "Evaluating deployments against physical tasks, failure scenarios and safety checks",
+    "sources": [
+      {
+        "title": "Policy Deployment (lerobot-rollout)",
+        "url": "https://huggingface.co/docs/lerobot/inference.md",
+        "excerpt": "Autonomous policy execution with no data recording. Use this for quick evaluation, demos, or when you only need to observe the robot."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`sentry`",
+        "correct": false,
+        "explanation": "`sentry` is continuous autonomous recording with periodic upload to the Hub, not a no-recording quick-evaluation mode."
+      },
+      {
+        "id": "b",
+        "text": "`episodic`",
+        "correct": false,
+        "explanation": "`episodic` mirrors lerobot-record's fixed episode/reset structure and records each episode, rather than running with no data recording."
+      },
+      {
+        "id": "c",
+        "text": "`base`",
+        "correct": true,
+        "explanation": "Correct. The `base` strategy is autonomous policy execution with no data recording, described for quick evaluation, demos, or observing the robot."
+      },
+      {
+        "id": "d",
+        "text": "`dagger`",
+        "correct": false,
+        "explanation": "`dagger` is human-in-the-loop data collection that alternates policy execution with teleoperator correction, not an observation-only strategy."
+      }
+    ]
+  },
+  {
     "id": "q-2a8f4c91e637",
     "course_id": "ai-solutions-architect",
     "domain": "domain-2",
@@ -805,6 +846,47 @@
         "text": "Once, immediately after the key is first created, and never again afterward",
         "correct": false,
         "explanation": "The guidance recommends rotating periodically throughout the key's life, not a single rotation right after creation."
+      }
+    ]
+  },
+  {
+    "id": "q-2f6b8d4a1c93",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/release-management",
+    "stem": "A team pushed several checkpoints of a robot policy to the Hugging Face Hub during training with `--save_checkpoint_to_hub=true`, and now wants to roll back inference to the checkpoint saved at step 10000 without hunting for its commit hash. How can they select it?",
+    "objectiveTitle": "Staging and production releases with versioned model artifacts, promotion and rollback",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "Each pushed checkpoint is tagged with its step (e.g. `--policy.pretrained_revision=010000`), so you can recover a checkpoint by step without looking up its commit sha."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Pass the exact commit sha of that push, since step numbers are not tracked on the Hub",
+        "correct": false,
+        "explanation": "The documentation states checkpoints are tagged by step number specifically so a commit sha lookup is not needed."
+      },
+      {
+        "id": "b",
+        "text": "Pass `--policy.pretrained_revision=010000`, since each pushed checkpoint is tagged with its step number",
+        "correct": true,
+        "explanation": "Correct. The documentation states each pushed checkpoint is tagged with its step (for example `--policy.pretrained_revision=010000`), so a checkpoint can be recovered by step number without looking up its commit sha."
+      },
+      {
+        "id": "c",
+        "text": "Re-run training from scratch for exactly 10000 steps to regenerate an equivalent checkpoint",
+        "correct": false,
+        "explanation": "The documented workflow recovers an already-pushed checkpoint by its step tag; retraining from scratch is not the documented rollback method."
+      },
+      {
+        "id": "d",
+        "text": "Use `--resume=true` without any revision argument, which always loads the step-10000 checkpoint",
+        "correct": false,
+        "explanation": "`--resume=true` without a revision continues from the latest Hub checkpoint, not a specific earlier step; selecting step 10000 requires `--policy.pretrained_revision`."
       }
     ]
   },
@@ -1428,6 +1510,47 @@
     ]
   },
   {
+    "id": "q-4c8e2b6f1a93",
+    "course_id": "physical-ai",
+    "domain": "domain-2",
+    "objective": "domain-2/data-collection",
+    "stem": "A robotics engineer runs `lerobot-record` over SSH on a headless Linux machine with no `$DISPLAY` set. Can they use the arrow-key and Escape shortcuts to control recording (stop early, re-record, end session)?",
+    "objectiveTitle": "Collecting robot logs, sensor streams and demonstrations",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "the recording control-flow keys (arrow keys, Escape) work on X11, Wayland, and headless/SSH sessions as long as `lerobot-record` runs in an interactive terminal"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "No — control-flow keys require a global keyboard backend and therefore fail over SSH without a display",
+        "correct": false,
+        "explanation": "A global keyboard backend is required for keyboard teleoperation, not for the recording control-flow keys, which are read directly from the terminal."
+      },
+      {
+        "id": "b",
+        "text": "Yes — these control-flow keys work on X11, Wayland, and headless/SSH sessions as long as the command runs in an interactive terminal",
+        "correct": true,
+        "explanation": "Correct. The tutorial states the recording control-flow keys work on X11, Wayland, and headless/SSH sessions as long as `lerobot-record` runs in an interactive terminal, with no `$DISPLAY` setup needed."
+      },
+      {
+        "id": "c",
+        "text": "No — `$DISPLAY` must be explicitly set before any keyboard shortcuts work",
+        "correct": false,
+        "explanation": "The tutorial states no `$DISPLAY` setup is needed for the recording control-flow keys."
+      },
+      {
+        "id": "d",
+        "text": "Yes, but only if the session also has X11 forwarding enabled",
+        "correct": false,
+        "explanation": "The documented behavior covers X11, Wayland, and headless/SSH sessions without requiring X11 forwarding specifically."
+      }
+    ]
+  },
+  {
     "id": "q-4c9a7e2f8b61",
     "course_id": "ai-solutions-architect",
     "domain": "domain-2",
@@ -1470,6 +1593,47 @@
         "text": "Create a VM from a standard platform image, connect to it and reinstall the required software, then save a custom boot disk image from that VM's disk.",
         "correct": false,
         "explanation": "This rebuilds the environment from a standard platform image rather than bringing in the team's existing image file, so the original workload's image is not what the plan preserves."
+      }
+    ]
+  },
+  {
+    "id": "q-4f8a2c6e9d31",
+    "course_id": "physical-ai",
+    "domain": "domain-4",
+    "objective": "domain-4/application-integration",
+    "stem": "A robot application's CI pipeline needs to push container images to Nebius Container Registry so a fleet service can pull and run them. What does running `nebius registry configure-helper` let the pipeline do?",
+    "objectiveTitle": "Connecting inference and data pipelines to robot applications through APIs, services and containers",
+    "sources": [
+      {
+        "title": "Getting started with Container Registry: Create your first registry and manage a Docker image in it",
+        "url": "https://docs.nebius.com/container-registry/quickstart.md",
+        "excerpt": "Run the Nebius AI Cloud Docker credential helper. It lets you use registries in Container Registry without running the `docker login`."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Automatically create a new registry, replacing the separate `nebius registry create` step",
+        "correct": false,
+        "explanation": "Creating a registry is a distinct documented step (`nebius registry create`); the credential helper only configures Docker authentication, it does not create registries."
+      },
+      {
+        "id": "b",
+        "text": "Run Docker commands as root for faster image pushes",
+        "correct": false,
+        "explanation": "The guide explicitly warns not to run Docker commands as root, since the credential helper is configured for the user account, not root."
+      },
+      {
+        "id": "c",
+        "text": "Remove the need to install Docker Engine before pushing images",
+        "correct": false,
+        "explanation": "Installing Docker Engine is a separate prerequisite step; the credential helper only configures authentication for an already-installed Docker."
+      },
+      {
+        "id": "d",
+        "text": "Use registries in Container Registry without running `docker login`",
+        "correct": true,
+        "explanation": "Correct. The credential helper lets you use registries in Container Registry without running docker login."
       }
     ]
   },
@@ -1608,6 +1772,47 @@
         "text": "Have each engineer keep a local .tfstate file on their own machine and manually reconcile differences before each apply.",
         "correct": false,
         "explanation": "Incorrect. A local .tfstate file per machine is exactly the unsynchronized setup a shared, lockable bucket backend replaces, and manual reconciliation is the conflicting-change problem the lock is meant to prevent."
+      }
+    ]
+  },
+  {
+    "id": "q-5c8f2b0491ea",
+    "course_id": "physical-ai",
+    "domain": "domain-2",
+    "objective": "domain-2/data-collection",
+    "stem": "A robotics team is transferring recorded sensor-log objects between Nebius Object Storage buckets. For an object smaller than 100 MB, what does the data transfer do?",
+    "objectiveTitle": "Collecting robot logs, sensor streams and demonstrations",
+    "sources": [
+      {
+        "title": "How data transfers work in Nebius AI Cloud",
+        "url": "https://docs.nebius.com/object-storage/transfer/overview.md",
+        "excerpt": "If the object is less than 100 MB, it makes a single `GetObject` request to the source bucket and a single `PutObject` request"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It makes a single `GetObject` request to the source bucket and a single `PutObject` request to the destination bucket",
+        "correct": true,
+        "explanation": "Correct. For objects under 100 MB, the documentation describes exactly one GetObject and one PutObject request."
+      },
+      {
+        "id": "b",
+        "text": "It performs `CreateMultipartUpload` followed by multiple `UploadPart` requests",
+        "correct": false,
+        "explanation": "That multipart sequence is documented for larger objects, not for objects under 100 MB."
+      },
+      {
+        "id": "c",
+        "text": "It only updates the destination object's metadata with `CopyObject`, without transferring the data",
+        "correct": false,
+        "explanation": "That path applies when source and destination data are already identical but metadata differs, not to every small object being transferred."
+      },
+      {
+        "id": "d",
+        "text": "It is skipped, because objects under 100 MB are assumed already synchronized",
+        "correct": false,
+        "explanation": "Skipping applies to objects last modified before the prior successful iteration, not to every object simply because it is small."
       }
     ]
   },
@@ -1863,6 +2068,47 @@
     ]
   },
   {
+    "id": "q-6b9c4e1a7f32",
+    "course_id": "physical-ai",
+    "domain": "domain-2",
+    "objective": "domain-2/dataset-curation",
+    "stem": "When creating or recording a LeRobotDataset v3.0 dataset, what happens if `dataset.finalize()` is never called before `push_to_hub()`?",
+    "objectiveTitle": "Filtering, cleaning, augmenting and organising data into training and evaluation datasets",
+    "sources": [
+      {
+        "title": "LeRobotDataset v3.0",
+        "url": "https://huggingface.co/docs/lerobot/lerobot-dataset-v3.md",
+        "excerpt": "Without calling `finalize()`, your parquet files will be incomplete and the dataset won't load properly."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The dataset still loads correctly, but without any normalization statistics",
+        "correct": false,
+        "explanation": "The documented failure mode is incomplete, improperly loading parquet files from unclosed writers — not merely missing normalization statistics."
+      },
+      {
+        "id": "b",
+        "text": "The dataset uploads successfully but with videos stripped from the MP4 shards",
+        "correct": false,
+        "explanation": "The documentation does not describe `finalize()` as affecting video shards specifically; it describes parquet writer closure and metadata footers."
+      },
+      {
+        "id": "c",
+        "text": "`push_to_hub()` automatically calls `finalize()` internally, so omitting it has no effect",
+        "correct": false,
+        "explanation": "The documentation instructs callers to explicitly call `finalize()` before `push_to_hub()`, and warns of incomplete parquet files if it is skipped — it does not describe `push_to_hub()` calling it automatically."
+      },
+      {
+        "id": "d",
+        "text": "The parquet files will be incomplete and the dataset won't load properly",
+        "correct": true,
+        "explanation": "Correct. The documentation states that without calling `finalize()`, the parquet files will be incomplete and the dataset won't load properly, because `finalize()` closes the parquet writers and writes footer metadata."
+      }
+    ]
+  },
+  {
     "id": "q-6b9e2f4a17c3",
     "course_id": "agentic-ai-builder",
     "domain": "domain-2",
@@ -1965,6 +2211,47 @@
     ]
   },
   {
+    "id": "q-6e2f4c9a1d78",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/inference-capacity",
+    "stem": "A team wants to shift idle GPU capacity from a Soperator training cluster to an inference node group during a traffic spike, and back again afterward. According to Nebius's documentation on moving capacity between training and inference workloads, what must be true for this to work without stopping the whole Soperator cluster?",
+    "objectiveTitle": "Sizing inference capacity for quality, latency, throughput and cost",
+    "sources": [
+      {
+        "title": "Moving capacity between training and inference workloads",
+        "url": "https://docs.nebius.com/slurm-soperator/capacity/move-capacity.md",
+        "excerpt": "you can move GPU capacity between them without stopping the entire Soperator cluster"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The inference node group must run in the same Kubernetes cluster as Soperator; separate clusters cannot share capacity",
+        "correct": false,
+        "explanation": "The documentation explicitly supports both separate Kubernetes clusters and node groups within one cluster, as long as they share a capacity block group."
+      },
+      {
+        "id": "b",
+        "text": "The entire Soperator cluster must be stopped first so its GPUs can be freed for the inference node group",
+        "correct": false,
+        "explanation": "The documented workflow specifically avoids stopping the entire cluster; individual worker nodes are released via Slurm power-management commands instead."
+      },
+      {
+        "id": "c",
+        "text": "The Soperator cluster and the inference node group must share a capacity block group, so individual worker nodes can be released and reassigned",
+        "correct": true,
+        "explanation": "Correct. The documentation requires a capacity block group shared between the Soperator cluster and the inference node group; worker nodes are then released from Soperator and added to the inference node group rather than stopping the whole cluster."
+      },
+      {
+        "id": "d",
+        "text": "Capacity can only move permanently from training to inference, never back again",
+        "correct": false,
+        "explanation": "The documentation describes moving capacity in both directions: from training to inference during high inference demand, and back to training when inference traffic drops."
+      }
+    ]
+  },
+  {
     "id": "q-6f1a8c4e9b32",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -2053,6 +2340,47 @@
         "text": "`GET /v1/fine_tuning/jobs/<job_ID>/events`",
         "correct": false,
         "explanation": "That endpoint lists a fine-tuning job's lifecycle events; it has nothing to do with file contents."
+      }
+    ]
+  },
+  {
+    "id": "q-73e88f2aac99",
+    "course_id": "physical-ai",
+    "domain": "domain-1",
+    "objective": "domain-1/experiment-tracking",
+    "stem": "A team submits `lerobot-train` as a Hugging Face Job and wants the run's Trackio plots in a Space of its own choosing instead of the default one. What should the team add to the command?",
+    "objectiveTitle": "Configuring and tracking post-training experiments and hyperparameter searches",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "Trackio logs the job to the `<user>/lerobot-trackio` Space unless you pass `--trackio.space_id=<user>/<space>`"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`--save_checkpoint_to_hub=true`",
+        "correct": false,
+        "explanation": "This flag pushes intermediate checkpoints to the Hub as they are saved. It does not name a Space for the Trackio training plots."
+      },
+      {
+        "id": "b",
+        "text": "`--job_name=<name>` with a name the teammates know",
+        "correct": false,
+        "explanation": "Naming the job identifies the run. It does not sync the Trackio run to a Space."
+      },
+      {
+        "id": "c",
+        "text": "`--trackio.space_id=<user>/<space>`",
+        "correct": true,
+        "explanation": "Correct. Without this flag Trackio logs the job to the `<user>/lerobot-trackio` Space; passing it names a different Space."
+      },
+      {
+        "id": "d",
+        "text": "`--policy.repo_id=<user>/<policy>`",
+        "correct": false,
+        "explanation": "This names the Hub repository for the trained model. It does not send the training plots to a Space."
       }
     ]
   },
@@ -2345,6 +2673,47 @@
         "text": "`--peft.target_modules`",
         "correct": false,
         "explanation": "This specifies which layers a chosen PEFT method targets; it does not select the method itself."
+      }
+    ]
+  },
+  {
+    "id": "q-82e5d1c4930b",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/inference-setup",
+    "stem": "You deploy an open-source LLM through a Nebius Serverless AI endpoint using the `vllm/vllm-openai` image. What API does the resulting container expose?",
+    "objectiveTitle": "Setting up managed model inference in the cloud",
+    "sources": [
+      {
+        "title": "Deploying a large language model and chatting with it by using Serverless AI endpoints",
+        "url": "https://docs.nebius.com/use-cases/inference/deploy-model.md",
+        "excerpt": "The container exposes an OpenAI-compatible `/v1/chat/completions` API."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "An OpenAI-compatible `/v1/chat/completions` API",
+        "correct": true,
+        "explanation": "Correct. The tutorial states the container exposes an OpenAI-compatible /v1/chat/completions API."
+      },
+      {
+        "id": "b",
+        "text": "Managed MLflow's experiment tracking API",
+        "correct": false,
+        "explanation": "That is a separate Nebius service, Managed Service for MLflow, used for logging experiments, not for serving model inference."
+      },
+      {
+        "id": "c",
+        "text": "The Container Registry's Docker Registry API for pushing and pulling images",
+        "correct": false,
+        "explanation": "That API belongs to Container Registry, used to manage Docker images, not to serving chat completions from a deployed model."
+      },
+      {
+        "id": "d",
+        "text": "A Slurm `srun`/`sbatch` job submission interface",
+        "correct": false,
+        "explanation": "That interface belongs to Soperator Slurm clusters for batch job scheduling, not to a Serverless AI endpoint."
       }
     ]
   },
@@ -2738,6 +3107,47 @@
     ]
   },
   {
+    "id": "q-9c3e7b1f4a86",
+    "course_id": "physical-ai",
+    "domain": "domain-4",
+    "objective": "domain-4/observability-tracing",
+    "stem": "A team is viewing metrics for a Serverless AI endpoint that serves their robot inference pipeline, but cannot find the endpoint's underlying VM listed anywhere under Compute. Per the monitoring documentation, why is that?",
+    "objectiveTitle": "Collecting logs, metrics and diagnostics and tracing failures across data, models and robots",
+    "sources": [
+      {
+        "title": "Metrics for endpoints and jobs",
+        "url": "https://docs.nebius.com/serverless/observability/monitoring.md",
+        "excerpt": "View them on the **Metrics** tab of your job or endpoint; the underlying VMs aren't shown in Compute."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The underlying VMs aren't shown in Compute, even though the Metrics tab of the job or endpoint reports the same metrics",
+        "correct": true,
+        "explanation": "Correct. The documentation states you view metrics on the Metrics tab of the job or endpoint, and that the underlying VMs aren't shown in Compute."
+      },
+      {
+        "id": "b",
+        "text": "Because usage data only becomes available 5-10 minutes after the resource is created",
+        "correct": false,
+        "explanation": "The 5-10 minute delay is about when usage data first appears on the dashboard, not about why the VM itself is absent from Compute."
+      },
+      {
+        "id": "c",
+        "text": "Because the dashboards refresh only every 15 seconds by default",
+        "correct": false,
+        "explanation": "The refresh interval controls how often displayed data updates; it does not explain why the VM is missing from the Compute page."
+      },
+      {
+        "id": "d",
+        "text": "Because the dashboards exist mainly to help the Nebius support team investigate issues, not to show resources to customers",
+        "correct": false,
+        "explanation": "The dashboards are for the customer to monitor utilization and schedule quota increases; support-team investigation is a secondary use, not the reason the VM is hidden from Compute."
+      }
+    ]
+  },
+  {
     "id": "q-9d1f7a4c3e68",
     "course_id": "agentic-ai-builder",
     "domain": "domain-4",
@@ -2785,6 +3195,47 @@
         "text": "They come with a formal 99.9% monthly SLA",
         "correct": false,
         "explanation": "Self-service dedicated endpoints do not include a formal SLA unless covered by contract, so the minimum replicas carry no SLA guarantee."
+      }
+    ]
+  },
+  {
+    "id": "q-9d3a5e7c1f46",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/release-management",
+    "stem": "A team submits LeRobot training as a Hugging Face Job. The job fails before the trained model is pushed to its model repo. What happens to that model repo?",
+    "objectiveTitle": "Staging and production releases with versioned model artifacts, promotion and rollback",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "If a run fails before the model is pushed, that repo is left on the Hub so you can inspect it"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It is automatically deleted as soon as the job fails, to avoid clutter",
+        "correct": false,
+        "explanation": "The documentation explicitly says a failed run's model repo is not deleted automatically; it is left on the Hub for inspection."
+      },
+      {
+        "id": "b",
+        "text": "It is automatically retried with the same repo until the push succeeds",
+        "correct": false,
+        "explanation": "No automatic retry of a failed job against the same repo is documented; the repo is simply left behind, uninspected unless the team checks it."
+      },
+      {
+        "id": "c",
+        "text": "It is left on the Hub so the team can inspect it — it is not deleted automatically, so repeated failures can leave empty repos behind",
+        "correct": true,
+        "explanation": "Correct. The documentation states the model repo is created up front, and if a run fails before the model is pushed, that repo is left on the Hub for inspection rather than deleted automatically."
+      },
+      {
+        "id": "d",
+        "text": "It becomes a private draft that only becomes visible once the push succeeds",
+        "correct": false,
+        "explanation": "The repo's visibility is governed by the `--policy.private` setting, not by whether the push succeeded; a failed run's repo is documented as being left on the Hub as-is."
       }
     ]
   },
@@ -3270,6 +3721,47 @@
     ]
   },
   {
+    "id": "q-a6f3d8c1e975",
+    "course_id": "physical-ai",
+    "domain": "domain-1",
+    "objective": "domain-1/robot-policy-training",
+    "stem": "When running `lerobot-rollout` to evaluate a trained robot policy, which `--strategy.type` provides continuous recording with automatic upload, useful for large-scale evaluation?",
+    "objectiveTitle": "Training and fine-tuning robot policies from demonstration data with LeRobot",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "`sentry`: Continuous recording with auto-upload (useful for large-scale evaluation)"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`base`",
+        "correct": false,
+        "explanation": "Wrong. `base` is autonomous rollout with no data recording, useful for quick evaluation, not continuous recording."
+      },
+      {
+        "id": "b",
+        "text": "`sentry`",
+        "correct": true,
+        "explanation": "Correct. `sentry` performs continuous recording with auto-upload, useful for large-scale evaluation."
+      },
+      {
+        "id": "c",
+        "text": "`highlight`",
+        "correct": false,
+        "explanation": "Wrong. `highlight` is ring buffer recording with keystroke save, useful for capturing interesting events, not continuous auto-upload recording."
+      },
+      {
+        "id": "d",
+        "text": "`dagger`",
+        "correct": false,
+        "explanation": "Wrong. `dagger` is human-in-the-loop data collection that needs a teleoperator, not the autonomous recorder for large-scale evaluation."
+      }
+    ]
+  },
+  {
     "id": "q-a718c4f6b128",
     "course_id": "agentic-web-search",
     "domain": "domain-2",
@@ -3471,6 +3963,47 @@
         "text": "Authentication happens by including the key in a `DEFAULT_PARAMETERS` header",
         "correct": false,
         "explanation": "DEFAULT_PARAMETERS configures default request parameters like search_depth, not authentication."
+      }
+    ]
+  },
+  {
+    "id": "q-b291d47ea6c3",
+    "course_id": "physical-ai",
+    "domain": "domain-1",
+    "objective": "domain-1/supervised-fine-tuning",
+    "stem": "After an Axolotl LoRA fine-tuning job on Nebius Serverless AI completes, where are the resulting adapter weights found?",
+    "objectiveTitle": "Running supervised fine-tuning jobs for language, vision-language and vision-language-action models",
+    "sources": [
+      {
+        "title": "Fine-tuning a large language model by using a Serverless AI job and Axolotl",
+        "url": "https://docs.nebius.com/use-cases/training-and-fine-tuning/fine-tuning.md",
+        "excerpt": "They are stored as files in the `output` directory, in the `fine-tuning-axolotl` bucket."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "In the `output` directory of the `fine-tuning-axolotl` Object Storage bucket mounted to the job",
+        "correct": true,
+        "explanation": "Correct. The tutorial stores the LoRA adapter weights as files in the output directory of that bucket."
+      },
+      {
+        "id": "b",
+        "text": "On the job's container disk, which persists after the job completes",
+        "correct": false,
+        "explanation": "Serverless AI deletes the job (and its container VM) after completion, so results are not left on the job's own disk; they must be in the mounted bucket."
+      },
+      {
+        "id": "c",
+        "text": "Pushed automatically to a Hugging Face Hub model repository",
+        "correct": false,
+        "explanation": "That is how LeRobot training checkpoints can be shared; this Axolotl job writes its results to the mounted Object Storage bucket instead."
+      },
+      {
+        "id": "d",
+        "text": "In the Nebius Container Registry, alongside the job's container image",
+        "correct": false,
+        "explanation": "Container Registry stores container images, not job output; the fine-tuning results go to the mounted Object Storage bucket."
       }
     ]
   },
@@ -3833,6 +4366,47 @@
     ]
   },
   {
+    "id": "q-b85c1e49730d",
+    "course_id": "physical-ai",
+    "domain": "domain-4",
+    "objective": "domain-4/observability-tracing",
+    "stem": "By default, what happens to the underlying VM when a Serverless AI job, endpoint, or Devlab created from a custom image fails or returns an error?",
+    "objectiveTitle": "Collecting logs, metrics and diagnostics and tracing failures across data, models and robots",
+    "sources": [
+      {
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
+        "excerpt": "Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Serverless AI deletes the VM and its boot disk automatically, to avoid costs",
+        "correct": true,
+        "explanation": "Correct. The debugging guide states Serverless AI deletes the underlying VM and boot disk to avoid costs when the resource fails."
+      },
+      {
+        "id": "b",
+        "text": "It keeps running for 24 hours automatically so you can connect and debug it",
+        "correct": false,
+        "explanation": "A 24-hour debug window only happens if you add the documented 'sleep-on-fail' wrapper; it is not the default behavior."
+      },
+      {
+        "id": "c",
+        "text": "It is stopped but retained, so it can be restarted later",
+        "correct": false,
+        "explanation": "The documentation says the VM and boot disk are deleted, not merely stopped and retained."
+      },
+      {
+        "id": "d",
+        "text": "It is left running indefinitely until someone manually deletes it",
+        "correct": false,
+        "explanation": "The documentation says the VM is deleted automatically to avoid costs, not left running indefinitely."
+      }
+    ]
+  },
+  {
     "id": "q-b86d4f1a3c97",
     "course_id": "agentic-web-search",
     "domain": "domain-2",
@@ -3997,6 +4571,47 @@
     ]
   },
   {
+    "id": "q-c04b7fe2918a",
+    "course_id": "physical-ai",
+    "domain": "domain-1",
+    "objective": "domain-1/robot-policy-training",
+    "stem": "When training an ACT policy with `lerobot-train --policy.type=act`, how does the policy's architecture adapt to a specific robot's motor states, actions and cameras?",
+    "objectiveTitle": "Training and fine-tuning robot policies from demonstration data with LeRobot",
+    "sources": [
+      {
+        "title": "Imitation Learning on Real-World Robots",
+        "url": "https://huggingface.co/docs/lerobot/il_robots.md",
+        "excerpt": "automatically adapt to the number of motor states, motor actions and cameras of your robot (e.g. `wrist` and `top`) which have been saved"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It automatically adapts to whatever has been saved in the dataset's metadata",
+        "correct": true,
+        "explanation": "Correct. The guide says this policy will automatically adapt to the number of motor states, motor actions and cameras of your robot which have been saved in your dataset."
+      },
+      {
+        "id": "b",
+        "text": "You must manually set `--policy.input_features` and `--policy.output_features` for each robot",
+        "correct": false,
+        "explanation": "The guide says the ACT policy adapts automatically from what was saved in the dataset, so setting these flags by hand is not a required step."
+      },
+      {
+        "id": "c",
+        "text": "You must record a separate calibration file per camera before training will start",
+        "correct": false,
+        "explanation": "Calibration files identify a specific robot/teleop pair for teleoperation and recording; they are not what the policy uses to adapt its architecture."
+      },
+      {
+        "id": "d",
+        "text": "You must re-run `accelerate config` to register the robot's hardware profile",
+        "correct": false,
+        "explanation": "`accelerate config` configures multi-GPU training hardware, not the policy's motor/camera feature adaptation."
+      }
+    ]
+  },
+  {
     "id": "q-c1a7f3d9e526",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -4034,6 +4649,47 @@
         "text": "Open the existing deployment's configuration and edit its settings directly, since Applications supports in-place reconfiguration without a new deployment",
         "correct": false,
         "explanation": "The documentation describes finding, configuring and deploying an application through Deploy on cluster and Deploy application; it does not describe an in-place reconfiguration path for an existing deployment."
+      }
+    ]
+  },
+  {
+    "id": "q-c3814f269b05",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/deployment-evaluation",
+    "stem": "When evaluating a deployed robot policy with `lerobot-rollout`, which `--strategy.type` runs the policy autonomously, keeps the last N seconds of telemetry in a memory-bounded buffer, and starts recording to the dataset when an operator presses a save key?",
+    "objectiveTitle": "Evaluating deployments against physical tasks, failure scenarios and safety checks",
+    "sources": [
+      {
+        "title": "Policy Deployment (lerobot-rollout)",
+        "url": "https://huggingface.co/docs/lerobot/inference.md",
+        "excerpt": "Autonomous rollout with on-demand recording via a memory-bounded ring buffer."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "`highlight`",
+        "correct": true,
+        "explanation": "Correct. The `highlight` strategy keeps a memory-bounded ring buffer; the save key flushes it and starts live recording, and a second press saves the episode."
+      },
+      {
+        "id": "b",
+        "text": "`sentry`",
+        "correct": false,
+        "explanation": "`sentry` is continuous autonomous recording with periodic upload to the Hub, not a ring buffer flushed on demand."
+      },
+      {
+        "id": "c",
+        "text": "`dagger`",
+        "correct": false,
+        "explanation": "`dagger` is human-in-the-loop data collection via a teleoperator takeover, not an on-demand ring-buffer recorder."
+      },
+      {
+        "id": "d",
+        "text": "`episodic`",
+        "correct": false,
+        "explanation": "`episodic` mirrors `lerobot-record`'s fixed episode/reset structure, not an on-demand ring buffer."
       }
     ]
   },
@@ -4304,6 +4960,52 @@
     ]
   },
   {
+    "id": "q-c8f1a5e3d964",
+    "course_id": "physical-ai",
+    "domain": "domain-4",
+    "objective": "domain-4/observability-tracing",
+    "stem": "By default, with no special configuration, what happens to the underlying VM when a Serverless AI job, endpoint, or Devlab created from a custom image fails or returns an error, and how can a team keep it available for debugging?",
+    "objectiveTitle": "Collecting logs, metrics and diagnostics and tracing failures across data, models and robots",
+    "sources": [
+      {
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
+        "excerpt": "Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs."
+      },
+      {
+        "title": "Debugging failed Devlabs, jobs, and endpoints",
+        "url": "https://docs.nebius.com/serverless/reliability/failure.md",
+        "excerpt": "To keep the VM alive for debugging, run the deployment with a \"sleep-on-fail\" wrapper."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "By default, Serverless AI deletes the VM and boot disk to avoid costs; to keep the VM alive for debugging, run the deployment with a \"sleep-on-fail\" wrapper",
+        "correct": true,
+        "explanation": "Correct. Serverless AI deletes the underlying VM and boot disk to avoid costs on failure, and the documented way to keep the VM alive for debugging is to run the deployment with a \"sleep-on-fail\" wrapper."
+      },
+      {
+        "id": "b",
+        "text": "By default, the VM keeps running for 24 hours before deletion, giving time to debug without any special configuration",
+        "correct": false,
+        "explanation": "Wrong. The 24-hour window only happens if you add the documented \"sleep-on-fail\" wrapper; by default, with no special configuration, Serverless AI deletes the VM and boot disk."
+      },
+      {
+        "id": "c",
+        "text": "By default, Serverless AI pauses the VM in a stopped state so you can restart it later and inspect the failure",
+        "correct": false,
+        "explanation": "Wrong. The documentation states the VM and boot disk are deleted on failure, not paused or stopped."
+      },
+      {
+        "id": "d",
+        "text": "By default, Serverless AI automatically restarts the failed command up to three times before giving up",
+        "correct": false,
+        "explanation": "Wrong. Automatic restarts are not enabled by default; by default a failure leads to deletion of the VM and boot disk. An opt-in restart policy exists for jobs."
+      }
+    ]
+  },
+  {
     "id": "q-c930e6b8d340",
     "course_id": "agentic-web-search",
     "domain": "domain-2",
@@ -4551,6 +5253,47 @@
         "text": "Switch every call in the batch to `search_depth=ultra-fast` to avoid timeouts",
         "correct": false,
         "explanation": "Changing search_depth trades relevance for speed; it is not the documented pattern for handling per-query failures in a batch."
+      }
+    ]
+  },
+  {
+    "id": "q-co219916c0e5",
+    "course_id": "ai-cloudops-engineer",
+    "domain": "domain-1",
+    "objective": "domain-1/environment-deployment",
+    "stem": "Two teams run separate GPU clusters that were placed in the same InfiniBand fabric. A security review asks whether one cluster's nodes could reach the other's over InfiniBand. What is the answer?",
+    "objectiveTitle": "Deploying standard GPU environments and managed cluster infrastructure",
+    "sources": [
+      {
+        "title": "InfiniBand networking for Compute virtual machines with GPUs",
+        "url": "https://docs.nebius.com/compute/clusters/gpu/index.md",
+        "excerpt": "nodes in different GPU clusters cannot communicate over InfiniBand™ even if they use the same fabric infrastructure"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Yes, because sharing a fabric means sharing one InfiniBand address space",
+        "correct": false,
+        "explanation": "Sharing a fabric is exactly the case the partition key mechanism exists to handle, so a shared fabric does not imply reachability."
+      },
+      {
+        "id": "b",
+        "text": "No, because each cluster gets a unique partition key that isolates its traffic",
+        "correct": true,
+        "explanation": "Correct. Per-cluster P-Keys isolate traffic inside a shared physical fabric, so this isolation holds without giving each cluster its own hardware."
+      },
+      {
+        "id": "c",
+        "text": "Yes, unless a security group is attached to each node's network interface",
+        "correct": false,
+        "explanation": "Security groups filter VPC traffic on network interfaces; the InfiniBand fabric is a separate network whose isolation is not configured that way."
+      },
+      {
+        "id": "d",
+        "text": "No, because two clusters can never be created in the same fabric",
+        "correct": false,
+        "explanation": "Multiple clusters do share a fabric — that is the normal arrangement, and why an isolation mechanism is needed at all."
       }
     ]
   },
@@ -7561,6 +8304,47 @@
     ]
   },
   {
+    "id": "q-f7c3a9e5d268",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/inference-capacity",
+    "stem": "After creating a new Serverless AI endpoint or job, roughly how long does the documentation say it takes before usage data appears on the Metrics dashboard?",
+    "objectiveTitle": "Sizing inference capacity for quality, latency, throughput and cost",
+    "sources": [
+      {
+        "title": "Metrics for endpoints and jobs",
+        "url": "https://docs.nebius.com/serverless/observability/monitoring.md",
+        "excerpt": "Usage data for endpoints and jobs becomes available 5–10 minutes after a resource is created."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "5-10 minutes",
+        "correct": true,
+        "explanation": "Correct. Usage data for endpoints and jobs becomes available 5-10 minutes after a resource is created."
+      },
+      {
+        "id": "b",
+        "text": "Immediately, within the first few seconds",
+        "correct": false,
+        "explanation": "Wrong. The documentation states a 5-10 minute delay before usage data becomes available, not an immediate appearance."
+      },
+      {
+        "id": "c",
+        "text": "Only once every 15 seconds, starting the moment the endpoint is created",
+        "correct": false,
+        "explanation": "Wrong. The 15-second interval is how often already-available data is refreshed; it is not the initial delay before data first appears."
+      },
+      {
+        "id": "d",
+        "text": "Only after the first stop-and-restart cycle",
+        "correct": false,
+        "explanation": "Wrong. No restart requirement for usage data to appear is documented; the only documented delay is the 5-10 minutes after creation."
+      }
+    ]
+  },
+  {
     "id": "q-f89b4e2a6c37",
     "course_id": "agentic-web-search",
     "domain": "domain-3",
@@ -7721,6 +8505,47 @@
         "text": "MCP, since it is for standardizing access across a team or org, even in Cursor or Claude Code",
         "correct": true,
         "explanation": "Correct. The guide states MCP fits exactly this: standardizing across many agent clients, even in Cursor or Claude Code."
+      }
+    ]
+  },
+  {
+    "id": "q-fb709a3c61e4",
+    "course_id": "physical-ai",
+    "domain": "domain-3",
+    "objective": "domain-3/release-management",
+    "stem": "Following the Container Registry quickstart's steps to push a Docker image (pull, tag, push, run), what must you do to the image between pulling it and pushing it?",
+    "objectiveTitle": "Staging and production releases with versioned model artifacts, promotion and rollback",
+    "sources": [
+      {
+        "title": "Getting started with Container Registry: Create your first registry and manage a Docker image in it",
+        "url": "https://docs.nebius.com/container-registry/quickstart.md",
+        "excerpt": "Assign the image a tag:"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Assign it a tag identifying the registry path, for example with `docker tag`",
+        "correct": true,
+        "explanation": "Correct. The quickstart's step between pulling and pushing is to assign the image a tag."
+      },
+      {
+        "id": "b",
+        "text": "Create a new registry to hold that specific image version",
+        "correct": false,
+        "explanation": "The quickstart creates one registry and reuses it; a new registry per image version is not the documented step."
+      },
+      {
+        "id": "c",
+        "text": "Re-run `nebius profile create` to refresh your CLI credentials",
+        "correct": false,
+        "explanation": "That is a one-time CLI setup step from earlier in the guide, not something repeated for every image push."
+      },
+      {
+        "id": "d",
+        "text": "Re-run `nebius registry configure-helper` to reconfigure Docker",
+        "correct": false,
+        "explanation": "That one-time step configures the Docker credential helper; it is not repeated between pulling and pushing each image."
       }
     ]
   },
