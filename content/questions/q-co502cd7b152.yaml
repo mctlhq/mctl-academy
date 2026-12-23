@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co502cd7b152
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/resource-quotas
 stem: A team stops several GPU VMs overnight and expects the freed quota to let
@@ -28,12 +28,12 @@ evidence:
   - source_id: src-co-compute-quotas
     excerpt: count toward the quotas throughout the VM's lifecycle, from its
       creation to deletion, regardless of whether it is running or stopped
-    source_sha256: e8eb2db0188bbd6a7a3c91a4ef96c641ae890c18e8d6a909f112898071c5a5c3
+    source_sha256: a6942452ea4c459b403f93096e608a14c6c5ce8536370458ecf21855c57d68a6
 authored:
   by: agent:claude-author
   at: 2026-11-14T18:47:43Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 74f9ba3888aea9f28252cd5e4c80b41247c010c33b2fdfba64a4c30e1a7dd5bc
+  by: agent:claude-drift-reviewer-b5
+  at: 2026-12-23T00:14:05Z
+  content_sha256: ab3ed0428c94085015d7aac5c2803480984152cee78c3a8eded3d9df9f05a6ec
