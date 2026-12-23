@@ -701,7 +701,7 @@ export const PRIVACY_POLICY = [
     "content": [
       {
         "kind": "text",
-        "text": "An app can also ask for practice access. Any signed-in learner can allow it from ChatGPT or Claude. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:"
+        "text": "An app can also ask for practice access. Any signed-in learner can allow it from ChatGPT, Claude, Cursor or Grok. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:"
       }
     ]
   },

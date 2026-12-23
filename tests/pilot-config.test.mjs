@@ -503,7 +503,7 @@ describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () =
   const LONG_AFTER = at("2028-03-01T12:00:00.000Z");
 
   // Control: drop the open branch of readPilotConfig; with no pilot value every row below is refused.
-  test("any account on a trusted ChatGPT or Claude client, at any instant, with writes, and no pilot value", () => {
+  test("any account on a trusted ChatGPT, Claude, Cursor or Grok client, at any instant, with writes, and no pilot value", () => {
     const cfg = readPilotConfig(OPEN);
     assert.equal(cfg.open, true);
     assert.equal(cfg.valid, true);
@@ -514,6 +514,8 @@ describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () =
         CHATGPT,
         CLAUDE,
         "https://chatgpt.com/oauth/codex/client.json",
+        "https://cursor.com/oauth/mcp-client.json",
+        "https://grok.com/oauth/mcp-client.json",
         "openai-platform-review",
       ]) {
         assert.equal(cfg.isPilotPair({ userId: "any-account", clientId }, now), true, clientId);
@@ -542,6 +544,12 @@ describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () =
       ["a query on the client id", { userId: "u", clientId: `${CHATGPT}?x` }],
       ["another vendor", { userId: "u", clientId: "https://cursor.com/oauth/client.json" }],
       ["a self-registered client", { userId: "u", clientId: "dcr-client-1" }],
+      ["a query on the Cursor id", { userId: "u", clientId: "https://cursor.com/oauth/mcp-client.json?x" }],
+      [
+        "the Grok path on another host",
+        { userId: "u", clientId: "https://grok.com.evil.example/oauth/mcp-client.json" },
+      ],
+      ["another trusted vendor", { userId: "u", clientId: "https://vscode.dev/oauth/client-metadata.json" }],
     ];
     for (const [label, who] of rows) {
       assert.equal(cfg.isPilotPair(who, INSIDE), false, label);
@@ -554,6 +562,11 @@ describe("ACADEMY_MCP_PRACTICE_OPEN: practice from chat for every account", () =
       assert.equal(cfg.open, false, JSON.stringify(raw));
       assert.equal(cfg.states.ACADEMY_MCP_PRACTICE_OPEN, "invalid");
       assert.equal(cfg.isPilotPair({ userId: "another", clientId: CHATGPT }, INSIDE), false);
+      // The open-only clients get nothing without the flag, the pilot user included.
+      assert.equal(
+        cfg.isPilotPair({ userId: USER, clientId: "https://cursor.com/oauth/mcp-client.json" }, INSIDE),
+        false,
+      );
       assert.equal(
         cfg.isPilotPair({ userId: USER, clientId: CHATGPT }, INSIDE),
         true,

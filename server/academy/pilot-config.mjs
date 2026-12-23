@@ -25,8 +25,8 @@
  *
  * Practice for everyone (owner decision of 2026-12-19, issue #746 follow-up): with ACADEMY_MCP_PRACTICE_OPEN on, the
  * values above are not read for eligibility. Every signed-in account is eligible from a ChatGPT or Claude client whose
- * id CIMD trusts (pilotClientOrigin) or from the hand-issued OpenAI review client, at every instant, and writes are
- * open. The scope, consent and per-call checks of the pilot stay as they are. Any other value of the flag is `invalid`
+ * id CIMD trusts (pilotClientOrigin), from the Cursor or Grok client id (OPEN_PRACTICE_CLIENT_IDS), or from the
+ * hand-issued OpenAI review client, at every instant, and writes are open. The scope, consent and per-call checks of the pilot stay as they are. Any other value of the flag is `invalid`
  * and leaves the pilot rules in place.
  */
 import { MCP_AUTH_INVARIANTS, OPENAI_REVIEW_PUBLIC_CLIENT_ID } from "./mcp-auth.mjs";
@@ -53,12 +53,27 @@ export const OPEN_FLAG = "ACADEMY_MCP_PRACTICE_OPEN";
 export const practiceOpenFromEnv = (env) => env[OPEN_FLAG] === "on";
 
 /**
- * Whether a client id may use practice when it is open to everyone: a ChatGPT or Claude client CIMD trusts, or the
- * hand-issued OpenAI review client. Every other client, including a self-registered one, stays without it.
+ * The clients beyond ChatGPT and Claude that open practice accepts (owner decision of 2026-12-23), by exact id. They
+ * are not pilot clients: pilotClientOrigin refuses them, so they get nothing unless the open flag is on.
+ */
+const OPEN_PRACTICE_CLIENT_IDS = Object.freeze([
+  "https://cursor.com/oauth/mcp-client.json",
+  "https://grok.com/oauth/mcp-client.json",
+]);
+
+/**
+ * Whether a client id may use practice when it is open to everyone: a ChatGPT or Claude client CIMD trusts, the
+ * Cursor or Grok client, or the hand-issued OpenAI review client. Every other client, including a self-registered one,
+ * stays without it.
  * @param {unknown} clientId
  */
 export function isOpenPracticeClient(clientId) {
-  return clientId === OPENAI_REVIEW_PUBLIC_CLIENT_ID || pilotClientOrigin(clientId) !== null;
+  return (
+    clientId === OPENAI_REVIEW_PUBLIC_CLIENT_ID ||
+    pilotClientOrigin(clientId) !== null ||
+    // Both halves: an id dropped from CIMD trust stops being accepted here too.
+    (OPEN_PRACTICE_CLIENT_IDS.includes(/** @type {string} */ (clientId)) && isTrustedClientIdUrl(clientId))
+  );
 }
 /** Values that come from Vault through an ExternalSecret: their missing state names the sync as a cause. */
 const VAULT_VARS = new Set([PILOT_VARS.user, PILOT_VARS.client, PILOT_VARS.claudeClient, WEB_USERS_VAR]);
