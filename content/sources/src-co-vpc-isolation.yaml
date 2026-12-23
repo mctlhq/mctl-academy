@@ -2,14 +2,14 @@ schema_version: 1
 id: src-co-vpc-isolation
 url: https://docs.nebius.com/vpc/networking/isolation.md
 title: Isolating Nebius AI Cloud resources in separate networks
-retrieved_at: 2026-12-07T18:26:35Z
-sha256: 3be898e4d34c2e004b204ed24e029988bc46717c691250bb9ca5528b2a151e67
+retrieved_at: 2026-12-23T00:00:45Z
+sha256: 7176ff1c135bf92eb5a124a3101ba6d80c53adbf7e2478df5604745bef9c56c3
 objectives:
   - domain-1/network-vpc
 snapshot:
   bucket: academy-source-snapshots
-  key: 3be898e4d34c2e004b204ed24e029988bc46717c691250bb9ca5528b2a151e67
-status: drifted
+  key: 7176ff1c135bf92eb5a124a3101ba6d80c53adbf7e2478df5604745bef9c56c3
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-multicluster-networking
@@ -26,3 +26,4 @@ versions:
   - 3602fae1e33d7f70603be043493b5f1042c3273c06214fd78717b6c88c5718b5
   - 1ce58b8684afac2dc5c9e2898ccd23000604d7c4fb899d883c6c4dcaf5ee1f3d
   - 65f93f569a7738dfab749338bd19314adf58d00594aad934f591794485f66c76
+  - 3be898e4d34c2e004b204ed24e029988bc46717c691250bb9ca5528b2a151e67
