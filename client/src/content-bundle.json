@@ -12796,7 +12796,7 @@
     "course_id": "ai-solutions-architect",
     "domain": "domain-3",
     "objective": "domain-3/sa-cost-tradeoffs",
-    "stem": "A batch-inference workload checkpoints its progress to persistent network storage and resumes automatically after an interruption. The team wants the lowest-cost VM option that still fits this pattern. What should the architect recommend, and what does the design still need to account for?",
+    "stem": "A GPU batch-inference workload checkpoints its progress to persistent network storage and is resubmitted after an interruption. The team wants the lowest-cost VM option that still fits this pattern. What should the architect recommend, and what does the design still need to account for?",
     "objectiveTitle": "When a cheaper option beats the fastest one, and how to argue it",
     "sources": [
       {

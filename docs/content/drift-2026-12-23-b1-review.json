@@ -1,97 +1,97 @@
 {
   "reviewer": "agent:claude-drift-reviewer-b1",
-  "reviewed_at": "2026-12-23T00:10:11Z",
+  "reviewed_at": "2026-12-23T00:36:44Z",
   "questions": [
     {
       "id": "q-1f84b3e9c572",
       "content_sha256": "3c90dd191495cb069e3fbc7a4a117a43317c215ba69e9696d9aa6b677ec66182",
       "approved": true,
       "reason": "Step 2 of the export page and the bucket parameter in each interface require the destination bucket to be in the same region as the events. The prerequisites put admin or auditlogs.audit-event-exporter on the tenant and storage.uploader on the bucket, and the object prefix is optional with an auditlogs default, so only option a holds.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-2a8f4c91e637",
       "content_sha256": "1df57a25f929d3801ea3f582c8ef69429ad496e9b464cb258a5f70000257982c",
       "approved": true,
       "reason": "The 'When jobs aren't restarted' section lists preemption of the underlying VM, and its tip recommends checkpoint and resubmit. The configuration table confirms that on-failure restarts non-zero exits and that the default does not restart, and the note excludes endpoints, so option a is the only best answer.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-4c9a7e2f8b61",
       "content_sha256": "9af09ac1e46bbe0a07ff16a727ef51b7210d36d487fea5522d03bba56c35bbf6",
       "approved": true,
       "reason": "The import page describes uploading a VMDK, VHD, RAW or QCOW2 file to a bucket and creating a Compute image, with bucket, image and VM in the same region. The Packer page confirms that Packer builds a new boot disk from a base image, and no other option brings the existing image over unmodified.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-5c3a7e9b1f48",
       "content_sha256": "d7480595e96424b412226afba38c6218aaa49f2d6cf9ed9cdc2d3c987acf74a7",
       "approved": true,
       "reason": "The Terraform state page recommends .tf files in version control and .tfstate in S3-compatible storage for shared and automated use, with state locking (use_lockfile) in the example backend. Versioning is described only as a separate, cost-affecting recommendation, so option a is the only safe design.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-7f1a93cd5e82",
       "content_sha256": "9862a5b7bdd03bdfdda4a66ce2f42e9dfdd3daeb247f25d2282e76754a3b2fc2",
       "approved": true,
       "reason": "The Limitations section states that the bucket type cannot be changed after creation. The same section rules out anonymous access through bucket policies, delayed deletion and restoration, and object integrity checksums for filesystem buckets, which makes b, c and d false.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-b6e1f9a3c758",
       "content_sha256": "b5f03bc3490e1d5ca95a697f91d5cc1cbc28a6408dc26b69d069fbcc2d424ab2",
       "approved": true,
       "reason": "The autoscaling page states that the cluster autoscaler adds nodes for unschedulable Pods and removes underutilized nodes to reduce costs. I checked the CPU node group tip and the troubleshooting note about excess GPU nodes with NVIDIA operators; neither changes the keyed answer, and no distractor tracks both demand and idle spend.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-e3a7c5912b48",
       "content_sha256": "7f55035f90d1179d5d0acb120a5b1ac26524a779450b420a92e2ec3978907908",
       "approved": true,
       "reason": "The update section notes that connecting third-party platforms restarts the server, and the disconnect section says the same for disconnecting. The page has you create the Google Cloud key yourself, save the AWS secret at creation and prepare a namespace, and only option a is a reason for a maintenance window.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa1gpusel9x2",
       "content_sha256": "971db4d4a774278a7a457ab2da311d08d4560fa22b45fdd59e9611aae1fbf82d",
       "approved": true,
       "reason": "The Scope section says data about VMs without GPUs is not provided. The viewer-role prerequisite and the statement that the Terraform provider does not support the capacity advisor match the explanations, so only option a is correct.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa2chkpt7m3v",
       "content_sha256": "846e1273e240d7780c92700913bcc382e2744eff469c73f8487d12300f28c1b1",
       "approved": true,
       "reason": "The snapshots page states that every snapshot is only available in the project where it was created and can only be used with disks in that project. I found no cross-project copy or sharing exception anywhere on the page, and the listed disk types carry no portability claim.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa2obscope5r",
       "content_sha256": "388d877bcbcd1ef04848326932627837036b7a6d9c00a9182710877c940b7252",
       "approved": true,
       "reason": "The note under 'How to connect Prometheus' still says Prometheus shows a limited amount of data and recommends a Grafana data source for large infrastructure. The sharding section addresses scrape retrieval and does not withdraw that recommendation or appear as an option, and the recommended minimum interval of 15 seconds matches option d's explanation.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa3capres6k9",
       "content_sha256": "2655097ed07c2acc38a5934f2df93d614c88217ccadc1b590d83092eb4deb4ba",
       "approved": true,
       "reason": "The reservations page says reserved GPUs remain available when a VM is stopped, while unreserved capacity comes from a shared pool, and that reserved GPUs do not count towards GPU quotas. Preemptible VMs do not support reservations, and the policy fallback to the common pool does not affect the keyed statement.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa3costtr4j8",
-      "content_sha256": "23ca5294439a5f1380c77be63ae9466760021c3f2f3f0ea48e9cdb08c51c0eae",
+      "content_sha256": "b5b0c3567b56c47f1c86c729ed41230cd0b2151c9a2c161e68521b49aa6cd889",
       "approved": true,
-      "reason": "The preemptible page says these VMs cut costs for interruption-tolerant workloads without guaranteed availability, are charged at the spot price, cannot be converted to or from regular, and lose local SSD data when stopped. The page also limits preemptible VMs to GPU platforms and does not restart them automatically, but neither makes another option better than a.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reason": "On the current revision, the preemptible page limits these VMs to GPU platforms (except B300), says they cut costs for interruption-tolerant workloads without guaranteed availability at the spot price, and only stops them, which fits the GPU stem with resubmission. Attached volumes are preserved while local SSD data is lost on stop, and conversion between regular and preemptible is not possible, so option a is supported and is the only best answer.",
+      "reviewed_at": "2026-12-23T00:36:44Z"
     },
     {
       "id": "q-sa4identsvc2",
       "content_sha256": "8c56b4040f1e95426c923aa830e22ce4ddea6283e27a451a488e8fbd51491670",
       "approved": true,
       "reason": "The Identity management text says a service account's access is defined by its groups, so it can be granted access to any resource in the tenant regardless of project. The default group descriptions confirm that auditors is the lowest-access group, and nothing on the page ties cross-project access to it.",
-      "reviewed_at": "2026-12-23T00:10:11Z"
+      "reviewed_at": "2026-12-23T00:36:44Z"
     }
   ]
 }
