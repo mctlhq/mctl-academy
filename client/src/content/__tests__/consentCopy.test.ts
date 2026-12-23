@@ -27,13 +27,13 @@ function section(): string {
 }
 
 /**
- * The practice wording the owner approved on #746 (2026-12-10), as literals: the
+ * The practice wording the owner approved on #746 (2026-12-10; Cursor and Grok added 2026-12-23), as literals: the
  * constants and PRIVACY.md could otherwise drift from it together. A change here
  * is a change of approved text.
  */
 const APPROVED_PRACTICE_BLOCK = [
   "Practice access",
-  "An app can also ask for practice access. Any signed-in learner can allow it from ChatGPT or Claude. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:",
+  "An app can also ask for practice access. Any signed-in learner can allow it from ChatGPT, Claude, Cursor or Grok. The approval page lists it separately. Allow and Deny apply to the whole request, so denying practice access also denies everything else the app asked for. If you allow it:",
   "- It can read your practice sessions: the question you are on and its options, and in the results the text of each question and whether your answer was correct.",
   "- If you also allow the write part, it can start and end practice sessions and record answers in your name. After each recorded answer it receives the option chosen, the correct option, the explanations and the source titles and links. Academy cannot tell whether you or the app chose an answer, and a recorded answer counts in your progress.",
   "- Text the app receives stays with the app and its AI model provider, and Academy cannot delete it there, not even when you delete your account.",

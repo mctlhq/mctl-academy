@@ -131,6 +131,8 @@ offers, of every course, for that learner's own practice.
 - It gives no rights to the AI host or anyone else beyond showing the text to
   that learner in that conversation, and while the flag is off D3-P alone
   applies.
+- On 2026-12-23 the owner extended it, on the same terms, to the Cursor and
+  Grok apps (their exact client ids in `server/academy/pilot-config.mjs`).
 
 ## Permission request
 
