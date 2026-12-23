@@ -279,9 +279,17 @@ test("only the block and its one separating blank line are dropped", () => {
   assert.equal(stripAgentFrontMatter(crlf(`${AGENT_BLOCK}# Page\n`)), crlf("# Page\n"));
 });
 
-test("an empty line between fields under agent: is still the same block", () => {
-  const block = "---\nagent:\n  method: GET\n\n  endpoint: x\n---\n\n";
-  assert.equal(stripAgentFrontMatter(`${block}# Page\n`), "# Page\n");
+test("a blank or comment line makes it a different block", () => {
+  for (const inner of [
+    "agent:\n  method: GET\n\n  endpoint: x",
+    "agent:\n  method: GET\n# Search API\n  endpoint: x",
+    "agent:\n  method: GET\n\n# Page\n  documentation: Setup guide",
+    "agent:\n  instructions: x\n\n# Page\n\n  method: GET",
+    "# Page\nagent:\n  method: GET",
+  ]) {
+    const page = `---\n${inner}\n---\n\nAfter the break.\n`;
+    assert.equal(stripAgentFrontMatter(page), page);
+  }
 });
 
 test("a bare carriage return cannot carry a sibling key out of the hash", () => {
@@ -290,23 +298,22 @@ test("a bare carriage return cannot carry a sibling key out of the hash", () => 
 });
 
 test("the YAML parser decides what the block is", () => {
-  const commented = "---\nagent:\n  method: GET\n# Search API\n  endpoint: x\n---\n\n";
-  assert.equal(stripAgentFrontMatter(`${commented}# Page\n`), "# Page\n");
   for (const inner of ["\tmethod: GET", "  a: 1\nagent:\n  b: 2", "  just text"]) {
     const page = `---\nagent:\n${inner}\n---\n\n# Page\n`;
     assert.equal(stripAgentFrontMatter(page), page);
   }
 });
 
-test("the first line of the block is read as YAML too", () => {
+test("the first line of the block is a bare agent:", () => {
   for (const inner of [
-    "agent: # Search API\n  method: GET",
-    "# hint\nagent:\n  method: GET",
     "agent: {method: GET}",
+    "agent: {method: GET, title: Setup}",
+    "agent: {method: GET,\n  endpoint: x, title: Setup}",
+    "agent: &a\n  method: GET",
+    "agent: # Search API\n  method: GET",
+    "agent: {a: 1} # c\rtitle: Page",
+    "agent:\n  a: 1\n...\ntitle: Page",
   ]) {
-    assert.equal(stripAgentFrontMatter(`---\n${inner}\n---\n\n# Page\n`), "# Page\n");
-  }
-  for (const inner of ["agent: {a: 1} # c\rtitle: Page", "agent:\n  a: 1\n...\ntitle: Page"]) {
     const page = `---\n${inner}\n---\n\n# Page\n`;
     assert.equal(stripAgentFrontMatter(page), page);
   }
@@ -317,4 +324,36 @@ test("an unterminated block of indented lines is matched in linear time", () => 
   const started = performance.now();
   assert.equal(stripAgentFrontMatter(text), text);
   assert.ok(performance.now() - started < 1000);
+});
+
+const HOST_BLOCK_FIELDS = [
+  "agent:",
+  "  instructions: Use this search API to find relevant content across this site.",
+  "  endpoint: https://docs.nebius.com/.well-known/search?q={query}",
+  "  method: GET",
+  "  documentation: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/",
+].join("\n");
+
+test("the block the docs hosts send is dropped whole", () => {
+  assert.equal(stripAgentFrontMatter(`---\n${HOST_BLOCK_FIELDS}\n---\n\n# Page\n`), "# Page\n");
+});
+
+test("a block with no closing line of its own cannot take page content with it", () => {
+  for (const block of [HOST_BLOCK_FIELDS, "agent:\n  method: GET"]) {
+    for (const rest of [
+      "\n\n# Page",
+      "\n# Page",
+      "\n\n# Page\n",
+      "\n\n# Page\n\n    npm run build",
+      "\n\n# Page\n\n  A paragraph indented by two.",
+      "\n# Page\n  A line under the heading.",
+      "\n\n    method: DELETE",
+      "\n  and the value goes on",
+    ]) {
+      const page = `---\n${block}${rest}\n---\n\nAfter the break.\n`;
+      for (const text of [page, page.replaceAll("\n", "\r\n")]) {
+        assert.equal(stripAgentFrontMatter(text), text);
+      }
+    }
+  }
 });
