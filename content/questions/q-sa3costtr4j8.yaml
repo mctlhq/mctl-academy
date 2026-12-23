@@ -1,10 +1,10 @@
 schema_version: 1
 id: q-sa3costtr4j8
-status: published
+status: review_ready
 domain: domain-3
 objective: domain-3/sa-cost-tradeoffs
-stem: "A batch-inference workload checkpoints its progress to persistent network
-  storage and resumes automatically after an interruption. The team wants the
+stem: "A GPU batch-inference workload checkpoints its progress to persistent
+  network storage and is resubmitted after an interruption. The team wants the
   lowest-cost VM option that still fits this pattern. What should the architect
   recommend, and what does the design still need to account for?"
 options:
@@ -51,10 +51,6 @@ evidence:
     locator: "Preemptible virtual machines, How to continue working with a stopped
       preemptible VM"
 authored:
-  by: "agent:claude-author"
-  at: "2026-11-14T14:47:26Z"
+  by: "agent:claude-editor"
+  at: "2026-12-23T00:35:03Z"
 course_id: ai-solutions-architect
-reviewed:
-  by: agent:claude-drift-reviewer-b1
-  at: 2026-12-23T00:10:12Z
-  content_sha256: 23ca5294439a5f1380c77be63ae9466760021c3f2f3f0ea48e9cdb08c51c0eae
