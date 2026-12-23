@@ -1,0 +1,146 @@
+{
+  "reviewer": "agent:claude-drift-reviewer-b4",
+  "reviewed_at": "2026-12-23T00:10:11Z",
+  "questions": [
+    {
+      "id": "q-2a8c4e6f91b7",
+      "content_sha256": "427ba20e485a9669f00d7f207810635fd8b96140e85b54cd43d513309198ff63",
+      "approved": true,
+      "reason": "The Base section of the rollout page says it is autonomous execution with no data recording for quick evaluation, demos or observation. The Sentry, Highlight, DAgger and Episodic sections all describe recording modes, so the distractor explanations hold and only base fits.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-2f6b8d4a1c93",
+      "content_sha256": "9c32a58017af8648f768b634b2ce5bc4aad3eb4f283563e97fd03d9147195f5d",
+      "approved": true,
+      "reason": "The inference section says each pushed checkpoint is tagged with its step, giving --policy.pretrained_revision=010000 as the example, so no commit sha lookup is needed. The resume section confirms that resuming from the Hub downloads the latest checkpoint; option b is the only correct one.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-4c8e2b6f1a93",
+      "content_sha256": "8fdaba17a4d207ac5a0acb97fd93081ba30cc8ccb422e038a766734578dc249d",
+      "approved": true,
+      "reason": "The keyboard controls and troubleshooting paragraphs say the arrow and Escape keys work on X11, Wayland and headless/SSH in an interactive terminal with no $DISPLAY setup. The global key backend requirement is stated only for keyboard teleoperation, so only option b is right.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-4f8a2c6e9d31",
+      "content_sha256": "7b71cff407a6657924a93ee879aab27ea245c7445156a7273907ca21de91cc67",
+      "approved": true,
+      "reason": "The Configure Docker section says the credential helper lets you use Container Registry without docker login. Registry creation and Docker installation are separate steps and the page warns against running Docker as root, so the other options fail.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-5c8f2b0491ea",
+      "content_sha256": "4bb86800ad22dc74b94db5dd154efd2f4e6f4fcde91f63e59686ed410b4496c3",
+      "approved": true,
+      "reason": "The Iterations section says an object under 100 MB is moved with one GetObject to the source and one PutObject to the destination. The multipart, CopyObject-for-metadata and skip rules apply to other cases, as the explanations say.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-6b9c4e1a7f32",
+      "content_sha256": "26f996370adcd64631f32113aaaf6f321343e65bfc1377629cf6eda3289d27bd",
+      "approved": true,
+      "reason": "The 'Always call finalize() before pushing' section says that without it parquet files are incomplete and the dataset will not load properly. Nothing on the page says push_to_hub calls finalize itself, and the other options describe unsupported effects.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-6e2f4c9a1d78",
+      "content_sha256": "d501e50f4b50fb6d4921e1f1bcfc80b3535d811fc27ef1406a8dc1c8d2984c87",
+      "approved": true,
+      "reason": "The move-capacity page requires a shared capacity block group, works for separate clusters or node groups within one cluster, and moves capacity in both directions without stopping Soperator. The added version and ephemeral-node prerequisites do not make any distractor correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-73e88f2aac99",
+      "content_sha256": "479887d40a70a79c982bdb0485d9835f6ce8ba8386f2e69fde01ca40369e83ee",
+      "approved": true,
+      "reason": "The Hugging Face Jobs prerequisites paragraph says Trackio logs to the <user>/lerobot-trackio Space unless --trackio.space_id is passed. The other three flags control checkpoint pushing, job naming and the model repository, so only option c answers.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-82e5d1c4930b",
+      "content_sha256": "7db7b0ae2029bea43a9d1be5bca6d58b452fea9bda7ec59fd1af98a3084358e6",
+      "approved": true,
+      "reason": "The introduction of the deploy-model page says the vllm/vllm-openai container exposes an OpenAI-compatible /v1/chat/completions API, and the request examples use that path. The other options name unrelated services.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-9c3e7b1f4a86",
+      "content_sha256": "0708e598beb86749dcc47c64d91656c3ea1dd67a01f9ad73d40d8c3060d3d79d",
+      "approved": true,
+      "reason": "The Metrics section says the metrics are on the Metrics tab and the underlying VMs are not shown in Compute. The page gives no deeper reason, so option a restates that documented behaviour, and it is the only option consistent with the page.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-9d3a5e7c1f46",
+      "content_sha256": "0f60cf288413665eb57dba0a9dd47f9d17e59fa78cf4b29bf96276c967a6f1cb",
+      "approved": true,
+      "reason": "The note in the Hugging Face Jobs section says the model repo is created up front and is left on the Hub, not deleted automatically, if the run fails before the push. Options a, b and d are not documented.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-a6f3d8c1e975",
+      "content_sha256": "b5c032485090dfa418ab75faa9c7ec5f1622c15d67d2487f0f3c88fda872f933",
+      "approved": true,
+      "reason": "The strategy list on the imitation learning page gives sentry as continuous recording with auto-upload for large-scale evaluation. The revised explanation for d agrees with the rollout page, where DAgger is human-in-the-loop collection that requires a teleoperator, so sentry remains the single best option.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-b291d47ea6c3",
+      "content_sha256": "7171cb33ec301528a96e0ea799d27adc70b27eacc731b0ebe0a3948479776d20",
+      "approved": true,
+      "reason": "The fine-tuning page says the LoRA adapter weights are files in the output directory of the fine-tuning-axolotl bucket, and the job command copies /workspace/output into the mounted bucket. It also says the job is deleted after completion, which supports the explanation against b.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-b85c1e49730d",
+      "content_sha256": "e6abb6851fc9ebacc8917301310321d9267c658e946ec2b4dc7c39346ce1c64b",
+      "approved": true,
+      "reason": "The opening paragraph of the debugging page says a failed custom-image job, endpoint or Devlab has its VM and boot disk deleted to avoid costs. The 24-hour retention needs the sleep-on-fail wrapper, and the auto-restarts page confirms restarts are not on by default.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-c04b7fe2918a",
+      "content_sha256": "0665911e94899fbb5a0862a0bfb8bdcbb646921a37133b188a96735678177489",
+      "approved": true,
+      "reason": "The ACT training paragraph says the policy adapts automatically to the motor states, actions and cameras saved in the dataset. The revised explanation for b no longer makes the reversed claim and follows from that sentence; only option a is correct.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-c3814f269b05",
+      "content_sha256": "a29ea8d78c97f3325bf157b65485f28ae35bd9da82806e5257c7d3da849ca8b9",
+      "approved": true,
+      "reason": "The revised stem matches the Highlight section: a memory-bounded buffer holds the last N seconds, and the save key flushes it and starts live recording, with a second press saving the episode. Sentry, DAgger and Episodic work differently on the same page, so only highlight fits.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-c8f1a5e3d964",
+      "content_sha256": "9b22f9d24cdcde8acdcc13cadb9c489e4d8c5195092d2393d3e96085b1c2b252",
+      "approved": true,
+      "reason": "The debugging page says a failed custom-image deployment has its VM and boot disk deleted, and that the sleep-on-fail wrapper keeps the VM alive. The revised explanation for d matches the captured auto-restarts page, which says jobs run once by default and offer an opt-in on-failure policy.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-f7c3a9e5d268",
+      "content_sha256": "03a5c3b586eae850f85cefc1c1b4b079f6d643748214b9f8eb77d372a37c18ab",
+      "approved": true,
+      "reason": "The dashboard section says usage data becomes available 5-10 minutes after a resource is created and is refreshed every 15 seconds by default. That supports the key and the explanation against the 15-second distractor.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-fb709a3c61e4",
+      "content_sha256": "7ebd7fe6af68c20f3418a3106655598fd6be999b294010c488c3b2dfbfdc231d",
+      "approved": true,
+      "reason": "The 'Push and run a Docker image' steps are pull, tag with the registry path, push and run, so tagging is the step between pull and push. Registry creation, profile setup and the credential helper are earlier one-time steps.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    },
+    {
+      "id": "q-co219916c0e5",
+      "content_sha256": "24a4467d484ca193ad99c71d8f0771b8a74ae46f137c7397dad17185add82478",
+      "approved": true,
+      "reason": "The isolation section says each GPU cluster gets a unique P-Key and that nodes in different clusters cannot communicate over InfiniBand even on the same fabric. I found no exception elsewhere on the page, and only option b is consistent with it.",
+      "reviewed_at": "2026-12-23T00:10:11Z"
+    }
+  ]
+}

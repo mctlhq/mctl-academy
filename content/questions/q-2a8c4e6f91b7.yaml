@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2a8c4e6f91b7
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/deployment-evaluation
 stem: "A team wants to run a quick evaluation of a deployed robot policy with
@@ -33,12 +33,12 @@ evidence:
   - source_id: src-pa-lerobot-rollout
     excerpt: "Autonomous policy execution with no data recording. Use this for quick
       evaluation, demos, or when you only need to observe the robot."
-    source_sha256: 49058adaf4700b2d7511172984dc70d023b90143412199b84d8375dbb9eacc13
+    source_sha256: baf23d83b795d4ddd3e0be5619e56fe750fb3c57276ebefe9ba55380d2b15435
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-14T13:21:41Z
-  content_sha256: 4eb96a57333046a84c283cd68004b2bebb3b8e395027db737b0baa26e86c08bd
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 427ba20e485a9669f00d7f207810635fd8b96140e85b54cd43d513309198ff63

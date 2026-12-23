@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b291d47ea6c3
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/supervised-fine-tuning
 stem: "After an Axolotl LoRA fine-tuning job on Nebius Serverless AI completes,
@@ -33,12 +33,12 @@ evidence:
   - source_id: src-pa-serverless-fine-tuning
     excerpt: "They are stored as files in the `output` directory, in the
       `fine-tuning-axolotl` bucket."
-    source_sha256: 0df22678cb86051cb2465ac43c9e688228b15e0f65cb778612baf38fd7c65f34
+    source_sha256: 740881f812a71b33ab3e7144bf8d9206a4e4c104426089c5489e7439985976e4
 authored:
   by: agent:claude-author
   at: 2026-10-18T08:30:25Z
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-a1
-  at: 2026-12-07T18:37:25Z
-  content_sha256: ded71d772dbab95bbd9209673e37318508331ea944bc96a3f7d29b806c74bb6b
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 7171cb33ec301528a96e0ea799d27adc70b27eacc731b0ebe0a3948479776d20

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-9c3e7b1f4a86
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/observability-tracing
 stem: "A team is viewing metrics for a Serverless AI endpoint that serves their
@@ -36,12 +36,12 @@ evidence:
   - source_id: src-pa-serverless-observability-monitoring
     excerpt: "View them on the **Metrics** tab of your job or endpoint; the
       underlying VMs aren't shown in Compute."
-    source_sha256: 97157e74681510ec156b4fb77fd68b4babc456019a409d44ec0ad1b995473848
+    source_sha256: 3c9fe9cc92e8b5467adab5c6ea66eee8d1a14d6af8a31de151d8e640cb966dcf
 authored:
   by: agent:claude-author
   at: 2026-10-18T09:48:02Z
 course_id: physical-ai
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: 8ac42c3e8509f67546a1f8506c42e3128b5d903dfdfb269a4d4d874eba32ba04
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 0708e598beb86749dcc47c64d91656c3ea1dd67a01f9ad73d40d8c3060d3d79d

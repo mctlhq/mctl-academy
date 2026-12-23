@@ -1,11 +1,10 @@
 schema_version: 1
 id: q-73e88f2aac99
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/experiment-tracking
-stem: A team trains a robot policy with `lerobot-train` on a rented GPU machine
-  and already passes `--trackio.enable=true`. Teammates without access to that
-  machine need to view the run's training plots in a Hugging Face Space. What
+stem: A team submits `lerobot-train` as a Hugging Face Job and wants the run's
+  Trackio plots in a Space of its own choosing instead of the default one. What
   should the team add to the command?
 options:
   - id: a
@@ -21,9 +20,8 @@ options:
   - id: c
     text: "`--trackio.space_id=<user>/<space>`"
     correct: true
-    explanation: Correct. Passing `--trackio.space_id=<user>/<space>` syncs the
-      Trackio run to a Hugging Face Space, where it can be viewed without access
-      to the training machine.
+    explanation: Correct. Without this flag Trackio logs the job to the
+      `<user>/lerobot-trackio` Space; passing it names a different Space.
   - id: d
     text: "`--policy.repo_id=<user>/<policy>`"
     correct: false
@@ -31,19 +29,14 @@ options:
       send the training plots to a Space.
 evidence:
   - source_id: src-pa-lerobot-il-robots
-    excerpt: We provided `trackio.enable=true` to use
-      [Trackio](https://huggingface.co/docs/trackio) for visualizing training
-      plots.
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
-  - source_id: src-pa-lerobot-il-robots
-    excerpt: or pass `--trackio.space_id=<user>/<space>` to sync the run to a
-      Hugging Face Space.
-    source_sha256: dabde58cb59b20c83b4bfec9e7f2c9f7a8c06e5cc53063e6235a297849467b12
+    excerpt: Trackio logs the job to the `<user>/lerobot-trackio` Space unless you
+      pass `--trackio.space_id=<user>/<space>`
+    source_sha256: 7067ef4f72531cad6fca0e3ed5b6c55d50912ee1032b1872e032198e1b5ad3bc
 authored:
   by: agent:claude-editor
-  at: 2026-12-05T16:56:36Z
+  at: 2026-12-23T00:07:19Z
 course_id: physical-ai
 reviewed:
-  by: agent:codex-fix-reviewer
-  at: 2026-12-05T17:00:16Z
-  content_sha256: 7339ca5c47980fd9ea24a837257394c3dfc264390e58159fe76328fb5fc9220b
+  by: agent:claude-drift-reviewer-b4
+  at: 2026-12-23T00:13:10Z
+  content_sha256: 479887d40a70a79c982bdb0485d9835f6ce8ba8386f2e69fde01ca40369e83ee
