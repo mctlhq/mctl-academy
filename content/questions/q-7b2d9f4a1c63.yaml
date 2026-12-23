@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-7b2d9f4a1c63
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/embeddings-and-rerank
 stem: According to the Embeddings API reference, which fields are required in a
@@ -29,12 +29,12 @@ options:
 evidence:
   - source_id: src-recovery-embedding
     excerpt: "required: - model - input"
-    source_sha256: ce2cd01bf732b3ea67e27c714e06c66359835c2167fdac725e3e0a86e80786b7
+    source_sha256: b2d2460b293b49a1f01ae40ee632202a42dc8f0e979828c963fea837dd1dd9f6
 authored:
   by: agent:claude-author
   at: 2026-10-08T13:55:04Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:drift-reviewer-b
-  at: 2026-12-07T19:07:15Z
-  content_sha256: 4dcd40f524de7a636d63e735c4971ea96087d0292ffec41863813fb7d826c57f
+  by: agent:claude-drift-reviewer-b3
+  at: 2026-12-23T00:12:14Z
+  content_sha256: a04a86df3624de9b2a9af675a8f8a1dcb23b713235721918776a371c364529d1
