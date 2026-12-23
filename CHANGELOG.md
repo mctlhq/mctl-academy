@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.187](https://github.com/mctlhq/mctl-academy/compare/0.1.186...0.1.187) (2026-12-22)
+
+
+### Bug Fixes
+
+* **sources:** keep an unterminated agent block in the hash ([296f12a](https://github.com/mctlhq/mctl-academy/commit/296f12ad02c2e7c91bc55cb2abd25ca8070c6ef6))
+* **sources:** require a bare agent line in the agent block ([0290f6f](https://github.com/mctlhq/mctl-academy/commit/0290f6f0a0c77ecf403d69ae1db4ca475a2c7693))
+
 ## [0.1.186](https://github.com/mctlhq/mctl-academy/compare/0.1.185...0.1.186) (2026-12-22)
 
 
