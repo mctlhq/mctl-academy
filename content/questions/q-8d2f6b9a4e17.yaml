@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-8d2f6b9a4e17
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/ie-checkpoint-restart
 stem: "A training workload runs as a Serverless AI job with the restart policy
@@ -40,13 +40,13 @@ options:
       endpoint would remove the restart capability jobs already have."
 evidence:
   - source_id: src-nb-serverless-reliability-auto-restarts
-    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
+    source_sha256: a3bfdb9d724043d6e3e435dfacd669e9ec83a0b2315933122d67bf1bb6e93a97
     excerpt: "design your workload to be resumable, for example, write and resume
       from checkpoints, and resubmit the job rather than relying on automatic
       restarts"
     locator: "When jobs aren't restarted, tip"
   - source_id: src-nb-serverless-reliability-auto-restarts
-    source_sha256: b1eed9460598e5ce59cafe136b910aa7e7631a12cf91958e26cdb003658adef3
+    source_sha256: a3bfdb9d724043d6e3e435dfacd669e9ec83a0b2315933122d67bf1bb6e93a97
     excerpt: "The restart policy responds only to the container's own exit code. It
       doesn't recover from:"
     locator: "When jobs aren't restarted"
@@ -55,6 +55,6 @@ authored:
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:drift-reviewer-c
-  at: 2026-12-07T21:59:28Z
-  content_sha256: eb19f73206d8d4a361037e57ae013e62f24a2ad79218443996d5c95a0d932144
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 5520271cd63bb08f98d01bd8a11515b1f42d0d1091e0b918f828fc64f5367ef7

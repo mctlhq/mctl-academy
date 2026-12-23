@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f5e82a6c91d4
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/ie-slurm-admin
 stem: "In a Soperator cluster, a worker node fails its extensive checks after an
@@ -31,21 +31,21 @@ options:
     text: "Soperator stops all checks immediately and waits for Compute to issue a
       maintenance event before it takes any further action on the node"
     correct: false
-    explanation: "Stopping checks to wait for a Compute maintenance event is a
-      separate upstream health-check path used in Managed Soperator and Pro
-      Solution for Soperator, not the outcome of a failed extensive check."
+    explanation: "Soperator stops the checks when Compute schedules maintenance for
+      the node during them. A failed extensive check instead drains the node
+      again with the `[hardware_problem]` prefix."
 evidence:
   - source_id: src-nb-slurm-soperator-worker-nodes-health
-    source_sha256: 6cfe4fb37e953818a5e291aa218e46e359aaf300e00b92aeff426b665004c6fd
+    source_sha256: 2adac36746ee7f5c2572cae9344fb5271bc2b1f1ff3694147181f48c1261c23a
     excerpt: "The drain reason now has the `[hardware_problem]` prefix — Soperator
       marks all worker nodes with this prefix as unhealthy Kubernetes nodes,
       which triggers automatic re-creation"
     locator: "Node replacement"
 authored:
-  by: "agent:claude-author"
-  at: "2026-11-14T14:14:34Z"
+  by: "agent:claude-editor"
+  at: "2026-12-23T00:09:43Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 7ec0c855fb581d1ac8fb60113a01d518c6cb9a5003c95cedf7f6f64f511668fc
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: f17c0da60b26e1cd36aae369b1ec0f548f097cb91638dba584738d3059194573

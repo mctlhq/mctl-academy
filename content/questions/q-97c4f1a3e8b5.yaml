@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-97c4f1a3e8b5
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/ie-rbac-key-rotation
 stem: "A platform team wants a KMS symmetric key's cryptographic material
@@ -42,7 +42,7 @@ options:
       resource, not deleting and remaking the resource."
 evidence:
   - source_id: src-nb-kms-manage-rotate
-    source_sha256: 7d27fd069fdc6d634158bdb307951b66dcb948153253f431e4dcb49e1e4d1111
+    source_sha256: f3fbaafb4d0d9b75514878ccde3adce238e08c0c15af5c9f8b05379532829be6
     excerpt: "Rotation helps you refresh the cryptographic material behind the key
       and create a new key version while you continue using the same key
       resource."
@@ -52,6 +52,6 @@ authored:
   at: "2026-11-14T15:41:54Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: afc5b5678accb973c711ad87a9a5c36ddb13a6551883d0d2cf0f2e87b955e280
+  by: agent:claude-drift-reviewer-b2
+  at: 2026-12-23T00:11:19Z
+  content_sha256: 8ea01a23fc3886b068a8e35a51501f0435c9aafa427220e1561f7f760c6ecc7f
