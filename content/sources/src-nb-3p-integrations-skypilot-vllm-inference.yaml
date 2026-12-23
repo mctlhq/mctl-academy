@@ -1,16 +1,16 @@
 schema_version: 1
 id: src-nb-3p-integrations-skypilot-vllm-inference
-url: https://docs.nebius.com/3p-integrations/skypilot-vllm-inference.md
+url: https://docs.nebius.com/skypilot/integrations/vllm-inference.md
 title: Running vLLM inference on a Managed Service for Kubernetes cluster with
   SkyPilot
-retrieved_at: 2026-12-07T18:42:29Z
-sha256: b2cb4cc1907122197e8f4cf6a8f1f7abaaa00ec62a84da38f02634477020bb03
+retrieved_at: 2026-12-23T00:04:13Z
+sha256: 083153ec91048e4ce464044bd4d63f408292e8db7f512786cb8141d06dcbed88
 objectives:
   - domain-3/ie-inference-pipelines
 snapshot:
   bucket: academy-source-snapshots
-  key: b2cb4cc1907122197e8f4cf6a8f1f7abaaa00ec62a84da38f02634477020bb03
-status: deprecated
+  key: 083153ec91048e4ce464044bd4d63f408292e8db7f512786cb8141d06dcbed88
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-pipelines
@@ -18,3 +18,4 @@ versions:
   - 3c0a8efabf9aeca0f48c7c6b2143a8b59dbc22051c436747177d870f188b9b2f
   - 8700abd3b0eac4854c24613de4dad2b3094c01e963e5330fb7108f64bdd3eb1b
   - 86cfb824c145fc16e868a0c52b35330c44aa1142e18491106ba33525c2fab2d1
+  - b2cb4cc1907122197e8f4cf6a8f1f7abaaa00ec62a84da38f02634477020bb03

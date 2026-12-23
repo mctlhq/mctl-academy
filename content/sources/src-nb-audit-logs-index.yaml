@@ -2,12 +2,14 @@ schema_version: 1
 id: src-nb-audit-logs-index
 url: https://docs.nebius.com/audit-logs/index.md
 title: Audit Logs
-retrieved_at: 2026-11-15T10:46:57Z
-sha256: 5f1ba85769059edb6ecf33a09adf4023ae25fce1554896bbf97e1e141c991bb9
+retrieved_at: 2026-12-23T00:04:19Z
+sha256: 0967bd853a83942263853208627d60cfef782192e40149528a1ff2e2b68b218d
 objectives:
   - domain-4/sa-data-lifecycle-investigation
   - domain-4/sa-secrets-audit-compliance
 snapshot:
   bucket: academy-source-snapshots
-  key: 5f1ba85769059edb6ecf33a09adf4023ae25fce1554896bbf97e1e141c991bb9
-status: drifted
+  key: 0967bd853a83942263853208627d60cfef782192e40149528a1ff2e2b68b218d
+status: current
+versions:
+  - 5f1ba85769059edb6ecf33a09adf4023ae25fce1554896bbf97e1e141c991bb9

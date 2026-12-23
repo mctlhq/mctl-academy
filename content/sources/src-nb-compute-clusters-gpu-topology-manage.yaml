@@ -2,16 +2,17 @@ schema_version: 1
 id: src-nb-compute-clusters-gpu-topology-manage
 url: https://docs.nebius.com/compute/clusters/gpu/topology/manage.md
 title: Working with InfiniBand topology of a GPU cluster
-retrieved_at: 2026-11-30T19:37:40Z
-sha256: bea41abbde8c2ab5d732bddcf70abf57bd13f8a35c33f13b14593dd3d4045e10
+retrieved_at: 2026-12-22T23:33:07Z
+sha256: c5678a7ea7446e61f3cc12c2935c881336bb5cf64a687b3e8efd41716cfe3c4e
 objectives:
   - domain-4/ie-fabric-incidents
 snapshot:
   bucket: academy-source-snapshots
-  key: bea41abbde8c2ab5d732bddcf70abf57bd13f8a35c33f13b14593dd3d4045e10
-status: drifted
+  key: c5678a7ea7446e61f3cc12c2935c881336bb5cf64a687b3e8efd41716cfe3c4e
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-4/ie-fabric-incidents
 versions:
   - d21dbe706ced92875cac20741894e5993d17db1bad51acb4a14818a897423194
+  - bea41abbde8c2ab5d732bddcf70abf57bd13f8a35c33f13b14593dd3d4045e10

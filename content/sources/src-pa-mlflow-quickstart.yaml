@@ -2,14 +2,14 @@ schema_version: 1
 id: src-pa-mlflow-quickstart
 url: https://docs.nebius.com/mlflow/quickstart.md
 title: "Getting started with Managed Service for MLflow: create your first cluster"
-retrieved_at: 2026-12-07T19:00:58Z
-sha256: eda5489a8e52f07f653f0b325fd4165e318796bbef437d529edad97a1e0b93df
+retrieved_at: 2026-12-22T23:49:16Z
+sha256: d8244c9dc642320ec3267ef2dd68c877390d26df4489d8c20e09427afd40e04b
 objectives:
   - domain-1/experiment-tracking
 snapshot:
   bucket: academy-source-snapshots
-  key: eda5489a8e52f07f653f0b325fd4165e318796bbef437d529edad97a1e0b93df
-status: drifted
+  key: d8244c9dc642320ec3267ef2dd68c877390d26df4489d8c20e09427afd40e04b
+status: current
 versions:
   - 29909942e742212ef6a47415660921945a59e225121ff88cffe6944d02efae09
   - 300af1791bf2fab45c7c152ed40e056b453442e71787b936cb8c5b789ccd55df
@@ -17,3 +17,4 @@ versions:
   - 587ad090c734b920589d9ca4324d7ed4a88e0825c2660d1f8b118a2ed907db8f
   - e84e0f3fcafe80f1eb5d1e2ce49323867bafee7bf6bf8cab3308624f625e9bc1
   - 2d6ab30945c6be8a9ba77da7c2758c81db645f260a5e60ac5c4596f602e1701c
+  - eda5489a8e52f07f653f0b325fd4165e318796bbef437d529edad97a1e0b93df

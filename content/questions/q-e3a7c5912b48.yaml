@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-e3a7c5912b48
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/sa-multicloud-ingestion
 stem: "A platform team runs production workloads through an existing Managed
@@ -37,7 +37,7 @@ options:
       prepared."
 evidence:
   - source_id: src-nb-3p-integrations-multi-cloud-skypilot
-    source_sha256: ba6ea3809f3bd01e1fe72703402502a5411f42d39938ec923af4ce5bced9ce37
+    source_sha256: 95789014f73f31d0309888fa33ad6ed03422905311754f3b5ba8d57c77e4c7f3
     excerpt: "Connecting third-party platforms restarts the server."
     locator: "Multi-platform orchestration in Managed Service for SkyPilot, How to
       connect third-party platforms when updating a Managed SkyPilot server"
@@ -46,6 +46,6 @@ authored:
   at: "2026-11-14T16:21:32Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: cbd1e6e97d57bf73fedc89dc772c376802408804cc204af34e8f3e46a863d9db
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:10:12Z
+  content_sha256: 7f55035f90d1179d5d0acb120a5b1ac26524a779450b420a92e2ec3978907908

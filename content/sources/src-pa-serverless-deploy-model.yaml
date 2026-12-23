@@ -1,16 +1,16 @@
 schema_version: 1
 id: src-pa-serverless-deploy-model
-url: https://docs.nebius.com/serverless/tutorials/deploy-model.md
+url: https://docs.nebius.com/use-cases/inference/deploy-model.md
 title: Deploying a large language model and chatting with it by using Serverless
   AI endpoints
-retrieved_at: 2026-12-07T18:26:45Z
-sha256: 55e11ee121477e3d0aff4b3bf433e736e991c61bf7c2ed0e1e402fed72e655dd
+retrieved_at: 2026-12-22T23:57:38Z
+sha256: 9a9c728780e6174fa2668fc83b67d3fd6d1bb9c1467b18468f34f826c2da850a
 objectives:
   - domain-3/inference-setup
 snapshot:
   bucket: academy-source-snapshots
-  key: 55e11ee121477e3d0aff4b3bf433e736e991c61bf7c2ed0e1e402fed72e655dd
-status: deprecated
+  key: 9a9c728780e6174fa2668fc83b67d3fd6d1bb9c1467b18468f34f826c2da850a
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-pipelines
@@ -21,3 +21,4 @@ versions:
   - 102ec60e97b02d469bc4bc847939e6f4bda5099a0c5bb735e14f90dba9c6b627
   - 373e65e54a0205066ae72a17bf662fda13e791e957125f7094d5467727f6b06c
   - b939eddc0952894d70d5b50ef5c2164007cdf82d5389a6a132ae83309d528836
+  - 55e11ee121477e3d0aff4b3bf433e736e991c61bf7c2ed0e1e402fed72e655dd

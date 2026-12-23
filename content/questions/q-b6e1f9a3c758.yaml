@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-b6e1f9a3c758
-status: needs_review
+status: published
 domain: domain-3
 objective: domain-3/sa-right-sizing
 stem: "A solutions architect is designing a GPU node group in Managed Kubernetes
@@ -41,13 +41,13 @@ options:
       the cluster autoscaler responds to."
 evidence:
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    source_sha256: 65ea33a64a6e5efeb44e5e29ea910d8749153476c47a660224575a12f52b4ec9
     excerpt: "If there are unschedulable Pods in the cluster due to resource
       constraints, the cluster autoscaler adds new nodes to accommodate these
       Pods."
     locator: "Autoscaling in Managed Service for Kubernetes"
   - source_id: src-nb-kubernetes-node-groups-autoscaling
-    source_sha256: 536544a9f5dcd4a20d5149b126ecbdaafed6e8d2e9a3429dbbfd873434e2a616
+    source_sha256: 65ea33a64a6e5efeb44e5e29ea910d8749153476c47a660224575a12f52b4ec9
     excerpt: "If nodes in the cluster are underutilized, the cluster autoscaler
       removes these nodes in order to optimize resource usage and reduce costs."
     locator: "Autoscaling in Managed Service for Kubernetes"
@@ -56,6 +56,6 @@ authored:
   at: "2026-11-15T10:45:49Z"
 course_id: ai-solutions-architect
 reviewed:
-  by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: e9df55da2c4c39036447c4bd553278d18f631a79a6ed7c2231d7e7efee9df2d6
+  by: agent:claude-drift-reviewer-b1
+  at: 2026-12-23T00:10:12Z
+  content_sha256: b5f03bc3490e1d5ca95a697f91d5cc1cbc28a6408dc26b69d069fbcc2d424ab2
