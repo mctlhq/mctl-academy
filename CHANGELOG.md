@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.190](https://github.com/mctlhq/mctl-academy/compare/0.1.189...0.1.190) (2026-12-23)
+
+
+### Features
+
+* **web:** move to the 0.28.0 styles with a neutral accent ([f6307df](https://github.com/mctlhq/mctl-academy/commit/f6307df4cb37e3f6d915ad3d3e6ee7b1d7651cea))
+* **web:** move to the 0.28.0 styles with a neutral accent ([3564cca](https://github.com/mctlhq/mctl-academy/commit/3564ccad470902a94bb4932366a3acbd4ff89fce))
+
 ## [0.1.189](https://github.com/mctlhq/mctl-academy/compare/0.1.188...0.1.189) (2026-12-23)
 
 
