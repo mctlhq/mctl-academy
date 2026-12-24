@@ -95,44 +95,6 @@ function closeNav(returnFocus = false) {
   navOpen.value = false;
   if (returnFocus) burger.value?.focus();
 }
-function focusDirectoryTrigger() {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[popovertarget="mx-apps"]');
-  Array.from(buttons)
-    .find((button) => button.getClientRects().length)
-    ?.focus();
-}
-
-// The disappearing element may still have focus at the media event, or
-// the browser can blur it first. Handle either order, including the links
-// nested in the mobile directory. Ordinary dismissal must not steal focus.
-function restoreHiddenControl(event: FocusEvent) {
-  if (!event.relatedTarget && event.target instanceof HTMLElement && !event.target.getClientRects().length) {
-    restoreDirectoryFocus(event.target);
-  }
-}
-
-function restoreDirectoryFocus(target: Element | null) {
-  const menu = document.getElementById("mx-apps");
-  const open = menu?.hidePopover && menu.matches(":popover-open");
-  const inside = open && menu.contains(target);
-  const trigger = target?.matches('.mx-head [popovertarget="mx-apps"]');
-  const hiddenLink = target?.matches(".mx-links > a") && !target.getClientRects().length;
-  if (inside || trigger || hiddenLink) focusDirectoryTrigger();
-}
-
-function closeOnLayoutChange() {
-  const menu = document.getElementById("mx-apps");
-  restoreDirectoryFocus(document.activeElement);
-  if (menu?.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
-}
-
-function dismissDirectory(event: FocusEvent) {
-  const menu = document.getElementById("mx-apps");
-  const target = event.target;
-  if (!menu?.hidePopover || !(target instanceof Element) || menu.contains(target)) return;
-  if (target.getAttribute("popovertarget") === menu.id) return;
-  if (menu.matches(":popover-open")) menu.hidePopover();
-}
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== "Escape" || !navOpen.value || e.defaultPrevented) return;
   const menu = document.getElementById("mx-apps");
@@ -149,19 +111,12 @@ const wide =
 function onWide(e: MediaQueryListEvent) {
   if (e.matches) closeNav();
 }
-const directoryLayout = typeof window !== "undefined" ? window.matchMedia?.("(max-width: 960px)") : undefined;
 onMounted(() => {
-  directoryLayout?.addEventListener?.("change", closeOnLayoutChange);
-  document.addEventListener("focusin", dismissDirectory);
-  document.addEventListener("focusout", restoreHiddenControl);
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown);
   wide?.addEventListener("change", onWide);
 });
 onBeforeUnmount(() => {
-  directoryLayout?.removeEventListener?.("change", closeOnLayoutChange);
-  document.removeEventListener("focusin", dismissDirectory);
-  document.removeEventListener("focusout", restoreHiddenControl);
   document.removeEventListener("keydown", onKeydown);
   document.removeEventListener("pointerdown", onPointerDown);
   wide?.removeEventListener("change", onWide);
