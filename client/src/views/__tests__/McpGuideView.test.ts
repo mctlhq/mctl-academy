@@ -17,6 +17,8 @@ import {
   CURSOR_INSTALL_LINK,
   MCP_GLAMA_URL,
   MCP_GUIDE_CAPABILITIES,
+  MCP_CONNECT_LEAD,
+  MCP_GUIDE_SCOPE,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_PERSONAL_HOSTS,
@@ -173,6 +175,15 @@ describe("McpConnect", () => {
     for (const t of MCP_TOOLS) expect(w.text()).toContain(t.name);
     expect(w.text()).toMatch(/Live/);
   });
+  it("describes practice in chat and keeps mock exams on the site", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: true }));
+    const w = mount(McpConnect, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.get(".mcp-lead").text()).toBe(MCP_CONNECT_LEAD);
+    expect(w.text()).not.toMatch(/Read-only; practice and mock exams stay on this site/);
+    expect(w.text()).toMatch(/practise in chat/);
+    expect(w.text()).toMatch(/Mock exams stay on this site/);
+  });
 });
 
 describe("McpGuideView", () => {
@@ -222,6 +233,14 @@ describe("McpGuideView", () => {
     w.unmount();
   });
 
+  it("says practice can run in chat and mock exams stay on the website", async () => {
+    vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: true }));
+    const w = mount(McpGuideView, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(w.text()).toContain(MCP_GUIDE_SCOPE);
+    expect(w.text()).not.toMatch(/Practice and mock exams stay on the website/);
+    w.unmount();
+  });
   it("explains the personal endpoint and reads its availability separately", async () => {
     vi.stubGlobal("fetch", statusFetch({ catalog: true, personal: false }));
     const w = mount(McpGuideView, { props: { clock: () => CLOCK }, global: { plugins: [router] } });

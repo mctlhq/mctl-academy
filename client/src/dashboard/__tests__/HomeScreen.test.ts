@@ -139,7 +139,7 @@ describe("HomeScreen", () => {
     const strip = wrapper.get(".home-continue");
     expect(strip.text()).toContain("1 of 2 solved");
     expect(strip.text()).toContain("0 to review");
-    expect(linkTargets(wrapper)).toContain("/dashboard");
+    expect(linkTargets(wrapper)).toContain("/dashboard?course=course-alpha");
   });
 
   it("splits the catalog into available and coming-soon grids", () => {

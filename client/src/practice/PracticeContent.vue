@@ -451,7 +451,10 @@ watch([revealed, () => current.value?.id], ([nextRevealed, questionId]) => {
               <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
             </p>
             <details v-if="quotedSources.length" class="source-quotes">
-              <summary>Quoted evidence</summary>
+              <summary>
+                Quoted evidence
+                <span class="source-quotes-hint">Show the documentation excerpt behind this answer</span>
+              </summary>
               <blockquote v-for="(source, sourceIndex) in quotedSources" :key="sourceIndex">
                 <RestrictedMarkdown :text="source.excerpt" />
               </blockquote>
@@ -516,6 +519,24 @@ watch([revealed, () => current.value?.id], ([nextRevealed, questionId]) => {
 .answer-sources summary {
   cursor: pointer;
   padding: 0.5rem 0;
+}
+.source-quotes {
+  margin-top: 0.65rem;
+  border: 1px solid var(--surface-line);
+  border-radius: var(--mctl-radius-md);
+  background: var(--surface-card);
+  padding: 0 0.85rem 0.15rem;
+}
+.source-quotes summary {
+  color: var(--surface-fg);
+  font-weight: 600;
+  padding: 0.7rem 0;
+}
+.source-quotes-hint {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--surface-fg-muted);
+  font-weight: 400;
 }
 .answer-sources blockquote {
   margin: 0.5rem 0;

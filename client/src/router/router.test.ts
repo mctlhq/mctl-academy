@@ -39,17 +39,41 @@ describe("router", () => {
     expect(certRoute.name).toBe("not-found");
   });
 
-  it("handles ?course= deep link parameter and strips it from query", async () => {
+  it("handles ?course= deep link parameter and keeps it in the query", async () => {
     resetCourseStore();
     const { currentCourseId, setCourse } = useCourseStore();
 
     await router.push("/practice?course=ai-leader&domain=domain-1");
     expect(currentCourseId.value).toBe("ai-leader");
     expect(router.currentRoute.value.path).toBe("/practice");
-    expect(router.currentRoute.value.query).toEqual({ domain: "domain-1" });
+    expect(router.currentRoute.value.query).toEqual({ course: "ai-leader", domain: "domain-1" });
+
+    // A later in-app course change is a store write; the switcher also rewrites
+    // ?course= (AppNav) so a refresh does not snap back to the previous id.
+    setCourse("agentic-ai-builder");
+    expect(currentCourseId.value).toBe("agentic-ai-builder");
+  });
+
+  it("keeps ?course= on Mock, Mistakes and Progress the same way as Practice", async () => {
+    resetCourseStore();
+    const { currentCourseId } = useCourseStore();
+    for (const path of ["/mock", "/mistakes", "/dashboard"]) {
+      await router.push(`${path}?course=ai-cloudops-engineer`);
+      expect(currentCourseId.value).toBe("ai-cloudops-engineer");
+      expect(router.currentRoute.value.path).toBe(path);
+      expect(router.currentRoute.value.query.course).toBe("ai-cloudops-engineer");
+    }
+  });
+
+  it("applies ?course= on Home and then drops it so a later switch is not reverted", async () => {
+    resetCourseStore();
+    const { currentCourseId, setCourse } = useCourseStore();
+
+    await router.push("/?course=ai-leader");
+    expect(currentCourseId.value).toBe("ai-leader");
+    expect(router.currentRoute.value.path).toBe("/");
     expect(router.currentRoute.value.query.course).toBeUndefined();
 
-    // Course switcher works and is not reverted because ?course= is absent
     setCourse("agentic-ai-builder");
     expect(currentCourseId.value).toBe("agentic-ai-builder");
     expect(router.currentRoute.value.query.course).toBeUndefined();

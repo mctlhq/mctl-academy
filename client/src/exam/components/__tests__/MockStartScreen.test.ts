@@ -33,9 +33,26 @@ function makeDataSource(questions: Question[], bankSize: number): ExamDataSource
   };
 }
 
+function questionsFillingMock(): Question[] {
+  return baseConfig.domains.flatMap((domain) =>
+    Array.from({ length: domain.mockQuestions }, (_, i) => ({
+      id: `${domain.id}-${i}`,
+      domain: domain.id,
+      objective: `${domain.id}/obj`,
+      stem: "Stem",
+      options: [
+        { id: "a", text: "A", correct: true, explanation: "Why A" },
+        { id: "b", text: "B", correct: false, explanation: "Why B" },
+        { id: "c", text: "C", correct: false, explanation: "Why C" },
+        { id: "d", text: "D", correct: false, explanation: "Why D" },
+      ],
+    })),
+  );
+}
+
 describe("MockStartScreen", () => {
   it("T8: displays the live bank size and does not claim a repeat mock is guaranteed fresh", async () => {
-    const dataSource = makeDataSource([], 20);
+    const dataSource = makeDataSource(questionsFillingMock(), 20);
     const wrapper = mount(MockStartScreen, { props: { dataSource } });
     await flushPromises();
     expect(wrapper.find('[data-testid="bank-size"]').text()).toContain("20 questions");
@@ -49,6 +66,11 @@ describe("MockStartScreen", () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="not-enough-content"]').exists()).toBe(true);
     expect(wrapper.text()).not.toContain("Start mock exam");
+    expect(wrapper.text()).not.toMatch(/A timed run with this course's question mix/);
+    expect(wrapper.find('[data-testid="mock-unavailable-lede"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("Target questions per domain");
+    expect(wrapper.find('[data-testid="mock-target-note"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain("How the mock exam works");
   });
 
   it("names each domain with its question count and share instead of a bare weighting string", async () => {
