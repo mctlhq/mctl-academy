@@ -72,7 +72,7 @@ test("a Home course card's Practice selects that course and opens its bank", asy
   await expect(card.getByRole("heading", { name: other!.title })).toBeVisible();
   await card.getByRole("link", { name: `Practice ${other!.title}` }).click();
 
-  await expect(page).toHaveURL(/\/practice$/);
+  await expect(page).toHaveURL(new RegExp(`/practice\\?course=${other!.id}$`));
   await expect(select).toHaveValue(other!.id);
   await expect(page.locator(".practice .stem")).toBeVisible();
 });
