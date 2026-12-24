@@ -1613,7 +1613,7 @@ describe("the web client", () => {
   // shared/ is bundled into the client too; it is held to the stricter server
   // rule above (no fetch at all).
   const files = listFiles("client/src").filter((file) => !isClientTestFile(file));
-  const code = files.filter((file) => /\.(ts|mts|mjs|vue)$/.test(file));
+  const code = files.filter((file) => /\.(ts|mts|mjs|js|vue)$/.test(file));
 
   test("every fetch stays on this origin and nothing else opens a connection", () => {
     assert.deepEqual(
