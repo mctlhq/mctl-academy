@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.191](https://github.com/mctlhq/mctl-academy/compare/0.1.190...0.1.191) (2026-12-24)
+
+
+### Features
+
+* **web:** use the shared Apps menu and ink icons from kit 0.29.0 ([375596d](https://github.com/mctlhq/mctl-academy/commit/375596d85d88ae12b81c1ada90c720eb3f433719))
+* **web:** use the shared Apps menu and ink icons from kit 0.29.0 ([a76f930](https://github.com/mctlhq/mctl-academy/commit/a76f93028854696c6adb4b5565dfd1250646a3d1))
+
+
+### Bug Fixes
+
+* **ui:** take the final Apps menu from kit 0.29.0 ([537800a](https://github.com/mctlhq/mctl-academy/commit/537800adb77ff212ee48ea2229a8748a3f1eae21))
+
 ## [0.1.190](https://github.com/mctlhq/mctl-academy/compare/0.1.189...0.1.190) (2026-12-23)
 
 
