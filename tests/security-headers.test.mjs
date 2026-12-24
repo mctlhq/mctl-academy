@@ -15,6 +15,11 @@ describe("Security header baseline (PLAN.md Track A, PR2b)", () => {
     assert.match(res.headers.get("content-security-policy"), /frame-ancestors 'none'/);
     assert.match(res.headers.get("content-security-policy"), /script-src 'self' https:\/\/stats\.mctl\.ai/);
     assert.match(res.headers.get("content-security-policy"), /connect-src 'self' https:\/\/stats\.mctl\.ai/);
+    // Cloudflare Web Analytics is injected at the proxy, not by this app.
+    // PRIVACY.md allows only the self-hosted counter, so the beacon host stays
+    // off script-src even though the browser then reports a CSP violation.
+    assert.ok(!res.headers.get("content-security-policy").includes("cloudflareinsights"));
+    assert.ok(!res.headers.get("content-security-policy").includes("static.cloudflareinsights.com"));
     assert.ok(!res.headers.get("content-security-policy").match(/img-src[^;]*stats\.mctl\.ai/));
     assert.ok(!res.headers.get("content-security-policy").match(/style-src[^;]*stats\.mctl\.ai/));
     assert.ok(!res.headers.get("content-security-policy").match(/default-src[^;]*stats\.mctl\.ai/));

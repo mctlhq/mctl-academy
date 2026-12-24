@@ -37,6 +37,7 @@ import {
   MCP_GLAMA_URL,
   MCP_GUIDE_DESCRIPTION,
   MCP_GUIDE_PATH,
+  MCP_GUIDE_SCOPE,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_NEVER,
@@ -346,6 +347,7 @@ function mcpGuidePage(now) {
     "### Hosts on the personal server",
     text(MCP_VERIFIED_RULE),
     ...hostEntries(MCP_PERSONAL_HOSTS, "/mcp/me", 4, now),
+    text(MCP_GUIDE_SCOPE),
     `${HOME_LINK} · ${link("Glama directory", MCP_GLAMA_URL)}`,
   ];
 }

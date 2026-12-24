@@ -6,6 +6,7 @@ import { calculateStudyStreak, getMistakeQuestionIds, progressVersion } from "..
 import { useCourseStore } from "../services/courseStore";
 import { questionIdsForCourse } from "../services/contentBundle";
 import { findCourse } from "../services/courseCatalog";
+import { courseScopedLocation, isCourseScopedRoute } from "../router/courseQuery";
 import UserNav from "./UserNav.vue";
 import type { UserProfile } from "../types/user";
 
@@ -58,7 +59,17 @@ async function onCourseChange(next: string) {
     setCourse(next);
     return;
   }
-  if (!setCourse(next)) revert();
+  const previous = currentCourseId.value;
+  if (!setCourse(next)) return revert();
+  // Keep a course-scoped URL shareable after the switcher changes the bank.
+  // Without this, a preserved ?course= would re-apply the old id on refresh.
+  if (isCourseScopedRoute(route) && route.query.course !== next) {
+    const failure = await router.replace({ query: { ...route.query, course: next }, hash: route.hash });
+    if (failure) {
+      if (previous) setCourse(previous);
+      revert();
+    }
+  }
 }
 // AppNav is not remounted on navigation (unlike the routed views), so its
 // mistake-count badge needs its own refresh trigger: every completed
@@ -168,14 +179,18 @@ onBeforeUnmount(() => {
 });
 router.afterEach(() => closeNav());
 
-const links = [
+const links = computed(() => [
   { to: "/", label: "Home" },
-  { to: "/practice", label: "Practice" },
-  { to: "/mock", label: "Mock exam" },
-  { to: "/mistakes", label: "Mistakes", isMistakes: true },
-  { to: "/dashboard", label: "Progress" },
+  { to: courseScopedLocation("/practice", currentCourseId.value), label: "Practice" },
+  { to: courseScopedLocation("/mock", currentCourseId.value), label: "Mock exam" },
+  { to: courseScopedLocation("/mistakes", currentCourseId.value), label: "Mistakes", isMistakes: true },
+  { to: courseScopedLocation("/dashboard", currentCourseId.value), label: "Progress" },
   { to: "/mcp-guide", label: "Connect via MCP" },
-];
+]);
+const mistakesScopeLabel = computed(() => {
+  const title = currentCourse.value?.title;
+  return title ? `Mistakes in ${title}` : "Mistakes in the selected course";
+});
 </script>
 
 <template>
@@ -251,10 +266,11 @@ const links = [
       <nav id="site-nav" class="mctl-site-nav" aria-label="Main">
         <RouterLink
           v-for="link in links"
-          :key="link.to"
+          :key="link.label"
           :to="link.to"
           class="app-nav-link"
-          :aria-label="link.isMistakes ? `Mistakes, ${mistakeCount} to review` : link.label"
+          :aria-label="link.isMistakes ? `${mistakesScopeLabel}, ${mistakeCount} to review` : link.label"
+          :title="link.isMistakes ? `${mistakesScopeLabel}. Count is for the selected course.` : undefined"
         >
           <span>{{ link.label }}</span>
           <span

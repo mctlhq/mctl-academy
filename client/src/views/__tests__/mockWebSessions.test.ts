@@ -76,7 +76,7 @@ describe("which mock", () => {
     mountView(false);
     await flushPromises();
     expect($("mock-start").exists()).toBe(true);
-    expect(wrapper!.text()).toContain("A repeat mock exam may include questions you have already seen");
+    expect(wrapper!.text()).toContain("Practice is open now");
     expect(wrapper!.text()).not.toContain("resumes on any device");
     expect(optionReads()).toBe(0);
     expect(sessionCalls()).toBe(0);
@@ -86,7 +86,7 @@ describe("which mock", () => {
     options = () => Response.json({ zitadel: null });
     mountView(true);
     await vi.waitFor(() => expect($("mock-start").exists()).toBe(true));
-    expect(wrapper!.text()).toContain("A repeat mock exam may include questions you have already seen");
+    expect(wrapper!.text()).toContain("Practice is open now");
     expect(wrapper!.text()).not.toContain("resumes on any device");
     expect(optionReads()).toBe(1);
     expect(sessionCalls()).toBe(0);
@@ -173,7 +173,7 @@ describe("a read of the capability that cannot be trusted is an error with a ret
     options = () => Promise.reject(new TypeError("Failed to fetch"));
     mountView(true);
     await vi.waitFor(() => expect($("mock-start").exists()).toBe(true));
-    expect(wrapper!.text()).toContain("A repeat mock exam may include questions you have already seen");
+    expect(wrapper!.text()).toContain("Practice is open now");
     expect(wrapper!.text()).not.toContain("resumes on any device");
     expect(sessionCalls()).toBe(0);
   });

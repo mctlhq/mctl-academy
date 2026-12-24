@@ -186,6 +186,12 @@ describe("the start screen: availability from the server", () => {
     expect(wrapper!.text()).toContain("Second domain: 1 available, 4 needed");
     expect(wrapper!.text()).not.toContain("First domain: ");
     expect(wrapper!.find('a[href="/practice"]').exists()).toBe(true);
+    expect(wrapper!.text()).not.toMatch(/A timed run with this course's question mix/);
+    expect($("mock-unavailable-lede").exists()).toBe(true);
+    expect(wrapper!.text()).toContain("Target questions per domain");
+    expect($("mock-target-note").exists()).toBe(true);
+    expect(wrapper!.text()).not.toContain("How the mock exam works");
+    expect($("bank-size").exists()).toBe(false);
   });
 
   it("a failed read of the availability is an error with a retry: never 'not available', never a start button", async () => {

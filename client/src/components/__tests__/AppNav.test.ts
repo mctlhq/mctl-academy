@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe, test, expect, beforeEach, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, watch } from "vue";
 import { RouterView } from "vue-router";
@@ -82,7 +82,10 @@ describe("AppNav component", () => {
     const badge = wrapper.get('[data-testid="mistake-badge"]');
     expect(badge.text()).toBe("0");
     expect(badge.classes()).toContain("mistake-badge-empty");
-    expect(wrapper.get('a[href="/mistakes"]').attributes("aria-label")).toBe("Mistakes, 0 to review");
+    const mistakes = wrapper.get('[data-testid="mistake-badge"]').element.closest("a");
+    expect(mistakes?.getAttribute("href")).toMatch(/^\/mistakes\?course=/);
+    expect(mistakes?.getAttribute("aria-label")).toMatch(/^Mistakes in .+, 0 to review$/);
+    expect(mistakes?.getAttribute("title")).toMatch(/Count is for the selected course/);
   });
 
   test("puts the course in the section bar, with the full title available", async () => {
@@ -197,6 +200,7 @@ describe("AppNav component", () => {
     beforeEach(() => {
       // The store is a module singleton: start every case from a known course.
       useCourseStore().setCourse(firstCourse.id);
+      vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     });
 
     async function mountAt(path: string) {
@@ -219,6 +223,7 @@ describe("AppNav component", () => {
       await wrapper.get('[data-testid="course-select"]').setValue(secondCourse.id);
       await flushPromises();
       expect(router.currentRoute.value.path).toBe("/practice");
+      expect(router.currentRoute.value.query.course).toBe(secondCourse.id);
       expect(useCourseStore().currentCourseId.value).toBe(secondCourse.id);
     });
 

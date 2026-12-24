@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { MButton } from "@mctlhq/ui";
-import { MCP_ME_URL, MCP_PERSONAL_TOOL, MCP_TOOLS, MCP_URL } from "../seo/mcpGuide.mjs";
+import { MCP_CONNECT_LEAD, MCP_ME_URL, MCP_PERSONAL_TOOL, MCP_TOOLS, MCP_URL } from "../seo/mcpGuide.mjs";
 import {
   loadMcpStatus,
   mcpAvailability,
@@ -27,7 +27,7 @@ const endpoints = computed(() => [
   {
     key: "personal",
     label: "Personal · sign in with OAuth",
-    hint: "Courses plus your own saved progress.",
+    hint: "Courses, saved progress, and practice sessions.",
     url: MCP_ME_URL,
     testid: "mcp-me-url",
     state: mcpPersonalAvailability.value,
@@ -60,8 +60,7 @@ const toolNames = [...MCP_TOOLS.map((t) => t.name), MCP_PERSONAL_TOOL.name];
     <p class="mcp-marker mx-label">MCP · AI assistants</p>
     <h2 class="mcp-title">Connect your AI assistant</h2>
     <p class="mcp-lead">
-      Ask ChatGPT, Claude or Cursor about the courses, or about your own progress. Read-only; practice and
-      mock exams stay on this site.
+      {{ MCP_CONNECT_LEAD }}
     </p>
     <div v-for="e in endpoints" :key="e.key" class="mcp-endpoint" :data-endpoint="e.key">
       <div class="mcp-endpoint-head">

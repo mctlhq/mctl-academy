@@ -24,8 +24,9 @@ const mockReady = computed(
 );
 const titleId = computed(() => `course-card-${props.course.id}`);
 // Practice goes through the router's ?course= deep link, which selects the
-// course (only when it is available) and strips the parameter, so a card for
-// a course other than the selected one opens that course's bank.
+// course (only when it is available) and keeps the parameter, so a card for
+// a course other than the selected one opens that course's bank and the URL
+// stays shareable.
 const practicePath = computed(() => `/practice?course=${encodeURIComponent(props.course.id)}`);
 const coursePath = computed(() => `/courses/${encodeURIComponent(props.course.id)}`);
 </script>
