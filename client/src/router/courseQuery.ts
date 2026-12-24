@@ -10,11 +10,17 @@ export function queryCourseId(query: LocationQuery): string | null {
 }
 
 export function isCourseScopedRoute(route: { name?: unknown; path?: string } | unknown): boolean {
-  if (typeof route === "string") return COURSE_SCOPED_ROUTE_NAMES.has(route);
+  if (typeof route === "string") {
+    return COURSE_SCOPED_ROUTE_NAMES.has(route) || COURSE_SCOPED_PATHS.has(route);
+  }
   if (!route || typeof route !== "object") return false;
   const { name, path } = route as { name?: unknown; path?: string };
   if (typeof name === "string" && COURSE_SCOPED_ROUTE_NAMES.has(name)) return true;
   return typeof path === "string" && COURSE_SCOPED_PATHS.has(path);
+}
+
+export function isCourseScopedPath(path: string): boolean {
+  return COURSE_SCOPED_PATHS.has(path);
 }
 
 /**

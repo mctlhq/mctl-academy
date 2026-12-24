@@ -65,6 +65,20 @@ describe("router", () => {
     }
   });
 
+  it("applies ?course= on Home and then drops it so a later switch is not reverted", async () => {
+    resetCourseStore();
+    const { currentCourseId, setCourse } = useCourseStore();
+
+    await router.push("/?course=ai-leader");
+    expect(currentCourseId.value).toBe("ai-leader");
+    expect(router.currentRoute.value.path).toBe("/");
+    expect(router.currentRoute.value.query.course).toBeUndefined();
+
+    setCourse("agentic-ai-builder");
+    expect(currentCourseId.value).toBe("agentic-ai-builder");
+    expect(router.currentRoute.value.query.course).toBeUndefined();
+  });
+
   it("strips unavailable ?course= query param without switching course", async () => {
     resetCourseStore();
     const { currentCourseId } = useCourseStore();

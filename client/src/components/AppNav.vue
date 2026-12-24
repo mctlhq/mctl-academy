@@ -62,8 +62,9 @@ async function onCourseChange(next: string) {
   const previous = currentCourseId.value;
   if (!setCourse(next)) return revert();
   // Keep a course-scoped URL shareable after the switcher changes the bank.
-  // Without this, a preserved ?course= would re-apply the old id on refresh.
-  if (isCourseScopedRoute(route) && route.query.course !== next) {
+  // Also rewrite ?course= if it is still on the current URL, so a refresh
+  // cannot restore the previous course.
+  if ((isCourseScopedRoute(route) || route.query.course) && route.query.course !== next) {
     const failure = await router.replace({ query: { ...route.query, course: next }, hash: route.hash });
     if (failure) {
       if (previous) setCourse(previous);
