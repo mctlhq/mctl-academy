@@ -164,47 +164,6 @@
     ]
   },
   {
-    "id": "q-0f3d9a7c2b56",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-1",
-    "objective": "domain-1/model-catalog",
-    "stem": "On `GET /v1/models`, what is the documented default value of the `verbose` query parameter?",
-    "objectiveTitle": "Listing models, model flavors, and deprecation notices",
-    "sources": [
-      {
-        "title": "List models API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md",
-        "excerpt": "type: boolean default: false title: Verbose"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`false`",
-        "correct": true,
-        "explanation": "The `verbose` parameter's schema sets its type to boolean with a default of `false`."
-      },
-      {
-        "id": "b",
-        "text": "`true`",
-        "correct": false,
-        "explanation": "`true` is the opposite of the documented default; a caller must explicitly set it to get the extended fields."
-      },
-      {
-        "id": "c",
-        "text": "`1`",
-        "correct": false,
-        "explanation": "`1` is the documented default for the Chat Completions `n` parameter, not for `verbose` on the models endpoint."
-      },
-      {
-        "id": "d",
-        "text": "`auto`",
-        "correct": false,
-        "explanation": "`auto` is the documented default for `service_tier`, a different parameter entirely."
-      }
-    ]
-  },
-  {
     "id": "q-10d7a4c2e958",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -324,62 +283,6 @@
         "text": "AdamW requires mixed precision (fp16/bf16) to be enabled, which increases activation memory",
         "correct": false,
         "explanation": "Mixed precision is a separate, optional setting for multi-GPU training; AdamW does not require it."
-      }
-    ]
-  },
-  {
-    "id": "q-1a5d8c4b3f97",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-long-run-reliability",
-    "stem": "A platform team running a multi-day training job on a Soperator cluster gets a maintenance notice for the underlying VMs, with a due date that falls before the job is expected to finish. They cannot stop the job early. What should they do to keep it running as long as possible without risking the instability an overdue maintenance causes?",
-    "objectiveTitle": "Keeping multi-day training and always-on inference healthy",
-    "sources": [
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "If you need to keep your VMs running, [contact the support team](https://console.nebius.com/support/create-ticket) to request rescheduling maintenance of the affected VMs."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "The Compute service performs maintenance for all virtual machines, including nodes of [Managed Service for Kubernetes®](https://docs.nebius.com/kubernetes/index.md) clusters and [Soperator](https://docs.nebius.com/slurm-soperator/overview/why-slurm-soperator.md) clusters."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "Delayed maintenance may cause VM instability."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Contact support to request that the maintenance be rescheduled, since Compute lets owners postpone a VM's maintenance date through a support request",
-        "correct": true,
-        "explanation": "Correct. The guide says that if you need to keep your VMs running, you can contact the support team to request rescheduling the maintenance."
-      },
-      {
-        "id": "b",
-        "text": "Ignore the maintenance notice and keep the Soperator cluster's VMs running past the due date, since Compute's maintenance process excludes Soperator cluster nodes",
-        "correct": false,
-        "explanation": "Maintenance does apply to Soperator cluster nodes. Soperator handles it by draining and re-creating a node, but jobs still running at the deadline can be interrupted."
-      },
-      {
-        "id": "c",
-        "text": "Request one reschedule of the maintenance that postpones it indefinitely, since Compute lets owners push back a VM's maintenance date for as long as a workload needs",
-        "correct": false,
-        "explanation": "The guide caps a reschedule request at up to two times, each postponing the date by up to seven days, so a single request cannot postpone maintenance indefinitely."
-      },
-      {
-        "id": "d",
-        "text": "Wait for Compute to automatically stop the VMs on the due date, since an automatic stop performs the maintenance without affecting the workload's stability",
-        "correct": false,
-        "explanation": "The guide warns that delayed maintenance performed by an automatic stop may cause VM instability, the opposite of an outcome with no effect on stability."
       }
     ]
   },
@@ -672,52 +575,6 @@
         "text": "A Serverless AI endpoint's container exiting with an error, since restart policies recover endpoint containers the same way they recover job containers.",
         "correct": false,
         "explanation": "The documentation says automatic restarts aren't available for Serverless AI endpoints at all, so this scenario isn't a restart-policy case to begin with."
-      }
-    ]
-  },
-  {
-    "id": "q-2b7f84ac5d19",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-1",
-    "objective": "domain-1/ie-compliance-residency",
-    "stem": "A compliance team stores a regulated dataset in an Object Storage bucket and wants to be able to recover an object after an ordinary accidental deletion. Assume that no lifecycle rule or later manual action has permanently removed its earlier versions. What must the infrastructure engineer have configured before the deletion happens?",
-    "objectiveTitle": "Choosing regions, deleting and exporting data, and auditing actions",
-    "sources": [
-      {
-        "title": "Data deletion in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/overview/data-deletion.md",
-        "excerpt": "Deleted objects cannot be restored unless [bucket versioning](https://docs.nebius.com/object-storage/buckets/versioning.md) is enabled."
-      },
-      {
-        "title": "How to manage object versioning in a bucket",
-        "url": "https://docs.nebius.com/object-storage/buckets/versioning.md",
-        "excerpt": "Versioning helps protect data from accidental deletion, overwriting or application errors and allows you to restore previous versions of objects."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Bucket versioning, since a deleted object cannot be restored unless it is enabled on the bucket",
-        "correct": true,
-        "explanation": "Correct. Deleted objects cannot be restored unless bucket versioning is enabled, and versioning allows previous versions of objects to be restored while those versions are still retained."
-      },
-      {
-        "id": "b",
-        "text": "A Compute disk snapshot of the volume backing the bucket, since disk snapshots preserve data after it is deleted",
-        "correct": false,
-        "explanation": "The documented condition for restoring a deleted object is bucket versioning; a Compute disk snapshot does not meet it for objects in an Object Storage bucket."
-      },
-      {
-        "id": "c",
-        "text": "Audit Logs export of bucket events to Object Storage, since the exported events retain the full content of every deleted object",
-        "correct": false,
-        "explanation": "Exported event records do not meet the documented condition for restoring a deleted object, which is bucket versioning."
-      },
-      {
-        "id": "d",
-        "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
-        "correct": false,
-        "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
       }
     ]
   },
@@ -1904,47 +1761,6 @@
     ]
   },
   {
-    "id": "q-5e8a2c91f06d",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/retrieval-pipelines",
-    "stem": "In a `/v1/rerank` response, which field tells a retrieval pipeline how well each candidate document matches the query?",
-    "objectiveTitle": "Composing retrieval-augmented pipelines",
-    "sources": [
-      {
-        "title": "Reranking API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md",
-        "excerpt": "Relevance score of the document"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`relevance_score`",
-        "correct": true,
-        "explanation": "The RerankResult schema documents `relevance_score` as the relevance score of the document, which is what a pipeline uses to rank candidates."
-      },
-      {
-        "id": "b",
-        "text": "`total_tokens`",
-        "correct": false,
-        "explanation": "`total_tokens` is part of RerankUsage and reports token usage for the request, not how relevant a document is."
-      },
-      {
-        "id": "c",
-        "text": "`embedding`",
-        "correct": false,
-        "explanation": "`embedding` is a field of the Embedding object returned by the `/v1/embeddings` endpoint, not part of a rerank result."
-      },
-      {
-        "id": "d",
-        "text": "`owned_by`",
-        "correct": false,
-        "explanation": "`owned_by` is a field of the Model object returned by the List models endpoint, unrelated to reranking documents."
-      }
-    ]
-  },
-  {
     "id": "q-5e9b7a2c1046",
     "course_id": "ai-solutions-architect",
     "domain": "domain-4",
@@ -2105,62 +1921,6 @@
         "text": "The parquet files will be incomplete and the dataset won't load properly",
         "correct": true,
         "explanation": "Correct. The documentation states that without calling `finalize()`, the parquet files will be incomplete and the dataset won't load properly, because `finalize()` closes the parquet writers and writes footer metadata."
-      }
-    ]
-  },
-  {
-    "id": "q-6b9e2f4a17c3",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/retrieval-pipelines",
-    "stem": "You are composing a retrieval pipeline. Candidate passages have already been retrieved from the corpus, and you now need them ordered by how relevant each one is to the user's query before the best few are passed to the model. Which documented API operation performs this ranking step?",
-    "objectiveTitle": "Composing retrieval-augmented pipelines",
-    "sources": [
-      {
-        "title": "Reranking API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md",
-        "excerpt": "Reranks documents based on their relevance to a query."
-      },
-      {
-        "title": "Embeddings API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-embeddings.md",
-        "excerpt": "Input text to embed, encoded as a string or array of tokens."
-      },
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "Creates a model response for the given chat conversation."
-      },
-      {
-        "title": "List models API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md",
-        "excerpt": "Lists the currently available models, and provides basic information about each one such as the owner and availability."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Create embeddings for the query and each candidate passage",
-        "correct": false,
-        "explanation": "The embeddings endpoint takes input text to embed and returns embedding vectors; it does not compare your documents against the query or return an ordering of them."
-      },
-      {
-        "id": "b",
-        "text": "Create a chat completion for the query",
-        "correct": false,
-        "explanation": "The chat completion endpoint creates a model response for the given chat conversation; generating an answer is a later pipeline stage than ranking the retrieved passages."
-      },
-      {
-        "id": "c",
-        "text": "Rerank the candidate documents against the query",
-        "correct": true,
-        "explanation": "The rerank operation reranks documents based on their relevance to a query; each result carries the document's index and a relevance score, so the pipeline can keep the most relevant passages."
-      },
-      {
-        "id": "d",
-        "text": "List the currently available models",
-        "correct": false,
-        "explanation": "The List models operation lists the currently available models and basic information such as the owner and availability; it takes no documents and returns no ranking."
       }
     ]
   },
@@ -2426,47 +2186,6 @@
     ]
   },
   {
-    "id": "q-7b2d9f4a1c63",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/embeddings-and-rerank",
-    "stem": "According to the Embeddings API reference, which fields are required in a POST /v1/embeddings request body?",
-    "objectiveTitle": "Embeddings and reranking for retrieval",
-    "sources": [
-      {
-        "title": "Embeddings API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-embeddings.md",
-        "excerpt": "required: - model - input"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "model and input",
-        "correct": true,
-        "explanation": "Correct. The EmbeddingRequest schema lists its required fields: \"required: - model - input\"."
-      },
-      {
-        "id": "b",
-        "text": "model and encoding_format",
-        "correct": false,
-        "explanation": "encoding_format is optional, with a documented default of float; it is not part of the required list."
-      },
-      {
-        "id": "c",
-        "text": "model and dimensions",
-        "correct": false,
-        "explanation": "dimensions is optional; the schema allows it to be an integer or null and does not list it as required."
-      },
-      {
-        "id": "d",
-        "text": "input and user",
-        "correct": false,
-        "explanation": "model is required but omitted here, and user is an optional identifier for your end-user rather than a required field."
-      }
-    ]
-  },
-  {
     "id": "q-7d1f4a9c2b65",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -2591,47 +2310,6 @@
         "text": "Charges only while the vLLM server is actively answering chat requests, with no charge for idle GPU time on the node",
         "correct": false,
         "explanation": "Managed Kubernetes node charges apply to the running nodes themselves, not only to the time the vLLM server is actively serving requests."
-      }
-    ]
-  },
-  {
-    "id": "q-7f1a93cd5e82",
-    "course_id": "ai-solutions-architect",
-    "domain": "domain-1",
-    "objective": "domain-1/sa-storage-architecture",
-    "stem": "An architecture team is designing storage for a training pipeline's checkpoints and model artifacts, and is deciding whether to expose an existing shared filesystem through Object Storage as a filesystem bucket, or create a regular Object Storage bucket for the same artifacts instead. What constraint should shape this decision before either bucket is created?",
-    "objectiveTitle": "Storage design for training data, checkpoints and model artifacts",
-    "sources": [
-      {
-        "title": "How to manage filesystem buckets",
-        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
-        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The bucket's type must be chosen at creation, since a bucket cannot be changed from regular to filesystem or from filesystem to regular afterward.",
-        "correct": true,
-        "explanation": "Correct. The documentation says that after you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular, so the choice has to match the storage needed from the start."
-      },
-      {
-        "id": "b",
-        "text": "Favor the filesystem bucket, since bucket policies grant it anonymous access the same way they do for a regular bucket.",
-        "correct": false,
-        "explanation": "The documentation says bucket policies cannot be used to grant anonymous access to a filesystem bucket, so this is not a capability the two bucket types share."
-      },
-      {
-        "id": "c",
-        "text": "Favor the filesystem bucket, since it supports delayed deletion and bucket restoration the same way a regular bucket does.",
-        "correct": false,
-        "explanation": "The documentation lists delayed deletion and bucket restoration as unsupported for filesystem buckets, so this protection is not available the way it is for a regular bucket."
-      },
-      {
-        "id": "d",
-        "text": "Favor either bucket type freely, since object integrity checksums are supported identically for filesystem and regular buckets.",
-        "correct": false,
-        "explanation": "The documentation lists object integrity checksums as a limitation of filesystem buckets, so the two types do not support this identically."
       }
     ]
   },
@@ -3409,47 +3087,6 @@
     ]
   },
   {
-    "id": "q-9e3c5a187db2",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/ie-storage-tiers",
-    "stem": "A platform team created a regular Object Storage bucket for a training dataset, and later wants that same bucket to also serve as the S3-compatible interface for a shared filesystem used by training VMs. What must they do, given the bucket already exists as a regular bucket?",
-    "objectiveTitle": "Picking storage tiers for datasets, checkpoints and scratch data",
-    "sources": [
-      {
-        "title": "How to manage filesystem buckets",
-        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
-        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Create a new filesystem bucket attached to the shared filesystem and migrate the dataset into it, since an existing bucket's type cannot be changed from regular to filesystem",
-        "correct": true,
-        "explanation": "Correct. The guide states that after you create a bucket, you cannot change its type from regular to filesystem or back, so a new filesystem bucket is required."
-      },
-      {
-        "id": "b",
-        "text": "Run a bucket update operation that points the existing bucket at the shared filesystem, since Object Storage's bucket update operation can change an existing bucket's type",
-        "correct": false,
-        "explanation": "The guide's update operation changes a filesystem bucket's ownership, permission and logging settings; it is not a way to turn a regular bucket into a filesystem bucket."
-      },
-      {
-        "id": "c",
-        "text": "Enable the filesystem interface in the existing bucket's advanced settings, since any regular bucket can be switched to a filesystem interface there",
-        "correct": false,
-        "explanation": "The guide creates a filesystem bucket as such; an existing bucket's type cannot be changed, so no setting switches a regular bucket over."
-      },
-      {
-        "id": "d",
-        "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
-        "correct": false,
-        "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
-      }
-    ]
-  },
-  {
     "id": "q-9f14b6ac3d82",
     "course_id": "agentic-web-search",
     "domain": "domain-1",
@@ -3675,52 +3312,6 @@
     ]
   },
   {
-    "id": "q-a51f8c3e07d2",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-4",
-    "objective": "domain-4/billing-and-consumption",
-    "stem": "With a bank card as the payment method, when is the card automatically charged?",
-    "objectiveTitle": "Billing, consumption, and cost controls",
-    "sources": [
-      {
-        "title": "Billing and consumption",
-        "url": "https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md",
-        "excerpt": "At the start of the month, if your balance is negative"
-      },
-      {
-        "title": "Billing and consumption",
-        "url": "https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md",
-        "excerpt": "When the configured billing threshold is reached"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "At the start of the month if the balance is negative, or when the configured billing threshold is reached",
-        "correct": true,
-        "explanation": "The automatic charging section lists exactly these two cases; the charge amount brings the balance back to zero."
-      },
-      {
-        "id": "b",
-        "text": "Only at the start of every month, regardless of balance",
-        "correct": false,
-        "explanation": "A month-start charge applies when the balance is negative; a threshold-triggered charge can happen at any point in the month."
-      },
-      {
-        "id": "c",
-        "text": "Whenever the balance falls below the trial credit amount",
-        "correct": false,
-        "explanation": "Trial credit is a sign-up bonus with its own 30-day validity; it is not the trigger for automatic charging."
-      },
-      {
-        "id": "d",
-        "text": "Only when a promo code is applied to the account",
-        "correct": false,
-        "explanation": "Promo codes add free credits to the balance; they are not an automatic charging trigger."
-      }
-    ]
-  },
-  {
     "id": "q-a6f3d8c1e975",
     "course_id": "physical-ai",
     "domain": "domain-1",
@@ -3881,47 +3472,6 @@
         "text": "By selecting a deployment region",
         "correct": false,
         "explanation": "region chooses where the deployment runs; it has no role in authenticating a request."
-      }
-    ]
-  },
-  {
-    "id": "q-a94f1d2b7c3e",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/retrieval-pipelines",
-    "stem": "Which `/v1/embeddings` request parameter lets you request a specific embedding vector size from the model, for use in a retrieval pipeline's vector index?",
-    "objectiveTitle": "Composing retrieval-augmented pipelines",
-    "sources": [
-      {
-        "title": "Embeddings API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-embeddings.md",
-        "excerpt": "The dimensions to use for the request."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`dimensions`",
-        "correct": true,
-        "explanation": "The Embeddings API reference describes `dimensions` as the dimensions to use for the request, letting you choose the returned vector size."
-      },
-      {
-        "id": "b",
-        "text": "`encoding_format`",
-        "correct": false,
-        "explanation": "`encoding_format` controls whether the returned vector is encoded as float or base64; it does not change the vector's size."
-      },
-      {
-        "id": "c",
-        "text": "`service_tier`",
-        "correct": false,
-        "explanation": "`service_tier` selects the priority tier for the request (such as `auto` or `flex`); it has no effect on embedding dimensions."
-      },
-      {
-        "id": "d",
-        "text": "`model`",
-        "correct": false,
-        "explanation": "`model` selects which embedding model to call; requesting a vector size is a separate, dedicated parameter."
       }
     ]
   },
@@ -4183,57 +3733,6 @@
         "text": "In a public repository's README so teammates can find it easily",
         "correct": false,
         "explanation": "Committing a key to a public repository is the leak scenario the guidance treats as an emergency, not a storage recommendation."
-      }
-    ]
-  },
-  {
-    "id": "q-b58e3f9a2c71",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-4",
-    "objective": "domain-4/observability",
-    "stem": "In a Chat Completions response, what is the documented purpose of the `system_fingerprint` field?",
-    "objectiveTitle": "Inference observability and integrations",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "This fingerprint represents the backend configuration that the model runs with."
-      },
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "Can be used in conjunction with the `seed` request parameter to understand when backend changes have been made that might impact determinism."
-      },
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "A unique identifier representing your end-user, which can help us to monitor and detect abuse."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "It represents the backend configuration, so it can be used with the `seed` parameter to detect changes that might affect determinism",
-        "correct": true,
-        "explanation": "The reference says this fingerprint represents the backend configuration the model runs with, used with `seed` to understand when backend changes might impact determinism."
-      },
-      {
-        "id": "b",
-        "text": "It reports how many GPU replicas are currently serving the endpoint",
-        "correct": false,
-        "explanation": "Replica counts are a capacity concept covered elsewhere; the chat completion schema does not describe `system_fingerprint` this way."
-      },
-      {
-        "id": "c",
-        "text": "It uniquely identifies the end user who made the request",
-        "correct": false,
-        "explanation": "That is the documented purpose of the separate `user` parameter, not `system_fingerprint`."
-      },
-      {
-        "id": "d",
-        "text": "It reports the cumulative prompt and completion token counts",
-        "correct": false,
-        "explanation": "That is the documented purpose of the `usage` object, not `system_fingerprint`."
       }
     ]
   },
@@ -4735,103 +4234,6 @@
     ]
   },
   {
-    "id": "q-c56f1a9d4e82",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/embeddings-and-rerank",
-    "stem": "According to the Reranking API reference, which fields are required in a POST /v1/rerank request body?",
-    "objectiveTitle": "Embeddings and reranking for retrieval",
-    "sources": [
-      {
-        "title": "Reranking API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md",
-        "excerpt": "required: - model - query - documents"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "model, query, and documents",
-        "correct": true,
-        "explanation": "Correct. The RerankRequest schema lists its required fields: \"required: - model - query - documents\"."
-      },
-      {
-        "id": "b",
-        "text": "model, documents, and user",
-        "correct": false,
-        "explanation": "user is documented as an optional identifier for your end-user; it is not part of the required list."
-      },
-      {
-        "id": "c",
-        "text": "model, query, and service_tier",
-        "correct": false,
-        "explanation": "service_tier is optional, defaulting to auto; it is not part of the required list."
-      },
-      {
-        "id": "d",
-        "text": "query, documents, and user",
-        "correct": false,
-        "explanation": "model is required but omitted here, and user is an optional identifier rather than a required field."
-      }
-    ]
-  },
-  {
-    "id": "q-c62e9f3a518d",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-cross-cloud-data",
-    "stem": "A platform team sets up a Nebius AI Cloud data transfer to move a dataset in from an external S3-compatible store, and that external provider enforces its own request-rate limit on incoming traffic. What should the team configure on the transfer to stay under the source provider's limit?",
-    "objectiveTitle": "Moving and integrating data between clouds and on-premises systems",
-    "sources": [
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "Your source provider imposes rate or bandwidth restrictions."
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "Every data transfer has limits for request rate and bandwidth."
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "If you don't set the limits or set them to zero, the default values apply"
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "The request rate and bandwidth cannot be unlimited, but you can set high values for them"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Lower the transfer's request rate limit to the source provider's enforced rate, since request rate and bandwidth limits are configurable when a transfer is created or modified",
-        "correct": true,
-        "explanation": "Correct. The guide lists a source provider's rate or bandwidth restriction as exactly the case these configurable limits are useful for."
-      },
-      {
-        "id": "b",
-        "text": "No request rate limit on the transfer, since leaving the limit unset removes any cap on how many requests the transfer sends",
-        "correct": false,
-        "explanation": "The guide states that if the limits are left unset or set to zero, the default values apply instead of removing the cap."
-      },
-      {
-        "id": "c",
-        "text": "The transfer's bandwidth limit instead, since bandwidth and request rate share one configurable limit on a data transfer",
-        "correct": false,
-        "explanation": "The guide describes request rate and bandwidth as two separate limits on a transfer, each set independently, not one shared value."
-      },
-      {
-        "id": "d",
-        "text": "The transfer's request rate limit set as high as it will go, since a data transfer's request rate and bandwidth limits can both be made unlimited for a demanding source that needs maximum throughput",
-        "correct": false,
-        "explanation": "The guide states that the request rate and bandwidth cannot be unlimited, though you can set high values for them."
-      }
-    ]
-  },
-  {
     "id": "q-c6a4f1d93b72",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -5125,93 +4527,6 @@
         "text": "Client session name",
         "correct": false,
         "explanation": "Wrong. The documentation describes a client session name as client-side workflow state, such as the CLI's selected image and history, not a mutable pointer to an image."
-      }
-    ]
-  },
-  {
-    "id": "q-cc01a1b2c3d4",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/chat-completions",
-    "stem": "When `stream` is enabled in a Chat Completions request, how does Token Factory deliver the partial message deltas?",
-    "objectiveTitle": "Chat completions: parameters, streaming, and responses",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "Tokens will be sent as data-only [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events#Event_stream_format)"
-      },
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "as they become available, with the stream terminated by a `data: [DONE]` message."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "As data-only server-sent events, with the stream terminated by a `data: [DONE]` message",
-        "correct": true,
-        "explanation": "The `stream` parameter is documented to send tokens as data-only server-sent events as they become available, and the stream ends with `data: [DONE]`."
-      },
-      {
-        "id": "b",
-        "text": "As binary WebSocket frames on a persistent socket",
-        "correct": false,
-        "explanation": "The Chat Completions API streams over HTTP server-sent events; the documentation does not describe a WebSocket transport."
-      },
-      {
-        "id": "c",
-        "text": "As a multipart/form-data response with one part per token",
-        "correct": false,
-        "explanation": "Multipart encoding is not used for streaming completions; the documented format is server-sent events."
-      },
-      {
-        "id": "d",
-        "text": "As a single JSON array returned only after generation finishes",
-        "correct": false,
-        "explanation": "Waiting for the whole array would defeat streaming; deltas are sent as they become available."
-      }
-    ]
-  },
-  {
-    "id": "q-cc02b2c3d4e5",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/chat-completions",
-    "stem": "According to the Chat Completions API reference, what effect does a low `temperature` value such as 0.2 have on sampling?",
-    "objectiveTitle": "Chat completions: parameters, streaming, and responses",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The output becomes more random across the vocabulary",
-        "correct": false,
-        "explanation": "The reference attributes more random output to higher values such as 0.8, not to low values."
-      },
-      {
-        "id": "b",
-        "text": "The output becomes more focused and deterministic than at higher values",
-        "correct": true,
-        "explanation": "The reference states that lower values like 0.2 make the output more focused and deterministic, while higher values like 0.8 make it more random."
-      },
-      {
-        "id": "c",
-        "text": "Nucleus sampling via `top_p` is disabled automatically",
-        "correct": false,
-        "explanation": "`top_p` is a separate parameter; the reference only recommends altering one of the two, it does not say one disables the other."
-      },
-      {
-        "id": "d",
-        "text": "Every repeated request is guaranteed to return byte-identical text",
-        "correct": false,
-        "explanation": "The reference describes the output as more focused and deterministic; it does not promise identical output across requests."
       }
     ]
   },
@@ -6000,93 +5315,6 @@
     ]
   },
   {
-    "id": "q-co40c9898d9e",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/security-policies",
-    "stem": "Your organization's IdP has rotated the signing certificate used for single sign-on. What does the federation configuration in Nebius AI Cloud let you do about it?",
-    "objectiveTitle": "Enforcing security policies and single sign-on",
-    "sources": [
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates."
-      },
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "A federation cannot function correctly without at least one valid certificate."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Nothing; the federation must be deleted and created again",
-        "correct": false,
-        "explanation": "Certificates are managed on an existing federation, so a rebuild is not required. Deleting a federation cannot even be reversed, so it would be the destructive option."
-      },
-      {
-        "id": "b",
-        "text": "Only deactivate the federation until the IdP is rolled back",
-        "correct": false,
-        "explanation": "Deactivation is available, but while a federation is inactive its users cannot sign in until it is reactivated; it is not the mechanism for handling a rotated certificate."
-      },
-      {
-        "id": "c",
-        "text": "Rotate it automatically, since certificates are synced from the IdP",
-        "correct": false,
-        "explanation": "Certificates are uploaded and managed deliberately rather than synchronized on their own; the page describes uploading or deleting attached certificates, not automatic rotation."
-      },
-      {
-        "id": "d",
-        "text": "Upload the new certificate and delete the old one on the existing federation",
-        "correct": true,
-        "explanation": "Correct. You can upload or delete attached certificates as part of managing a federation, so the rotated certificate replaces the old one in place."
-      }
-    ]
-  },
-  {
-    "id": "q-co427b99b29e",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/security-policies",
-    "stem": "You are preparing to create a federation and want to gather everything needed beforehand. What must you obtain from the identity provider?",
-    "objectiveTitle": "Enforcing security policies and single sign-on",
-    "sources": [
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate)"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A service account access key issued by the identity provider",
-        "correct": false,
-        "explanation": "Access keys authenticate service accounts against AWS-compatible APIs; they are unrelated to configuring an IdP."
-      },
-      {
-        "id": "b",
-        "text": "The private signing key used by the identity provider",
-        "correct": false,
-        "explanation": "A private key is never handed over; the federation is configured with the public certificate instead."
-      },
-      {
-        "id": "c",
-        "text": "The SAML application metadata: login URL, identifier and certificate",
-        "correct": true,
-        "explanation": "Correct. These are the values the federation is built from, obtained through the IdP admin portal."
-      },
-      {
-        "id": "d",
-        "text": "A list of every user account that should be allowed to sign in",
-        "correct": false,
-        "explanation": "Users arrive through the federation itself; enumerating them up front is not part of creating it."
-      }
-    ]
-  },
-  {
     "id": "q-co43c175d040",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-3",
@@ -6411,134 +5639,6 @@
         "text": "Compute quota is only consulted when a node group uses a GPU cluster",
         "correct": false,
         "explanation": "The accounting does not depend on whether the node group is attached to a GPU cluster."
-      }
-    ]
-  },
-  {
-    "id": "q-co5387b84806",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "PyTorch on a multi-GPU VM fails with `system not yet initialized (error 802)`. Which cause should you investigate first?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The GPU quota for the project has been exhausted",
-        "correct": false,
-        "explanation": "A quota problem prevents creating machines; it does not surface as a CUDA initialization error on a running VM."
-      },
-      {
-        "id": "b",
-        "text": "The boot disk image lacks an NVIDIA driver",
-        "correct": false,
-        "explanation": "The error reports that the driver is present but CUDA failed to initialize."
-      },
-      {
-        "id": "c",
-        "text": "A security group is blocking traffic between the GPUs",
-        "correct": false,
-        "explanation": "GPU initialization on a single VM does not depend on VPC traffic filtering."
-      },
-      {
-        "id": "d",
-        "text": "The `nvidia-fabricmanager` service failed to initialize at VM startup",
-        "correct": true,
-        "explanation": "Correct. A race condition or timing issue can leave that service uninitialized, which breaks CUDA initialization."
-      }
-    ]
-  },
-  {
-    "id": "q-co546c4c3ecd",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "You have confirmed a CUDA initialization failure on a GPU VM. What is the documented range of remedies?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "You can resolve this issue by restarting the NVIDIA Fabric Manager service, the GPUs on the VM, or the entire VM."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Restart the NVIDIA Fabric Manager service, the GPUs, or the entire VM",
-        "correct": true,
-        "explanation": "Correct. These are the three documented remedies, in increasing order of disruption."
-      },
-      {
-        "id": "b",
-        "text": "Recreate the VM from a different boot disk image",
-        "correct": false,
-        "explanation": "The failure is not attributed to the image, and rebuilding is not the documented fix."
-      },
-      {
-        "id": "c",
-        "text": "Detach and reattach the local SSD disks holding the workload data",
-        "correct": false,
-        "explanation": "Storage attachment is unrelated to CUDA initialization."
-      },
-      {
-        "id": "d",
-        "text": "Move the VM into a different InfiniBand fabric",
-        "correct": false,
-        "explanation": "Fabric choice concerns cluster networking and cannot be changed for an existing resource anyway."
-      }
-    ]
-  },
-  {
-    "id": "q-co564ab8cfb2",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "An intermittent VM fault is happening right now, and Support will want diagnostic logs. What is the recommended practice?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "How to collect diagnostic logs from Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
-        "excerpt": "We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state"
-      },
-      {
-        "title": "How to collect diagnostic logs from Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
-        "excerpt": "than logs collected after the issue has been resolved."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Wait until the system is stable again, so the output is not distorted",
-        "correct": false,
-        "explanation": "The guide advises the opposite: logs collected after the issue has been resolved capture less information about the broken state."
-      },
-      {
-        "id": "b",
-        "text": "Wait for the recovery, then keep only the logs that postdate it, to avoid noise",
-        "correct": false,
-        "explanation": "Keeping only what follows the recovery discards the information about the broken state that the investigation needs."
-      },
-      {
-        "id": "c",
-        "text": "Collect the logs while the issue is still occurring, because they capture more about the broken state",
-        "correct": true,
-        "explanation": "Correct. The guide strongly recommends collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after it has been resolved."
-      },
-      {
-        "id": "d",
-        "text": "Collect no logs and reproduce the fault in a fresh VM instead",
-        "correct": false,
-        "explanation": "An intermittent fault may not reproduce, and doing this gives up the chance to capture the broken state that is present now."
       }
     ]
   },
@@ -6918,47 +6018,6 @@
         "text": "`max_depth`",
         "correct": false,
         "explanation": "max_depth controls how far from the base URL the crawler can explore; it does not filter by path pattern."
-      }
-    ]
-  },
-  {
-    "id": "q-d49a1e7f3c82",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-2",
-    "objective": "domain-2/chat-completions",
-    "stem": "If a Chat Completions request omits the `max_tokens` parameter, what does the API reference say the value defaults to?",
-    "objectiveTitle": "Chat completions: parameters, streaming, and responses",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "If omitted or set to null, defaults to 131072 tokens, or less when the prompt leaves less room in the context."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "131072 tokens, or less when the prompt leaves less room in the context",
-        "correct": true,
-        "explanation": "Correct. The reference states this default for an omitted or null `max_tokens`."
-      },
-      {
-        "id": "b",
-        "text": "8192 tokens, regardless of how long the prompt is",
-        "correct": false,
-        "explanation": "The reference does not give 8192 as the default for this parameter."
-      },
-      {
-        "id": "c",
-        "text": "Unlimited, ignoring the context length of the model",
-        "correct": false,
-        "explanation": "The reference gives a numeric default that also shrinks to fit the context."
-      },
-      {
-        "id": "d",
-        "text": "100 tokens",
-        "correct": false,
-        "explanation": "100 appears only as an example value of the parameter, not as its default."
       }
     ]
   },
@@ -9212,47 +8271,6 @@
         "text": "`extract_depth`, since it caps how thoroughly each page is extracted",
         "correct": false,
         "explanation": "extract_depth controls extraction thoroughness per page, not the total number of pages crawled."
-      }
-    ]
-  },
-  {
-    "id": "q-f8b25d7a3c64",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-fabric-incidents",
-    "stem": "While working through the documented CUDA initialization error remedies, an engineer finds that restarting the NVIDIA Fabric Manager service did not resolve the issue. The affected VM is a Managed Kubernetes node (its name starts with `mk8snodegroup`). What should the recovery procedure do next?",
-    "objectiveTitle": "Troubleshooting failing nodes, interconnect faults and stalled jobs",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Skip the GPU-restart step using `nvidia-smi -r` and proceed directly to restarting the whole VM",
-        "correct": true,
-        "explanation": "Correct. The guide explicitly says to skip the GPU-restart step for Managed Kubernetes nodes and proceed to the next step, which is restarting the VM."
-      },
-      {
-        "id": "b",
-        "text": "Run `sudo nvidia-smi -r` to restart the GPUs before restarting the VM, since that step precedes a VM restart for every affected VM",
-        "correct": false,
-        "explanation": "The guide calls out an exception: if the VM's name starts with `mk8snodegroup`, skip the GPU-restart step entirely rather than running it before the VM restart."
-      },
-      {
-        "id": "c",
-        "text": "Contact support immediately, since restarting the Fabric Manager service has already failed",
-        "correct": false,
-        "explanation": "Contacting support is the documented fallback after restarting the VM has also failed to resolve the issue, not before trying that step."
-      },
-      {
-        "id": "d",
-        "text": "Stop the `nebius_observability_agent` and `nvidia-dcgm.service` monitoring services and leave them stopped, since the node no longer needs monitoring",
-        "correct": false,
-        "explanation": "Stopping those monitoring services is part of the GPU-restart procedure, which is the very step this Kubernetes node should skip; they are otherwise meant to keep running."
       }
     ]
   },
@@ -11614,88 +10632,6 @@
     ]
   },
   {
-    "id": "q-ld597b79ce73",
-    "course_id": "ai-leader",
-    "domain": "domain-4",
-    "objective": "domain-4/cost-and-billing",
-    "stem": "What happens to an account when an automatic card charge fails?",
-    "objectiveTitle": "Token economics, consumption pricing, and cost controls",
-    "sources": [
-      {
-        "title": "Billing and consumption",
-        "url": "https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md",
-        "excerpt": "If a card charge fails, your account is **suspended**."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The account is suspended",
-        "correct": true,
-        "explanation": "Correct. A failed charge suspends the account, which is why the payment method must stay valid."
-      },
-      {
-        "id": "b",
-        "text": "Requests continue but are throttled to the free tier",
-        "correct": false,
-        "explanation": "No free-tier fallback is described."
-      },
-      {
-        "id": "c",
-        "text": "The balance is carried to the next month with a fee",
-        "correct": false,
-        "explanation": "Nothing describes deferring the balance in this way."
-      },
-      {
-        "id": "d",
-        "text": "Dedicated endpoints keep running while shared inference stops",
-        "correct": false,
-        "explanation": "The consequence applies to the account rather than to one product."
-      }
-    ]
-  },
-  {
-    "id": "q-ld6022d95b1b",
-    "course_id": "ai-leader",
-    "domain": "domain-4",
-    "objective": "domain-4/cost-and-billing",
-    "stem": "Under which conditions is a bank card charged automatically?",
-    "objectiveTitle": "Token economics, consumption pricing, and cost controls",
-    "sources": [
-      {
-        "title": "Billing and consumption",
-        "url": "https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md",
-        "excerpt": "At the start of the month, if your balance is negative"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Only when the customer manually tops up the balance",
-        "correct": false,
-        "explanation": "A manual top-up is an alternative to automatic charging, not a trigger for it."
-      },
-      {
-        "id": "b",
-        "text": "Only at the end of a billing period, in arrears",
-        "correct": false,
-        "explanation": "The balance is debited in real time, with charges triggered by the conditions below."
-      },
-      {
-        "id": "c",
-        "text": "At the start of the month if the balance is negative, or when the billing threshold is reached",
-        "correct": true,
-        "explanation": "Correct. Those are the two documented triggers, each charging enough to bring the balance back to zero."
-      },
-      {
-        "id": "d",
-        "text": "Whenever any request is made against a paid model",
-        "correct": false,
-        "explanation": "Charging is not per request; the balance is debited and settled on those triggers."
-      }
-    ]
-  },
-  {
     "id": "q-ob01d8e9f0a1",
     "course_id": "agentic-ai-builder",
     "domain": "domain-4",
@@ -11733,52 +10669,6 @@
         "text": "x-ratelimit-remaining-requests and x-ratelimit-remaining-tokens",
         "correct": true,
         "explanation": "Response headers x-ratelimit-remaining-requests and x-ratelimit-remaining-tokens track real-time quota headroom."
-      }
-    ]
-  },
-  {
-    "id": "q-ob02a9b0c1d2",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-4",
-    "objective": "domain-4/observability",
-    "stem": "Which token counts does the `usage` object of a Chat Completions response report?",
-    "objectiveTitle": "Inference observability and integrations",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "completion_tokens: type: integer title: Completion Tokens description: Number of tokens in the generated completion. prompt_tokens: type: integer title: Prompt Tokens"
-      },
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "total_tokens: type: integer title: Total Tokens description: Total number of tokens used in the request (prompt + completion)."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`prompt_tokens`, `completion_tokens`, and `total_tokens`",
-        "correct": true,
-        "explanation": "The Usage schema defines prompt tokens, completion tokens, and total tokens, where the total is prompt plus completion."
-      },
-      {
-        "id": "b",
-        "text": "`gpu_temperature_celsius` and `fan_speed_rpm`",
-        "correct": false,
-        "explanation": "Hardware telemetry is not part of the chat completion response."
-      },
-      {
-        "id": "c",
-        "text": "`disk_write_mbps` and `network_latency_ms`",
-        "correct": false,
-        "explanation": "Transport metrics are not reported in the usage object."
-      },
-      {
-        "id": "d",
-        "text": "`database_connections_active`",
-        "correct": false,
-        "explanation": "Database counters have nothing to do with inference usage."
       }
     ]
   },
@@ -12152,52 +11042,6 @@
     ]
   },
   {
-    "id": "q-pf06a4b5c6d7",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-1",
-    "objective": "domain-1/model-catalog",
-    "stem": "How can a developer retrieve the extended list of model parameters, such as `context_length`, programmatically?",
-    "objectiveTitle": "Listing models, model flavors, and deprecation notices",
-    "sources": [
-      {
-        "title": "Playground",
-        "url": "https://docs.tokenfactory.nebius.com/ai-models-inference/playground.md",
-        "excerpt": "send a request to the **List models** endpoint with the query parameter `verbose=true`."
-      },
-      {
-        "title": "List models API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/models/list-models.md",
-        "excerpt": "context_length: type: integer title: Context Length"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Call the List models endpoint (`GET /v1/models`) with the query parameter `verbose=true`",
-        "correct": true,
-        "explanation": "The UI page says to send a request to the List models endpoint with `verbose=true` for extended parameters; the API reference for `GET /v1/models` includes `context_length` in the model object."
-      },
-      {
-        "id": "b",
-        "text": "Query DNS TXT records for the endpoint host",
-        "correct": false,
-        "explanation": "DNS carries no model metadata."
-      },
-      {
-        "id": "c",
-        "text": "Inspect the git history of the SDK",
-        "correct": false,
-        "explanation": "The catalog is served by the API, not stored in SDK source."
-      },
-      {
-        "id": "d",
-        "text": "Email support before each request",
-        "correct": false,
-        "explanation": "Model listings are available programmatically."
-      }
-    ]
-  },
-  {
     "id": "q-pf07b5c6d7e8",
     "course_id": "agentic-ai-builder",
     "domain": "domain-1",
@@ -12327,47 +11171,6 @@
         "text": "The project's API keys are revoked",
         "correct": false,
         "explanation": "Deprecation concerns the model ID, not credentials."
-      }
-    ]
-  },
-  {
-    "id": "q-pf11f0a1b2c3",
-    "course_id": "agentic-ai-builder",
-    "domain": "domain-1",
-    "objective": "domain-1/playground",
-    "stem": "Which model parameter makes generated output more random at higher values and more focused at lower values?",
-    "objectiveTitle": "Using the UI and playground to compare models",
-    "sources": [
-      {
-        "title": "Chat completion API",
-        "url": "https://docs.tokenfactory.nebius.com/api-reference/inference/create-chat-completion.md",
-        "excerpt": "Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`temperature`",
-        "correct": true,
-        "explanation": "The API reference describes temperature between 0 and 2: higher values like 0.8 make output more random, lower values like 0.2 more focused and deterministic."
-      },
-      {
-        "id": "b",
-        "text": "TCP window size",
-        "correct": false,
-        "explanation": "A transport-layer setting with no effect on sampling."
-      },
-      {
-        "id": "c",
-        "text": "CPU core affinity",
-        "correct": false,
-        "explanation": "A process scheduling setting, not a model parameter."
-      },
-      {
-        "id": "d",
-        "text": "Display refresh rate",
-        "correct": false,
-        "explanation": "A display property, unrelated to generation."
       }
     ]
   },
