@@ -363,6 +363,7 @@ describe("T1: production code cannot reach the harness", () => {
         allowlist: { state: "missing", course: "x", entries: new Map() },
         consentRows: async () => [],
         gate: () => {},
+        outdated: () => false,
         log: () => {},
         ...(write ? { write } : {}),
       });

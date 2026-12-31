@@ -27,6 +27,7 @@ import {
   bootPilotAllowlist,
   createCandidateFilter,
   createContentGate,
+  outdatedReason,
   loadPilotAllowlist,
   openPracticeList,
 } from "./content-gate.mjs";
@@ -160,6 +161,11 @@ export function createPracticeFromEnv({
         }
         return /** @type {string[]} */ (scopes);
       });
+    },
+    outdated: (items) => {
+      const rt = runtime();
+      if (rt === undefined) throw new Error("practice tools: no session runtime");
+      return outdatedReason(rt.bank, items) !== null;
     },
     gate: (tx, ctx) => {
       const rt = runtime();

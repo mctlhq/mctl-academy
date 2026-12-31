@@ -938,6 +938,7 @@ test("the view's per-read check: each refusal throws its own code, never the doc
     allowlist: { state: "loaded", course: "course-one", entries: new Map([["q-000000000000", "sha256:x"]]) },
     consentRows: () => consented(),
     gate: () => {},
+    outdated: () => false,
     log: () => {},
     now: () => clock,
   });

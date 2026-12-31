@@ -64,6 +64,13 @@ export const CONTENT_TEMPLATES = Object.freeze({
  */
 export const NO_OPEN_SESSION_CONTENT =
   "No practice session is open. The learner can start one in the practice card.";
+/**
+ * The line of academy_get_session when the learner's open session no longer matches the bank and the card can start a
+ * new one. Without it the learner had a card with no way on, and the model had a refusal that named no cause (#1003).
+ */
+export const OUTDATED_SESSION_CONTENT =
+  "The unfinished practice session is out of date because the course questions changed. Starting practice in the " +
+  "practice card ends it and starts a new one.";
 /** The tools of the read phase. */
 export const PILOT_TOOLS = Object.freeze(
   /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */ (Object.keys(CONTENT_TEMPLATES)),
@@ -267,6 +274,8 @@ function targetsOf(body, served) {
  *   row of the pair, one array per row; throws when it cannot be read
  * @param {(tx: any, ctx: { session: any, items: any[], replayed: boolean }) => void} deps.gate the content gate (the
  *   `gate` hook of the session service)
+ * @param {(items: any[]) => boolean} deps.outdated whether a stored session no longer matches the bank (the
+ *   `outdated` hook of the session service)
  * @param {import("./mcp-write-tools.mjs").WriteDeps} [deps.write] what the write tools need. Present only with
  *   ACADEMY_MCP_SESSION_WRITE on; without it there is no write phase at any instant
  * @param {(line: string) => void} [deps.log] the timing line
@@ -278,6 +287,7 @@ export function createPracticeMcp({
   allowlist,
   consentRows,
   gate,
+  outdated,
   write,
   log = (line) => console.log(line),
   now = () => new Date(),
@@ -299,7 +309,8 @@ export function createPracticeMcp({
 
   /**
    * @param {string} tool @param {string} outcome @param {number} started
-   * @param {ReturnType<typeof errorFields>} [fault] only for outcome `error`
+   * @param {Partial<ReturnType<typeof errorFields>> & { reason?: string }} [fault] the error fields of outcome
+   *   `error`, or the content gate's reason (a fixed word, never data)
    */
   const timing = (tool, outcome, started, fault) =>
     log(
@@ -439,14 +450,16 @@ export function createPracticeMcp({
 
   /**
    * @param {PracticeTool} name
-   * @param {(svc: any, userId: string, args: any, hooks: { gate: typeof gate }, who: Caller, bank: any) => Promise<any>} run
-   *   calls the service with at least the content gate among its hooks
+   * @param {(svc: any, userId: string, args: any, hooks: { gate: typeof gate, outdated: typeof outdated },
+   *   who: Caller, bank: any) => Promise<any>} run
+   *   calls the service with at least the content gate among its hooks. A `line` or `reason` on what it returns
+   *   replaces the `content` line or goes to the timing line; neither is sent in `structuredContent`
    * @param {(payload: any) => any} shape
    * @param {boolean} withMeta put the keys of `metaOf` on every answer of the service (get, start and submit, design.md)
    */
   const handler = (name, run, shape, withMeta) => {
-    /** @param {any} args @param {any} extra */
-    const inner = async (args, extra) => {
+    /** @param {any} args @param {any} extra @param {{ reason?: string }} note */
+    const inner = async (args, extra, note) => {
       const g = await guard(extra, { writes: isWrite(name) });
       if ("fail" in g) return g.fail;
       const rt = runtime();
@@ -458,20 +471,25 @@ export function createPracticeMcp({
       const meta = (/** @type {any} */ snapshot) =>
         withMeta && !other ? metaOf(rt, g, snapshot, args?.courseId) : undefined;
       try {
-        const payload = shape(await run(rt.service, g.userId, args, { gate }, g, rt.bank));
+        const answer = await run(rt.service, g.userId, args, { gate, outdated }, g, rt.bank);
+        if (answer?.reason !== undefined) note.reason = answer.reason;
+        const payload = shape(answer);
         const _meta = meta(payload.snapshot);
         return {
           content: [
             {
               type: /** @type {const} */ ("text"),
-              text: payload.snapshot === null ? NO_OPEN_SESSION_CONTENT : TEMPLATES[name],
+              text: answer?.line ?? (payload.snapshot === null ? NO_OPEN_SESSION_CONTENT : TEMPLATES[name]),
             },
           ],
           structuredContent: payload,
           ...(_meta ? { _meta } : {}),
         };
       } catch (err) {
-        if (err instanceof ContentNotPermitted) return refusal("content_not_permitted", { meta: meta() });
+        if (err instanceof ContentNotPermitted) {
+          note.reason = err.reason;
+          return refusal("content_not_permitted", { meta: meta() });
+        }
         if (err instanceof WriteNotAuthorized) return refusal("invalid_token");
         if (err instanceof SessionError) {
           return refusal(err.code, { snapshot: err.snapshot, meta: meta(err.snapshot) });
@@ -481,11 +499,13 @@ export function createPracticeMcp({
     };
     return async (/** @type {any} */ args, /** @type {any} */ extra) => {
       const started = performance.now();
+      /** @type {{ reason?: string }} */
+      const note = {};
       try {
-        const result = await inner(args, extra);
+        const result = await inner(args, extra, note);
         // A refusal answered as a result still logs its code, never `ok`.
         const code = result.structuredContent?.error?.code ?? (result.isError ? "busy" : "ok");
-        timing(name, code, started);
+        timing(name, code, started, note);
         return result;
       } catch (err) {
         timing(name, "error", started, errorFields(err));
@@ -572,7 +592,7 @@ export function createPracticeMcp({
         },
         handler(
           "academy_get_session",
-          (svc, userId, args, hooks, _who, bank) =>
+          (svc, userId, args, hooks, who, bank) =>
             svc.get(userId, args, { channel: "mcp", hooks }).catch((/** @type {unknown} */ err) => {
               // No open session of the pilot course is an answer, not a failure: `snapshot: null`, so a host that
               // renders no view for an error (ChatGPT) still shows the card and its Start. An unknown session id,
@@ -581,6 +601,13 @@ export function createPracticeMcp({
                 ? (/** @type {unknown} */ id) => typeof id === "string" && bank.getCourse(id) !== undefined
                 : allowlist.course;
               if (isNoOpenSession(err, args, course)) return { snapshot: null };
+              // An outdated session found by its course, for a caller whose card can start: `snapshot: null`, so the
+              // card offers Start, which ends it. By id it stays a refusal: the caller asked for that session.
+              const byCourse =
+                typeof course === "function" ? course(args?.courseId) : args?.courseId === course;
+              if (err instanceof ContentNotPermitted && err.outdated && who.answerable && byCourse) {
+                return { snapshot: null, line: OUTDATED_SESSION_CONTENT, reason: err.reason };
+              }
               throw err;
             }),
           (p) => ({ snapshot: p.snapshot }),

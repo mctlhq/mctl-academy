@@ -33,11 +33,41 @@ import { practiceOpenFromEnv } from "../pilot-config.mjs";
 
 /** Thrown inside a service transaction by the gate: it rolls the transaction back, so nothing is written. */
 export class ContentNotPermitted extends Error {
-  constructor() {
+  /** @param {RefusalReason} reason for the log only, never sent */
+  constructor(reason) {
     super("content_not_permitted");
     this.name = "ContentNotPermitted";
     this.code = "content_not_permitted";
+    this.reason = reason;
   }
+
+  /** The session no longer matches the bank, so no later call can pass it. */
+  get outdated() {
+    return this.reason === "missing" || this.reason === "revision";
+  }
+}
+
+/**
+ * `list`: the question list permits nothing. `missing`: the bank no longer holds a question of the session.
+ * `revision`: a question changed since the session was made. `unlisted`: the list does not permit a question.
+ *
+ * @typedef {"list" | "missing" | "revision" | "unlisted"} RefusalReason
+ */
+
+/**
+ * Whether the stored items no longer match the loaded bank.
+ *
+ * @param {{ getQuestion: (id: string) => any }} bank
+ * @param {any[]} items
+ * @returns {"missing" | "revision" | null}
+ */
+export function outdatedReason(bank, items) {
+  for (const item of items) {
+    const entry = bank.getQuestion(item.questionId);
+    if (entry === undefined || entry === null) return "missing";
+    if (item.questionRevision !== entry.questionRevision) return "revision";
+  }
+  return null;
 }
 
 export const ALLOWLIST_FILE = new URL("../../../content/mcp-pilot-allowlist.yaml", import.meta.url);
@@ -148,12 +178,12 @@ export function isPermittedEntry(list, entry) {
 export function createContentGate({ bank, allowlist }) {
   return (_tx, { items }) => {
     const list = allowlist();
-    if (list?.state !== "loaded") throw new ContentNotPermitted();
+    if (list?.state !== "loaded") throw new ContentNotPermitted("list");
+    const outdated = outdatedReason(bank, items);
+    if (outdated !== null) throw new ContentNotPermitted(outdated);
     for (const item of items) {
-      const entry = bank.getQuestion(item.questionId);
-      if (!isPermittedEntry(list, entry) || item.questionRevision !== entry.questionRevision) {
-        throw new ContentNotPermitted();
-      }
+      if (!isPermittedEntry(list, bank.getQuestion(item.questionId)))
+        throw new ContentNotPermitted("unlisted");
     }
   };
 }
