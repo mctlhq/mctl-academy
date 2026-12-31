@@ -69,8 +69,8 @@ export const NO_OPEN_SESSION_CONTENT =
  * new one. Without it the learner had a card with no way on, and the model had a refusal that named no cause (#1003).
  */
 export const OUTDATED_SESSION_CONTENT =
-  "The unfinished practice session is out of date because the course questions changed. Starting practice in the " +
-  "practice card ends it and starts a new one.";
+  "The unfinished practice session is out of date because the course questions changed. A new session started in " +
+  "the practice card replaces it.";
 /** The tools of the read phase. */
 export const PILOT_TOOLS = Object.freeze(
   /** @type {Array<keyof typeof CONTENT_TEMPLATES>} */ (Object.keys(CONTENT_TEMPLATES)),
