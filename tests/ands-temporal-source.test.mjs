@@ -25,3 +25,16 @@ test("ANDS rejects other revisions, repositories, pages and transports", () => {
     assert.equal(pinnedCommitOf(url), null);
   }
 });
+
+test("Temporal capture stops before credentials, network or storage", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const cli = fileURLToPath(new URL("../scripts/capture-source.mjs", import.meta.url));
+  for (const url of [activity, workflow]) {
+    const result = spawnSync(process.execPath, [cli, url, "--id", "src-ands-test", "--objective", "domain-2/ands-lost-ack-trace"], {
+      env: {}, encoding: "utf8", timeout: 10000,
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Temporal capture held pending MIT notice retention/);
+  }
+});
