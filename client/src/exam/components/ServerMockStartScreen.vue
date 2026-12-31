@@ -70,18 +70,28 @@ const overlap = computed(() => (ready.value ? Math.round(expectedOverlap(ready.v
   <section v-else class="mock-start" data-testid="mock-start">
     <p v-if="courseTitle" class="mock-course" data-testid="mock-course">{{ courseTitle }}</p>
     <h1>Mock exam</h1>
-    <p class="mock-start-lede">
-      A timed run with this course's question mix. No feedback is shown until you submit or time runs out.
-      <span v-if="ready.discloseBankSize" class="mock-start-bank">
-        Drawn from a bank of <span data-testid="bank-size">{{ ready.bankSize }} questions</span>.
-      </span>
-    </p>
-    <p v-if="ready.discloseBankSize && repeats" class="mock-start-disclosure" data-testid="mock-repeat-note">
-      Most questions repeat from one mock exam to the next: two mock exams of this course share about
-      {{ overlap }} of {{ ready.questionCount }} questions on average.
-    </p>
-    <p class="mock-start-disclosure" data-testid="mock-not-proctored">
-      This is self-study. It is not proctored, not an official exam and not a prediction of any result.
+    <template v-if="canStart">
+      <p class="mock-start-lede">
+        A timed run with this course's question mix. No feedback is shown until you submit or time runs out.
+        <span v-if="ready.discloseBankSize" class="mock-start-bank">
+          Drawn from a bank of <span data-testid="bank-size">{{ ready.bankSize }} questions</span>.
+        </span>
+      </p>
+      <p
+        v-if="ready.discloseBankSize && repeats"
+        class="mock-start-disclosure"
+        data-testid="mock-repeat-note"
+      >
+        Most questions repeat from one mock exam to the next: two mock exams of this course share about
+        {{ overlap }} of {{ ready.questionCount }} questions on average.
+      </p>
+      <p class="mock-start-disclosure" data-testid="mock-not-proctored">
+        This is self-study. It is not proctored, not an official exam and not a prediction of any result.
+      </p>
+    </template>
+    <p v-else class="mock-start-lede" data-testid="mock-unavailable-lede">
+      Practice is open now. A full mock exam opens once every domain has enough published questions for its
+      share of the run.
     </p>
 
     <template v-if="canStart">
@@ -137,7 +147,12 @@ const overlap = computed(() => (ready.value ? Math.round(expectedOverlap(ready.v
     </div>
 
     <section class="mock-start-domains" aria-labelledby="mock-start-domains-title">
-      <h2 id="mock-start-domains-title">Questions per domain</h2>
+      <h2 id="mock-start-domains-title">
+        {{ canStart ? "Questions per domain" : "Target questions per domain" }}
+      </h2>
+      <p v-if="!canStart" class="mock-start-target-note" data-testid="mock-target-note">
+        These counts are the mix a full mock will use. They are not a run you can start yet.
+      </p>
       <ul>
         <li v-for="domain in ready.domains" :key="domain.domainId">
           <span class="domain-title">{{ domain.title }}</span>
@@ -149,7 +164,11 @@ const overlap = computed(() => (ready.value ? Math.round(expectedOverlap(ready.v
       </ul>
     </section>
 
-    <section class="mock-start-how mock-start-how-wide" aria-labelledby="mock-start-how-title">
+    <section
+      v-if="canStart"
+      class="mock-start-how mock-start-how-wide"
+      aria-labelledby="mock-start-how-title"
+    >
       <h2 id="mock-start-how-title">How the mock exam works</h2>
       <p>
         Answer, change, clear, flag and revisit any of the {{ ready.questionCount }} questions before you
@@ -158,7 +177,7 @@ const overlap = computed(() => (ready.value ? Math.round(expectedOverlap(ready.v
         runs out.
       </p>
     </section>
-    <details class="mock-start-how mock-start-how-narrow">
+    <details v-if="canStart" class="mock-start-how mock-start-how-narrow">
       <summary>How the mock exam works</summary>
       <p>
         Answer, change, clear, flag and revisit any of the {{ ready.questionCount }} questions before you

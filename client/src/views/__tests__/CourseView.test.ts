@@ -94,7 +94,10 @@ describe("CourseView", () => {
   it("links the practice and mock CTAs to their pages", () => {
     const wrapper = mountCourseView();
     const ctas = wrapper.findAll(".course-cta-row a");
-    expect(ctas.map((a) => a.attributes("href"))).toEqual(["/practice", "/mock"]);
+    expect(ctas.map((a) => a.attributes("href"))).toEqual([
+      "/practice?course=agentic-ai-builder",
+      "/mock?course=agentic-ai-builder",
+    ]);
     expect(ctas[0].text()).toMatch(/^Start practice/);
     expect(ctas[1].text()).toMatch(/^Timed mock run/);
     expect(wrapper.find(".course-cta-row button").exists()).toBe(false);
@@ -133,7 +136,7 @@ describe("CourseView", () => {
       vi.spyOn(courseCatalogModule, "findCourse").mockReturnValue(early());
       const wrapper = mountCourseView();
       const ctas = wrapper.findAll(".course-cta-row a");
-      expect(ctas.map((a) => a.attributes("href"))).toEqual(["/practice"]);
+      expect(ctas.map((a) => a.attributes("href"))).toEqual(["/practice?course=agentic-ai-builder"]);
       expect(wrapper.get('[data-testid="course-mock-unavailable"]').text()).toMatch(/timed mock opens once/i);
     });
 
@@ -157,7 +160,7 @@ describe("CourseView", () => {
     const wrapper = mountCourseView();
     const domainLink = wrapper.find("a.domain-btn-link");
     expect(domainLink.attributes("aria-label")).toContain("Practice");
-    expect(domainLink.attributes("href")).toMatch(/^\/practice\?domain=/);
+    expect(domainLink.attributes("href")).toMatch(/^\/practice\?course=agentic-ai-builder&domain=/);
   });
 
   it("injects Schema.org Course and Quiz structured data with free offers", () => {

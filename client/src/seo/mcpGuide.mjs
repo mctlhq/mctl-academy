@@ -21,7 +21,19 @@ export const MCP_ME_URL = `${SITE_ORIGIN}/mcp/me`;
 export const MCP_GLAMA_URL = "https://glama.ai/mcp/connectors/io.github.mctlhq/mctl-academy-catalog";
 
 export const MCP_GUIDE_DESCRIPTION =
-  "Connect MCTL Academy to an AI assistant over MCP: the course catalog with no sign-in, or your own progress after you sign in and approve the app.";
+  "Connect MCTL Academy to an AI assistant over MCP: the course catalog with no sign-in, or your own progress and practice sessions after you sign in and approve the app.";
+
+/** Home-page connect card. Practice in chat is live on /mcp/me; mock exams stay on the site. */
+export const MCP_CONNECT_LEAD =
+  "Ask ChatGPT, Claude, Cursor or Grok about the courses, or about your own progress. With a personal connection you can practise in chat. Mock exams stay on this site. The public endpoint is read-only for the catalog and domains.";
+
+/** Catalog MCP App on the home page: the card itself stays read-only. */
+export const MCP_APP_CHAT_NOTE =
+  "The catalog card is read-only. Practice in chat needs a personal connection in ChatGPT, Claude, Cursor or Grok; mock exams stay on this site.";
+
+/** Footer line on /mcp-guide. */
+export const MCP_GUIDE_SCOPE =
+  "The public endpoint is read-only for the catalog and domains. With a personal connection, ChatGPT, Claude, Cursor and Grok can run practice sessions in chat. Mock exams stay on the website.";
 
 export function mcpGuideHeadMeta() {
   return {

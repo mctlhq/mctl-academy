@@ -48,6 +48,7 @@ import {
   decideStart,
   decideSubmit,
   finishEffect,
+  isExpired,
   pageResults,
   planNewSession,
   projectFeedback,
@@ -173,11 +174,15 @@ async function answering(run) {
  * @property {(courseId: string) => any} [bankFor] the view of the bank a new session is selected from (history lookup
  *   and planner alike). It fails closed: a nullish view is an error, never the full bank, and a view with no question
  *   of the course is `no_eligible_questions`. Projections always use the full bank.
+ * @property {(items: any[]) => boolean} [outdated] asked by a start about the active session it meets, under the row
+ *   lock. True: that session can never be served again, so the start does not put it through the gate, show it or
+ *   resume it; the transaction that creates the new session ends it (`replaced`, or `expired` when past its expiry).
+ *   A start that creates nothing leaves it as it is.
  * @property {string} [clientId] the OAuth client of an answer, stored with `answered_via`. Only with channel `mcp`,
  *   and required on an `mcp` submit.
  */
 
-const HOOK_NAMES = Object.freeze(["gate", "authorizeWrite", "bankFor", "clientId"]);
+const HOOK_NAMES = Object.freeze(["gate", "authorizeWrite", "bankFor", "outdated", "clientId"]);
 
 /**
  * @param {unknown} hooks
@@ -192,7 +197,7 @@ function checkHooks(hooks, channel, { answers = false } = {}) {
   for (const name of Object.keys(h)) {
     if (!HOOK_NAMES.includes(name)) throw new TypeError(`hooks.${name} is not a session hook`);
   }
-  for (const name of /** @type {const} */ (["gate", "authorizeWrite", "bankFor"])) {
+  for (const name of /** @type {const} */ (["gate", "authorizeWrite", "bankFor", "outdated"])) {
     if (h[name] !== undefined && typeof h[name] !== "function")
       throw new TypeError(`hooks.${name} must be a function`);
   }
@@ -437,11 +442,15 @@ export function createSessionService({
       // session is resumed (projected) or, past its expiry, stored `finished(expired)` by a refusal or a creation:
       // the gate judges both before the decision does any of that.
       if (h.gate && target) await gate(target, await itemsOf(client, target), false);
-      if (h.gate && active) await gate(active, await itemsOf(client, active), false);
+      const activeItems = active && (h.gate || h.outdated) ? await itemsOf(client, active) : null;
+      // An active session the caller can never serve again is not resumed: the start goes on as if there were none,
+      // and ends it in the transaction that creates its successor.
+      const retired = activeItems !== null && h.outdated?.(activeItems) === true ? active : null;
+      if (active && activeItems !== null && retired === null) await gate(active, activeItems, false);
       const decision = decideStart({
         request: body,
         receipt: found === null ? null : { hash: found.receipt.hash },
-        active,
+        active: retired === null ? active : null,
         target,
         now: t,
       });
@@ -557,6 +566,25 @@ export function createSessionService({
           expectedVersion: replaced.version,
           after,
         });
+      }
+
+      // Before the successor, for the same unique index.
+      if (retired !== null) {
+        if (isExpired(retired, t)) await storeExpiry(client, userId, retired, t);
+        else {
+          await store.updateSession(client, {
+            userId,
+            sessionId: retired.id,
+            expectedVersion: retired.version,
+            after: finishEffect({
+              session: retired,
+              items: /** @type {any[]} */ (activeItems),
+              bank: theBank,
+              now: t,
+              event: "replace",
+            }),
+          });
+        }
       }
 
       const sessionId = await store.insertSession(client, userId, plan.session, plan.bankVersion);

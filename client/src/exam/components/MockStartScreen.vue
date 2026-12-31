@@ -62,11 +62,15 @@ function handleStart() {
   <section v-else class="mock-start" data-testid="mock-start">
     <p v-if="courseTitle" class="mock-course" data-testid="mock-course">{{ courseTitle }}</p>
     <h1>Mock exam</h1>
-    <p class="mock-start-lede">
+    <p v-if="loaded.selection.ok" class="mock-start-lede">
       A timed run with this course's question mix. No feedback is shown until you submit or time runs out.
       <span v-if="loaded.config.discloseBankSize" class="mock-start-bank">
         Drawn from a bank of <span data-testid="bank-size">{{ loaded.bankSize }} questions</span>.
       </span>
+    </p>
+    <p v-else class="mock-start-lede" data-testid="mock-unavailable-lede">
+      Practice is open now. A full mock exam opens once every domain has enough published questions for its
+      share of the run.
     </p>
 
     <template v-if="loaded.selection.ok">
@@ -105,7 +109,12 @@ function handleStart() {
     </div>
 
     <section class="mock-start-domains" aria-labelledby="mock-start-domains-title">
-      <h2 id="mock-start-domains-title">Questions per domain</h2>
+      <h2 id="mock-start-domains-title">
+        {{ loaded.selection.ok ? "Questions per domain" : "Target questions per domain" }}
+      </h2>
+      <p v-if="!loaded.selection.ok" class="mock-start-target-note" data-testid="mock-target-note">
+        These counts are the mix a full mock will use. They are not a run you can start yet.
+      </p>
       <ul>
         <li v-for="domain in loaded.config.domains" :key="domain.id">
           <span class="domain-title">{{ domain.title }}</span>
@@ -120,7 +129,11 @@ function handleStart() {
     <!-- A closed <details> does not render its content in current browsers,
          whatever CSS says, so desktop gets a plain section and only narrow
          screens get the disclosure. Exactly one is displayed at a time. -->
-    <section class="mock-start-how mock-start-how-wide" aria-labelledby="mock-start-how-title">
+    <section
+      v-if="loaded.selection.ok"
+      class="mock-start-how mock-start-how-wide"
+      aria-labelledby="mock-start-how-title"
+    >
       <h2 id="mock-start-how-title">How the mock exam works</h2>
       <p>
         Answer, skip, revisit and change any of the {{ loaded.config.questionCount }} questions before you
@@ -131,7 +144,7 @@ function handleStart() {
         fresh.
       </p>
     </section>
-    <details class="mock-start-how mock-start-how-narrow">
+    <details v-if="loaded.selection.ok" class="mock-start-how mock-start-how-narrow">
       <summary>How the mock exam works</summary>
       <p>
         Answer, skip, revisit and change any of the {{ loaded.config.questionCount }} questions before you

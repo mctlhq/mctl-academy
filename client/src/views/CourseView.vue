@@ -9,6 +9,7 @@ import { useCourseStore } from "../services/courseStore";
 import { questionsForCourse } from "../services/contentBundle";
 import { selectMockQuestions } from "../exam/selectMockQuestions";
 import { COURSE_JSONLD_ID, COURSE_NOT_FOUND_TITLE, courseHeadMeta } from "../seo/courseMeta.mjs";
+import { courseScopedPath } from "../router/courseQuery";
 import { applyHeadMeta, restoreHeadMeta, type SavedHeadDefaults } from "../seo/headTags";
 
 const route = useRoute();
@@ -42,11 +43,13 @@ function domainQuestionCount(domainId: string): number {
 // Other available tracks for internal SEO cross-linking
 const otherCourses = computed(() => courseCatalog.filter((c) => c.available && c.id !== courseId.value));
 
-// Practice and Mock links need no selection step of their own: an available
-// course page has already made its course the selection on mount (below).
-function domainPracticePath(domainId: string): string {
-  return `/practice?domain=${encodeURIComponent(domainId)}`;
+// Practice and Mock links keep ?course= so the opened page stays shareable.
+// An available course page has already made its course the selection on mount.
+function domainPracticePath(domainId: string) {
+  return courseScopedPath("/practice", course.value?.id, { domain: domainId });
 }
+const practicePath = computed(() => courseScopedPath("/practice", course.value?.id));
+const mockPath = computed(() => courseScopedPath("/mock", course.value?.id));
 
 /**
  * Head tags are built by the module the server also renders course pages
@@ -160,12 +163,12 @@ onUnmounted(() => {
       </div>
 
       <div class="course-cta-row">
-        <MButton :as="RouterLink" to="/practice">
+        <MButton :as="RouterLink" :to="practicePath">
           <span class="cta-label"
             >Start practice ({{ totalQuestions }} questions)&nbsp;<span aria-hidden="true">→</span></span
           >
         </MButton>
-        <MButton v-if="mockReady" :as="RouterLink" to="/mock" variant="ghost">
+        <MButton v-if="mockReady" :as="RouterLink" :to="mockPath" variant="ghost">
           <span class="cta-label">Timed mock run ({{ course.mock.questionCount }} questions)</span>
         </MButton>
       </div>
@@ -361,7 +364,7 @@ onUnmounted(() => {
       </div>
 
       <div class="not-found-actions">
-        <MButton :as="RouterLink" to="/practice">Continue practice</MButton>
+        <MButton :as="RouterLink" :to="practicePath">Continue practice</MButton>
         <MButton :as="RouterLink" to="/" variant="ghost">Go to home</MButton>
       </div>
     </header>

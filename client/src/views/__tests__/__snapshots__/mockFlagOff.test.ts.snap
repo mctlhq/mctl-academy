@@ -23,6 +23,7 @@ exports[`T16: the mock screens with the web mock capability off equal the base r
   </div>
   <section data-v-dffb2ad4="" class="mock-start-domains" aria-labelledby="mock-start-domains-title">
     <h2 data-v-dffb2ad4="" id="mock-start-domains-title">Questions per domain</h2>
+    <!--v-if-->
     <ul data-v-dffb2ad4="">
       <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">First domain</span><span data-v-dffb2ad4="" class="domain-count">2 <span data-v-dffb2ad4="" class="domain-share">· 67%</span></span></li>
       <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">Second domain</span><span data-v-dffb2ad4="" class="domain-count">1 <span data-v-dffb2ad4="" class="domain-share">· 33%</span></span></li>
@@ -269,6 +270,7 @@ exports[`T16: the mock screens with the web mock capability off equal the base r
   </div>
   <section data-v-dffb2ad4="" class="mock-start-domains" aria-labelledby="mock-start-domains-title">
     <h2 data-v-dffb2ad4="" id="mock-start-domains-title">Questions per domain</h2>
+    <!--v-if-->
     <ul data-v-dffb2ad4="">
       <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">First domain</span><span data-v-dffb2ad4="" class="domain-count">2 <span data-v-dffb2ad4="" class="domain-share">· 67%</span></span></li>
       <li data-v-dffb2ad4=""><span data-v-dffb2ad4="" class="domain-title">Second domain</span><span data-v-dffb2ad4="" class="domain-count">1 <span data-v-dffb2ad4="" class="domain-share">· 33%</span></span></li>

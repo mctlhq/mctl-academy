@@ -46,3 +46,4 @@ mcp-registry/
 
 # Exact vendored @mctlhq/css release.
 client/src/ecosystem.css
+client/src/apps-menu.js

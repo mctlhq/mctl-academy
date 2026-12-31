@@ -11,6 +11,7 @@ import NotFoundView from "../views/NotFoundView.vue";
 import { useCourseStore } from "../services/courseStore";
 import { HOME_TITLE, pageTitle } from "../seo/courseMeta.mjs";
 import { CONSENT_PATH, LOGIN_PATH, PRIVACY_PATH, SUPPORT_PATH, TERMS_PATH } from "../seo/spaRoutes.mjs";
+import { isCourseScopedPath, queryCourseId } from "./courseQuery";
 
 export { pageTitle };
 
@@ -79,16 +80,22 @@ export const router = createRouter({
 });
 
 router.beforeEach((to) => {
-  const queryCourse = Array.isArray(to.query.course) ? to.query.course[0] : to.query.course;
-  if (typeof queryCourse === "string" && queryCourse) {
-    const { setCourse, canSelect } = useCourseStore();
-    if (canSelect(queryCourse)) {
-      setCourse(queryCourse);
-    }
+  const queryCourse = queryCourseId(to.query);
+  if (!queryCourse) return;
+  const { setCourse, canSelect } = useCourseStore();
+  if (canSelect(queryCourse)) {
+    setCourse(queryCourse);
+    // Keep ?course= only on Practice, Mock, Mistakes and Progress, where the
+    // URL is meant to stay shareable. Elsewhere the switcher does not rewrite
+    // the query, so a leftover ?course= would restore the old course on refresh.
+    if (isCourseScopedPath(to.path)) return;
     const nextQuery = { ...to.query };
     delete nextQuery.course;
     return { path: to.path, query: nextQuery, hash: to.hash, replace: true };
   }
+  const nextQuery = { ...to.query };
+  delete nextQuery.course;
+  return { path: to.path, query: nextQuery, hash: to.hash, replace: true };
 });
 
 type Location = Pick<RouteLocationNormalized, "path" | "matched">;

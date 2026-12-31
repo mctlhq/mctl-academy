@@ -18,6 +18,7 @@ import { PRACTICE_DESCRIPTION } from "./courseMeta.mjs";
 import {
   MCP_GLAMA_URL,
   MCP_GUIDE_DESCRIPTION,
+  MCP_GUIDE_SCOPE,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_NEVER,
@@ -183,6 +184,7 @@ function mcpGuideBody(now) {
     `<h2>Your progress</h2><p>Personal server URL: <code>${esc(MCP_ME_URL)}</code>. ` +
     `It adds <code>${esc(MCP_PERSONAL_TOOL.name)}</code> after you sign in.</p><ul>${facts}</ul>` +
     `<h3>Hosts on the personal server</h3>${rule}${mcpGuideHostsHtml("/mcp/me", now)}` +
+    `<p>${esc(MCP_GUIDE_SCOPE)}</p>` +
     `<p><a href="/">mctl academy home</a> · <a href="${esc(MCP_GLAMA_URL)}">Glama directory</a></p>`
   );
 }

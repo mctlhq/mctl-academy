@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.1.191](https://github.com/mctlhq/mctl-academy/compare/0.1.190...0.1.191) (2026-12-24)
+
+
+### Features
+
+* **web:** use the shared Apps menu and ink icons from kit 0.29.0 ([375596d](https://github.com/mctlhq/mctl-academy/commit/375596d85d88ae12b81c1ada90c720eb3f433719))
+* **web:** use the shared Apps menu and ink icons from kit 0.29.0 ([a76f930](https://github.com/mctlhq/mctl-academy/commit/a76f93028854696c6adb4b5565dfd1250646a3d1))
+
+
+### Bug Fixes
+
+* **ui:** take the final Apps menu from kit 0.29.0 ([537800a](https://github.com/mctlhq/mctl-academy/commit/537800adb77ff212ee48ea2229a8748a3f1eae21))
+
+## [0.1.190](https://github.com/mctlhq/mctl-academy/compare/0.1.189...0.1.190) (2026-12-23)
+
+
+### Features
+
+* **web:** move to the 0.28.0 styles with a neutral accent ([f6307df](https://github.com/mctlhq/mctl-academy/commit/f6307df4cb37e3f6d915ad3d3e6ee7b1d7651cea))
+* **web:** move to the 0.28.0 styles with a neutral accent ([3564cca](https://github.com/mctlhq/mctl-academy/commit/3564ccad470902a94bb4932366a3acbd4ff89fce))
+
+## [0.1.189](https://github.com/mctlhq/mctl-academy/compare/0.1.188...0.1.189) (2026-12-23)
+
+
+### Features
+
+* **mcp:** open practice from chat to Cursor and Grok ([32cdea2](https://github.com/mctlhq/mctl-academy/commit/32cdea252ec79cf10913abd7d436b1e7e684000b))
+* **mcp:** open practice from chat to Cursor and Grok ([b9b013d](https://github.com/mctlhq/mctl-academy/commit/b9b013dbbd881b85831f8d0881cf32a33f654016))
+
 ## [0.1.188](https://github.com/mctlhq/mctl-academy/compare/0.1.187...0.1.188) (2026-12-23)
 
 

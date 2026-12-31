@@ -5,6 +5,7 @@ import { loadMcpStatus, mcpAvailability, mcpPersonalAvailability } from "../serv
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import {
   MCP_GLAMA_URL,
+  MCP_GUIDE_SCOPE,
   MCP_HOSTS,
   MCP_ME_URL,
   MCP_NEVER,
@@ -76,7 +77,7 @@ const personalCard = {
   id: "personal",
   label: "Personal · OAuth",
   title: "Your learning progress",
-  description: "Courses, domains and your saved progress, in one connection.",
+  description: "Courses, domains, saved progress, and practice sessions in chat.",
   url: MCP_ME_URL,
   testId: "mcp-me-url",
 } as const;
@@ -247,7 +248,7 @@ async function copyUrl(key: string, url: string) {
     </section>
 
     <p class="mcp-hint">
-      Read-only. No question bank or answers are shared. Practice and mock exams stay on the website.
+      {{ MCP_GUIDE_SCOPE }}
     </p>
 
     <div class="mx-faq">

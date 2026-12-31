@@ -15,6 +15,16 @@
  * script-src ships no inline scripts, only the hashed Vite bundle and the
  * single documented exception for self-hosted cookieless analytics at
  * stats.mctl.ai. connect-src similarly permits beacon events to stats.mctl.ai.
+ *
+ * Traffic reaches the site through Cloudflare. Cloudflare Web Analytics can
+ * inject https://static.cloudflareinsights.com/beacon.min.js at the proxy,
+ * after this origin has already sent the HTML. That host is intentionally
+ * absent from script-src: PRIVACY.md allows only the self-hosted counter,
+ * and no third-party trackers. The browser then reports a CSP violation,
+ * which is the policy working. Allowing the beacon would silently contradict
+ * PRIVACY.md; turning Web Analytics off is a Cloudflare zone setting, not a
+ * change in this repository. The MCP App frame uses its own stricter policy
+ * (server/academy/app-frame.mjs) and likewise does not allow that host.
  */
 
 import { isNoindexRoute } from "../../client/src/seo/spaRoutes.mjs";

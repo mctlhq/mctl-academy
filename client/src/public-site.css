@@ -1,3 +1,12 @@
+/* No brand hue: the accent is the text color, as on every public site. */
+:root.mx-site {
+  --accent: var(--mx-mark);
+  --accent-highlight: color-mix(in srgb, var(--mx-mark) 86%, var(--mx-paper));
+  --accent-fg: var(--mx-paper);
+  --accent-soft: var(--mx-soft);
+  --accent-text: var(--mx-accent);
+}
+
 /* One sticky bar. Course links sit in the page under it. */
 .app-shell .mx-head {
   position: sticky;

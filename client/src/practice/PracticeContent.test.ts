@@ -255,6 +255,8 @@ describe("PracticeContent", () => {
     ]);
     const quotes = wrapper.findAll(".source-quotes blockquote").map((q) => q.text());
     expect(quotes).toEqual(["A separate quoted line."]);
+    expect(wrapper.get(".source-quotes summary").text()).toContain("Quoted evidence");
+    expect(wrapper.get(".source-quotes-hint").text()).toMatch(/documentation excerpt/i);
   });
 
   it("shows the domain filter with a way to clear it", () => {

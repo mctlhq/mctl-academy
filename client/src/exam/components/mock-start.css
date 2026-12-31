@@ -76,6 +76,12 @@
   font-size: var(--text-caption-size);
 }
 
+.mock-start-target-note {
+  margin: 0 0 0.75rem;
+  color: var(--surface-fg-muted);
+  font-size: var(--text-caption-size);
+}
+
 .mock-start-domains ul {
   margin: 0 0 1.75rem;
   padding: 0;

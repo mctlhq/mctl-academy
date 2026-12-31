@@ -10,6 +10,8 @@ import { calculateProgressStats } from "../services/progressStore";
 import { allQuestions, questionsForCourse } from "../services/contentBundle";
 import { courseCatalog, domainTitlesFor, findCourse } from "../services/courseCatalog";
 import { useCourseStore } from "../services/courseStore";
+import { MCP_APP_CHAT_NOTE } from "../seo/mcpGuide.mjs";
+import { courseScopedPath } from "../router/courseQuery";
 
 // The home page is the front door to every course, not the dashboard of
 // whichever course happens to be selected: a first-time visitor sees what the
@@ -157,7 +159,11 @@ const benefits = [
       </aside>
     </div>
 
-    <RouterLink v-if="showContinue && currentCourse" to="/practice" class="home-continue">
+    <RouterLink
+      v-if="showContinue && currentCourse"
+      :to="courseScopedPath('/practice', currentCourse.id)"
+      class="home-continue"
+    >
       <span class="home-continue-label">Continue where you left off</span>
       <span class="home-continue-course">{{ currentCourse.title }}</span>
       <span class="home-continue-detail">
@@ -175,9 +181,7 @@ const benefits = [
           This is the card ChatGPT and Claude show when you ask about the courses. Here it runs with no
           assistant, account or API key: choose a course to see its domains.
         </p>
-        <p>
-          In your assistant, ask: <q>List the MCTL Academy courses.</q> The same app answers there, read-only.
-        </p>
+        <p>In your assistant, ask: <q>List the MCTL Academy courses.</q> {{ MCP_APP_CHAT_NOTE }}</p>
         <MButton :as="RouterLink" to="/mcp-guide" variant="ghost" size="sm"
           >Connect your assistant&nbsp;<span aria-hidden="true">→</span></MButton
         >
@@ -188,7 +192,12 @@ const benefits = [
     <section class="home-courses" aria-labelledby="home-courses-title">
       <div class="home-section-head">
         <h2 id="home-courses-title" class="mx-title">Choose a course</h2>
-        <MButton v-if="showContinue" :as="RouterLink" to="/dashboard" variant="ghost" size="sm"
+        <MButton
+          v-if="showContinue"
+          :as="RouterLink"
+          :to="courseScopedPath('/dashboard', currentCourseId)"
+          variant="ghost"
+          size="sm"
           >My progress</MButton
         >
       </div>
