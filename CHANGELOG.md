@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.192](https://github.com/mctlhq/mctl-academy/compare/0.1.191...0.1.192) (2026-12-31)
+
+
+### Features
+
+* **agents:** issue-893-fde-1b-research-evidence-for-the-held-ob ([f1e5998](https://github.com/mctlhq/mctl-academy/commit/f1e5998088eac472298e21268cf94ac119a3e71d))
+
+
+### Bug Fixes
+
+* **practice:** do not promise a replacement the start may refuse ([8e381d9](https://github.com/mctlhq/mctl-academy/commit/8e381d9d2ae0a864b700f8a793a1c922826fbf4e))
+* **practice:** give an outdated chat session a way out ([81478cd](https://github.com/mctlhq/mctl-academy/commit/81478cdbc597b9d8081b4b4cb810b365b9ed7ce9))
+* **practice:** give an outdated chat session a way out ([26df792](https://github.com/mctlhq/mctl-academy/commit/26df79217012b7080872a9bd2d146cd46ecc3afd)), refs [#1003](https://github.com/mctlhq/mctl-academy/issues/1003)
+
 ## [0.1.191](https://github.com/mctlhq/mctl-academy/compare/0.1.190...0.1.191) (2026-12-24)
 
 
