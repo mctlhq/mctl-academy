@@ -17,6 +17,7 @@ import {
   ANSWERABLE_KEY,
   COURSE_KEY,
   LEARNER_LIMIT,
+  OUTDATED_SESSION_CONTENT,
   PILOT_TOOLS,
   RECEIPT_KEY,
   WRITE_TOOLS,
@@ -53,7 +54,7 @@ import {
   pausedAt,
 } from "./helpers/mcp-write-fixture.mjs";
 import { ERAS, appFetch } from "./session-app/eras.mjs";
-import { cleanSyntheticBanks } from "./session-app/synthetic-bank.mjs";
+import { cleanSyntheticBanks, syntheticBank, syntheticBundle } from "./session-app/synthetic-bank.mjs";
 
 const db = await createThrowawayDb();
 const SKIP = db.skip ?? false;
@@ -572,6 +573,83 @@ for (const era of ERA_NAMES) {
       // Only that answer's key: the next question is still sealed.
       const next = JSON.stringify(answered.structuredContent.snapshot);
       for (const leak of ["correctOptionId", "xplanation"]) assert.equal(next.includes(leak), false, leak);
+    });
+
+    // #1003. Control: drop the `outdated` hook from the start of mcp-write-tools.mjs (the start is refused again), or
+    // the outdated branch of the get in mcp-tools.mjs (the card is left with a refusal and no Start).
+    it("a session whose question changed or left the bank: get offers Start, and Start replaces it", async () => {
+      for (const [
+        reason,
+        change,
+        expired,
+      ] of /** @type {Array<[string, (b: any[], id: string) => any[], boolean]>} */ ([
+        ["revision", (b, id) => b.map((q) => (q.id === id ? { ...q, stem: `${q.stem} Edited.` } : q)), false],
+        ["missing", (b, id) => b.filter((q) => q.id !== id), true],
+      ])) {
+        const p = await pilotWith({ era });
+        const started = await call(p.client, START, startArgs());
+        const { snapshot } = started.structuredContent;
+        const bank = syntheticBank(change(syntheticBundle(), snapshot.currentItem.questionId));
+        const w = createWorld({ pool, servicePool, user: p.user, bank });
+        const c = await ERAS[/** @type {"legacy"} */ (era)](w.app, ENDPOINT, p.bearer);
+        const ref = { sessionId: snapshot.sessionId, expectedSessionVersion: snapshot.sessionVersion };
+        if (expired) {
+          await pool.query(
+            `UPDATE academy_session SET created_at = created_at - interval '90 days',
+               expires_at = expires_at - interval '90 days' WHERE id = $1`,
+            [snapshot.sessionId],
+          );
+        }
+
+        // By its id, and to finish it, it is still refused; the log names the cause and no response does.
+        for (const [tool, args] of /** @type {Array<[string, any]>} */ ([
+          [GET, { sessionId: snapshot.sessionId }],
+          [FINISH, ref],
+        ])) {
+          const r = await refusesWithoutWriting(
+            p.user,
+            () => call(c, tool, args),
+            "content_not_permitted",
+            reason,
+          );
+          assert.deepEqual(r.structuredContent, { error: { code: "content_not_permitted" } });
+          assert.ok(w.logs.at(-1)?.includes(`"reason":"${reason}"`), w.logs.at(-1));
+        }
+
+        const got = await call(c, GET, { courseId: COURSE });
+        assert.deepEqual(got.structuredContent, { snapshot: null }, text(got));
+        assert.equal(text(got), OUTDATED_SESSION_CONTENT);
+        assert.equal(got._meta?.[ANSWERABLE_KEY], true);
+        assert.ok(
+          w.logs.at(-1)?.includes(`"outcome":"ok"`) && w.logs.at(-1)?.includes(`"reason":"${reason}"`),
+        );
+
+        const next = await call(c, START, startArgs());
+        assert.ok(succeeded(next), text(next));
+        assert.equal(next.structuredContent.resumed, false);
+        assert.notEqual(next.structuredContent.snapshot.sessionId, snapshot.sessionId);
+        const { rows } = await pool.query(
+          `SELECT status, finished_reason FROM academy_session WHERE id = $1`,
+          [snapshot.sessionId],
+        );
+        assert.deepEqual(rows, [{ status: "finished", finished_reason: expired ? "expired" : "replaced" }]);
+      }
+    });
+
+    // A start that creates nothing must leave the outdated session as it was.
+    it("an outdated session is kept when the start that would replace it creates nothing", async () => {
+      const p = await pilotWith({ era });
+      const started = await call(p.client, START, startArgs());
+      const { snapshot } = started.structuredContent;
+      const bank = syntheticBank(syntheticBundle().map((q) => ({ ...q, stem: `${q.stem} Edited.` })));
+      const w = createWorld({ pool, servicePool, user: p.user, bank, permit: [] });
+      w.allowlist.entries.set("q-zzzzzzzzzzzz", `sha256:${"0".repeat(64)}`);
+      const c = await ERAS[/** @type {"legacy"} */ (era)](w.app, ENDPOINT, p.bearer);
+      await refusesWithoutWriting(p.user, () => call(c, START, startArgs()), "no_eligible_questions");
+      const { rows } = await pool.query(`SELECT status FROM academy_session WHERE id = $1`, [
+        snapshot.sessionId,
+      ]);
+      assert.deepEqual(rows, [{ status: "active" }]);
     });
 
     // Control: skip the content gate when `replayed` is true, in createContentGate (both replays then pass) or in the

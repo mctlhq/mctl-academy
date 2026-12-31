@@ -223,7 +223,7 @@ const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: tr
  *
  * @param {import("@modelcontextprotocol/sdk/server/mcp.js").McpServer} server
  * @param {object} deps
- * @param {(name: WriteTool, run: (svc: any, userId: string, args: any, hooks: { gate: any },
+ * @param {(name: WriteTool, run: (svc: any, userId: string, args: any, hooks: { gate: any, outdated: any },
  *   who: { userId: string, clientId: string, tokenRowId: unknown }, bank: any) => Promise<any>,
  *   shape: (payload: any) => any, withMeta: boolean) => any} deps.handler
  * @param {WriteDeps} deps.write
@@ -242,10 +242,10 @@ export function registerWriteTools(server, { handler, write, now, meta }) {
     },
     handler(
       "academy_start_session",
-      (svc, userId, args, { gate }, who) =>
+      (svc, userId, args, { gate, outdated }, who) =>
         svc.start(userId, args, {
           channel: "mcp",
-          hooks: { gate, authorizeWrite: write.authorize(who), bankFor: write.bankFor },
+          hooks: { gate, outdated, authorizeWrite: write.authorize(who), bankFor: write.bankFor },
         }),
       (p) => ({ snapshot: p.snapshot, resumed: p.resumed }),
       true,
