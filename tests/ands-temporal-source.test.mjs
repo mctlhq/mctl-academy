@@ -16,10 +16,15 @@ test("ANDS Temporal evidence pins both reviewed pages to upstream main", () => {
 
 test("ANDS rejects other revisions, repositories, pages and transports", () => {
   for (const url of [
-    activity.replace(sha, "main"), workflow.replace(sha, "a".repeat(40)),
-    activity.replace("temporalio/", "fork/"), activity.replace("definition", "execution"),
-    workflow + ".bak", activity.replace("https:", "http:"), activity.replace("https://", "https://user@"),
-    activity.replace(".com/", ".com:8443/"), activity.replace("activities/", "activities/../"),
+    activity.replace(sha, "main"),
+    workflow.replace(sha, "a".repeat(40)),
+    activity.replace("temporalio/", "fork/"),
+    activity.replace("definition", "execution"),
+    workflow + ".bak",
+    activity.replace("https:", "http:"),
+    activity.replace("https://", "https://user@"),
+    activity.replace(".com/", ".com:8443/"),
+    activity.replace("activities/", "activities/../"),
   ]) {
     assert.equal(isAllowedSourceUrl(url), false, url);
     assert.equal(pinnedCommitOf(url), null);
@@ -31,9 +36,15 @@ test("Temporal capture stops before credentials, network or storage", async () =
   const { fileURLToPath } = await import("node:url");
   const cli = fileURLToPath(new URL("../scripts/capture-source.mjs", import.meta.url));
   for (const url of [activity, workflow]) {
-    const result = spawnSync(process.execPath, [cli, url, "--id", "src-ands-test", "--objective", "domain-2/ands-lost-ack-trace"], {
-      env: {}, encoding: "utf8", timeout: 10000,
-    });
+    const result = spawnSync(
+      process.execPath,
+      [cli, url, "--id", "src-ands-test", "--objective", "domain-2/ands-lost-ack-trace"],
+      {
+        env: {},
+        encoding: "utf8",
+        timeout: 10000,
+      },
+    );
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Temporal capture held pending MIT notice retention/);
   }
