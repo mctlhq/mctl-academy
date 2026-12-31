@@ -105,6 +105,9 @@ on whether discovery polls it. None of these URLs appears under `content/`.
 | C5 | `sre.google`: `/sre-book/table-of-contents/` (200, html) | fde-progressive-rollout, fde-operational-handoff | To verify (believed CC BY-NC-ND) | Weak: HTML only |
 | C6 | `www.finops.org`: `/framework/` (200, html) | fde-cost-value-estimate (neutral framing) | To verify | Weak: HTML only |
 
+The research record is `docs/content/fde-1b-evidence-research.md` (research only;
+held statuses unchanged).
+
 No candidate was found for `fde-approach-selection`,
 `fde-discovery-constraints`, `fde-permission-aware-retrieval` or
 `fde-adoption-measurement`. They stay held; no evidence is invented for them.
