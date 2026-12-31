@@ -33,6 +33,14 @@ export const UNUSABLE_SOURCE_STATUSES = new Set(["drifted", "deprecated"]);
  * same tree also holds run evidence, dated results and internal plans.
  */
 export const ALLOWED_SOURCES = [
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/temporalio/documentation/",
+    // Only the two prose pages reviewed under this revision's MIT terms.
+    pathPattern:
+      /^\/temporalio\/documentation\/2e888d25e0fb671248708659e5b8cfa31ca94918\/docs\/encyclopedia\/(activities\/activity-definition|workflow\/workflow-execution\/workflow-execution)\.mdx$/,
+    pinned: { repo: "temporalio/documentation", branch: "main" },
+  },
   { host: "docs.tokenfactory.nebius.com", pathPrefix: "/" },
   { host: "docs.nebius.com", pathPrefix: "/" },
   { host: "huggingface.co", pathPrefix: "/docs/lerobot/" },
