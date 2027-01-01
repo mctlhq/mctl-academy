@@ -111,9 +111,9 @@
     },
     {
       "id": "q-f821b266668a",
-      "content_sha256": "9534887fa84993f1a4678d09b58c96c17650d03da283bf3d31346226eb041acf",
+      "content_sha256": "e4854eafb5e5ade828151afae9e402e3cc5865cd1347ec6a97e3a591a4f13025",
       "approved": true,
-      "reason": "The publication filter excludes last year's release even after today's edit and reveals nothing about cache age."
+      "reason": "Tavily filters by publication date. Six months ago falls outside this week even after today's edit. The omission establishes neither cache age nor update history."
     }
   ]
 }

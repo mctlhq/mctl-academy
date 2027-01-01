@@ -4,15 +4,16 @@ course_id: ai-native-system-design
 status: published
 domain: domain-4
 objective: domain-4/ands-context-freshness
-stem: A search restricted to pages published this week omits a timetable posted
-  last year and updated this morning. Which diagnosis fits the filter semantics?
+stem: A search restricted to pages published this week omits a timetable first
+  published six months ago and updated this morning. Which diagnosis fits the
+  filter semantics?
 options:
   - id: a
     text: The latest edit necessarily satisfies the filter
     correct: false
     explanation: That treats an edit as a publication.
   - id: b
-    text: The original publication date excludes the timetable
+    text: Its publication date is outside the window
     correct: true
     explanation: Frequent edits do not change the field used by this filter.
   - id: c
@@ -37,5 +38,5 @@ authored:
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T15:38:17Z
-  content_sha256: 9534887fa84993f1a4678d09b58c96c17650d03da283bf3d31346226eb041acf
+  at: 2027-01-01T15:55:16Z
+  content_sha256: e4854eafb5e5ade828151afae9e402e3cc5865cd1347ec6a97e3a591a4f13025
