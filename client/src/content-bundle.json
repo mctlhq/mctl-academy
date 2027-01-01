@@ -4149,7 +4149,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-3",
     "objective": "domain-3/ands-load-shedding",
-    "stem": "In the documented Envoy example, heap use rises from 81% to 96%. Configured idle timeout is 30 seconds. What should an idle-connection test observe at those two loads?",
+    "stem": "An Envoy reduce-timeouts action scales the HTTP connection idle timeout between 85% and 95% heap use, with a minimum of 2 seconds. The configured idle_timeout is 30 seconds. Heap use rises from 81% to 96%. What should an idle-connection test observe at those two loads?",
     "objectiveTitle": "Shedding load to protect the work that matters",
     "sources": [
       {
