@@ -1,0 +1,18 @@
+schema_version: 1
+id: src-dp-retries
+url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md
+title: Retry and timeout resiliency policies
+retrieved_at: 2027-01-01T08:40:27Z
+sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+objectives:
+  - domain-3/ands-retry-budget
+snapshot:
+  bucket: academy-source-snapshots
+  key: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+status: current
+license:
+  - name: LICENSE
+    sha256: 0b9cab20a5e2ae7e44f40a5ee6b8416f12d2135a547f9fef00e5b61f8d5be99a
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-3/ands-retry-budget

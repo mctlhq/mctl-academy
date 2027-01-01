@@ -1,0 +1,21 @@
+schema_version: 1
+id: src-dp-workflow-patterns
+url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md
+title: Workflow patterns
+retrieved_at: 2027-01-01T08:40:25Z
+sha256: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+objectives:
+  - domain-2/ands-compensation-reconciliation
+  - domain-5/ands-resume-after-interruption
+snapshot:
+  bucket: academy-source-snapshots
+  key: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+status: current
+license:
+  - name: LICENSE
+    sha256: 0b9cab20a5e2ae7e44f40a5ee6b8416f12d2135a547f9fef00e5b61f8d5be99a
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-2/ands-compensation-reconciliation
+  - course_id: ai-native-system-design
+    objective: domain-5/ands-resume-after-interruption

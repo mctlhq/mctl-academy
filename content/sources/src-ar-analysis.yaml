@@ -1,0 +1,24 @@
+schema_version: 1
+id: src-ar-analysis
+url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md
+title: Analysis and progressive delivery
+retrieved_at: 2027-01-01T08:40:49Z
+sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+objectives:
+  - domain-6/ands-rollback-thresholds
+  - domain-3/ands-slo-recovery-verification
+  - domain-6/ands-tail-latency-quality
+snapshot:
+  bucket: academy-source-snapshots
+  key: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+status: current
+license:
+  - name: LICENSE
+    sha256: c996fc213c94f4a4a838407d355b081226caa7b103a4f239bb87fb8f1d8e3a60
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-rollback-thresholds
+  - course_id: ai-native-system-design
+    objective: domain-3/ands-slo-recovery-verification
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-tail-latency-quality

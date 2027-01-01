@@ -1157,3 +1157,11 @@ test("MCP pilot list: the lint-accepted digest permits the question in the serve
   assert.equal(ok, true, output);
   assert.equal(checked, true, "the server side ran");
 });
+
+test("rejects a licensed source that retains no license", () => {
+  const url =
+    "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md";
+  const { ok, output } = lint({ sources: [source({ url })] });
+  assert.equal(ok, false);
+  assert.match(output, /reviewed files \(LICENSE\)/);
+});

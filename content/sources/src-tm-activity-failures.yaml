@@ -1,0 +1,18 @@
+schema_version: 1
+id: src-tm-activity-failures
+url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/detecting-activity-failures.mdx
+title: Detecting Activity failures
+retrieved_at: 2027-01-01T08:40:12Z
+sha256: b8fac9237deee3b633e02d7b242b6131f606fccde2b40cb87384487bd2121a42
+objectives:
+  - domain-2/ands-lost-ack-trace
+snapshot:
+  bucket: academy-source-snapshots
+  key: b8fac9237deee3b633e02d7b242b6131f606fccde2b40cb87384487bd2121a42
+status: current
+license:
+  - name: LICENSE.md
+    sha256: e807d852b395ebd320881f256ac22d15631e0004617fbf8b3450e04651fa0b7a
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-2/ands-lost-ack-trace

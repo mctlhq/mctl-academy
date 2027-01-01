@@ -93,6 +93,20 @@
       "enum": ["current", "drifted", "deprecated"],
       "default": "current"
     },
+    "license": {
+      "description": "Upstream license files stored in the snapshot store beside this document, each keyed by its own hash. Required where the allowlist entry names license files.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z.]{0,40}$" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
     "notes": {
       "type": "string",
       "maxLength": 2000

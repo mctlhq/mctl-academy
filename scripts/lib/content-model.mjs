@@ -36,10 +36,63 @@ export const ALLOWED_SOURCES = [
   {
     host: "raw.githubusercontent.com",
     pathPrefix: "/temporalio/documentation/",
-    // Only the two prose pages reviewed under this revision's MIT terms.
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
     pathPattern:
-      /^\/temporalio\/documentation\/2e888d25e0fb671248708659e5b8cfa31ca94918\/docs\/encyclopedia\/(activities\/activity-definition|workflow\/workflow-execution\/workflow-execution)\.mdx$/,
+      /^\/temporalio\/documentation\/2e888d25e0fb671248708659e5b8cfa31ca94918\/(docs\/encyclopedia\/activities\/activity-definition\.mdx|docs\/encyclopedia\/workflow\/workflow-execution\/workflow-execution\.mdx|docs\/encyclopedia\/detecting-activity-failures\.mdx|docs\/encyclopedia\/retry-policies\.mdx|docs\/design-patterns\/saga-pattern\.mdx|docs\/design-patterns\/approval\.mdx|docs\/guides\/reliable-document-approvals\.mdx)$/,
     pinned: { repo: "temporalio/documentation", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: [
+      { name: "LICENSE.md", sha256: "e807d852b395ebd320881f256ac22d15631e0004617fbf8b3450e04651fa0b7a" },
+    ],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/dapr/docs/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/dapr\/docs\/f113ad0619f0161b273f956da904dde8c97927fd\/(daprdocs\/content\/en\/developing-applications\/building-blocks\/state-management\/howto-outbox\.md|daprdocs\/content\/en\/developing-applications\/building-blocks\/workflow\/workflow-patterns\.md|daprdocs\/content\/en\/operations\/resiliency\/policies\/retries\/retries-overview\.md)$/,
+    pinned: { repo: "dapr/docs", branch: "v1.19" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: [
+      { name: "LICENSE", sha256: "0b9cab20a5e2ae7e44f40a5ee6b8416f12d2135a547f9fef00e5b61f8d5be99a" },
+    ],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/google/adk-docs/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/google\/adk-docs\/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8\/(docs\/agents\/index\.md|docs\/workflows\/index\.md|docs\/agents\/workflow-agents\/index\.md|docs\/agents\/workflow-agents\/sequential-agents\.md|docs\/tools-custom\/confirmation\.md)$/,
+    pinned: { repo: "google/adk-docs", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: [
+      { name: "LICENSE", sha256: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30" },
+    ],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/envoyproxy/envoy/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/envoyproxy\/envoy\/7ba34ecb8749e10217dd457ba5a1815f596f04b3\/(docs\/root\/intro\/arch_overview\/upstream\/circuit_breaking\.rst|docs\/root\/intro\/arch_overview\/operations\/overload_manager\.rst|docs\/root\/configuration\/operations\/overload_manager\/overload_manager\.rst)$/,
+    pinned: { repo: "envoyproxy/envoy", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: [
+      { name: "LICENSE", sha256: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30" },
+      { name: "NOTICE", sha256: "329d90738f1ee3633da8e7439ea6f9624ec6274a9cbd72437aafa0e8df9de32e" },
+    ],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/argoproj/argo-rollouts/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/argoproj\/argo-rollouts\/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32\/(docs\/features\/analysis\.md|docs\/features\/canary\/index\.md)$/,
+    pinned: { repo: "argoproj/argo-rollouts", branch: "master" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: [
+      { name: "LICENSE", sha256: "c996fc213c94f4a4a838407d355b081226caa7b103a4f239bb87fb8f1d8e3a60" },
+    ],
   },
   { host: "docs.tokenfactory.nebius.com", pathPrefix: "/" },
   { host: "docs.nebius.com", pathPrefix: "/" },
@@ -131,6 +184,37 @@ export function pinnedCommitOf(value) {
   if (!entry) return null;
   const sha = url.pathname.slice(entry.pathPrefix.length).split("/")[0];
   return { repo: entry.pinned.repo, branch: entry.pinned.branch, sha };
+}
+
+/**
+ * The license files that must be retained with a snapshot of this URL: name,
+ * upstream address at the same pinned commit, and the reviewed SHA-256 of its
+ * bytes. Null when the entry requires none.
+ */
+export function licenseFilesFor(value) {
+  const pin = pinnedCommitOf(value);
+  if (!pin) return null;
+  const entry = ALLOWED_SOURCES.find((s) => s.licenseFiles && s.pinned.repo === pin.repo);
+  if (!entry) return null;
+  return entry.licenseFiles.map(({ name, sha256 }) => ({
+    name,
+    sha256,
+    url: `https://raw.githubusercontent.com/${pin.repo}/${pin.sha}/${name}`,
+  }));
+}
+
+/**
+ * Why a record's `license` list is not acceptable, or null. The list must be
+ * exactly the reviewed one: every required file once with its reviewed hash
+ * and nothing else. A missing, repeated, extra or different entry is refused,
+ * so a record cannot claim a notice it did not retain.
+ */
+export function licenseProblem(source) {
+  const entries = (list) => (list ?? []).map((l) => `${l.name} ${l.sha256}`).sort();
+  const required = licenseFilesFor(source.url) ?? [];
+  if (entries(source.license).join() === entries(required).join()) return null;
+  const names = required.map((f) => f.name).join(", ") || "none";
+  return `license list must be exactly the reviewed files (${names}) with their reviewed hashes`;
 }
 
 /**

@@ -1532,3 +1532,169 @@ sources:
     coverage:
       - course_id: ai-infrastructure-engineer
         objective: domain-3/ie-inference-slo-tuning
+
+  # ai-native-system-design (#967): pinned, openly licensed pages.
+  - id: src-tm-activity-definition
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx
+    title: "Activity Definition"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-dedup-idempotency
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-lost-ack-trace
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-failure-ownership-boundary
+  - id: src-tm-workflow-execution
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx
+    title: "Workflow Execution overview"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-resume-after-interruption
+  - id: src-tm-activity-failures
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/detecting-activity-failures.mdx
+    title: "Detecting Activity failures"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-lost-ack-trace
+  - id: src-tm-retry-policies
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx
+    title: "Retry Policies"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-failure-ownership-boundary
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-retry-budget
+  - id: src-tm-saga-pattern
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx
+    title: "Saga Pattern"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-compensation-reconciliation
+  - id: src-tm-approval-pattern
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/approval.mdx
+    title: "Approval Pattern"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-approval-expiry-on-change
+  - id: src-tm-document-approvals
+    batch: ands
+    url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx
+    title: "Human-in-the-loop document approval Workflow"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-approval-expiry-on-change
+  - id: src-dp-outbox
+    batch: ands
+    url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md
+    title: "Enable the transactional outbox pattern"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-transactional-outbox
+  - id: src-dp-workflow-patterns
+    batch: ands
+    url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md
+    title: "Workflow patterns"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-2/ands-compensation-reconciliation
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-resume-after-interruption
+  - id: src-dp-retries
+    batch: ands
+    url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md
+    title: "Retry and timeout resiliency policies"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-retry-budget
+  - id: src-adk-agents
+    batch: ands
+    url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md
+    title: "Agents overview"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-step-mechanism-choice
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-single-vs-multi-agent
+  - id: src-adk-workflows
+    batch: ands
+    url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md
+    title: "Workflows overview"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-step-mechanism-choice
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-single-vs-multi-agent
+  - id: src-adk-workflow-agents
+    batch: ands
+    url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/index.md
+    title: "Workflow agents"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-deterministic-alternative
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-step-mechanism-choice
+  - id: src-adk-sequential
+    batch: ands
+    url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md
+    title: "Sequential agents"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-1/ands-deterministic-alternative
+  - id: src-adk-confirmation
+    batch: ands
+    url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md
+    title: "Tool confirmation"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-4/ands-least-privilege-tool-contract
+      - course_id: ai-native-system-design
+        objective: domain-5/ands-approval-expiry-on-change
+  - id: src-en-circuit-breaking
+    batch: ands
+    url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst
+    title: "Circuit breaking"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-retry-budget
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-queue-sizing-backpressure
+  - id: src-en-overload-arch
+    batch: ands
+    url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/operations/overload_manager.rst
+    title: "Overload manager architecture"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-load-shedding
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-queue-sizing-backpressure
+  - id: src-en-overload-config
+    batch: ands
+    url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst
+    title: "Overload manager configuration"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-load-shedding
+  - id: src-ar-analysis
+    batch: ands
+    url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md
+    title: "Analysis and progressive delivery"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-6/ands-rollback-thresholds
+      - course_id: ai-native-system-design
+        objective: domain-3/ands-slo-recovery-verification
+      - course_id: ai-native-system-design
+        objective: domain-6/ands-tail-latency-quality
+  - id: src-ar-canary
+    batch: ands
+    url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/canary/index.md
+    title: "Canary deployment strategy"
+    coverage:
+      - course_id: ai-native-system-design
+        objective: domain-6/ands-rollback-thresholds
