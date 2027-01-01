@@ -16,7 +16,7 @@ options:
   correct: false
   explanation: The expression never takes a maximum.
 - id: c
-  text: The success condition is false because it tests the first value
+  text: It fails the first-element test
   correct: true
   explanation: The first element misses the threshold even though another exceeds it.
 - id: d
@@ -29,4 +29,4 @@ evidence:
   excerpt: 'successCondition: len(result) > 0 && result[0] >= 0.95'
 authored:
   by: agent:codex
-  at: '2027-01-01T15:32:39Z'
+  at: '2027-01-01T15:34:19Z'

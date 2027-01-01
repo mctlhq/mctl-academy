@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: The chain has already consumed resources.
 - id: b
-  text: Between header receipt and filter chain creation
+  text: After headers but before filters
   correct: true
   explanation: This avoids allocating the chain for a refused request.
 - id: c
@@ -36,4 +36,4 @@ evidence:
     cascading failure'
 authored:
   by: agent:codex
-  at: '2027-01-01T15:32:39Z'
+  at: '2027-01-01T15:34:19Z'

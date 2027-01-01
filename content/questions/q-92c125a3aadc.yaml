@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: Labels alone do not supply separate project settings.
 - id: b
-  text: Place each team's resources in its own project with appropriate access
+  text: Use separate access-controlled projects
   correct: true
   explanation: Resources inherit the project's settings.
 - id: c
@@ -34,4 +34,4 @@ evidence:
     its access settings.'
 authored:
   by: agent:codex
-  at: '2027-01-01T15:32:40Z'
+  at: '2027-01-01T15:34:19Z'

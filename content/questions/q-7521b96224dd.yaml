@@ -36,4 +36,4 @@ evidence:
   excerpt: 'successCondition: len(result) > 0 && result[0] >= 0.95'
 authored:
   by: agent:codex
-  at: '2027-01-01T15:32:39Z'
+  at: '2027-01-01T15:34:19Z'

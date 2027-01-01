@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: File count cannot expose the resulting attempts.
 - id: b
-  text: Count actual dependency calls per operation under persistent failure
+  text: Count upstream attempts during a fault
   correct: true
   explanation: The explicit policy can augment built-in attempts that the budget omitted.
 - id: c
@@ -30,4 +30,4 @@ evidence:
     Rather, the resiliency policy augments the built-in retry, which can cause
 authored:
   by: agent:codex
-  at: '2027-01-01T15:32:39Z'
+  at: '2027-01-01T15:34:19Z'
