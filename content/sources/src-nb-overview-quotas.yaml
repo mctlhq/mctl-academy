@@ -2,14 +2,14 @@ schema_version: 1
 id: src-nb-overview-quotas
 url: https://docs.nebius.com/overview/quotas.md
 title: Quotas in Nebius AI Cloud
-retrieved_at: 2026-12-22T23:46:15Z
-sha256: e6ffd652ffb5aa0ac2d7c16b96a86ca49aef99fc1bdfac75f7aa24b1340c8800
+retrieved_at: 2027-01-01T21:14:41Z
+sha256: 900331d47b4612fb57f8f6bf06f932f5b8161a0b2bc8061e478b305d341adea9
 objectives:
   - domain-1/ie-billing-quotas
 snapshot:
   bucket: academy-source-snapshots
-  key: e6ffd652ffb5aa0ac2d7c16b96a86ca49aef99fc1bdfac75f7aa24b1340c8800
-status: drifted
+  key: 900331d47b4612fb57f8f6bf06f932f5b8161a0b2bc8061e478b305d341adea9
+status: current
 coverage:
   - course_id: ai-infrastructure-engineer
     objective: domain-1/ie-billing-quotas
@@ -17,3 +17,4 @@ versions:
   - 9a2f2380d586ab4404b1f9886791c99abd0dba58820f46cc48f4b718e4d36c8e
   - dd07c0a81deebcef746b09cb5b26cd26d6b02697687b1f5d0a3661336d074b45
   - 48c426ac164b506c88a0bd2f6b6a1e90ca4964bdae8ca33cfc3d7748ec7ef0f8
+  - e6ffd652ffb5aa0ac2d7c16b96a86ca49aef99fc1bdfac75f7aa24b1340c8800
