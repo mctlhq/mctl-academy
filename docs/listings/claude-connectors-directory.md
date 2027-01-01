@@ -80,13 +80,13 @@ writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 
 > Practice MCTL Academy questions in chat and see your progress: solved questions, open mistakes and a study plan per exam domain.
 
-**Description** (max 2,000; this text is 966 characters):
+**Description** (max 2,000; this text is 1019 characters):
 
 > MCTL Academy is a free, English-first practice site for agentic AI and AI infrastructure certification exams. Questions are written from public product documentation, and each one cites its source.
 >
 > Ask how you are doing in a course, and a card shows solved questions, open mistakes, progress per exam domain and a study plan.
 >
-> Ask for a practice session to answer questions in chat. The card shows whether you were right, with an explanation and sources. Each answer is recorded in your Academy progress. Mock exams stay on academy.mctl.ai.
+> Ask for a practice session to answer questions in chat. The card shows whether you were right, with an explanation and sources. Each answer is recorded in your Academy progress; Academy cannot tell whether you or the app chose it. Mock exams stay on academy.mctl.ai.
 >
 > You sign in with OAuth and approve access on Academy's consent page, which lists reading progress and recording answers as separate permissions. The connector cannot read your name or e-mail address, or see another learner's data. You can disconnect at any time under Connected apps in your Academy account menu.
 >
