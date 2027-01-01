@@ -4,37 +4,32 @@ course_id: ai-native-system-design
 status: published
 domain: domain-2
 objective: domain-2/ands-compensation-reconciliation
-stem: A failed tour purchase has three independent undo actions. Cancelling a
-  ticket repeatedly fails. Hotel and car cancellations remain possible. What
-  should the recovery worker do?
+stem: "A TypeScript Temporal Workflow runs saga compensations when a step fails. When a user cancels the Workflow instead, the compensation Activities are cancelled too and the bookings remain. What should change?"
 options:
   - id: a
-    text: Release the car and discard the ticket error
-    correct: false
-    explanation: This hides a persistent failure from operators.
-  - id: b
-    text: Log, escalate and continue other reversals
+    text: "Run the compensations inside a non-cancellable scope"
     correct: true
-    explanation: Independent cleanup can proceed while the persistent exception is
-      escalated.
+    explanation: "The cancellation then no longer reaches the cleanup work, so the reversals can finish."
+  - id: b
+    text: "Raise the compensation Activities' maximum retry attempts"
+    correct: false
+    explanation: "Retries do not help work that is being cancelled rather than failing."
   - id: c
-    text: Mark all three reservations cancelled
+    text: "Register each compensation only once a cancellation arrives"
     correct: false
-    explanation: Two actions are still pending and one failed.
+    explanation: "Registration belongs before each step; late registration can miss work already in flight."
   - id: d
-    text: Wait indefinitely before releasing the hotel
+    text: "Lengthen each compensation Activity's start-to-close timeout"
     correct: false
-    explanation: One persistent error would block unrelated recovery.
+    explanation: "The activities are not timing out; the cancellation is reaching them."
 evidence:
   - source_id: src-tm-saga-pattern
     source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
-    excerpt: If a compensation fails, log the error and continue executing remaining
-      compensations. In production, alert for manual intervention on persistent
-      compensation failures.
+    excerpt: "TypeScript adds each compensation to the front of an array with `unshift()` and runs the array inside `CancellationScope.nonCancellable`."
 authored:
-  by: agent:codex
-  at: '2027-01-01T15:34:19Z'
+  by: agent:claude-author
+  at: "2027-01-01T17:46:00Z"
 reviewed:
-  by: agent:codex-reviewer
-  at: 2027-01-01T15:38:06Z
-  content_sha256: 922fd89bb219734f62fd9159f35229608679f33c2bf8d8582c7345859a2d9323
+  by: agent:claude-reviewer
+  at: 2027-01-01T17:48:16Z
+  content_sha256: 34e84b708b72c5330fad325cb1917d327f863a73a28ca8cc6a09125e4d89ed0a

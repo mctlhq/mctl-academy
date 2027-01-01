@@ -1,0 +1,27 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T17:48:16Z",
+  "questions": [
+    {
+      "id": "q-4aa5246961c6",
+      "content_sha256": "188a411653000d4838d630036c7625f734b70f43ca5c3c00859a342fbcb6f49e",
+      "approved": true,
+      "reason": "Solved independently: b. Both excerpts are verbatim in the pinned page; with the atomic state-plus-marker step, a failed commit leaves no marker and nothing is published externally. Only b is defensible; explanations are accurate; no duplicate.",
+      "reviewed_at": "2027-01-01T17:48:16Z"
+    },
+    {
+      "id": "q-91407de61461",
+      "content_sha256": "2b478e8c098bcfc795044317c6aad7e54f6ee475df9d31f6d3d94ac2460dcd7e",
+      "approved": true,
+      "reason": "Solved independently: c. In context the excerpt applies to errors not marked non-retryable in the definition, matching the stem. Only c meets both callers' needs; explanations are accurate. Related to q-c25a8a8af451 and q-f46e3a341659 (caller versus implementer) but tests a different decision.",
+      "reviewed_at": "2027-01-01T17:48:16Z"
+    },
+    {
+      "id": "q-b2f2bba84931",
+      "content_sha256": "34e84b708b72c5330fad325cb1917d327f863a73a28ca8cc6a09125e4d89ed0a",
+      "approved": true,
+      "reason": "Solved independently: a. The excerpt, read with its lead-in (keeping compensations running after the Workflow is canceled), supports the key. A cancelled scope cannot run new Activities, so only a works; explanations are accurate; no duplicate.",
+      "reviewed_at": "2027-01-01T17:48:16Z"
+    }
+  ]
+}

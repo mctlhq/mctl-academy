@@ -4,37 +4,32 @@ course_id: ai-native-system-design
 status: published
 domain: domain-1
 objective: domain-1/ands-failure-ownership-boundary
-stem: A Temporal Activity implementation can identify a permanently unsupported
-  file format. Three workflows supply different retry policies. Where should the
-  universal no-retry decision originate?
+stem: "A shared Temporal Activity raises an ordinary retryable error of type RecordLocked. A nightly job can wait it out. One interactive screen must fail at once on that error but keep retrying other faults. Where should the change go?"
 options:
   - id: a
-    text: In the caller with the largest retry allowance
+    text: "In the shared Activity, by raising RecordLocked as non-retryable"
     correct: false
-    explanation: A larger budget cannot make a format valid.
+    explanation: "That overrides every caller, including the nightly job that can wait for the lock."
   - id: b
-    text: In the workflow with the shortest timeout
+    text: "In that screen's retry policy, by limiting it to a single attempt"
     correct: false
-    explanation: A latency limit does not define format support.
+    explanation: "This also stops retries of the other faults the screen still wants retried."
   - id: c
-    text: In whichever workflow first receives the file
-    correct: false
-    explanation: One caller cannot set semantics for other callers.
-  - id: d
-    text: In the implementation that recognizes the format error
+    text: "In that screen's retry policy, by listing RecordLocked as non-retryable"
     correct: true
-    explanation: Only the implementer knows this failure is terminal for every caller.
+    explanation: "A caller can exclude one error type in its own retry policy when the implementation left it retryable."
+  - id: d
+    text: "In the shared Activity, by returning an empty result on RecordLocked"
+    correct: false
+    explanation: "This hides the failure from all callers and reports success for work that did not happen."
 evidence:
   - source_id: src-tm-retry-policies
     source_sha256: 0cb469870304b2e58458ae9feb2baec441fb89f409e482a97f6b3aa24af6ed2d
-    excerpt: 'would be able to make decisions about their
-
-      Retry Policy, but only the implementer can decide whether an error should
-      never be retryable'
+    excerpt: "you can always mark that error type as non-retryable in your Activity's Retry Policy"
 authored:
-  by: agent:codex
-  at: '2027-01-01T15:34:19Z'
+  by: agent:claude-author
+  at: "2027-01-01T17:46:00Z"
 reviewed:
-  by: agent:codex-reviewer
-  at: 2027-01-01T15:38:06Z
-  content_sha256: 1c7e754dc8474bac720725b38717d182decc1ef6b90b949006ade4a56ecfd070
+  by: agent:claude-reviewer
+  at: 2027-01-01T17:48:16Z
+  content_sha256: 2b478e8c098bcfc795044317c6aad7e54f6ee475df9d31f6d3d94ac2460dcd7e

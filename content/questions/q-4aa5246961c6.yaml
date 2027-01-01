@@ -4,38 +4,35 @@ course_id: ai-native-system-design
 status: published
 domain: domain-2
 objective: domain-2/ands-transactional-outbox
-stem: A broker is unavailable throughout a local outbox commit. The transaction
-  succeeds. What should the operator expect before connectivity returns?
+stem: "A service uses Dapr's transactional outbox. The intent message reaches the internal outbox topic, but the state transaction then fails to commit. What should reach external subscribers?"
 options:
   - id: a
-    text: A local rollback solely because delivery is delayed
+    text: "The business event, because the recorded intent is enough to publish it"
     correct: false
-    explanation: The scenario specifies a successful local commit.
+    explanation: "An intent only says a change was meant to happen; publishing on it would announce a change that never committed."
   - id: b
-    text: A confirmed broker delivery at commit time
-    correct: false
-    explanation: The broker is unreachable.
-  - id: c
-    text: Durable state and marker without guaranteed immediate delivery
+    text: "No business event, because no transaction marker confirms a commit"
     correct: true
-    explanation: Local atomicity preserves intent while publishing can retry later.
-  - id: d
-    text: Exactly one consumer execution before recovery
+    explanation: "The subscriber looks for the marker in the state store and publishes externally only after it confirms the commit."
+  - id: c
+    text: "The business event now, with a correction event after the failure is seen"
     correct: false
-    explanation: No delivery to a consumer has been established.
+    explanation: "Subscribers would act on a change that does not exist; the check comes before external publication."
+  - id: d
+    text: "The previous state value, sent as an update to keep subscribers in step"
+    correct: false
+    explanation: "Nothing changed, so there is no update to announce."
 evidence:
   - source_id: src-dp-outbox
     source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
-    excerpt: The state and a transaction marker are written atomically in the same
-      state store.
+    excerpt: "The subscriber verifies the transaction marker in the state store."
   - source_id: src-dp-outbox
     source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
-    excerpt: If publishing or cleanup fails, Dapr retries, ensuring reliable
-      at-least-once delivery.
+    excerpt: "This check confirms that the database commit was successful before publishing externally."
 authored:
-  by: agent:codex
-  at: '2027-01-01T15:34:19Z'
+  by: agent:claude-author
+  at: "2027-01-01T17:46:00Z"
 reviewed:
-  by: agent:codex-reviewer
-  at: 2027-01-01T15:38:06Z
-  content_sha256: fb985a7a4218baf7f88334732a4064aecd32cf9ce7597553a91b587a79f9ef0b
+  by: agent:claude-reviewer
+  at: 2027-01-01T17:48:16Z
+  content_sha256: 188a411653000d4838d630036c7625f734b70f43ca5c3c00859a342fbcb6f49e
