@@ -1229,52 +1229,6 @@
     ]
   },
   {
-    "id": "q-2c105d23b1e6",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-queue-sizing-backpressure",
-    "stem": "When every upstream connection is busy, the product accepts an immediate failure but cannot tolerate a long hidden backlog. Which tuning most directly limits that backlog?",
-    "objectiveTitle": "Bounding queues and applying backpressure",
-    "sources": [
-      {
-        "title": "Circuit breaking",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
-        "excerpt": "It's nearly always better to fail\nquickly and apply back pressure downstream as soon as possible."
-      },
-      {
-        "title": "Circuit breaking",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
-        "excerpt": "The maximum number of requests that will be queued while\n  waiting for a ready connection pool connection."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Raise the pending limit tenfold",
-        "correct": false,
-        "explanation": "This permits a larger hidden queue."
-      },
-      {
-        "id": "b",
-        "text": "Lower the cap on requests awaiting a pool connection",
-        "correct": true,
-        "explanation": "A smaller pending queue exposes pressure sooner."
-      },
-      {
-        "id": "c",
-        "text": "Add a second unbounded waiting queue ahead of the pool",
-        "correct": false,
-        "explanation": "This moves waiting outside the measured limit."
-      },
-      {
-        "id": "d",
-        "text": "Count responses after they leave the pool",
-        "correct": false,
-        "explanation": "Completed work cannot bound pending admission."
-      }
-    ]
-  },
-  {
     "id": "q-2c8e4f9a6b53",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -3812,57 +3766,6 @@
     ]
   },
   {
-    "id": "q-7521b96224dd",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-slo-recovery-verification",
-    "stem": "Two Argo checks use the same 0.95 threshold. A uses len(result) == 0 OR the threshold test. B uses len(result) > 0 AND the threshold test. Which input makes their success decisions diverge?",
-    "objectiveTitle": "Verifying recovery against a stated objective",
-    "sources": [
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "Here are two examples where a metric result of empty array is considered successful and failed respectively."
-      },
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "successCondition: len(result) == 0 || result[0] >= 0.95"
-      },
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "successCondition: len(result) > 0 && result[0] >= 0.95"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A single value of 1.00",
-        "correct": false,
-        "explanation": "Both pass a present value above threshold."
-      },
-      {
-        "id": "b",
-        "text": "A single value of 0.95",
-        "correct": false,
-        "explanation": "Both include equality in their threshold."
-      },
-      {
-        "id": "c",
-        "text": "A single value of 0.94",
-        "correct": false,
-        "explanation": "Both test the value and reject it."
-      },
-      {
-        "id": "d",
-        "text": "A successful query returning an empty array",
-        "correct": true,
-        "explanation": "A accepts a zero-length array while B requires a sample."
-      }
-    ]
-  },
-  {
     "id": "q-7919906215b2",
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
@@ -3905,52 +3808,6 @@
         "text": "Update both rows in one local transaction; a saga would expose intermediate state.",
         "correct": true,
         "explanation": "Both rows are in one database, so a local transaction gives atomicity that compensation cannot."
-      }
-    ]
-  },
-  {
-    "id": "q-79a246e34b4a",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-load-shedding",
-    "stem": "An overloaded Envoy proxy uses stop_accepting_requests to refuse expensive inference calls. At what stage does Envoy make the shedding decision for a new HTTP request?",
-    "objectiveTitle": "Shedding load to protect the work that matters",
-    "sources": [
-      {
-        "title": "Overload manager configuration",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
-        "excerpt": "Envoy does this once it has the request headers, before it creates the\n      request's filter chain."
-      },
-      {
-        "title": "Overload manager configuration",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
-        "excerpt": "``envoy.overload_actions.stop_accepting_requests``\n    - Refuses new HTTP requests, in proportion to its state, with a ``503``"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "After the last request filter runs",
-        "correct": false,
-        "explanation": "The chain has already consumed resources."
-      },
-      {
-        "id": "b",
-        "text": "After headers but before filters",
-        "correct": true,
-        "explanation": "This avoids allocating the chain for a refused request."
-      },
-      {
-        "id": "c",
-        "text": "After the model returns a response",
-        "correct": false,
-        "explanation": "The expensive inference has already happened."
-      },
-      {
-        "id": "d",
-        "text": "Before accepting the connection",
-        "correct": false,
-        "explanation": "The decision requires request headers."
       }
     ]
   },
@@ -4033,47 +3890,6 @@
         "text": "input and user",
         "correct": false,
         "explanation": "model is required but omitted here, and user is an optional identifier for your end-user rather than a required field."
-      }
-    ]
-  },
-  {
-    "id": "q-7ce15753113e",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-least-privilege-tool-contract",
-    "stem": "A confirmation payload grants eight days for a five-day request. The handler takes the minimum of the grant and the request. How many days does it approve?",
-    "objectiveTitle": "Constraining what a write-capable tool can do",
-    "sources": [
-      {
-        "title": "Tool confirmation",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
-        "excerpt": "approved_days = tool_confirmation.payload['approved_days']\n        approved_days = min(approved_days, days)\n        if approved_days == 0:\n            return {'status': 'The time off request is rejected.', 'approved_days': 0}"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "0 days",
-        "correct": false,
-        "explanation": "A positive minimum does not enter the rejection branch."
-      },
-      {
-        "id": "b",
-        "text": "5 days",
-        "correct": true,
-        "explanation": "The original request bounds the larger grant."
-      },
-      {
-        "id": "c",
-        "text": "3 days",
-        "correct": false,
-        "explanation": "The code takes a minimum rather than a difference."
-      },
-      {
-        "id": "d",
-        "text": "8 days",
-        "correct": false,
-        "explanation": "The handler does not accept the payload unchecked."
       }
     ]
   },
@@ -4729,52 +4545,6 @@
         "text": "In the implementation that recognizes the format error",
         "correct": true,
         "explanation": "Only the implementer knows this failure is terminal for every caller."
-      }
-    ]
-  },
-  {
-    "id": "q-92c125a3aadc",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-tenant-isolation",
-    "stem": "Two teams share an organization but require separate default access for model endpoints and files. Which placement uses the documented inheritance boundary?",
-    "objectiveTitle": "Keeping one tenant's context and resources away from another",
-    "sources": [
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "Each **Project** within an organization acts as an isolated environment for related resources and teams."
-      },
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "**Resources**—such as models, endpoints, files, and datasets—exist inside a project and inherit its access settings."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Assign separate endpoint labels in the shared project",
-        "correct": false,
-        "explanation": "Labels alone do not supply separate project settings."
-      },
-      {
-        "id": "b",
-        "text": "Use separate access-controlled projects",
-        "correct": true,
-        "explanation": "Resources inherit the project's settings."
-      },
-      {
-        "id": "c",
-        "text": "Keep one project and vary filename prefixes",
-        "correct": false,
-        "explanation": "Names do not establish separate inherited settings."
-      },
-      {
-        "id": "d",
-        "text": "Use different model versions inside one project",
-        "correct": false,
-        "explanation": "Version selection does not change the project boundary."
       }
     ]
   },
@@ -7467,47 +7237,6 @@
         "text": "Keep the publish-date filter and select the higher-relevance search depth to recover the missing pages",
         "correct": false,
         "explanation": "Relevance depth does not change which publish dates pass the filter or how fresh a cached copy is."
-      }
-    ]
-  },
-  {
-    "id": "q-c8332b3c7855",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-retrieval-provenance",
-    "stem": "A Tavily Search result lists March 12 in its published_date field while the publisher lists January 3 as the original release. How should a provenance report label the March date?",
-    "objectiveTitle": "Keeping the provenance of retrieved context",
-    "sources": [
-      {
-        "title": "Tavily Search API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search.md",
-        "excerpt": "The date is Tavily's best estimate of when the source was published or last updated, so it can be later than the original publish date."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "An estimate of publication or update time",
-        "correct": true,
-        "explanation": "The estimate may refer to an update after original publication."
-      },
-      {
-        "id": "b",
-        "text": "The exact time the crawler fetched the page",
-        "correct": false,
-        "explanation": "The estimate concerns publication or update, not retrieval."
-      },
-      {
-        "id": "c",
-        "text": "Proof the publisher changed its original release date",
-        "correct": false,
-        "explanation": "Different date semantics can explain the discrepancy."
-      },
-      {
-        "id": "d",
-        "text": "The verified first publication date",
-        "correct": false,
-        "explanation": "The provider date is not definitive evidence of first release."
       }
     ]
   },
@@ -10729,52 +10458,6 @@
         "text": "Search, since it returns a ranked list of site URLs first",
         "correct": false,
         "explanation": "Search finds and ranks sources for a query across the web; it does not map a single site's URL structure."
-      }
-    ]
-  },
-  {
-    "id": "q-e658e4142c8b",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-retrieval-provenance",
-    "stem": "A batch extraction returns two successful records in reversed order and one failure. How should the citation builder associate output with its input?",
-    "objectiveTitle": "Keeping the provenance of retrieved context",
-    "sources": [
-      {
-        "title": "Tavily Extract API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
-        "excerpt": "Successful URLs appear in results; per-URL failures appear in failed_results. Check both arrays even when the response is HTTP 200."
-      },
-      {
-        "title": "Tavily Extract API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
-        "excerpt": "HTTP 200 can have an empty results array when all valid URLs fail\n            during extraction; output order is not guaranteed."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Use HTTP status as the source identifier",
-        "correct": false,
-        "explanation": "The batch shares one status across distinct URLs."
-      },
-      {
-        "id": "b",
-        "text": "Zip successes to the first two input positions",
-        "correct": false,
-        "explanation": "A missing or reordered URL breaks positional matching."
-      },
-      {
-        "id": "c",
-        "text": "Join by URL and account for failures separately",
-        "correct": true,
-        "explanation": "The output order is unspecified and failures occupy a separate collection."
-      },
-      {
-        "id": "d",
-        "text": "Assign the failure to the last input automatically",
-        "correct": false,
-        "explanation": "The failed URL may have any original position."
       }
     ]
   },
