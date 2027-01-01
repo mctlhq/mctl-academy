@@ -996,7 +996,7 @@
         "id": "a",
         "text": "Cap the waiting requests and quickly fail new ones beyond the cap.",
         "correct": true,
-        "explanation": "A bounded queue protects the gateway and signals upstream to slow down while the backend is struggling."
+        "explanation": "A bounded queue protects the gateway and signals callers to slow down while the backend is struggling."
       },
       {
         "id": "b",
@@ -2701,7 +2701,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
     "objective": "domain-2/ands-compensation-reconciliation",
-    "stem": "One service owns both the account balance and the transfer record in one relational database. Readers must never observe one changed without the other. A colleague proposes a two-step saga with a compensating update. What do you recommend?",
+    "stem": "One service owns both the account balance and the transfer record in one relational database. Each reader fetches both with a single query and must never observe one changed without the other. A colleague proposes a two-step saga with a compensating update. What do you recommend?",
     "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
     "sources": [
       {
@@ -8390,7 +8390,7 @@
     "domain": "domain-2",
     "objective": "domain-2/ands-transactional-outbox",
     "stem": "An order service commits the order to its database and then publishes an OrderPlaced event to a broker. A crash between the two calls leaves orders that no consumer hears about. Which change fixes this?",
-    "objectiveTitle": "Publishing a change and its event atomically",
+    "objectiveTitle": "Recording a change and its pending event atomically",
     "sources": [
       {
         "title": "Enable the transactional outbox pattern",
@@ -10156,7 +10156,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
     "objective": "domain-2/ands-lost-ack-trace",
-    "stem": "In a multi-step workflow, the card-charge step ends in an error after the request was sent to the payment provider, and no response arrived. The workflow must now unwind. How should it treat the charge?",
+    "stem": "In a multi-step workflow, the payment provider finished handling the card-charge request, but its response was lost and the step ended in an error. The workflow cannot tell what the provider did and must now unwind. How should it treat the charge?",
     "objectiveTitle": "Classifying writes whose outcome is unknown after a lost acknowledgement",
     "sources": [
       {

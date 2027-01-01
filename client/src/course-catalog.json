@@ -628,7 +628,7 @@
             },
             {
               "id": "ands-transactional-outbox",
-              "title": "Publishing a change and its event atomically"
+              "title": "Recording a change and its pending event atomically"
             },
             {
               "id": "ands-dedup-idempotency",

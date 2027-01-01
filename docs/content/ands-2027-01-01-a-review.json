@@ -1,6 +1,6 @@
 {
   "reviewer": "agent:claude-reviewer",
-  "reviewed_at": "2027-01-01T08:51:52Z",
+  "reviewed_at": "2027-01-01T10:29:35Z",
   "questions": [
     {
       "id": "q-0a8b4dc63c03",
@@ -28,13 +28,6 @@
       "content_sha256": "1f4fb06791f89668a096445043f029bd07d0e2df0a1cf013562bc8b850de145e",
       "approved": true,
       "reason": "The excerpts, read with the preceding sentence about idempotency keys, say the called service enforces them and ignores a duplicate request, which supports a. Local worker memory, a longer delay and nightly reconciliation do not prevent a duplicate from a different worker, so only a is best.",
-      "reviewed_at": "2027-01-01T08:51:52Z"
-    },
-    {
-      "id": "q-7919906215b2",
-      "content_sha256": "e6c81ee2c5710dce978b7fdab2e00c83e13dcce6f8f2a4b4b4a021403e1ce63f",
-      "approved": true,
-      "reason": "The source says a saga is not a good fit for single-service transactions that can use a local database transaction, and that saga intermediate states are visible to other processes. Both support d under the stem's requirement that a half-applied change is never observed. a, b and c all keep the saga and therefore expose that state.",
       "reviewed_at": "2027-01-01T08:51:52Z"
     },
     {
@@ -70,20 +63,6 @@
       "content_sha256": "140c99cc1331f5fdd9d236f87ced40e4406017b85471e9e30c8edb300b19fa5b",
       "approved": true,
       "reason": "In context, the caller decides the Retry Policy and only the implementer can decide that an error is never retryable out of the box, which supports a; the stem states the platform features it relies on. b, c and d either hide retries, push the implementer's knowledge onto callers or block recovery from transient errors, so only a is best. Optionally extend the excerpt back to 'Anyone who is calling your Activity' so its subject is included.",
-      "reviewed_at": "2027-01-01T08:51:52Z"
-    },
-    {
-      "id": "q-fbd33e761211",
-      "content_sha256": "d00aaa68bb56acb833fd1111b52d1f70848acf0b020ca3810458d5bba58b4f42",
-      "approved": true,
-      "reason": "The source gives the same case: a card may be charged even though the step fails before returning success, so the compensation must be idempotent and be a no-op if the forward action never ran. That supports c. a can leave the customer charged, b can refund money never collected and d strands completed steps, so only c is best.",
-      "reviewed_at": "2027-01-01T08:51:52Z"
-    },
-    {
-      "id": "q-36107705655f",
-      "content_sha256": "da50f030753646efc00edcbf8f59551d581600fe435ce086c7168ffdf12f47ab",
-      "approved": true,
-      "reason": "The cited text supports failing quickly with back pressure and a maximum number of queued pending requests, which matches option a. No other option bounds the growth. Non-blocking nit: the explanation says 'signals upstream to slow down', but the source uses Envoy terms where callers are 'downstream' and the backend is 'upstream'. 'Signals callers' would avoid confusion.",
       "reviewed_at": "2027-01-01T08:51:52Z"
     },
     {
@@ -127,6 +106,27 @@
       "approved": true,
       "reason": "The cited text says the overload manager sheds or scales back load before running out, that reduce_timeouts shortens timeouts, and that idle connections keep idle_timeout below 85% heap and drop to 2 seconds at 95% and above. This supports a: the timeout stays generous normally and shrinks under heap pressure. b and d penalise work or clients unnecessarily, and c discards active requests while keeping idle ones. The word 'progressively' is confirmed by the sentence right after the third excerpt in the same paragraph ('In between ... the timeout is scaled', here 181.4s at 92%). Adding that sentence to the excerpt would make the citation self-contained.",
       "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-fbd33e761211",
+      "content_sha256": "ed93513790f4ab5d12a164c110b02db22380cbb8c0ff8ad745b6729582baa2d3",
+      "approved": true,
+      "reason": "Both excerpts occur in src-tm-saga-pattern and support the key: a charge can take effect before the step reports failure, so compensation must be idempotent and a no-op if the charge never happened. The stem states that the response was lost and the outcome is unknown to the workflow, so only c is safe either way; a can leave the customer charged, b can refund money never collected, and d stalls an unwind that can proceed.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
+    },
+    {
+      "id": "q-7919906215b2",
+      "content_sha256": "e38b1de15b78b5cac724637605ff54415e1e42fba7e1a5bdf66777914f3d83be",
+      "approved": true,
+      "reason": "Both excerpts occur in the saga source, which says a saga is a poor fit for single-service local transactions and exposes intermediate states. The stem states one service, one relational database, a single-query read and no visible partial change, so d is the only option that meets the requirement; a, b and c all keep a saga with observable intermediate state.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
+    },
+    {
+      "id": "q-36107705655f",
+      "content_sha256": "32a697d110a3a5a2d3d591992dcbb60f30cf6a1ddae29f10539d9ea82e1511a8",
+      "approved": true,
+      "reason": "Both excerpts occur in src-en-circuit-breaking (the first matches once the source's curly apostrophe is normalized, as scripts/verify-evidence.mjs does) and support bounding pending requests and failing fast to apply back pressure. The stem states the unbounded in-memory waiting list, slow backend and memory exhaustion, and only a bounds that growth; b delays the failure, c shifts load onto the slow backend, and d adds retry work.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
     }
   ]
 }

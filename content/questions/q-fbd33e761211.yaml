@@ -4,9 +4,10 @@ course_id: ai-native-system-design
 status: published
 domain: domain-2
 objective: domain-2/ands-lost-ack-trace
-stem: "In a multi-step workflow, the card-charge step ends in an error after the
-  request was sent to the payment provider, and no response arrived. The
-  workflow must now unwind. How should it treat the charge?"
+stem: "In a multi-step workflow, the payment provider finished handling the
+  card-charge request, but its response was lost and the step ended in an error.
+  The workflow cannot tell what the provider did and must now unwind. How should
+  it treat the charge?"
 options:
   - id: a
     text: "As not applied: compensate only the earlier steps, because a step that
@@ -46,5 +47,5 @@ authored:
   at: "2027-01-01T08:43:57Z"
 reviewed:
   by: agent:claude-reviewer
-  at: 2027-01-01T08:51:52Z
-  content_sha256: d00aaa68bb56acb833fd1111b52d1f70848acf0b020ca3810458d5bba58b4f42
+  at: 2027-01-01T10:29:35Z
+  content_sha256: ed93513790f4ab5d12a164c110b02db22380cbb8c0ff8ad745b6729582baa2d3

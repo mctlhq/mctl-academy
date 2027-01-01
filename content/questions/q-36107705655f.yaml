@@ -12,7 +12,7 @@ options:
   - id: a
     text: "Cap the waiting requests and quickly fail new ones beyond the cap."
     correct: true
-    explanation: "A bounded queue protects the gateway and signals upstream to slow
+    explanation: "A bounded queue protects the gateway and signals callers to slow
       down while the backend is struggling."
   - id: b
     text: "Give the gateway much more memory, so that the waiting list can absorb
@@ -46,5 +46,5 @@ authored:
   at: "2027-01-01T08:43:57Z"
 reviewed:
   by: agent:claude-reviewer
-  at: 2027-01-01T08:51:52Z
-  content_sha256: da50f030753646efc00edcbf8f59551d581600fe435ce086c7168ffdf12f47ab
+  at: 2027-01-01T10:29:35Z
+  content_sha256: 32a697d110a3a5a2d3d591992dcbb60f30cf6a1ddae29f10539d9ea82e1511a8

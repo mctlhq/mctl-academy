@@ -5,8 +5,8 @@ status: published
 domain: domain-2
 objective: domain-2/ands-compensation-reconciliation
 stem: "One service owns both the account balance and the transfer record in one
-  relational database. Readers must never observe one changed without the other.
-  A colleague proposes a two-step saga with a compensating update. What do you
+  relational database. Each reader fetches both with a single query and must
+  never observe one changed without the other. A colleague proposes a two-step saga with a compensating update. What do you
   recommend?"
 options:
   - id: a
@@ -48,5 +48,5 @@ authored:
   at: "2027-01-01T08:43:57Z"
 reviewed:
   by: agent:claude-reviewer
-  at: 2027-01-01T08:51:52Z
-  content_sha256: e6c81ee2c5710dce978b7fdab2e00c83e13dcce6f8f2a4b4b4a021403e1ce63f
+  at: 2027-01-01T10:29:35Z
+  content_sha256: e38b1de15b78b5cac724637605ff54415e1e42fba7e1a5bdf66777914f3d83be
