@@ -1,0 +1,21 @@
+schema_version: 1
+id: src-adk-workflow-agents
+url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/index.md
+title: Workflow agents
+retrieved_at: 2027-01-01T08:40:34Z
+sha256: 6a3830502896116869678cf1436c2b2ebbc028d2da2efedd65a9390d15d55dc5
+objectives:
+  - domain-1/ands-deterministic-alternative
+  - domain-1/ands-step-mechanism-choice
+snapshot:
+  bucket: academy-source-snapshots
+  key: 6a3830502896116869678cf1436c2b2ebbc028d2da2efedd65a9390d15d55dc5
+status: current
+license:
+  - name: LICENSE
+    sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-1/ands-deterministic-alternative
+  - course_id: ai-native-system-design
+    objective: domain-1/ands-step-mechanism-choice
