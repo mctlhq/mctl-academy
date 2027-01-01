@@ -1,0 +1,27 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T21:12:46Z",
+  "questions": [
+    {
+      "id": "q-ld6022d95b1b",
+      "content_sha256": "ff133239430d165b39d5ecddf89fadde2e05600a2f528f6018eef59dc1be0fd0",
+      "approved": true,
+      "reason": "Both excerpts are verbatim and support the keyed option c (charge when the amount owed goes over the billing threshold, possibly several times a day). Only c is correct: month-start invoicing is described for bank transfer, manual top-up is a way to avoid automatic charging, and charging is threshold-based rather than per request. Explanations are supported by the page; no duplicate within ai-leader.",
+      "reviewed_at": "2027-01-01T21:12:46Z"
+    },
+    {
+      "id": "q-a51f8c3e07d2",
+      "content_sha256": "92492591c9425bf9e3b30f8e1a0c5364fee45c1c60e902a1015a993ddbee375d",
+      "approved": true,
+      "reason": "Both excerpts are verbatim and support the keyed option a (threshold trigger; charge brings the balance to zero). Exactly one option is best; b, c and d are contradicted by the automatic charging and bank transfer sections. No duplicate within agentic-ai-builder. Non-blocking: the page never mentions trial credit, so the c explanation is an inference from the stated trigger rather than a direct statement.",
+      "reviewed_at": "2027-01-01T21:12:46Z"
+    },
+    {
+      "id": "q-ld597b79ce73",
+      "content_sha256": "5454c4be71a52ef237523ce953be6f18bb310e638978cb02fa6850f2b4b63d28",
+      "approved": true,
+      "reason": "The excerpt is verbatim and directly supports the keyed option a (a failed card charge suspends the account). No other option is supported: the page describes no free-tier fallback, carry-over fee or partial suspension. Explanations are accurate; no duplicate within ai-leader.",
+      "reviewed_at": "2027-01-01T21:12:46Z"
+    }
+  ]
+}

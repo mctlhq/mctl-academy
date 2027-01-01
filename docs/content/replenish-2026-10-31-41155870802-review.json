@@ -59,13 +59,6 @@
       "reviewed_at": "2026-10-31T01:59:27Z"
     },
     {
-      "id": "q-a51f8c3e07d2",
-      "content_sha256": "208f627d551c7a5b525e421aced98b6fbf0e74249949359ff9193f2ccb0bb6a4",
-      "approved": true,
-      "reason": "The automatic-charging section lists exactly \"At the start of the month, if your balance is negative\" and \"When the configured billing threshold is reached\", matching option a alone.",
-      "reviewed_at": "2026-10-31T01:59:27Z"
-    },
-    {
       "id": "q-a718c4f6b128",
       "content_sha256": "bcdb5165c57039479dd694fd24e0df0e9a941dc9f08996c1cd62d11f9d853990",
       "approved": true,
@@ -427,20 +420,6 @@
       "content_sha256": "b88d3e41bc5013f98ab089508d753dcffbb72fd6f265844d8cf67f51610e8104",
       "approved": true,
       "reason": "The model \"may: Respond conversationally, or Propose a function call by selecting a relevant tool and filling in the required arguments according to the schema\" — exactly option b.",
-      "reviewed_at": "2026-10-31T01:59:27Z"
-    },
-    {
-      "id": "q-ld597b79ce73",
-      "content_sha256": "3ae11449fe54644e46610032c5b5f7d8d30b5aafe083b7b8535fa052cc700a83",
-      "approved": true,
-      "reason": "\"If a card charge fails, your account is suspended. To avoid service interruptions, ensure that your payment method remains valid and up to date.\"",
-      "reviewed_at": "2026-10-31T01:59:27Z"
-    },
-    {
-      "id": "q-ld6022d95b1b",
-      "content_sha256": "0a28fcaa7c015b69b715465ac24ed7c26f3daa0a810eb5edfd544bda89c6a886",
-      "approved": true,
-      "reason": "Automatic charging happens \"At the start of the month, if your balance is negative\" or \"When the configured billing threshold is reached\", with the charge bringing the balance to zero.",
       "reviewed_at": "2026-10-31T01:59:27Z"
     },
     {
@@ -943,6 +922,30 @@
       "reason": "In \"Push and run a Docker image\", step 2 between pulling and pushing is \"Assign the image a tag:\" with `docker tag cr.$REGION_ID.nebius.cloud/...`.",
       "reviewed_at": "2026-10-31T01:59:27Z",
       "superseded_at": "2026-11-30T20:06:42Z"
+    },
+    {
+      "id": "q-a51f8c3e07d2",
+      "content_sha256": "208f627d551c7a5b525e421aced98b6fbf0e74249949359ff9193f2ccb0bb6a4",
+      "approved": true,
+      "reason": "The automatic-charging section lists exactly \"At the start of the month, if your balance is negative\" and \"When the configured billing threshold is reached\", matching option a alone.",
+      "reviewed_at": "2026-10-31T01:59:27Z",
+      "superseded_at": "2027-01-01T21:12:46Z"
+    },
+    {
+      "id": "q-ld597b79ce73",
+      "content_sha256": "3ae11449fe54644e46610032c5b5f7d8d30b5aafe083b7b8535fa052cc700a83",
+      "approved": true,
+      "reason": "\"If a card charge fails, your account is suspended. To avoid service interruptions, ensure that your payment method remains valid and up to date.\"",
+      "reviewed_at": "2026-10-31T01:59:27Z",
+      "superseded_at": "2027-01-01T21:12:46Z"
+    },
+    {
+      "id": "q-ld6022d95b1b",
+      "content_sha256": "0a28fcaa7c015b69b715465ac24ed7c26f3daa0a810eb5edfd544bda89c6a886",
+      "approved": true,
+      "reason": "Automatic charging happens \"At the start of the month, if your balance is negative\" or \"When the configured billing threshold is reached\", with the charge bringing the balance to zero.",
+      "reviewed_at": "2026-10-31T01:59:27Z",
+      "superseded_at": "2027-01-01T21:12:46Z"
     }
   ]
 }
