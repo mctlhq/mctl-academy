@@ -1,0 +1,33 @@
+schema_version: 1
+id: q-932f24657ed3
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: A worker recorded checkpoint B in Temporal history, computed step C locally and then failed before
+  recording another event. Which point anchors recovery?
+options:
+- id: a
+  text: The local completion of C
+  correct: false
+  explanation: Local progress did not enter history.
+- id: b
+  text: The event at B
+  correct: true
+  explanation: Recovery starts from the last recorded event.
+- id: c
+  text: The next planned step D
+  correct: false
+  explanation: That assumes C was recorded.
+- id: d
+  text: The original start event regardless of history
+  correct: false
+  explanation: This ignores the later recorded checkpoint.
+evidence:
+- source_id: src-tm-workflow-execution
+  source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+  excerpt: If a failure occurs, the Workflow Execution picks up where the last recorded event occurred
+    in the Event History.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'

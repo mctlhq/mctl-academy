@@ -1,0 +1,34 @@
+schema_version: 1
+id: q-05a7718bc951
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: A multi-agent design separates tax and shipping responsibilities but sends the entire customer archive
+  to both. The goal is to limit task context. Which measurement most directly checks whether the redesign
+  works?
+options:
+- id: a
+  text: The number of teams maintaining the service
+  correct: false
+  explanation: Organization size does not describe runtime context.
+- id: b
+  text: The length of the final combined response
+  correct: false
+  explanation: A short response can follow an oversized input.
+- id: c
+  text: Per-specialist input scope versus task
+  correct: true
+  explanation: This measures the context boundary at the point of use.
+- id: d
+  text: The total number of named agents
+  correct: false
+  explanation: Separate names can still receive identical archives.
+evidence:
+- source_id: src-adk-workflows
+  source_sha256: 71f09baedaf6239660438cd1d279d56ba8463db1f341d3a5a4ff4309881fcf3f
+  excerpt: Build complex processes more manageably by composing agents elements, separating task responsibilities,
+    and limiting data contexts for given tasks.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'

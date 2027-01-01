@@ -1,0 +1,36 @@
+schema_version: 1
+id: q-1f6be3a4a13a
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-6
+objective: domain-6/ands-rollback-thresholds
+stem: A canary passes at a score of at least 98 and fails below 90. The final score is 94 and the analysis
+  ends Inconclusive. Which state should the release dashboard show?
+options:
+- id: a
+  text: Promoted because the failure test was false
+  correct: false
+  explanation: Absence of failure does not satisfy the success condition.
+- id: b
+  text: Completed at full traffic with a warning
+  correct: false
+  explanation: The inconclusive outcome does not advance the rollout.
+- id: c
+  text: Paused at the current rollout step
+  correct: true
+  explanation: An inconclusive analysis pauses progression.
+- id: d
+  text: Rolled back because the success test was false
+  correct: false
+  explanation: Failure also has an explicit condition that was not met.
+evidence:
+- source_id: src-ar-analysis
+  source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+  excerpt: Inconclusive runs causes a rollout to become paused at its current step.
+- source_id: src-ar-analysis
+  source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+  excerpt: '`Inconclusive` analysis runs might also happen when both success and failure conditions are
+    specified, but the measurement value did not meet either condition.'
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'

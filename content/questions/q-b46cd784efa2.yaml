@@ -1,0 +1,35 @@
+schema_version: 1
+id: q-b46cd784efa2
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: A durable fan-out contains 120 independent jobs. The engine has recorded 95 completions before a
+  restart and follows the documented remaining-work behavior. What should the scheduler enqueue on recovery?
+options:
+- id: a
+  text: All 120 jobs
+  correct: false
+  explanation: That repeats already completed work.
+- id: b
+  text: The 95 completed jobs
+  correct: false
+  explanation: That inverts the outstanding set.
+- id: c
+  text: No jobs until the original worker returns
+  correct: false
+  explanation: Automatic recovery is not tied to the original worker.
+- id: d
+  text: The 25 unfinished jobs
+  correct: true
+  explanation: Persisted completions leave 120 minus 95 jobs outstanding.
+evidence:
+- source_id: src-dp-workflow-patterns
+  source_sha256: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+  excerpt: Furthermore, the execution of the workflow is durable.
+- source_id: src-dp-workflow-patterns
+  source_sha256: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+  excerpt: the workflow restarts itself automatically and only schedules the remaining 60 tasks.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'

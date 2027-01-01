@@ -1,0 +1,33 @@
+schema_version: 1
+id: q-341ec782d368
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: After a revision is submitted, a document workflow reports SUBMITTED but still holds a pending approval
+  from the prior revision. Which regression assertion would catch the error even when status is correct?
+options:
+- id: a
+  text: Assert only that the document ID is unchanged
+  correct: false
+  explanation: A stable identifier does not invalidate a decision.
+- id: b
+  text: Assert only that status is SUBMITTED
+  correct: false
+  explanation: That assertion already passes in the broken implementation.
+- id: c
+  text: Assert the pending decision is cleared on resubmission
+  correct: true
+  explanation: The reference transition resets the decision independently of status.
+- id: d
+  text: Assert only that the revision counter increases
+  correct: false
+  explanation: The counter can change while the stale approval survives.
+evidence:
+- source_id: src-tm-document-approvals
+  source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+  excerpt: self._state.resubmission_count += 1 self._state.status = DocumentStatus.SUBMITTED self._pending_decision
+    = None
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'

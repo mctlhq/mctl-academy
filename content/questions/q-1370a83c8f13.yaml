@@ -1,0 +1,33 @@
+schema_version: 1
+id: q-1370a83c8f13
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: An ADK scheduling tool needs approval only when a proposed meeting includes an external guest. Which
+  configuration can distinguish internal and external calls to the same tool?
+options:
+- id: a
+  text: A predicate on the guest list
+  correct: true
+  explanation: A Boolean function can choose confirmation per call from its arguments.
+- id: b
+  text: A constant confirmation flag set to false
+  correct: false
+  explanation: This skips the required external review.
+- id: c
+  text: A rule based only on the tool name
+  correct: false
+  explanation: Both calls use the same tool name.
+- id: d
+  text: A constant confirmation flag set to true
+  correct: false
+  explanation: This also prompts for internal meetings.
+evidence:
+- source_id: src-adk-confirmation
+  source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+  excerpt: You can modify the behavior of the confirmation requirement by using a function that returns
+    a boolean response based on the tool's input.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'

@@ -1,0 +1,32 @@
+schema_version: 1
+id: q-61bfe6a75864
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: A replay emits command B where recorded history expects command A. Which diagnostic most directly
+  tests the replay contract?
+options:
+- id: a
+  text: Inspect only the latest model confidence score
+  correct: false
+  explanation: Confidence is not a comparison with prior events.
+- id: b
+  text: Compare only the final user-facing sentence
+  correct: false
+  explanation: Similar output can conceal different commands.
+- id: c
+  text: Compare the generated command sequence with the recorded history
+  correct: true
+  explanation: Replay checks generated commands against earlier events.
+- id: d
+  text: Count currently healthy workers
+  correct: false
+  explanation: Fleet size does not show command agreement.
+evidence:
+- source_id: src-tm-workflow-execution
+  source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+  excerpt: During a Replay the Commands that are generated are checked against an existing Event History.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'

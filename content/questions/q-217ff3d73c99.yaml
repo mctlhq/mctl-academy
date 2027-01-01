@@ -1,0 +1,41 @@
+schema_version: 1
+id: q-217ff3d73c99
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: A team wants to test whether splitting a research task addresses context overflow. Which comparison
+  best isolates that change?
+options:
+- id: a
+  text: Compare overflows on identical cases with and without scoped specialists
+  correct: true
+  explanation: The workload stays fixed while the context partition changes.
+- id: b
+  text: Give only short cases to the specialists
+  correct: false
+  explanation: The workload change can explain fewer overflows.
+- id: c
+  text: Increase the context window only for the specialists
+  correct: false
+  explanation: The larger window confounds the architecture change.
+- id: d
+  text: Measure only whether the specialists can start
+  correct: false
+  explanation: Startup does not exercise the long inputs.
+evidence:
+- source_id: src-adk-agents
+  source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+  excerpt: You can decide when to make that change based on the needs of your project, or as you discover
+    limitations of a single-agent approach
+- source_id: src-adk-agents
+  source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+  excerpt: You may discover that the amount of data required to perform an agent task exceeds the context
+    window limitations of the AI model
+- source_id: src-adk-workflows
+  source_sha256: 71f09baedaf6239660438cd1d279d56ba8463db1f341d3a5a4ff4309881fcf3f
+  excerpt: Build complex processes more manageably by composing agents elements, separating task responsibilities,
+    and limiting data contexts for given tasks.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'

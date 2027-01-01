@@ -1,0 +1,37 @@
+schema_version: 1
+id: q-7b5e70a4d981
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: A prototype with one model and two tools meets all acceptance tests. A proposed rewrite introduces
+  five agents with no stated unmet requirement. Which review question best tests the case for that rewrite?
+options:
+- id: a
+  text: What limitation would more agents address?
+  correct: true
+  explanation: The transition should follow an identified need or limitation.
+- id: b
+  text: Can each agent be assigned a different name?
+  correct: false
+  explanation: Names do not establish a need for decomposition.
+- id: c
+  text: Can the same two tools be registered five times?
+  correct: false
+  explanation: Registration feasibility does not demonstrate value.
+- id: d
+  text: Can the diagram display all five agents?
+  correct: false
+  explanation: A visual layout cannot establish a missing capability.
+evidence:
+- source_id: src-adk-agents
+  source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+  excerpt: You can decide when to make that change based on the needs of your project, or as you discover
+    limitations of a single-agent approach
+- source_id: src-adk-agents
+  source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+  excerpt: Building an agent with just a model, instructions, and tools is a great place to start for
+    most developers.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'

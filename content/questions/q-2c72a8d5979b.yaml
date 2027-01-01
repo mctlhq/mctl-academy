@@ -1,0 +1,33 @@
+schema_version: 1
+id: q-2c72a8d5979b
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: Two confirmation requests for the same tool are pending with call IDs R7 and R8. The reviewer answers
+  R7 after R8 was displayed. Which value belongs in the function response ID?
+options:
+- id: a
+  text: R8
+  correct: false
+  explanation: Display order does not change the original request.
+- id: b
+  text: A new ID generated when the reviewer replies
+  correct: false
+  explanation: A new value cannot match the original call ID.
+- id: c
+  text: The shared tool name
+  correct: false
+  explanation: It cannot distinguish simultaneous calls.
+- id: d
+  text: R7
+  correct: true
+  explanation: The response links to the specific confirmation event being answered.
+evidence:
+- source_id: src-adk-confirmation
+  source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+  excerpt: The `id` in the `function_response` should match the `function_call_id` from the `adk_request_confirmation`
+    `FunctionCall` event.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
