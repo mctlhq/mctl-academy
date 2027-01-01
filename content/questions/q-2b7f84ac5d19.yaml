@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-2b7f84ac5d19
-status: needs_review
+status: published
 domain: domain-1
 objective: domain-1/ie-compliance-residency
 stem: "A compliance team stores a regulated dataset in an Object Storage bucket
@@ -43,7 +43,7 @@ evidence:
       is enabled."
     locator: "Data deletion in Nebius AI Cloud, Data in Object Storage buckets"
   - source_id: src-nb-object-storage-buckets-versioning
-    source_sha256: 146f172e8513b44aa765eb407efe78dd40047f2d5c1d6efee840d4836e5d5652
+    source_sha256: e00893ba7c5fcdedef89da4c2e8c322cc5cbfa9929ceb087bd0ca731dd18aaed
     excerpt: Versioning helps protect data from accidental deletion, overwriting or
       application errors and allows you to restore previous versions of objects.
     locator: How to manage object versioning in a bucket, intro
@@ -52,6 +52,6 @@ authored:
   at: "2026-12-05T09:09:00Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-drift-reviewer-b2
-  at: 2026-12-23T00:11:19Z
-  content_sha256: 682611f7f92ac2cfd58bdf7adaf6c8c867144da0db3347e4001a226761745e29
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: e4beb9f3301b713ac98ce582b3701e46e56c6fd84fd8b064690c7a2546da359a

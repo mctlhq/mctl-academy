@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co5387b84806
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/operational-troubleshooting
 stem: PyTorch on a multi-GPU VM fails with `system not yet initialized (error
@@ -28,12 +28,12 @@ evidence:
   - source_id: src-co-cuda-init-error
     excerpt: its service, `nvidia-fabricmanager`, does not initialize on VM startup
       because of a race condition or other timing issues
-    source_sha256: bf56168846a59b620c8a89e0a08bac6cf220e607d19a225b7f00d4d1ec9fd71d
+    source_sha256: b9e7d68361fee183e85b47eb744597a6821471f291878613885a707b8bc52d27
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-11-30T20:06:42Z
-  content_sha256: 37127cffdd5004e81e8798c64892867a49a0556d3b72b9e7a09bd0aa3ffd6c31
+  at: 2027-01-01T21:17:02Z
+  content_sha256: fe481f55aeda1743a62202135331a2f20646c51a25f0a751dd23f7c730fbddee

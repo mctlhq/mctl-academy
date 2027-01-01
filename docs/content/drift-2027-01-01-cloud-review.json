@@ -1,0 +1,111 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T21:17:02Z",
+  "questions": [
+    {
+      "id": "q-1a5d8c4b3f97",
+      "content_sha256": "52c7b04921ff715933b61285adcabe95a5ef593c4ae4d364af76a135ed750bdc",
+      "approved": true,
+      "reason": "Maintenance page still says to contact support to reschedule, up to two times, seven days each, and warns delayed maintenance may cause instability. The new Soperator exception (leave the cluster running, automatic handling) adds no competing option; worker-nodes-health says contact support for more time and that jobs running at the deadline can be interrupted. Only a is best. Nit: that page supports explanation b but is not cited in evidence.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-2b7f84ac5d19",
+      "content_sha256": "e4beb9f3301b713ac98ce582b3701e46e56c6fd84fd8b064690c7a2546da359a",
+      "approved": true,
+      "reason": "Data deletion page (live) still says deleted objects cannot be restored unless bucket versioning is enabled; the versioning page still says it allows restoring previous versions. No new recovery path makes b, c or d true.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-7f1a93cd5e82",
+      "content_sha256": "48168e010a305c115d7b8239284cc117fe218f0a157e3e403ed83e853aba52cc",
+      "approved": true,
+      "reason": "Filesystem buckets Limitations still lists: type cannot be changed after creation; bucket policies cannot grant anonymous access; delayed deletion and bucket restoration unsupported; integrity checksums unsupported. Only a is best.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-9e3c5a187db2",
+      "content_sha256": "6a74225897eb4c81e9345dfceaf59aafd712c081b817a77661d2e19dbe5d6a5b",
+      "approved": true,
+      "reason": "Filesystem buckets page still forbids changing type in either direction; update covers only audit logging, ownership and permissions; the Attached buckets tab only lists buckets to find them. Only a is best.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-c62e9f3a518d",
+      "content_sha256": "99bb7f28c5381f3601ea88a8dae5f17c9ef04b72ba81c6fa939b0ebdb2e8a9b9",
+      "approved": true,
+      "reason": "Transfer limits page still lists source-provider rate restrictions as a use case, two separate limits set on create or modify, defaults (4000 rps, 50 GiB/s) when unset or zero, and no unlimited value. Only a is best.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-f3b6e2a84c17",
+      "content_sha256": "bff09f122e11b23fe548c135ccdfa2dd7139ccc505cf470bc10e74c10eda381c",
+      "approved": true,
+      "reason": "Node group page, Deployment strategy and quotas, still says scaling up or down by you or the autoscaler does not recreate any nodes; rolling update applies only to template changes. No GPU-cluster exception found.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-f8b25d7a3c64",
+      "content_sha256": "56fe2418f54c33a278a30426de43978639f0d72cdf0398bf04da9e8e30761dd5",
+      "approved": true,
+      "reason": "CUDA page still tells mk8snodegroup nodes to skip step 2 (GPU reset) and proceed to step 3, restart the VM; the final fallback is reporting a suspected hardware issue (a support ticket). Only a is best.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co564ab8cfb2",
+      "content_sha256": "5374a8de44f7a46b1b934dce608035f43726982ceaf292c5febd262c7ffa3da1",
+      "approved": true,
+      "reason": "Logs page still strongly recommends collecting logs while the issue is occurring because they capture more about the broken state than later logs. Only c is best.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "43eb2b7c3eb4167966675b96913d2015e0769f2b26d760f6ffde4c17a0d2f7f8",
+      "approved": true,
+      "reason": "The roles page still defines compute.instance-power-operator as power operations on VMs without broader Compute permissions, and the Compute table gives it View, View metadata, Start, Stop and View operations on VMs only. editor manages most resource types, viewer only views and accesses data, serial-console-user grants only serial console use. No other listed role fits as narrowly; key and explanations hold.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "4261325dfa006a6319e8eb0e56f37e13c8f678f9328c1d02e0f2fe4270065b49",
+      "approved": true,
+      "reason": "storage.uploader is still 'View buckets, upload objects but not list or download them'; its table row has Upload only on objects (multipart: list parts and create). object-viewer downloads, object-lister lists, storage.editor manages buckets and objects. No new role on the page offers a narrower write-only fit.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "019aafe93c7af6d0336673f1276acd16d724235d60d9896349e97a87a3ed4239",
+      "approved": true,
+      "reason": "The federation page still says certificates can be uploaded or deleted on an existing federation, the console offers Attach certificate and delete, and it warns that at least one valid certificate is required. Deletion is still irreversible, deactivation still blocks sign-in, and no automatic rotation or sync is described. Key d is the only correct option.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "f7843310f9812074ab8c142e436d53ebba95beabbb8e6c3db4040892b083835f",
+      "approved": true,
+      "reason": "Prerequisites in every tab still require IdP admin portal access to get SAML application metadata (login URL, identifier, certificate). The new XML upload path carries the same metadata and makes no distractor true; no private key, access key or user list is required. Note (non-blocking): the page says automatic user account creation is optional and off by default.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co49d3cee498",
+      "content_sha256": "f67b67e81900fc67dccb016bd874af5cd49a979823b167f060df856edf6678f9",
+      "approved": true,
+      "reason": "The node groups page still states that when you or the autoscaler scale a node group up or down, no nodes are recreated; rolling replacement follows node template changes, and other parameter changes leave nodes unchanged. No cordon precaution is documented for scaling. Key and explanations hold.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co5387b84806",
+      "content_sha256": "fe481f55aeda1743a62202135331a2f20646c51a25f0a751dd23f7c730fbddee",
+      "approved": true,
+      "reason": "The CUDA page still shows error 802 and names nvidia-fabricmanager failing to initialize at VM startup (race or timing) as a possible cause, and it is the only cause described. It says the error occurs regardless of boot disk image; quota and security groups are not mentioned. The stem asks what to investigate first, which the page supports.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co546c4c3ecd",
+      "content_sha256": "55bb012f4e912dbc00f4b9db5b6fb8320c11d68b72a730391e113715070bb6f3",
+      "approved": true,
+      "reason": "The CUDA page still says the issue can be resolved by restarting the Fabric Manager service, the GPUs, or the whole VM, to be tried in that order. Managed Kubernetes nodes skip the GPU reset, which does not affect a stem about a GPU VM. No distractor (new image, local SSD reattach, another fabric) appears as a remedy.",
+      "reviewed_at": "2027-01-01T21:17:02Z"
+    }
+  ]
+}

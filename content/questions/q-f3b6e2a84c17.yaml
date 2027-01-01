@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-f3b6e2a84c17
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/ie-training-cluster-lifecycle
 stem: "A platform team increases a GPU node group's target node count to add
@@ -34,7 +34,7 @@ options:
       same way: neither recreates existing nodes."
 evidence:
   - source_id: src-co-k8s-node-groups
-    source_sha256: 17e9927b75e8a0f737ae7e76f88d4ff5c310247ec7c9e9e919e66d4df1c3d6ca
+    source_sha256: 03200d1b12aac6cb1ec77c542cf29c7954f9e69f4373601cba1796c500f2cc10
     excerpt: "scales a node group up or down, Managed Kubernetes does not recreate
       any nodes."
     locator: "Deployment strategy and quotas"
@@ -43,6 +43,6 @@ authored:
   at: "2026-11-14T14:14:34Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-drift-reviewer-b2
-  at: 2026-12-23T00:11:19Z
-  content_sha256: 3054a828783e61e26b7763d4d38f86445e56f03606313f9da6e481351245b722
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: bff09f122e11b23fe548c135ccdfa2dd7139ccc505cf470bc10e74c10eda381c

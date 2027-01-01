@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-co356433d8e1
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/iam-roles
 stem: An on-call rotation must be able to stop and start VMs during incidents,
@@ -28,14 +28,14 @@ options:
       them, not for changing their power state.
 evidence:
   - source_id: src-co-iam-roles
-    excerpt: '`compute.instance-power-operator`: perform power operations on virtual
+    excerpt: '`compute.instance-power-operator`: Perform power operations on virtual
       machines without broader Compute permissions'
-    source_sha256: 5933031b6c3050db5b1ed0950e358501524dd43b13938a26a5228b54ad5fc866
+    source_sha256: 89777f48af12b7c22a2c9cba405398436810f38c1be35319f9b7f807247efcfe
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-drift-reviewer-b5
-  at: 2026-12-23T00:14:05Z
-  content_sha256: 0edc66eea5b67a2c5247f172f395a377f0474e0b9c74cba06b1774df7f4a778e
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: 43eb2b7c3eb4167966675b96913d2015e0769f2b26d760f6ffde4c17a0d2f7f8
