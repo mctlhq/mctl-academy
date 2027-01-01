@@ -1,0 +1,36 @@
+schema_version: 1
+id: q-c1bf13d9739d
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: An incident log shows a model proposed archive_case with valid arguments. The application then crashed.
+  What can the team infer from the model output alone?
+options:
+- id: a
+  text: The model will complete the write independently
+  correct: false
+  explanation: The model does not execute the function itself.
+- id: b
+  text: The case was archived exactly once
+  correct: false
+  explanation: A proposal is not an execution receipt.
+- id: c
+  text: The archive operation definitely failed
+  correct: false
+  explanation: The application may have executed it before crashing.
+- id: d
+  text: A call was proposed but execution is unconfirmed
+  correct: true
+  explanation: Execution belongs to the application and needs separate evidence.
+evidence:
+- source_id: src-function-calling
+  source_sha256: 3c770506260f162039fbed5fedba4859b91c27573f5f01b9f5013ac8cfcd4a2d
+  excerpt: The model **does not execute** the functions itself.
+- source_id: src-function-calling
+  source_sha256: 3c770506260f162039fbed5fedba4859b91c27573f5f01b9f5013ac8cfcd4a2d
+  excerpt: If a function call is proposed, your system is responsible for executing the function with
+    the provided arguments.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:32:39Z'

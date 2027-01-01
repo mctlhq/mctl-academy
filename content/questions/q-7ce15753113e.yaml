@@ -1,0 +1,34 @@
+schema_version: 1
+id: q-7ce15753113e
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: A confirmation payload grants eight days for a five-day request. The handler takes the minimum of
+  the grant and the request. How many days does it approve?
+options:
+- id: a
+  text: '0'
+  correct: false
+  explanation: A positive minimum does not enter the rejection branch.
+- id: b
+  text: '5'
+  correct: true
+  explanation: The original request bounds the larger grant.
+- id: c
+  text: '3'
+  correct: false
+  explanation: The code takes a minimum rather than a difference.
+- id: d
+  text: '8'
+  correct: false
+  explanation: The handler does not accept the payload unchecked.
+evidence:
+- source_id: src-adk-confirmation
+  source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+  excerpt: "approved_days = tool_confirmation.payload['approved_days']\n        approved_days = min(approved_days,\
+    \ days)\n        if approved_days == 0:\n            return {'status': 'The time off request is rejected.',\
+    \ 'approved_days': 0}"
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:32:39Z'

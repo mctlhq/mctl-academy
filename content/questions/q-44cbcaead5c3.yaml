@@ -1,0 +1,37 @@
+schema_version: 1
+id: q-44cbcaead5c3
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-4
+objective: domain-4/ands-context-freshness
+stem: A cached page was fetched nine hours ago. Tavily is configured with max_age_hours of six and the
+  live fetch fails. What should the caller expect for this page?
+options:
+- id: a
+  text: The nine-hour copy with a warning
+  correct: false
+  explanation: The stated behavior excludes the stale copy.
+- id: b
+  text: A fresh copy dated by the request time
+  correct: false
+  explanation: A failed refresh cannot supply one.
+- id: c
+  text: Inclusion if published today
+  correct: false
+  explanation: A publication date cannot repair the failed fetch.
+- id: d
+  text: Omission from these results
+  correct: true
+  explanation: The old copy is outside the allowed fetch age and refresh failed.
+evidence:
+- source_id: src-tv-bp-search
+  source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+  excerpt: Date filters choose pages by when they were published. `max_age_hours` sets how recently Tavily
+    must have fetched each page
+- source_id: src-tv-bp-search
+  source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+  excerpt: When a page's cached copy is older than `max_age_hours` and Tavily can't fetch the page live,
+    the page is left out of the results.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:32:39Z'

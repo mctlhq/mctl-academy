@@ -1,0 +1,39 @@
+schema_version: 1
+id: q-79a246e34b4a
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-3
+objective: domain-3/ands-load-shedding
+stem: A proxy must shed expensive inference traffic after reading headers but before instantiating per-request
+  filters. Where should a trace of a shed request end?
+options:
+- id: a
+  text: After the last request filter runs
+  correct: false
+  explanation: The chain has already consumed resources.
+- id: b
+  text: Between header receipt and filter chain creation
+  correct: true
+  explanation: This avoids allocating the chain for a refused request.
+- id: c
+  text: After the model returns a response
+  correct: false
+  explanation: The expensive inference has already happened.
+- id: d
+  text: Before accepting the connection
+  correct: false
+  explanation: The decision requires request headers.
+evidence:
+- source_id: src-en-overload-config
+  source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+  excerpt: "Envoy does this once it has the request headers, before it creates the\n      request's filter\
+    \ chain."
+- source_id: src-en-overload-config
+  source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+  excerpt: 'by cheaply refusing some of them. Scaling out is the real fix, but this keeps a fleet out
+    of
+
+    cascading failure'
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:32:39Z'
