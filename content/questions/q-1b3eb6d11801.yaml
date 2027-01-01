@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-1b3eb6d11801
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-step-mechanism-choice
+stem: An assistant interprets free text to identify a discount category. A
+  signed table fixes the exact percentage for each category. Which design lets
+  interpretation vary while making the percentage reproducible for a fixed
+  category and table version?
+options:
+  - id: a
+    text: Model classification followed by a table lookup
+    correct: true
+    explanation: The variable decision ends where the deterministic mapping starts.
+  - id: b
+    text: Ask the model for both fields and log them
+    correct: false
+    explanation: Logging does not enforce the table mapping.
+  - id: c
+    text: Average percentages proposed by three agents
+    correct: false
+    explanation: A consensus can still contradict the table.
+  - id: d
+    text: Let the model select a percentage before classifying
+    correct: false
+    explanation: This makes the governed output depend on generation.
+evidence:
+  - source_id: src-adk-agents
+    source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+    excerpt: "interweave the non-deterministic functionality of AI models with
+      deterministic
+
+      \  code, rather than relying on non-deterministic AI models to manage the
+      full
+
+      \  execution of a task."
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 68832c8acac0f698d8bb89875c3175b7916aaead147d837a688dc83521d2b7db

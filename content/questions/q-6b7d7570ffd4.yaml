@@ -1,0 +1,45 @@
+schema_version: 1
+id: q-6b7d7570ffd4
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-retry-budget
+stem: A service sees short retry storms although daily retry volume is low.
+  Which observation would prove a cluster limit of eight outstanding retries was
+  exceeded?
+options:
+  - id: a
+    text: Nine original requests overlap
+    correct: false
+    explanation: First attempts are outside the retry count.
+  - id: b
+    text: Nine retries finish sequentially over an hour
+    correct: false
+    explanation: Sequential attempts need not overlap.
+  - id: c
+    text: Two clusters each have five retries
+    correct: false
+    explanation: Each separate cluster remains below eight.
+  - id: d
+    text: Nine retries overlap in the same cluster
+    correct: true
+    explanation: The constraint applies to concurrent retries across hosts.
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of retries that can be outstanding to all
+
+      \  hosts in a cluster at any given time."
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "This is so that retries for sporadic failures are allowed, but the
+      overall retry volume cannot
+
+      \  explode and cause large scale cascading failure."
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 3d5a26d702f30a5c0cbf1194aefd95319af3309161eed392db4cc07cffbe337e

@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-7521b96224dd
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-slo-recovery-verification
+stem: Two Argo checks use the same 0.95 threshold. A uses len(result) == 0 OR
+  the threshold test. B uses len(result) > 0 AND the threshold test. Which input
+  makes their success decisions diverge?
+options:
+  - id: a
+    text: A single value of 1.00
+    correct: false
+    explanation: Both pass a present value above threshold.
+  - id: b
+    text: A single value of 0.95
+    correct: false
+    explanation: Both include equality in their threshold.
+  - id: c
+    text: A single value of 0.94
+    correct: false
+    explanation: Both test the value and reject it.
+  - id: d
+    text: An empty result
+    correct: true
+    explanation: A accepts absence while B requires a sample.
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: Here are two examples where a metric result of empty array is
+      considered successful and failed respectively.
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: 'successCondition: len(result) == 0 || result[0] >= 0.95'
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: 'successCondition: len(result) > 0 && result[0] >= 0.95'
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 888a8e4c3d36e8214d3e2fd046ac11ea9b63554fb7977ab130039ba46613eca0

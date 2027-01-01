@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-2c105d23b1e6
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-queue-sizing-backpressure
+stem: When every upstream connection is busy, the product accepts an immediate
+  failure but cannot tolerate a long hidden backlog. Which tuning most directly
+  limits that backlog?
+options:
+  - id: a
+    text: Raise the pending limit tenfold
+    correct: false
+    explanation: This permits a larger hidden queue.
+  - id: b
+    text: Lower the cap on requests awaiting a pool connection
+    correct: true
+    explanation: A smaller pending queue exposes pressure sooner.
+  - id: c
+    text: Add a second unbounded waiting queue ahead of the pool
+    correct: false
+    explanation: This moves waiting outside the measured limit.
+  - id: d
+    text: Count responses after they leave the pool
+    correct: false
+    explanation: Completed work cannot bound pending admission.
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: 'It''s nearly always better to fail
+
+      quickly and apply back pressure downstream as soon as possible.'
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of requests that will be queued while
+
+      \  waiting for a ready connection pool connection."
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: d2d8ebb2f8286ff2e1395104d3567551ed428b7f61682d8787b2bad01d04c8a6

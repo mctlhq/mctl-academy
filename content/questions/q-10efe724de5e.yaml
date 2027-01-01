@@ -1,0 +1,39 @@
+schema_version: 1
+id: q-10efe724de5e
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-queue-sizing-backpressure
+stem: An Envoy pool allows 40 pending requests. Thirty-six calls are waiting for
+  a connection and 12 more are already executing. No call finishes. How many
+  additional waiting requests fit under that limit alone?
+options:
+  - id: a
+    text: '40'
+    correct: false
+    explanation: The queue already occupies most slots.
+  - id: b
+    text: '28'
+    correct: false
+    explanation: Subtracting only active calls ignores the queue.
+  - id: c
+    text: '0'
+    correct: false
+    explanation: Counting executing calls as pending conflates two states.
+  - id: d
+    text: '4'
+    correct: true
+    explanation: Only the 36 waiting calls count against the 40 pending slots.
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of requests that will be queued while
+
+      \  waiting for a ready connection pool connection."
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: ae607898e8b487572b548ded017879906b0020a0fc26cdad8da92b9bec56ca39

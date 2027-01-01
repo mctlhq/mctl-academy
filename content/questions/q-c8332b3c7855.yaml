@@ -1,0 +1,37 @@
+schema_version: 1
+id: q-c8332b3c7855
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-retrieval-provenance
+stem: A search result shows March 12 while the publisher lists January 3 as the
+  original release. How should a provenance report label the March date?
+options:
+  - id: a
+    text: An estimated publication or update date from the search provider
+    correct: true
+    explanation: The estimate may refer to an update after original publication.
+  - id: b
+    text: The exact time the crawler fetched the page
+    correct: false
+    explanation: The estimate concerns publication or update, not retrieval.
+  - id: c
+    text: Proof the publisher changed its original release date
+    correct: false
+    explanation: Different date semantics can explain the discrepancy.
+  - id: d
+    text: The verified first publication date
+    correct: false
+    explanation: The provider date is not definitive evidence of first release.
+evidence:
+  - source_id: src-tv-api-search
+    source_sha256: 2541b8dc55c062fdb57aacb6c0d1f5da53750234d3572c12c2b872e3547e97dd
+    excerpt: The date is Tavily's best estimate of when the source was published or
+      last updated, so it can be later than the original publish date.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 9ab7f0ad0d3f2905743d536ce63ace075dc75c67a0fa315f5a0c9452101890c5
