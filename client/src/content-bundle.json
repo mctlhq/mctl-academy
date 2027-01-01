@@ -169,52 +169,6 @@
     ]
   },
   {
-    "id": "q-0683a29e802d",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-tenant-isolation",
-    "stem": "An audit finds a sensitive dataset inside a project shared with contractors. Only an internal team should inherit access. Which remediation changes the relevant inheritance boundary?",
-    "objectiveTitle": "Keeping one tenant's context and resources away from another",
-    "sources": [
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "Each **Project** within an organization acts as an isolated environment for related resources and teams."
-      },
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "**Resources**—such as models, endpoints, files, and datasets—exist inside a project and inherit its access settings."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Create a restricted project but leave the dataset where it is",
-        "correct": false,
-        "explanation": "An unrelated project does not govern this dataset."
-      },
-      {
-        "id": "b",
-        "text": "Hide the dataset from the assistant's suggestions",
-        "correct": false,
-        "explanation": "Presentation controls do not change the underlying access setting."
-      },
-      {
-        "id": "c",
-        "text": "Give the dataset a private-looking name in the same project",
-        "correct": false,
-        "explanation": "Naming cannot change inherited access."
-      },
-      {
-        "id": "d",
-        "text": "Place the dataset in a project restricted to the internal team",
-        "correct": true,
-        "explanation": "The dataset inherits the settings of its containing project."
-      }
-    ]
-  },
-  {
     "id": "q-08603d3e9a28",
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
@@ -671,47 +625,6 @@
     ]
   },
   {
-    "id": "q-1370a83c8f13",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-least-privilege-tool-contract",
-    "stem": "An ADK scheduling tool needs approval only when a proposed meeting includes an external guest. Which configuration can distinguish internal and external calls to the same tool?",
-    "objectiveTitle": "Constraining what a write-capable tool can do",
-    "sources": [
-      {
-        "title": "Tool confirmation",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
-        "excerpt": "You can modify the behavior of the confirmation requirement by using a function that returns a boolean response based on the tool's input."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A predicate on the guest list",
-        "correct": true,
-        "explanation": "A Boolean function can choose confirmation per call from its arguments."
-      },
-      {
-        "id": "b",
-        "text": "A constant confirmation flag set to false",
-        "correct": false,
-        "explanation": "This skips the required external review."
-      },
-      {
-        "id": "c",
-        "text": "A rule based only on the tool name",
-        "correct": false,
-        "explanation": "Both calls use the same tool name."
-      },
-      {
-        "id": "d",
-        "text": "A constant confirmation flag set to true",
-        "correct": false,
-        "explanation": "This also prompts for internal meetings."
-      }
-    ]
-  },
-  {
     "id": "q-149d5f8ad41c",
     "course_id": "ai-native-system-design",
     "domain": "domain-3",
@@ -1137,52 +1050,6 @@
     ]
   },
   {
-    "id": "q-1f6be3a4a13a",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-6",
-    "objective": "domain-6/ands-rollback-thresholds",
-    "stem": "A canary passes at a score of at least 98 and fails below 90. The final score is 94 and the analysis ends Inconclusive. Which state should the release dashboard show?",
-    "objectiveTitle": "Stating rollback thresholds before a release",
-    "sources": [
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "Inconclusive runs causes a rollout to become paused at its current step."
-      },
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "`Inconclusive` analysis runs might also happen when both success and failure conditions are specified, but the measurement value did not meet either condition."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Promoted because the failure test was false",
-        "correct": false,
-        "explanation": "Absence of failure does not satisfy the success condition."
-      },
-      {
-        "id": "b",
-        "text": "Completed at full traffic with a warning",
-        "correct": false,
-        "explanation": "The inconclusive outcome does not advance the rollout."
-      },
-      {
-        "id": "c",
-        "text": "Paused at the current rollout step",
-        "correct": true,
-        "explanation": "An inconclusive analysis pauses progression."
-      },
-      {
-        "id": "d",
-        "text": "Rolled back because the success test was false",
-        "correct": false,
-        "explanation": "Failure also has an explicit condition that was not met."
-      }
-    ]
-  },
-  {
     "id": "q-1f84b3e9c572",
     "course_id": "ai-solutions-architect",
     "domain": "domain-4",
@@ -1450,52 +1317,6 @@
         "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
         "correct": false,
         "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
-      }
-    ]
-  },
-  {
-    "id": "q-2c105d23b1e6",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-queue-sizing-backpressure",
-    "stem": "When every upstream connection is busy, the product accepts an immediate failure but cannot tolerate a long hidden backlog. Which tuning most directly limits that backlog?",
-    "objectiveTitle": "Bounding queues and applying backpressure",
-    "sources": [
-      {
-        "title": "Circuit breaking",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
-        "excerpt": "It's nearly always better to fail\nquickly and apply back pressure downstream as soon as possible."
-      },
-      {
-        "title": "Circuit breaking",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
-        "excerpt": "The maximum number of requests that will be queued while\n  waiting for a ready connection pool connection."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Raise the pending limit tenfold",
-        "correct": false,
-        "explanation": "This permits a larger hidden queue."
-      },
-      {
-        "id": "b",
-        "text": "Lower the cap on requests awaiting a pool connection",
-        "correct": true,
-        "explanation": "A smaller pending queue exposes pressure sooner."
-      },
-      {
-        "id": "c",
-        "text": "Add a second unbounded waiting queue ahead of the pool",
-        "correct": false,
-        "explanation": "This moves waiting outside the measured limit."
-      },
-      {
-        "id": "d",
-        "text": "Count responses after they leave the pool",
-        "correct": false,
-        "explanation": "Completed work cannot bound pending admission."
       }
     ]
   },
@@ -1793,47 +1614,6 @@
         "text": "In the backend code that executes the call, checking the proposed arguments against the caller's identity",
         "correct": true,
         "explanation": "Correct. The model only proposes a call; your system executes it, so that is where permission can be enforced."
-      }
-    ]
-  },
-  {
-    "id": "q-341ec782d368",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-5",
-    "objective": "domain-5/ands-approval-expiry-on-change",
-    "stem": "After a revision is submitted, a document workflow reports SUBMITTED but still holds a pending approval from the prior revision. Which regression assertion would catch the error even when status is correct?",
-    "objectiveTitle": "Binding a human approval to what was approved and letting it expire",
-    "sources": [
-      {
-        "title": "Human-in-the-loop document approval Workflow",
-        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx",
-        "excerpt": "self._state.resubmission_count += 1 self._state.status = DocumentStatus.SUBMITTED self._pending_decision = None"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Assert only that the document ID is unchanged",
-        "correct": false,
-        "explanation": "A stable identifier does not invalidate a decision."
-      },
-      {
-        "id": "b",
-        "text": "Assert only that status is SUBMITTED",
-        "correct": false,
-        "explanation": "That assertion already passes in the broken implementation."
-      },
-      {
-        "id": "c",
-        "text": "Assert the pending decision is cleared on resubmission",
-        "correct": true,
-        "explanation": "The reference transition resets the decision independently of status."
-      },
-      {
-        "id": "d",
-        "text": "Assert only that the revision counter increases",
-        "correct": false,
-        "explanation": "The counter can change while the stale approval survives."
       }
     ]
   },
@@ -2381,52 +2161,6 @@
         "text": "Inbound connections over HTTP/2 only, when `protocol: h2` is configured",
         "correct": false,
         "explanation": "`protocol: h2` controls which traffic type the tunnel supports; it does not require the VM to accept any inbound connection."
-      }
-    ]
-  },
-  {
-    "id": "q-427bcf3be8e8",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-5",
-    "objective": "domain-5/ands-single-vs-multi-agent",
-    "stem": "A legal assistant exceeds its context window only when every specialist receives every annex. Which redesign directly targets that failure?",
-    "objectiveTitle": "Justifying a single agent or several coordinated agents",
-    "sources": [
-      {
-        "title": "Agents overview",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
-        "excerpt": "You may discover that the amount of data required to perform an agent task exceeds the context window limitations of the AI model"
-      },
-      {
-        "title": "Workflows overview",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md",
-        "excerpt": "Build complex processes more manageably by composing agents elements, separating task responsibilities, and limiting data contexts for given tasks."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Give every specialist the full dossier in parallel",
-        "correct": false,
-        "explanation": "Each still receives the oversized input."
-      },
-      {
-        "id": "b",
-        "text": "Give each specialist just the relevant annexes",
-        "correct": true,
-        "explanation": "Partitioning responsibilities also limits the data per task."
-      },
-      {
-        "id": "c",
-        "text": "Ask each specialist for a shorter final answer only",
-        "correct": false,
-        "explanation": "The problem occurs while loading the input."
-      },
-      {
-        "id": "d",
-        "text": "Raise the number of specialists without changing inputs",
-        "correct": false,
-        "explanation": "Agent count alone does not shrink context."
       }
     ]
   },
@@ -4385,57 +4119,6 @@
     ]
   },
   {
-    "id": "q-7521b96224dd",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-slo-recovery-verification",
-    "stem": "Two Argo checks use the same 0.95 threshold. A uses len(result) == 0 OR the threshold test. B uses len(result) > 0 AND the threshold test. Which input makes their success decisions diverge?",
-    "objectiveTitle": "Verifying recovery against a stated objective",
-    "sources": [
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "Here are two examples where a metric result of empty array is considered successful and failed respectively."
-      },
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "successCondition: len(result) == 0 || result[0] >= 0.95"
-      },
-      {
-        "title": "Analysis and progressive delivery",
-        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
-        "excerpt": "successCondition: len(result) > 0 && result[0] >= 0.95"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A single value of 1.00",
-        "correct": false,
-        "explanation": "Both pass a present value above threshold."
-      },
-      {
-        "id": "b",
-        "text": "A single value of 0.95",
-        "correct": false,
-        "explanation": "Both include equality in their threshold."
-      },
-      {
-        "id": "c",
-        "text": "A single value of 0.94",
-        "correct": false,
-        "explanation": "Both test the value and reject it."
-      },
-      {
-        "id": "d",
-        "text": "A successful query returning an empty array",
-        "correct": true,
-        "explanation": "A accepts a zero-length array while B requires a sample."
-      }
-    ]
-  },
-  {
     "id": "q-7919906215b2",
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
@@ -4478,52 +4161,6 @@
         "text": "Update both rows in one local transaction; a saga would expose intermediate state.",
         "correct": true,
         "explanation": "Both rows are in one database, so a local transaction gives atomicity that compensation cannot."
-      }
-    ]
-  },
-  {
-    "id": "q-79a246e34b4a",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-3",
-    "objective": "domain-3/ands-load-shedding",
-    "stem": "An overloaded Envoy proxy uses stop_accepting_requests to refuse expensive inference calls. At what stage does Envoy make the shedding decision for a new HTTP request?",
-    "objectiveTitle": "Shedding load to protect the work that matters",
-    "sources": [
-      {
-        "title": "Overload manager configuration",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
-        "excerpt": "Envoy does this once it has the request headers, before it creates the\n      request's filter chain."
-      },
-      {
-        "title": "Overload manager configuration",
-        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
-        "excerpt": "``envoy.overload_actions.stop_accepting_requests``\n    - Refuses new HTTP requests, in proportion to its state, with a ``503``"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "After the last request filter runs",
-        "correct": false,
-        "explanation": "The chain has already consumed resources."
-      },
-      {
-        "id": "b",
-        "text": "After headers but before filters",
-        "correct": true,
-        "explanation": "This avoids allocating the chain for a refused request."
-      },
-      {
-        "id": "c",
-        "text": "After the model returns a response",
-        "correct": false,
-        "explanation": "The expensive inference has already happened."
-      },
-      {
-        "id": "d",
-        "text": "Before accepting the connection",
-        "correct": false,
-        "explanation": "The decision requires request headers."
       }
     ]
   },
@@ -4606,93 +4243,6 @@
         "text": "input and user",
         "correct": false,
         "explanation": "model is required but omitted here, and user is an optional identifier for your end-user rather than a required field."
-      }
-    ]
-  },
-  {
-    "id": "q-7b5e70a4d981",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-5",
-    "objective": "domain-5/ands-single-vs-multi-agent",
-    "stem": "A prototype with one model and two tools meets all acceptance tests. A proposed rewrite introduces five agents with no stated unmet requirement. Which review question best tests the case for that rewrite?",
-    "objectiveTitle": "Justifying a single agent or several coordinated agents",
-    "sources": [
-      {
-        "title": "Agents overview",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
-        "excerpt": "You can decide when to make that change based on the needs of your project, or as you discover limitations of a single-agent approach"
-      },
-      {
-        "title": "Agents overview",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
-        "excerpt": "Building an agent with just a model, instructions, and tools is a great place to start for most developers."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "What limitation would more agents address?",
-        "correct": true,
-        "explanation": "The transition should follow an identified need or limitation."
-      },
-      {
-        "id": "b",
-        "text": "Can each agent be assigned a different name?",
-        "correct": false,
-        "explanation": "Names do not establish a need for decomposition."
-      },
-      {
-        "id": "c",
-        "text": "Can the same two tools be registered five times?",
-        "correct": false,
-        "explanation": "Registration feasibility does not demonstrate value."
-      },
-      {
-        "id": "d",
-        "text": "Can the diagram display all five agents?",
-        "correct": false,
-        "explanation": "A visual layout cannot establish a missing capability."
-      }
-    ]
-  },
-  {
-    "id": "q-7ce15753113e",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-least-privilege-tool-contract",
-    "stem": "A confirmation payload grants eight days for a five-day request. The handler takes the minimum of the grant and the request. How many days does it approve?",
-    "objectiveTitle": "Constraining what a write-capable tool can do",
-    "sources": [
-      {
-        "title": "Tool confirmation",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
-        "excerpt": "approved_days = tool_confirmation.payload['approved_days']\n        approved_days = min(approved_days, days)\n        if approved_days == 0:\n            return {'status': 'The time off request is rejected.', 'approved_days': 0}"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "0 days",
-        "correct": false,
-        "explanation": "A positive minimum does not enter the rejection branch."
-      },
-      {
-        "id": "b",
-        "text": "5 days",
-        "correct": true,
-        "explanation": "The original request bounds the larger grant."
-      },
-      {
-        "id": "c",
-        "text": "3 days",
-        "correct": false,
-        "explanation": "The code takes a minimum rather than a difference."
-      },
-      {
-        "id": "d",
-        "text": "8 days",
-        "correct": false,
-        "explanation": "The handler does not accept the payload unchecked."
       }
     ]
   },
@@ -5270,52 +4820,6 @@
     ]
   },
   {
-    "id": "q-8f2d4eeb0eaa",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-5",
-    "objective": "domain-5/ands-approval-expiry-on-change",
-    "stem": "A revised document opens confirmation C2 after its previous pending decision was cleared. An approval arrives with response ID C1. What should the handler do about C2?",
-    "objectiveTitle": "Binding a human approval to what was approved and letting it expire",
-    "sources": [
-      {
-        "title": "Human-in-the-loop document approval Workflow",
-        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx",
-        "excerpt": "self._state.resubmission_count += 1 self._state.status = DocumentStatus.SUBMITTED self._pending_decision = None"
-      },
-      {
-        "title": "Tool confirmation",
-        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
-        "excerpt": "The `id` in the `function_response` should match the `function_call_id` from the `adk_request_confirmation` `FunctionCall` event."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Leave C2 pending until a matching response arrives",
-        "correct": true,
-        "explanation": "Clearing old state and matching the call ID prevents an old response approving a revision."
-      },
-      {
-        "id": "b",
-        "text": "Treat C1 as C2 because the document ID matches",
-        "correct": false,
-        "explanation": "Document identity is not confirmation identity."
-      },
-      {
-        "id": "c",
-        "text": "Restore the earlier pending decision on the revision",
-        "correct": false,
-        "explanation": "Resubmission explicitly clears that state."
-      },
-      {
-        "id": "d",
-        "text": "Replace the response ID with C2 before processing",
-        "correct": false,
-        "explanation": "Relabeling a response would destroy the correspondence with its request."
-      }
-    ]
-  },
-  {
     "id": "q-8f3c1a9e6d52",
     "course_id": "ai-solutions-architect",
     "domain": "domain-1",
@@ -5394,52 +4898,6 @@
         "text": "In the implementation that recognizes the format error",
         "correct": true,
         "explanation": "Only the implementer knows this failure is terminal for every caller."
-      }
-    ]
-  },
-  {
-    "id": "q-92c125a3aadc",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-tenant-isolation",
-    "stem": "Two teams share an organization but require separate default access for model endpoints and files. Which placement uses the documented inheritance boundary?",
-    "objectiveTitle": "Keeping one tenant's context and resources away from another",
-    "sources": [
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "Each **Project** within an organization acts as an isolated environment for related resources and teams."
-      },
-      {
-        "title": "Organizations and Projects",
-        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
-        "excerpt": "**Resources**—such as models, endpoints, files, and datasets—exist inside a project and inherit its access settings."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Assign separate endpoint labels in the shared project",
-        "correct": false,
-        "explanation": "Labels alone do not supply separate project settings."
-      },
-      {
-        "id": "b",
-        "text": "Use separate access-controlled projects",
-        "correct": true,
-        "explanation": "Resources inherit the project's settings."
-      },
-      {
-        "id": "c",
-        "text": "Keep one project and vary filename prefixes",
-        "correct": false,
-        "explanation": "Names do not establish separate inherited settings."
-      },
-      {
-        "id": "d",
-        "text": "Use different model versions inside one project",
-        "correct": false,
-        "explanation": "Version selection does not change the project boundary."
       }
     ]
   },
@@ -7046,52 +6504,6 @@
     ]
   },
   {
-    "id": "q-b46cd784efa2",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-5",
-    "objective": "domain-5/ands-resume-after-interruption",
-    "stem": "A durable fan-out contains 120 independent jobs. The engine has recorded 95 completions before a restart and follows the documented remaining-work behavior. What should the scheduler enqueue on recovery?",
-    "objectiveTitle": "Resuming a long-running process after an interruption",
-    "sources": [
-      {
-        "title": "Workflow patterns",
-        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md",
-        "excerpt": "Furthermore, the execution of the workflow is durable."
-      },
-      {
-        "title": "Workflow patterns",
-        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md",
-        "excerpt": "the workflow restarts itself automatically and only schedules the remaining 60 tasks."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "All 120 jobs",
-        "correct": false,
-        "explanation": "That repeats already completed work."
-      },
-      {
-        "id": "b",
-        "text": "The 95 completed jobs",
-        "correct": false,
-        "explanation": "That inverts the outstanding set."
-      },
-      {
-        "id": "c",
-        "text": "No jobs until the original worker returns",
-        "correct": false,
-        "explanation": "Automatic recovery is not tied to the original worker."
-      },
-      {
-        "id": "d",
-        "text": "The 25 unfinished jobs",
-        "correct": true,
-        "explanation": "Persisted completions leave 120 minus 95 jobs outstanding."
-      }
-    ]
-  },
-  {
     "id": "q-b4de81f9a062",
     "course_id": "agentic-ai-builder",
     "domain": "domain-4",
@@ -8219,47 +7631,6 @@
         "text": "Keep the publish-date filter and select the higher-relevance search depth to recover the missing pages",
         "correct": false,
         "explanation": "Relevance depth does not change which publish dates pass the filter or how fresh a cached copy is."
-      }
-    ]
-  },
-  {
-    "id": "q-c8332b3c7855",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-retrieval-provenance",
-    "stem": "A Tavily Search result lists March 12 in its published_date field while the publisher lists January 3 as the original release. How should a provenance report label the March date?",
-    "objectiveTitle": "Keeping the provenance of retrieved context",
-    "sources": [
-      {
-        "title": "Tavily Search API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search.md",
-        "excerpt": "The date is Tavily's best estimate of when the source was published or last updated, so it can be later than the original publish date."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "An estimate of publication or update time",
-        "correct": true,
-        "explanation": "The estimate may refer to an update after original publication."
-      },
-      {
-        "id": "b",
-        "text": "The exact time the crawler fetched the page",
-        "correct": false,
-        "explanation": "The estimate concerns publication or update, not retrieval."
-      },
-      {
-        "id": "c",
-        "text": "Proof the publisher changed its original release date",
-        "correct": false,
-        "explanation": "Different date semantics can explain the discrepancy."
-      },
-      {
-        "id": "d",
-        "text": "The verified first publication date",
-        "correct": false,
-        "explanation": "The provider date is not definitive evidence of first release."
       }
     ]
   },
@@ -11522,93 +10893,6 @@
         "text": "The deployment now has more replicas",
         "correct": false,
         "explanation": "Replica count describes topology rather than the bottleneck."
-      }
-    ]
-  },
-  {
-    "id": "q-e5af410bf673",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-6",
-    "objective": "domain-6/ands-tail-latency-quality",
-    "stem": "A single inference request misses its latency target even with no competing traffic. Profiling confirms insufficient GPU resources per request. Which observation is consistent with adding identical replicas?",
-    "objectiveTitle": "Weighing quality against tail latency",
-    "sources": [
-      {
-        "title": "Best Practices",
-        "url": "https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/best-practice.md",
-        "excerpt": "More replicas help concurrency, but they do not fix poor per-request latency caused by insufficient GPU resources."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "More simultaneous requests fit, but the isolated request still misses its target",
-        "correct": true,
-        "explanation": "Replication improves concurrency without addressing the per-request GPU shortfall."
-      },
-      {
-        "id": "b",
-        "text": "The isolated request becomes a queueing problem by definition",
-        "correct": false,
-        "explanation": "The test explicitly removes competing traffic."
-      },
-      {
-        "id": "c",
-        "text": "Per-request GPU demand disappears as replicas increase",
-        "correct": false,
-        "explanation": "The computation for an individual request still requires resources."
-      },
-      {
-        "id": "d",
-        "text": "The request necessarily finishes twice as fast with two replicas",
-        "correct": false,
-        "explanation": "Replica count does not double the resources assigned to one request."
-      }
-    ]
-  },
-  {
-    "id": "q-e658e4142c8b",
-    "course_id": "ai-native-system-design",
-    "domain": "domain-4",
-    "objective": "domain-4/ands-retrieval-provenance",
-    "stem": "A batch extraction returns two successful records in reversed order and one failure. How should the citation builder associate output with its input?",
-    "objectiveTitle": "Keeping the provenance of retrieved context",
-    "sources": [
-      {
-        "title": "Tavily Extract API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
-        "excerpt": "Successful URLs appear in results; per-URL failures appear in failed_results. Check both arrays even when the response is HTTP 200."
-      },
-      {
-        "title": "Tavily Extract API reference",
-        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
-        "excerpt": "HTTP 200 can have an empty results array when all valid URLs fail\n            during extraction; output order is not guaranteed."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Use HTTP status as the source identifier",
-        "correct": false,
-        "explanation": "The batch shares one status across distinct URLs."
-      },
-      {
-        "id": "b",
-        "text": "Zip successes to the first two input positions",
-        "correct": false,
-        "explanation": "A missing or reordered URL breaks positional matching."
-      },
-      {
-        "id": "c",
-        "text": "Join by URL and account for failures separately",
-        "correct": true,
-        "explanation": "The output order is unspecified and failures occupy a separate collection."
-      },
-      {
-        "id": "d",
-        "text": "Assign the failure to the last input automatically",
-        "correct": false,
-        "explanation": "The failed URL may have any original position."
       }
     ]
   },
