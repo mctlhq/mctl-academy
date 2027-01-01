@@ -21,9 +21,9 @@ options:
     correct: false
     explanation: Both test the value and reject it.
   - id: d
-    text: An empty result
+    text: A successful query returning an empty array
     correct: true
-    explanation: A accepts absence while B requires a sample.
+    explanation: A accepts a zero-length array while B requires a sample.
 evidence:
   - source_id: src-ar-analysis
     source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
@@ -40,5 +40,5 @@ authored:
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T15:38:17Z
-  content_sha256: 888a8e4c3d36e8214d3e2fd046ac11ea9b63554fb7977ab130039ba46613eca0
+  at: 2027-01-01T16:06:13Z
+  content_sha256: 86faba06936feaed391dd7eb171ee4d4f1c39d836bc040411019fd3d1f34040f

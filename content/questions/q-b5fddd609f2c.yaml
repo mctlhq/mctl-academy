@@ -9,19 +9,19 @@ stem: A recovery gate requires three consecutive good measurements. Its first
   first declare success?
 options:
   - id: a
-    text: '6'
+    text: Reading 6
     correct: true
     explanation: The failure breaks the first streak and the next three pass.
   - id: b
-    text: '5'
+    text: Reading 5
     correct: false
     explanation: Only two successes follow the bad reading by then.
   - id: c
-    text: '4'
+    text: Reading 4
     correct: false
     explanation: Three successes in total are not a streak.
   - id: d
-    text: '3'
+    text: Reading 3
     correct: false
     explanation: The third reading is bad.
 evidence:
@@ -35,5 +35,5 @@ authored:
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T15:38:17Z
-  content_sha256: a59748c84a8e2cab739b047f2c2fd73e6502d3033cd196a4d4e5ae27b7d2d125
+  at: 2027-01-01T16:06:13Z
+  content_sha256: fd2050f2f4546838d0021ff8c36cee4f0f0651724ef8da86af3e12c4da22df6d

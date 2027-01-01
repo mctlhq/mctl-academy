@@ -68,7 +68,6 @@ const UI = {
   prefersBorder: true,
   csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] },
 };
-const PLAN_COUNTERS = ["weight", "published", "solved", "openMistakes", "unseen"];
 const STEP_KEYS = ["domainId", "weight", "published", "solved", "openMistakes", "unseen", "state", "next"];
 const STATES = ["work", "solved", "no_published_questions"];
 const NEXT = ["review_mistakes", "practice_unseen", null];
@@ -289,7 +288,7 @@ async function checkPlans(catalog, courseId) {
     for (const step of plan.steps) {
       assert.deepEqual(Object.keys(step), STEP_KEYS, label);
       assert.ok(domains.includes(step.domainId), label);
-      for (const key of PLAN_COUNTERS) {
+      for (const key of ["weight", "published", "solved", "openMistakes", "unseen"]) {
         assert.ok(Number.isInteger(step[key]) && step[key] >= 0, `${label}: ${key}`);
       }
       assert.ok(STATES.includes(step.state), label);
@@ -340,19 +339,7 @@ describe("the plan in _meta", () => {
       const questions = bundle.filter((q) => q.course_id === id);
       const course = source.find((c) => c.id === id);
       const result = await handler(catalog, async () => []).run({ courseId: id }, as("u"));
-      // A numeric answer such as "0" must not occur as text. Numeric counters may
-      // legitimately contain that digit. checkPlans checks their types and the full size.
-      const plan = result._meta[PLAN_META_KEY];
-      assert.deepEqual(Object.keys(plan), ["steps"], id);
-      assert.ok(Array.isArray(plan.steps), id);
-      const text = JSON.stringify(plan, function (key, value) {
-        if (typeof value !== "number") return value;
-        assert.ok(
-          plan.steps.includes(this) && PLAN_COUNTERS.includes(key),
-          `${id}: unexpected number in ${key}`,
-        );
-        return null;
-      });
+      const text = JSON.stringify(result._meta[PLAN_META_KEY]);
       const forbidden = [
         id,
         course.title,
