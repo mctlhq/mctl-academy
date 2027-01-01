@@ -13000,7 +13000,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-4",
     "objective": "domain-4/ands-context-freshness",
-    "stem": "A search restricted to pages published this week omits a timetable posted last year and updated this morning. Which diagnosis fits the filter semantics?",
+    "stem": "A search restricted to pages published this week omits a timetable first published six months ago and updated this morning. Which diagnosis fits the filter semantics?",
     "objectiveTitle": "Deciding when retrieved context is too stale to act on",
     "sources": [
       {
@@ -13023,7 +13023,7 @@
       },
       {
         "id": "b",
-        "text": "The original publication date excludes the timetable",
+        "text": "Its publication date is outside the window",
         "correct": true,
         "explanation": "Frequent edits do not change the field used by this filter."
       },
