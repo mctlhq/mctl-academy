@@ -1163,5 +1163,5 @@ test("rejects a licensed source that retains no license", () => {
     "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md";
   const { ok, output } = lint({ sources: [source({ url })] });
   assert.equal(ok, false);
-  assert.match(output, /requires LICENSE to be retained/);
+  assert.match(output, /reviewed files \(LICENSE\)/);
 });

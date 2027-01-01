@@ -18,7 +18,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
-import { missingLicenses } from "./lib/content-model.mjs";
+import { licenseProblem } from "./lib/content-model.mjs";
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
 import { isMainModule } from "./lib/entry-point.mjs";
 
@@ -175,9 +175,9 @@ export async function verifyEvidence({ contentDir, store }) {
         continue;
       }
 
-      const absent = missingLicenses(src);
-      if (absent.length) {
-        fail(file, "citation", `${ev.source_id} retains no ${absent.join(", ")}`);
+      const problem = licenseProblem(src);
+      if (problem) {
+        fail(file, "citation", `${ev.source_id}: ${problem}`);
         continue;
       }
       let unreadable = null;

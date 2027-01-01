@@ -204,18 +204,17 @@ export function licenseFilesFor(value) {
 }
 
 /**
- * Names of required license files a source record does not carry exactly once
- * with the reviewed hash. A record naming NOTICE but pointing at other bytes
- * has not retained the NOTICE, and a second entry of the same name makes the
- * list ambiguous.
+ * Why a record's `license` list is not acceptable, or null. The list must be
+ * exactly the reviewed one: every required file once with its reviewed hash
+ * and nothing else. A missing, repeated, extra or different entry is refused,
+ * so a record cannot claim a notice it did not retain.
  */
-export function missingLicenses(source) {
-  return (licenseFilesFor(source.url) ?? [])
-    .filter((f) => {
-      const named = (source.license ?? []).filter((l) => l.name === f.name);
-      return named.length !== 1 || named[0].sha256 !== f.sha256;
-    })
-    .map((f) => f.name);
+export function licenseProblem(source) {
+  const entries = (list) => (list ?? []).map((l) => `${l.name} ${l.sha256}`).sort();
+  const required = licenseFilesFor(source.url) ?? [];
+  if (entries(source.license).join() === entries(required).join()) return null;
+  const names = required.map((f) => f.name).join(", ") || "none";
+  return `license list must be exactly the reviewed files (${names}) with their reviewed hashes`;
 }
 
 /**

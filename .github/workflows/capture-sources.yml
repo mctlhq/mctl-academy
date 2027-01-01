@@ -231,28 +231,18 @@ jobs:
               # get() re-hashes what it returns, so this copy is byte-identical
               # to the snapshot the citation check will later verify against.
               node --input-type=module -e '
-                import { readFileSync, writeFileSync } from "node:fs";
+                import { readFileSync } from "node:fs";
                 import { parse } from "yaml";
                 import { storeFromEnv } from "./scripts/lib/snapshot-store.mjs";
+                // Writes the page together with its license files, or nothing.
+                import { stageSource } from "./scripts/lib/stage-source.mjs";
                 // `id` interpolates into both paths below. It cannot traverse:
                 // the manifest reader rejects anything not matching
                 // ^src-[a-z0-9][a-z0-9-]{2,62}$, which admits no slash, no dot
                 // and no leading separator. Keep that check if this moves.
                 const id = process.argv[1];
                 const record = parse(readFileSync(`content/sources/${id}.yaml`, "utf8"));
-                const text = await storeFromEnv().get(record.snapshot.key);
-                if (text === null) throw new Error(`snapshot ${record.snapshot.key} absent right after capture`);
-                // A copy of a licensed page travels with its license: read every
-                // file first, and write the page last, so a failed read or write
-                // can never leave a page without all of its license files.
-                const files = [];
-                for (const notice of record.license ?? []) {
-                  const body = await storeFromEnv().get(notice.sha256);
-                  if (body === null) throw new Error(`${notice.name} of ${id} is absent from the store`);
-                  files.push([`captured/${id}.${notice.name}`, body]);
-                }
-                files.push([`captured/${id}.md`, text]);
-                for (const [path, body] of files) writeFileSync(path, body, "utf8");
+                await stageSource({ record, store: storeFromEnv(), dir: "captured" });
               ' "$id" || echo "::warning::could not stage authoring copy for $id"
             else
               failed="$failed $id"

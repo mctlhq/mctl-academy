@@ -258,7 +258,7 @@ const licensed = licenseFilesFor(LICENSED_URL).map(({ name, sha256: hash }) => (
 
 test("fails when a licensed source retains no license", async () => {
   const { errors } = await run({ sources: [source({ url: LICENSED_URL })] });
-  assert.match(errors.join("\n"), /retains no LICENSE/);
+  assert.match(errors.join("\n"), /reviewed files \(LICENSE\)/);
 });
 
 test("fails when a retained license cannot be read back from the store", async () => {

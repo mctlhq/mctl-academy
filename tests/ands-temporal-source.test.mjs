@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import {
   isAllowedSourceUrl,
   licenseFilesFor,
-  missingLicenses,
+  licenseProblem,
   pinnedCommitOf,
 } from "../scripts/lib/content-model.mjs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { retainLicenses } from "../scripts/capture-source.mjs";
+import { stageSource } from "../scripts/lib/stage-source.mjs";
 import { sha256 } from "../scripts/lib/snapshot-store.mjs";
 
 const sha = "2e888d25e0fb671248708659e5b8cfa31ca94918";
@@ -56,14 +60,23 @@ test("licensed pages name their license files at the pinned commit", () => {
 
 const reviewed = licenseFilesFor(envoy).map(({ name, sha256: hash }) => ({ name, sha256: hash }));
 
-test("a record without the reviewed license bytes is reported", () => {
-  assert.deepEqual(missingLicenses({ url: envoy, license: reviewed }), []);
-  assert.deepEqual(missingLicenses({ url: envoy }), ["LICENSE", "NOTICE"]);
-  assert.deepEqual(missingLicenses({ url: envoy, license: reviewed.slice(0, 1) }), ["NOTICE"]);
-  const swapped = [reviewed[0], { name: "NOTICE", sha256: reviewed[0].sha256 }];
-  assert.deepEqual(missingLicenses({ url: envoy, license: swapped }), ["NOTICE"]);
-  const doubled = [...reviewed, swapped[1]];
-  assert.deepEqual(missingLicenses({ url: envoy, license: doubled }), ["NOTICE"]);
+test("only exactly the reviewed license list is accepted", () => {
+  assert.equal(licenseProblem({ url: envoy, license: reviewed }), null);
+  assert.equal(licenseProblem({ url: envoy, license: [...reviewed].reverse() }), null);
+  const swapped = { name: "NOTICE", sha256: reviewed[0].sha256 };
+  for (const license of [
+    undefined,
+    reviewed.slice(0, 1),
+    [reviewed[0], swapped],
+    [...reviewed, swapped],
+    [...reviewed, reviewed[1]],
+    [...reviewed, { name: "COPYING", sha256: reviewed[0].sha256 }],
+  ]) {
+    assert.match(licenseProblem({ url: envoy, license }), /exactly the reviewed files \(LICENSE, NOTICE\)/);
+  }
+  const unlicensed = "https://docs.nebius.com/kubernetes/quickstart.md";
+  assert.equal(licenseProblem({ url: unlicensed }), null);
+  assert.match(licenseProblem({ url: unlicensed, license: reviewed }), /\(none\)/);
 });
 
 test("capture refuses a license that is unreadable or not the reviewed one", async () => {
@@ -75,5 +88,47 @@ test("capture refuses a license that is unreadable or not the reviewed one", asy
     const s = store();
     await assert.rejects(retainLicenses(envoy, s, async () => response.clone()));
     assert.equal(s.held.size, 0);
+  }
+});
+
+const PAGE = "circuit breaking text";
+const record = {
+  id: "src-en-circuit-breaking",
+  url: envoy,
+  sha256: sha256(PAGE),
+  snapshot: { key: sha256(PAGE) },
+  license: reviewed,
+};
+const staged = async (over, missing) => {
+  const dir = mkdtempSync(join(tmpdir(), "academy-stage-"));
+  const reader = { get: async (key) => (key === missing ? null : key === record.sha256 ? PAGE : "terms") };
+  try {
+    await stageSource({ record: { ...record, ...over }, store: reader, dir });
+    return { files: readdirSync(dir).sort(), error: null };
+  } catch (error) {
+    return { files: readdirSync(dir), error };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test("a staged page travels with every license file, outside the *.md glob", async () => {
+  const { files, error } = await staged({});
+  assert.equal(error, null);
+  assert.deepEqual(files, [
+    "src-en-circuit-breaking.LICENSE.txt",
+    "src-en-circuit-breaking.NOTICE.txt",
+    "src-en-circuit-breaking.md",
+  ]);
+});
+
+test("nothing is staged when a license is unlisted or unreadable", async () => {
+  for (const [over, missing] of [
+    [{ license: reviewed.slice(0, 1) }, undefined],
+    [{}, reviewed[1].sha256],
+  ]) {
+    const { files, error } = await staged(over, missing);
+    assert.ok(error);
+    assert.deepEqual(files, []);
   }
 });
