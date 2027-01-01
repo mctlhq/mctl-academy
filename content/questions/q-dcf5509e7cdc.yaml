@@ -1,33 +1,39 @@
 schema_version: 1
 id: q-dcf5509e7cdc
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ands-retry-budget
-stem: A Dapr component has built-in retry behavior. A deployment adds an explicit policy and the team
-  budgets only the explicit attempts. Which experiment best tests the assumption behind that budget?
+stem: A Dapr component has built-in retry behavior. A deployment adds an
+  explicit policy and the team budgets only the explicit attempts. Which
+  experiment best tests the assumption behind that budget?
 options:
-- id: a
-  text: Count how many policy files exist
-  correct: false
-  explanation: File count cannot expose the resulting attempts.
-- id: b
-  text: Count upstream attempts during a fault
-  correct: true
-  explanation: The explicit policy can augment built-in attempts that the budget omitted.
-- id: c
-  text: Measure successful requests without faults
-  correct: false
-  explanation: Success may exercise neither retry mechanism.
-- id: d
-  text: Inspect only the explicit retry counter
-  correct: false
-  explanation: That omits the behavior being investigated.
+  - id: a
+    text: Count how many policy files exist
+    correct: false
+    explanation: File count cannot expose the resulting attempts.
+  - id: b
+    text: Count upstream attempts during a fault
+    correct: true
+    explanation: The explicit policy can augment built-in attempts that the budget omitted.
+  - id: c
+    text: Measure successful requests without faults
+    correct: false
+    explanation: Success may exercise neither retry mechanism.
+  - id: d
+    text: Inspect only the explicit retry counter
+    correct: false
+    explanation: That omits the behavior being investigated.
 evidence:
-- source_id: src-dp-retries
-  source_sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
-  excerpt: Explicity applying a Dapr resiliency policy doesn't override these implicit retry policies.
-    Rather, the resiliency policy augments the built-in retry, which can cause
+  - source_id: src-dp-retries
+    source_sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+    excerpt: Explicity applying a Dapr resiliency policy doesn't override these
+      implicit retry policies. Rather, the resiliency policy augments the
+      built-in retry, which can cause
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 5641f34eda2fa90786538fdfbdac96ab7d5c3a215db5a4694731ec1d98c06c93

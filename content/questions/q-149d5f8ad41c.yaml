@@ -1,32 +1,36 @@
 schema_version: 1
 id: q-149d5f8ad41c
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ands-slo-recovery-verification
-stem: A rollout rule evaluates len(result) > 0 AND result[0] >= 0.95. The provider returns [0.94, 0.99].
-  What is the correct interpretation?
+stem: A rollout rule evaluates len(result) > 0 AND result[0] >= 0.95. The
+  provider returns [0.94, 0.99]. What is the correct interpretation?
 options:
-- id: a
-  text: The result is treated as empty
-  correct: false
-  explanation: Two values satisfy the length guard.
-- id: b
-  text: It succeeds because the maximum is 0.99
-  correct: false
-  explanation: The expression never takes a maximum.
-- id: c
-  text: It fails the first-element test
-  correct: true
-  explanation: The first element misses the threshold even though another exceeds it.
-- id: d
-  text: It succeeds because the average exceeds 0.95
-  correct: false
-  explanation: There is no averaging operation.
+  - id: a
+    text: The result is treated as empty
+    correct: false
+    explanation: Two values satisfy the length guard.
+  - id: b
+    text: It succeeds because the maximum is 0.99
+    correct: false
+    explanation: The expression never takes a maximum.
+  - id: c
+    text: It fails the first-element test
+    correct: true
+    explanation: The first element misses the threshold even though another exceeds it.
+  - id: d
+    text: It succeeds because the average exceeds 0.95
+    correct: false
+    explanation: There is no averaging operation.
 evidence:
-- source_id: src-ar-analysis
-  source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
-  excerpt: 'successCondition: len(result) > 0 && result[0] >= 0.95'
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: 'successCondition: len(result) > 0 && result[0] >= 0.95'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: ec43a793fa5605b74caf45a9977fdbdf1e59ededcc28ed639ecb6c7139fc4c65

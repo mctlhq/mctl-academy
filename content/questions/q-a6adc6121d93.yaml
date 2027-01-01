@@ -1,40 +1,46 @@
 schema_version: 1
 id: q-a6adc6121d93
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ands-load-shedding
-stem: A fleet refuses some requests during a surge and remains responsive. An operator proposes cancelling
-  the capacity increase because the overload guard worked. What is wrong with that inference?
+stem: A fleet refuses some requests during a surge and remains responsive. An
+  operator proposes cancelling the capacity increase because the overload guard
+  worked. What is wrong with that inference?
 options:
-- id: a
-  text: Survival through refusal does not show capacity to serve all demand
-  correct: true
-  explanation: Shedding protects the fleet while additional capacity addresses unmet volume.
-- id: b
-  text: A working guard proves requests were never rejected
-  correct: false
-  explanation: The scenario explicitly reports refusals.
-- id: c
-  text: Refusing traffic necessarily increases useful capacity
-  correct: false
-  explanation: Less accepted work does not create computing resources.
-- id: d
-  text: Capacity expansion is itself a refusal mechanism
-  correct: false
-  explanation: Adding capacity and rejecting work have different effects.
+  - id: a
+    text: Survival through refusal does not show capacity to serve all demand
+    correct: true
+    explanation: Shedding protects the fleet while additional capacity addresses
+      unmet volume.
+  - id: b
+    text: A working guard proves requests were never rejected
+    correct: false
+    explanation: The scenario explicitly reports refusals.
+  - id: c
+    text: Refusing traffic necessarily increases useful capacity
+    correct: false
+    explanation: Less accepted work does not create computing resources.
+  - id: d
+    text: Capacity expansion is itself a refusal mechanism
+    correct: false
+    explanation: Adding capacity and rejecting work have different effects.
 evidence:
-- source_id: src-en-overload-config
-  source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
-  excerpt: 'by cheaply refusing some of them. Scaling out is the real fix, but this keeps a fleet out
-    of
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: 'by cheaply refusing some of them. Scaling out is the real fix, but
+      this keeps a fleet out of
 
-    cascading failure'
-- source_id: src-en-overload-arch
-  source_sha256: 0b53ca94645a2d76c14a789d2d5272274c4605729142ee1cacf743977f808e25
-  excerpt: 'It sheds load, or scales it back, before
+      cascading failure'
+  - source_id: src-en-overload-arch
+    source_sha256: 0b53ca94645a2d76c14a789d2d5272274c4605729142ee1cacf743977f808e25
+    excerpt: 'It sheds load, or scales it back, before
 
-    Envoy runs out.'
+      Envoy runs out.'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 2424a32b67a642aa586287c76bda44b663044b9c592716ec9c5cd980eb55c760

@@ -1,0 +1,119 @@
+{
+  "reviewer": "agent:codex-reviewer",
+  "questions": [
+    {
+      "id": "q-10efe724de5e",
+      "content_sha256": "ae607898e8b487572b548ded017879906b0020a0fc26cdad8da92b9bec56ca39",
+      "approved": true,
+      "reason": "Only waiting calls consume pending slots, leaving 40 minus 36 or four."
+    },
+    {
+      "id": "q-149d5f8ad41c",
+      "content_sha256": "ec43a793fa5605b74caf45a9977fdbdf1e59ededcc28ed639ecb6c7139fc4c65",
+      "approved": true,
+      "reason": "The nonempty array passes the guard, but index zero contains 0.94, below the inclusive threshold."
+    },
+    {
+      "id": "q-15da0c5b2290",
+      "content_sha256": "bc832b9803a34a43be21be529f7b6d3b958d23ade302da02a09c38379a6855d6",
+      "approved": true,
+      "reason": "Envoy counts outstanding retries across hosts. Nine of twelve are in use even after the idle host joins."
+    },
+    {
+      "id": "q-2c105d23b1e6",
+      "content_sha256": "d2d8ebb2f8286ff2e1395104d3567551ed428b7f61682d8787b2bad01d04c8a6",
+      "approved": true,
+      "reason": "Only a lower pending cap directly bounds the queue for ready connections and applies backpressure sooner."
+    },
+    {
+      "id": "q-44cbcaead5c3",
+      "content_sha256": "1c99f04ee16efa1521220fd28153fb6dbc55161fcd2df790e9bd29068078bf40",
+      "approved": true,
+      "reason": "Tavily omits a copy older than six hours when a live fetch fails, regardless of publication date."
+    },
+    {
+      "id": "q-69709f2cef9a",
+      "content_sha256": "064eef360c8fc2c435d04c5a521e9ef443e0590022f66c0a1af81372cf5522e7",
+      "approved": true,
+      "reason": "The publication window selects the quarter and the separate 24-hour fetch limit controls freshness."
+    },
+    {
+      "id": "q-6b7d7570ffd4",
+      "content_sha256": "3d5a26d702f30a5c0cbf1194aefd95319af3309161eed392db4cc07cffbe337e",
+      "approved": true,
+      "reason": "Only nine concurrent retries within one cluster demonstrate an excess over eight outstanding retries."
+    },
+    {
+      "id": "q-7521b96224dd",
+      "content_sha256": "888a8e4c3d36e8214d3e2fd046ac11ea9b63554fb7977ab130039ba46613eca0",
+      "approved": true,
+      "reason": "The two documented conditions agree for present samples and give opposite outcomes for empty arrays."
+    },
+    {
+      "id": "q-79a246e34b4a",
+      "content_sha256": "39ce2a9fbc3697b8004855f3afa17ec801f59397a3ecb08481d3bbfa70cdaa47",
+      "approved": true,
+      "reason": "Envoy refuses the request once it has headers and before creating its filter chain."
+    },
+    {
+      "id": "q-7ce15753113e",
+      "content_sha256": "093fa78c8f7fc064a93051bd275f8f4b80ea89c25267bd88d16d33738ffa1281",
+      "approved": true,
+      "reason": "The confirmation handler limits the grant to the requested five days and rejects only zero."
+    },
+    {
+      "id": "q-8342b93e07f3",
+      "content_sha256": "f2c081e661051c486128476198655e9fd88f0b5305111188a4c6611a0e4a6597",
+      "approved": true,
+      "reason": "At 81 percent the configured 30 seconds apply. At 96 percent the example specifies two seconds."
+    },
+    {
+      "id": "q-92c125a3aadc",
+      "content_sha256": "31f78035833a124d5a49b7d62773670290dabf20d4faa8d213afdf31e862b81b",
+      "approved": true,
+      "reason": "Project settings govern inherited resource access. Only distinct projects establish separate inheritance boundaries."
+    },
+    {
+      "id": "q-a6adc6121d93",
+      "content_sha256": "2424a32b67a642aa586287c76bda44b663044b9c592716ec9c5cd980eb55c760",
+      "approved": true,
+      "reason": "Envoy can protect the fleet by refusing demand. Responsiveness during shedding cannot establish capacity for the refused work."
+    },
+    {
+      "id": "q-b5fddd609f2c",
+      "content_sha256": "a59748c84a8e2cab739b047f2c2fd73e6502d3033cd196a4d4e5ae27b7d2d125",
+      "approved": true,
+      "reason": "Reading three interrupts the streak. Readings four through six form the first three consecutive successes."
+    },
+    {
+      "id": "q-c1bf13d9739d",
+      "content_sha256": "e7e2724ce8d22ed1820271412548c5892fb99ce534a1aee346f802528c601ceb",
+      "approved": true,
+      "reason": "The application executes the model proposal, so the proposal alone cannot establish either execution outcome."
+    },
+    {
+      "id": "q-c8332b3c7855",
+      "content_sha256": "9ab7f0ad0d3f2905743d536ce63ace075dc75c67a0fa315f5a0c9452101890c5",
+      "approved": true,
+      "reason": "Tavily estimates publication or last update. A later date can reflect an update without establishing a new original release."
+    },
+    {
+      "id": "q-dcf5509e7cdc",
+      "content_sha256": "5641f34eda2fa90786538fdfbdac96ab7d5c3a215db5a4694731ec1d98c06c93",
+      "approved": true,
+      "reason": "Dapr documents possible additional built-in attempts for pub/sub. Only upstream counts under fault test the combined attempt budget."
+    },
+    {
+      "id": "q-e658e4142c8b",
+      "content_sha256": "d642ac4e9eff6a5826e2c448a9ab7550c39f7902efc43e91e5ebf1f249da6554",
+      "approved": true,
+      "reason": "Successful and failed URLs appear in separate arrays with no order guarantee. URL matching handles both."
+    },
+    {
+      "id": "q-f821b266668a",
+      "content_sha256": "9534887fa84993f1a4678d09b58c96c17650d03da283bf3d31346226eb041acf",
+      "approved": true,
+      "reason": "The publication filter excludes last year's release even after today's edit and reveals nothing about cache age."
+    }
+  ]
+}

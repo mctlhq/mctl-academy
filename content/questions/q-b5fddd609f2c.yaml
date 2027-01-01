@@ -1,33 +1,39 @@
 schema_version: 1
 id: q-b5fddd609f2c
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ands-slo-recovery-verification
-stem: A recovery gate requires three consecutive good measurements. Its first six readings are good, good,
-  bad, good, good, good. At which reading can it first declare success?
+stem: A recovery gate requires three consecutive good measurements. Its first
+  six readings are good, good, bad, good, good, good. At which reading can it
+  first declare success?
 options:
-- id: a
-  text: '6'
-  correct: true
-  explanation: The failure breaks the first streak and the next three pass.
-- id: b
-  text: '5'
-  correct: false
-  explanation: Only two successes follow the bad reading by then.
-- id: c
-  text: '4'
-  correct: false
-  explanation: Three successes in total are not a streak.
-- id: d
-  text: '3'
-  correct: false
-  explanation: The third reading is bad.
+  - id: a
+    text: '6'
+    correct: true
+    explanation: The failure breaks the first streak and the next three pass.
+  - id: b
+    text: '5'
+    correct: false
+    explanation: Only two successes follow the bad reading by then.
+  - id: c
+    text: '4'
+    correct: false
+    explanation: Three successes in total are not a streak.
+  - id: d
+    text: '3'
+    correct: false
+    explanation: The third reading is bad.
 evidence:
-- source_id: src-ar-analysis
-  source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
-  excerpt: keep measuring a metric and keep failing until you measure `N` consecutive successful measurements,
-    at which point the analysis concludes successfully.
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: keep measuring a metric and keep failing until you measure `N`
+      consecutive successful measurements, at which point the analysis concludes
+      successfully.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: a59748c84a8e2cab739b047f2c2fd73e6502d3033cd196a4d4e5ae27b7d2d125

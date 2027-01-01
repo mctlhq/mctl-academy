@@ -1,36 +1,41 @@
 schema_version: 1
 id: q-f821b266668a
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ands-context-freshness
-stem: A search restricted to pages published this week omits a timetable posted last year and updated
-  this morning. Which diagnosis fits the filter semantics?
+stem: A search restricted to pages published this week omits a timetable posted
+  last year and updated this morning. Which diagnosis fits the filter semantics?
 options:
-- id: a
-  text: The latest edit necessarily satisfies the filter
-  correct: false
-  explanation: That treats an edit as a publication.
-- id: b
-  text: The original publication date excludes the timetable
-  correct: true
-  explanation: Frequent edits do not change the field used by this filter.
-- id: c
-  text: The cache must be older than a week
-  correct: false
-  explanation: The publication constraint does not reveal cache age.
-- id: d
-  text: A missing hit proves the timetable was not updated
-  correct: false
-  explanation: The filter cannot establish update history.
+  - id: a
+    text: The latest edit necessarily satisfies the filter
+    correct: false
+    explanation: That treats an edit as a publication.
+  - id: b
+    text: The original publication date excludes the timetable
+    correct: true
+    explanation: Frequent edits do not change the field used by this filter.
+  - id: c
+    text: The cache must be older than a week
+    correct: false
+    explanation: The publication constraint does not reveal cache age.
+  - id: d
+    text: A missing hit proves the timetable was not updated
+    correct: false
+    explanation: The filter cannot establish update history.
 evidence:
-- source_id: src-tv-bp-search
-  source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
-  excerpt: Date filters match a page's publish date, not its last update.
-- source_id: src-tv-bp-search
-  source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
-  excerpt: Continuously updated pages (weather forecasts, prices, exchange rates) often have old publish
-    dates, so date filters drop them and less relevant pages fill in.
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: Date filters match a page's publish date, not its last update.
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: Continuously updated pages (weather forecasts, prices, exchange rates)
+      often have old publish dates, so date filters drop them and less relevant
+      pages fill in.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 9534887fa84993f1a4678d09b58c96c17650d03da283bf3d31346226eb041acf

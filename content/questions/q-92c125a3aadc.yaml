@@ -1,37 +1,42 @@
 schema_version: 1
 id: q-92c125a3aadc
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ands-tenant-isolation
-stem: Two teams share an organization but require separate default access for model endpoints and files.
-  Which placement uses the documented inheritance boundary?
+stem: Two teams share an organization but require separate default access for
+  model endpoints and files. Which placement uses the documented inheritance
+  boundary?
 options:
-- id: a
-  text: Assign separate endpoint labels in the shared project
-  correct: false
-  explanation: Labels alone do not supply separate project settings.
-- id: b
-  text: Use separate access-controlled projects
-  correct: true
-  explanation: Resources inherit the project's settings.
-- id: c
-  text: Keep one project and vary filename prefixes
-  correct: false
-  explanation: Names do not establish separate inherited settings.
-- id: d
-  text: Use different model versions inside one project
-  correct: false
-  explanation: Version selection does not change the project boundary.
+  - id: a
+    text: Assign separate endpoint labels in the shared project
+    correct: false
+    explanation: Labels alone do not supply separate project settings.
+  - id: b
+    text: Use separate access-controlled projects
+    correct: true
+    explanation: Resources inherit the project's settings.
+  - id: c
+    text: Keep one project and vary filename prefixes
+    correct: false
+    explanation: Names do not establish separate inherited settings.
+  - id: d
+    text: Use different model versions inside one project
+    correct: false
+    explanation: Version selection does not change the project boundary.
 evidence:
-- source_id: src-org-projects
-  source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
-  excerpt: Each **Project** within an organization acts as an isolated environment for related resources
-    and teams.
-- source_id: src-org-projects
-  source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
-  excerpt: '**Resources**—such as models, endpoints, files, and datasets—exist inside a project and inherit
-    its access settings.'
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: Each **Project** within an organization acts as an isolated environment
+      for related resources and teams.
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: '**Resources**—such as models, endpoints, files, and datasets—exist
+      inside a project and inherit its access settings.'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 31f78035833a124d5a49b7d62773670290dabf20d4faa8d213afdf31e862b81b

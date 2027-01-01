@@ -1,33 +1,39 @@
 schema_version: 1
 id: q-15da0c5b2290
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-3
 objective: domain-3/ands-retry-budget
-stem: A cluster permits 12 outstanding retries across all hosts. Host A has 5 and host B has 4. A new
-  host joins with no active retries. How much room remains immediately?
+stem: A cluster permits 12 outstanding retries across all hosts. Host A has 5
+  and host B has 4. A new host joins with no active retries. How much room
+  remains immediately?
 options:
-- id: a
-  text: 12 retries
-  correct: false
-  explanation: A new host does not reset the shared allowance.
-- id: b
-  text: 7 retries
-  correct: false
-  explanation: This ignores retries at host B.
-- id: c
-  text: 3 retries
-  correct: true
-  explanation: The cluster has nine outstanding against one shared limit.
-- id: d
-  text: 8 retries
-  correct: false
-  explanation: This ignores retries at host A.
+  - id: a
+    text: 12 retries
+    correct: false
+    explanation: A new host does not reset the shared allowance.
+  - id: b
+    text: 7 retries
+    correct: false
+    explanation: This ignores retries at host B.
+  - id: c
+    text: 3 retries
+    correct: true
+    explanation: The cluster has nine outstanding against one shared limit.
+  - id: d
+    text: 8 retries
+    correct: false
+    explanation: This ignores retries at host A.
 evidence:
-- source_id: src-en-circuit-breaking
-  source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
-  excerpt: "The maximum number of retries that can be outstanding to all\n  hosts in a cluster at any\
-    \ given time."
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of retries that can be outstanding to all
+
+      \  hosts in a cluster at any given time."
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: bc832b9803a34a43be21be529f7b6d3b958d23ade302da02a09c38379a6855d6
