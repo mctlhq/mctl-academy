@@ -1,0 +1,13 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T18:12:07Z",
+  "questions": [
+    {
+      "id": "q-8342b93e07f3",
+      "content_sha256": "4d5289e50309f39e52f4b94fcc8cbf4d9fed3a665a1de63c0cbc969174d3f4bf",
+      "approved": true,
+      "reason": "Solved independently: 81% is below the 85% scaling threshold, so the configured 30s applies; 96% is above the 95% saturation point, so the 2s minimum applies. Only option d fits and matches the key. The pinned page (sha256 matches) states this behaviour directly, and both excerpts appear in it. The stem gives all needed values, option explanations are correct, and it is not a duplicate: q-f5a03f9e7380 shares the objective but tests choosing a degradation plan, not observed timeout values.",
+      "reviewed_at": "2027-01-01T18:12:07Z"
+    }
+  ]
+}
