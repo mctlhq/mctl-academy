@@ -1086,6 +1086,9 @@ const SMALL = {
   limitMs: 1e9,
   spreadMs: 1e9,
 };
+// Long signal runs need seven learners per run. Keep enough seed rows as the
+// catalogue grows (nine per run at 402 questions, with one learner reserved).
+const SIGNAL_RUN = { ...SMALL, attempts: 60_000, measuredSubmits: 300, sessionsPerLearner: 10 };
 const BENCH_URL = pathToFileURL(
   fileURLToPath(new URL("../scripts/bench/practice-session-latency.mjs", import.meta.url)),
 ).href;
@@ -1293,7 +1296,7 @@ for (const [signal, pattern, code, when] of /** @type {const} */ ([
     async () => {
       // Runs long enough that the signal always arrives before the end of the bench.
       const run = await runBench({
-        overrides: { ...SMALL, measuredSubmits: 300, sessionsPerLearner: 10 },
+        overrides: SIGNAL_RUN,
         signalOn: { pattern, signal },
       });
       assert.equal(run.signal, null, "the bench ended itself, it was not killed by the signal");
@@ -1359,7 +1362,7 @@ test(
 
 test("a SIGHUP is handled like the other two (exit 129)", { skip: !HAVE_DB }, async () => {
   const run = await runBench({
-    overrides: { ...SMALL, measuredSubmits: 300, sessionsPerLearner: 10 },
+    overrides: SIGNAL_RUN,
     signalOn: { pattern: /^measuring on PostgreSQL/m, signal: "SIGHUP" },
   });
   assert.equal(run.signal, null, "the bench ended itself, it was not killed by the signal");

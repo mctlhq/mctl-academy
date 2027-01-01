@@ -502,6 +502,47 @@
     ]
   },
   {
+    "id": "q-10efe724de5e",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-queue-sizing-backpressure",
+    "stem": "An Envoy cluster has a limit of 40 pending requests. Thirty-six calls are waiting for a ready connection under that same limit and 12 more are already executing. No call finishes. How many additional waiting requests fit under that limit alone?",
+    "objectiveTitle": "Bounding queues and applying backpressure",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "The maximum number of requests that will be queued while\n  waiting for a ready connection pool connection."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "40 additional waiting requests",
+        "correct": false,
+        "explanation": "The queue already occupies most slots."
+      },
+      {
+        "id": "b",
+        "text": "28 additional waiting requests",
+        "correct": false,
+        "explanation": "Subtracting only active calls ignores the queue."
+      },
+      {
+        "id": "c",
+        "text": "0 additional waiting requests",
+        "correct": false,
+        "explanation": "Counting executing calls as pending conflates two states."
+      },
+      {
+        "id": "d",
+        "text": "4 additional waiting requests",
+        "correct": true,
+        "explanation": "Only the 36 waiting calls count against the 40 pending slots."
+      }
+    ]
+  },
+  {
     "id": "q-12e8b5d3a697",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -539,6 +580,88 @@
         "text": "Never, since once a key works it should keep working indefinitely",
         "correct": false,
         "explanation": "The guidance recommends periodic rotation as a security best practice, not leaving a key in place indefinitely."
+      }
+    ]
+  },
+  {
+    "id": "q-149d5f8ad41c",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-slo-recovery-verification",
+    "stem": "A rollout rule evaluates len(result) > 0 AND result[0] >= 0.95. The provider returns [0.94, 0.99]. What is the correct interpretation?",
+    "objectiveTitle": "Verifying recovery against a stated objective",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "successCondition: len(result) > 0 && result[0] >= 0.95"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The result is treated as empty",
+        "correct": false,
+        "explanation": "Two values satisfy the length guard."
+      },
+      {
+        "id": "b",
+        "text": "It succeeds because the maximum is 0.99",
+        "correct": false,
+        "explanation": "The expression never takes a maximum."
+      },
+      {
+        "id": "c",
+        "text": "It fails the first-element test",
+        "correct": true,
+        "explanation": "The first element misses the threshold even though another exceeds it."
+      },
+      {
+        "id": "d",
+        "text": "It succeeds because the average exceeds 0.95",
+        "correct": false,
+        "explanation": "There is no averaging operation."
+      }
+    ]
+  },
+  {
+    "id": "q-15da0c5b2290",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A cluster permits 12 outstanding retries across all hosts. Host A has 5 and host B has 4. A new host joins with no active retries. How much room remains immediately?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "The maximum number of retries that can be outstanding to all\n  hosts in a cluster at any given time."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "12 retries",
+        "correct": false,
+        "explanation": "A new host does not reset the shared allowance."
+      },
+      {
+        "id": "b",
+        "text": "7 retries",
+        "correct": false,
+        "explanation": "This ignores retries at host B."
+      },
+      {
+        "id": "c",
+        "text": "3 retries",
+        "correct": true,
+        "explanation": "The cluster has nine outstanding against one shared limit."
+      },
+      {
+        "id": "d",
+        "text": "8 retries",
+        "correct": false,
+        "explanation": "This ignores retries at host A."
       }
     ]
   },
@@ -1904,6 +2027,52 @@
     ]
   },
   {
+    "id": "q-44cbcaead5c3",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-context-freshness",
+    "stem": "A cached page was fetched nine hours ago. Tavily is configured with max_age_hours of six and the live fetch fails. What should the caller expect for this page?",
+    "objectiveTitle": "Deciding when retrieved context is too stale to act on",
+    "sources": [
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "Date filters choose pages by when they were published. `max_age_hours` sets how recently Tavily must have fetched each page"
+      },
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "When a page's cached copy is older than `max_age_hours` and Tavily can't fetch the page live, the page is left out of the results."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The nine-hour copy with a warning",
+        "correct": false,
+        "explanation": "The stated behavior excludes the stale copy."
+      },
+      {
+        "id": "b",
+        "text": "A fresh copy dated by the request time",
+        "correct": false,
+        "explanation": "A failed refresh cannot supply one."
+      },
+      {
+        "id": "c",
+        "text": "Inclusion if published today",
+        "correct": false,
+        "explanation": "A publication date cannot repair the failed fetch."
+      },
+      {
+        "id": "d",
+        "text": "Omission from these results",
+        "correct": true,
+        "explanation": "The old copy is outside the allowed fetch age and refresh failed."
+      }
+    ]
+  },
+  {
     "id": "q-462fdcb79ed0",
     "course_id": "ai-native-system-design",
     "domain": "domain-5",
@@ -3050,6 +3219,52 @@
     ]
   },
   {
+    "id": "q-69709f2cef9a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-context-freshness",
+    "stem": "An analyst wants articles originally published last quarter, fetched within the last day. Which pair of controls expresses both constraints?",
+    "objectiveTitle": "Deciding when retrieved context is too stale to act on",
+    "sources": [
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "Date filters match a page's publish date, not its last update."
+      },
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "Date filters choose pages by when they were published. `max_age_hours` sets how recently Tavily must have fetched each page"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A publication window and max_age_hours of 24",
+        "correct": true,
+        "explanation": "One limits publication time and the other limits fetch age."
+      },
+      {
+        "id": "b",
+        "text": "Only max_age_hours of 24",
+        "correct": false,
+        "explanation": "This can include articles from other quarters."
+      },
+      {
+        "id": "c",
+        "text": "Only the last-quarter publication window",
+        "correct": false,
+        "explanation": "It places no limit on cache age."
+      },
+      {
+        "id": "d",
+        "text": "A last-day publication window and a quarter-long cache allowance",
+        "correct": false,
+        "explanation": "This reverses the two time dimensions."
+      }
+    ]
+  },
+  {
     "id": "q-6ab42f817c93",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -3087,6 +3302,52 @@
         "text": "The number of GPU workers allocated for the render job",
         "correct": false,
         "explanation": "Worker allocation (for example, one RTX PRO 6000 worker) is infrastructure sizing, a separate figure from the scene's object counts."
+      }
+    ]
+  },
+  {
+    "id": "q-6b7d7570ffd4",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A service sees short retry storms although daily retry volume is low. Which observation would prove a cluster limit of eight outstanding retries was exceeded?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "The maximum number of retries that can be outstanding to all\n  hosts in a cluster at any given time."
+      },
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "This is so that retries for sporadic failures are allowed, but the overall retry volume cannot\n  explode and cause large scale cascading failure."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Nine original requests overlap",
+        "correct": false,
+        "explanation": "First attempts are outside the retry count."
+      },
+      {
+        "id": "b",
+        "text": "Nine retries finish sequentially over an hour",
+        "correct": false,
+        "explanation": "Sequential attempts need not overlap."
+      },
+      {
+        "id": "c",
+        "text": "Two clusters each have five retries",
+        "correct": false,
+        "explanation": "Each separate cluster remains below eight."
+      },
+      {
+        "id": "d",
+        "text": "Nine retries overlap in the same cluster",
+        "correct": true,
+        "explanation": "The constraint applies to concurrent retries across hosts."
       }
     ]
   },
@@ -3880,6 +4141,52 @@
         "text": "A Slurm `srun`/`sbatch` job submission interface",
         "correct": false,
         "explanation": "That interface belongs to Soperator Slurm clusters for batch job scheduling, not to a Serverless AI endpoint."
+      }
+    ]
+  },
+  {
+    "id": "q-8342b93e07f3",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-load-shedding",
+    "stem": "An Envoy reduce-timeouts action scales the HTTP connection idle timeout between 85% and 95% heap use, with a minimum of 2 seconds. The configured idle_timeout is 30 seconds. Heap use rises from 81% to 96%. What should an idle-connection test observe at those two loads?",
+    "objectiveTitle": "Shedding load to protect the work that matters",
+    "sources": [
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "``envoy.overload_actions.reduce_timeouts`` shortens timeouts, so that Envoy spends less time waiting\nfor clients."
+      },
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "Below 85% heap use, idle connections time out at their ``idle_timeout``. At 95% and above, they time\nout after 2 seconds."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "2 seconds at both loads",
+        "correct": false,
+        "explanation": "The normal timeout still applies below 85%."
+      },
+      {
+        "id": "b",
+        "text": "30 seconds at both loads",
+        "correct": false,
+        "explanation": "This ignores the high-pressure override."
+      },
+      {
+        "id": "c",
+        "text": "2 seconds then 30 seconds",
+        "correct": false,
+        "explanation": "That reverses the direction of pressure relief."
+      },
+      {
+        "id": "d",
+        "text": "30 seconds then 2 seconds",
+        "correct": true,
+        "explanation": "The first load is below 85% and the second at least 95%."
       }
     ]
   },
@@ -5209,6 +5516,52 @@
     ]
   },
   {
+    "id": "q-a6adc6121d93",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-load-shedding",
+    "stem": "A fleet refuses some requests during a surge and remains responsive. An operator proposes cancelling the capacity increase because the overload guard worked. What is wrong with that inference?",
+    "objectiveTitle": "Shedding load to protect the work that matters",
+    "sources": [
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "by cheaply refusing some of them. Scaling out is the real fix, but this keeps a fleet out of\ncascading failure"
+      },
+      {
+        "title": "Overload manager architecture",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/operations/overload_manager.rst",
+        "excerpt": "It sheds load, or scales it back, before\nEnvoy runs out."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Survival through refusal does not show capacity to serve all demand",
+        "correct": true,
+        "explanation": "Shedding protects the fleet while additional capacity addresses unmet volume."
+      },
+      {
+        "id": "b",
+        "text": "A working guard proves requests were never rejected",
+        "correct": false,
+        "explanation": "The scenario explicitly reports refusals."
+      },
+      {
+        "id": "c",
+        "text": "Refusing traffic necessarily increases useful capacity",
+        "correct": false,
+        "explanation": "Less accepted work does not create computing resources."
+      },
+      {
+        "id": "d",
+        "text": "Capacity expansion is itself a refusal mechanism",
+        "correct": false,
+        "explanation": "Adding capacity and rejecting work have different effects."
+      }
+    ]
+  },
+  {
     "id": "q-a6f3d8c1e975",
     "course_id": "physical-ai",
     "domain": "domain-1",
@@ -5900,6 +6253,47 @@
     ]
   },
   {
+    "id": "q-b5fddd609f2c",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-slo-recovery-verification",
+    "stem": "A recovery gate requires three consecutive good measurements. Its first six readings are good, good, bad, good, good, good. At which reading can it first declare success?",
+    "objectiveTitle": "Verifying recovery against a stated objective",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "keep measuring a metric and keep failing until you measure `N` consecutive successful measurements, at which point the analysis concludes successfully."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Reading 6",
+        "correct": true,
+        "explanation": "The failure breaks the first streak and the next three pass."
+      },
+      {
+        "id": "b",
+        "text": "Reading 5",
+        "correct": false,
+        "explanation": "Only two successes follow the bad reading by then."
+      },
+      {
+        "id": "c",
+        "text": "Reading 4",
+        "correct": false,
+        "explanation": "Three successes in total are not a streak."
+      },
+      {
+        "id": "d",
+        "text": "Reading 3",
+        "correct": false,
+        "explanation": "The third reading is bad."
+      }
+    ]
+  },
+  {
     "id": "q-b6e1f9a3c758",
     "course_id": "ai-solutions-architect",
     "domain": "domain-3",
@@ -6393,6 +6787,52 @@
         "text": "It authorizes the new call once the agent rewrites the reply to carry the new request's id",
         "correct": false,
         "explanation": "Rewriting the id fabricates an approval for a payee the human never confirmed."
+      }
+    ]
+  },
+  {
+    "id": "q-c1bf13d9739d",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-least-privilege-tool-contract",
+    "stem": "An incident log shows a model proposed archive_case with valid arguments. The application then crashed. What can the team infer from the model output alone?",
+    "objectiveTitle": "Constraining what a write-capable tool can do",
+    "sources": [
+      {
+        "title": "Function Calling & Tools",
+        "url": "https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md",
+        "excerpt": "The model **does not execute** the functions itself."
+      },
+      {
+        "title": "Function Calling & Tools",
+        "url": "https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md",
+        "excerpt": "If a function call is proposed, your system is responsible for executing the function with the provided arguments."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The model will complete the write independently",
+        "correct": false,
+        "explanation": "The model does not execute the function itself."
+      },
+      {
+        "id": "b",
+        "text": "The case was archived exactly once",
+        "correct": false,
+        "explanation": "A proposal is not an execution receipt."
+      },
+      {
+        "id": "c",
+        "text": "The archive operation definitely failed",
+        "correct": false,
+        "explanation": "The application may have executed it before crashing."
+      },
+      {
+        "id": "d",
+        "text": "A call was proposed but execution is unconfirmed",
+        "correct": true,
+        "explanation": "Execution belongs to the application and needs separate evidence."
       }
     ]
   },
@@ -9101,6 +9541,47 @@
     ]
   },
   {
+    "id": "q-dcf5509e7cdc",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A Dapr component has built-in retry behavior. A deployment adds an explicit policy and the team budgets only the explicit attempts. Which experiment best tests the assumption behind that budget?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Retry and timeout resiliency policies",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md",
+        "excerpt": "Explicity applying a Dapr resiliency policy doesn't override these implicit retry policies. Rather, the resiliency policy augments the built-in retry, which can cause"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Count how many policy files exist",
+        "correct": false,
+        "explanation": "File count cannot expose the resulting attempts."
+      },
+      {
+        "id": "b",
+        "text": "Count upstream attempts during a fault",
+        "correct": true,
+        "explanation": "The explicit policy can augment built-in attempts that the budget omitted."
+      },
+      {
+        "id": "c",
+        "text": "Measure successful requests without faults",
+        "correct": false,
+        "explanation": "Success may exercise neither retry mechanism."
+      },
+      {
+        "id": "d",
+        "text": "Inspect only the explicit retry counter",
+        "correct": false,
+        "explanation": "That omits the behavior being investigated."
+      }
+    ]
+  },
+  {
     "id": "q-de01a1b2c3d4",
     "course_id": "agentic-ai-builder",
     "domain": "domain-4",
@@ -11360,6 +11841,52 @@
         "text": "Only after the first stop-and-restart cycle",
         "correct": false,
         "explanation": "Wrong. No restart requirement for usage data to appear is documented; the only documented delay is the 5-10 minutes after creation."
+      }
+    ]
+  },
+  {
+    "id": "q-f821b266668a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-context-freshness",
+    "stem": "A search restricted to pages published this week omits a timetable first published six months ago and updated this morning. Which diagnosis fits the filter semantics?",
+    "objectiveTitle": "Deciding when retrieved context is too stale to act on",
+    "sources": [
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "Date filters match a page's publish date, not its last update."
+      },
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "Continuously updated pages (weather forecasts, prices, exchange rates) often have old publish dates, so date filters drop them and less relevant pages fill in."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The latest edit necessarily satisfies the filter",
+        "correct": false,
+        "explanation": "That treats an edit as a publication."
+      },
+      {
+        "id": "b",
+        "text": "Its publication date is outside the window",
+        "correct": true,
+        "explanation": "Frequent edits do not change the field used by this filter."
+      },
+      {
+        "id": "c",
+        "text": "The cache must be older than a week",
+        "correct": false,
+        "explanation": "The publication constraint does not reveal cache age."
+      },
+      {
+        "id": "d",
+        "text": "A missing hit proves the timetable was not updated",
+        "correct": false,
+        "explanation": "The filter cannot establish update history."
       }
     ]
   },

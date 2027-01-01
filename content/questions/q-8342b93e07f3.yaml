@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-8342b93e07f3
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-load-shedding
+stem: "An Envoy reduce-timeouts action scales the HTTP connection idle timeout between
+  85% and 95% heap use, with a minimum of 2 seconds. The configured idle_timeout
+  is 30 seconds. Heap use rises from 81% to 96%. What should an idle-connection
+  test observe at those two loads?"
+options:
+  - id: a
+    text: 2 seconds at both loads
+    correct: false
+    explanation: The normal timeout still applies below 85%.
+  - id: b
+    text: 30 seconds at both loads
+    correct: false
+    explanation: This ignores the high-pressure override.
+  - id: c
+    text: 2 seconds then 30 seconds
+    correct: false
+    explanation: That reverses the direction of pressure relief.
+  - id: d
+    text: 30 seconds then 2 seconds
+    correct: true
+    explanation: The first load is below 85% and the second at least 95%.
+evidence:
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: '``envoy.overload_actions.reduce_timeouts`` shortens timeouts, so that
+      Envoy spends less time waiting
+
+      for clients.'
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: 'Below 85% heap use, idle connections time out at their
+      ``idle_timeout``. At 95% and above, they time
+
+      out after 2 seconds.'
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T18:11:24Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T18:12:07Z
+  content_sha256: 4d5289e50309f39e52f4b94fcc8cbf4d9fed3a665a1de63c0cbc969174d3f4bf

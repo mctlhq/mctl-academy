@@ -1,0 +1,40 @@
+schema_version: 1
+id: q-69709f2cef9a
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-context-freshness
+stem: An analyst wants articles originally published last quarter, fetched
+  within the last day. Which pair of controls expresses both constraints?
+options:
+  - id: a
+    text: A publication window and max_age_hours of 24
+    correct: true
+    explanation: One limits publication time and the other limits fetch age.
+  - id: b
+    text: Only max_age_hours of 24
+    correct: false
+    explanation: This can include articles from other quarters.
+  - id: c
+    text: Only the last-quarter publication window
+    correct: false
+    explanation: It places no limit on cache age.
+  - id: d
+    text: A last-day publication window and a quarter-long cache allowance
+    correct: false
+    explanation: This reverses the two time dimensions.
+evidence:
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: Date filters match a page's publish date, not its last update.
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: Date filters choose pages by when they were published. `max_age_hours`
+      sets how recently Tavily must have fetched each page
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:17Z
+  content_sha256: 064eef360c8fc2c435d04c5a521e9ef443e0590022f66c0a1af81372cf5522e7
