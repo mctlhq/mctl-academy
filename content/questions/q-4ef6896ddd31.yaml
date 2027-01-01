@@ -1,41 +1,47 @@
 schema_version: 1
 id: q-4ef6896ddd31
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/ands-deterministic-alternative
-stem: A team replaces a prompt that chooses pipeline order with a fixed sequence of parser, validator
-  and formatter. Which test isolates whether the new controller respects its contract?
+stem: A team replaces a prompt that chooses pipeline order with a fixed sequence
+  of parser, validator and formatter. Which test isolates whether the new
+  controller respects its contract?
 options:
-- id: a
-  text: Check only the formatter's exit code
-  correct: false
-  explanation: A final success can conceal an earlier ordering error.
-- id: b
-  text: Compare every output byte across different inputs
-  correct: false
-  explanation: Content equality is unrelated to invocation order.
-- id: c
-  text: Check that all three steps ran at least once
-  correct: false
-  explanation: A set of steps loses their ordering.
-- id: d
-  text: Record the ordered step names on each successful run
-  correct: true
-  explanation: The sequence is the controller's directly observable guarantee.
+  - id: a
+    text: Check only the formatter's exit code
+    correct: false
+    explanation: A final success can conceal an earlier ordering error.
+  - id: b
+    text: Compare every output byte across different inputs
+    correct: false
+    explanation: Content equality is unrelated to invocation order.
+  - id: c
+    text: Check that all three steps ran at least once
+    correct: false
+    explanation: A set of steps loses their ordering.
+  - id: d
+    text: Record the ordered step names on each successful run
+    correct: true
+    explanation: The sequence is the controller's directly observable guarantee.
 evidence:
-- source_id: src-adk-sequential
-  source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
-  excerpt: 'Use ***SequentialAgent*** when you want execution to occur in a fixed, strict
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: 'Use ***SequentialAgent*** when you want execution to occur in a fixed,
+      strict
 
-    order.'
-- source_id: src-adk-sequential
-  source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
-  excerpt: 'the execution of a
+      order.'
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: 'the execution of a
 
-    ***SequentialAgent*** object is not controlled by an AI model, and is
+      ***SequentialAgent*** object is not controlled by an AI model, and is
 
-    deterministic in how it executes its sub-agents.'
+      deterministic in how it executes its sub-agents.'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: b233d19c729ca19c7a8fe0d8956ddc5e1c440c4665eb1e72dbeae1a3bfb38c2c

@@ -1,33 +1,38 @@
 schema_version: 1
 id: q-08603d3e9a28
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ands-dedup-idempotency
-stem: A team uses a Workflow Run ID plus Activity ID as a payment key. A manual restart creates a new
-  run with the same Activity ID for the same invoice. What should the team expect?
+stem: A team uses a Workflow Run ID plus Activity ID as a payment key. A manual
+  restart creates a new run with the same Activity ID for the same invoice. What
+  should the team expect?
 options:
-- id: a
-  text: The key changes even though the invoice is unchanged
-  correct: true
-  explanation: A new run changes one component of the key.
-- id: b
-  text: The same invoice forces the same key
-  correct: false
-  explanation: The invoice is not an input to this construction.
-- id: c
-  text: The Activity ID cancels the run change
-  correct: false
-  explanation: Both fields participate in the key.
-- id: d
-  text: The provider recognizes this as a retry solely from that key
-  correct: false
-  explanation: The new composite value does not identify the earlier attempt.
+  - id: a
+    text: The key changes even though the invoice is unchanged
+    correct: true
+    explanation: A new run changes one component of the key.
+  - id: b
+    text: The same invoice forces the same key
+    correct: false
+    explanation: The invoice is not an input to this construction.
+  - id: c
+    text: The Activity ID cancels the run change
+    correct: false
+    explanation: Both fields participate in the key.
+  - id: d
+    text: The provider recognizes this as a retry solely from that key
+    correct: false
+    explanation: The new composite value does not identify the earlier attempt.
 evidence:
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: Workflow Run ID and the Activity ID as an idempotency key since this is guaranteed to be consistent
-    across retry attempts but unique
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: Workflow Run ID and the Activity ID as an idempotency key since this is
+      guaranteed to be consistent across retry attempts but unique
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 52a34eedb7f50906ee3cad7ba726db18b0360bb0cfcd73a1a6598fbef45a6f0a

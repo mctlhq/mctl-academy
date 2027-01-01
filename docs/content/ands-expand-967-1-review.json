@@ -1,0 +1,101 @@
+{
+  "reviewer": "agent:codex-reviewer",
+  "questions": [
+    {
+      "id": "q-051136a29a1f",
+      "content_sha256": "5da3b6e63e92c6ca61834ea5138738491c2db31cf8c18748de47f422b3ddfcbc",
+      "approved": true,
+      "reason": "The no-op compensation rule applies because the lookup excludes both an existing booking and pending creation. Every alternative adds an unjustified effect or waits for an impossible event."
+    },
+    {
+      "id": "q-08603d3e9a28",
+      "content_sha256": "52a34eedb7f50906ee3cad7ba726db18b0360bb0cfcd73a1a6598fbef45a6f0a",
+      "approved": true,
+      "reason": "A new run changes the composite key even for the same invoice. The other options require the original key to survive."
+    },
+    {
+      "id": "q-1b3eb6d11801",
+      "content_sha256": "68832c8acac0f698d8bb89875c3175b7916aaead147d837a688dc83521d2b7db",
+      "approved": true,
+      "reason": "Only the table lookup makes the percentage deterministic once the model assigns a category, as in the documented mixed workflow."
+    },
+    {
+      "id": "q-4aa5246961c6",
+      "content_sha256": "fb985a7a4218baf7f88334732a4064aecd32cf9ce7597553a91b587a79f9ef0b",
+      "approved": true,
+      "reason": "Given the stated successful local commit, the prior intent is already durable. Atomic state and marker persistence plus retryable external publication support only the delayed-delivery answer."
+    },
+    {
+      "id": "q-4ef6896ddd31",
+      "content_sha256": "b233d19c729ca19c7a8fe0d8956ddc5e1c440c4665eb1e72dbeae1a3bfb38c2c",
+      "approved": true,
+      "reason": "Only the ordered trace exposes permutations of the fixed sequence. A set of steps, exit code or byte comparison cannot test invocation order."
+    },
+    {
+      "id": "q-5e5fb7f61c8a",
+      "content_sha256": "d6af131fce844ffb6ba52fc0a5bed8b18a489260ebb90395d7a1369d8b00aedf",
+      "approved": true,
+      "reason": "The crash and deduplication examples allow repeated execution with one committed effect. Only the provider label IDs measure that effect."
+    },
+    {
+      "id": "q-666346969416",
+      "content_sha256": "d69709b35369eb992782a5dfd27388d0971f02213692c536931b2a696f0e2d14",
+      "approved": true,
+      "reason": "Sequential execution fixes the specified order even with model sub-agents. It guarantees neither output quality nor concurrency."
+    },
+    {
+      "id": "q-91407de61461",
+      "content_sha256": "1c7e754dc8474bac720725b38717d182decc1ef6b90b949006ade4a56ecfd070",
+      "approved": true,
+      "reason": "The implementer defines universally terminal errors. Individual caller settings cannot establish that rule for every caller."
+    },
+    {
+      "id": "q-9df55ca89da4",
+      "content_sha256": "a4841f235db7b680ba85fe25c8150d05f8ea94e91fd9962e5b9ee22129b7eb99",
+      "approved": true,
+      "reason": "Before cleanup, only a persisted state update missing its marker violates the documented atomic pair."
+    },
+    {
+      "id": "q-9e701daf247e",
+      "content_sha256": "6a8d836b63385da599ac8f42a7b30ee30c7559499be616ad0ab1e665db90b1df",
+      "approved": true,
+      "reason": "Only provider acceptance before a crash that prevents completion reporting raises the provider count alone, matching the history gap described."
+    },
+    {
+      "id": "q-a4e7d155a3c9",
+      "content_sha256": "fc3b44e4f2b85643ac8e92f6eab4522fd4fa1d37f7b133c9ea2d96c1ec7eb95e",
+      "approved": true,
+      "reason": "The payment service enforces key uniqueness. Only cross-replica reuse of one token with a debit count tests suppression across that service."
+    },
+    {
+      "id": "q-aa11c5b4381a",
+      "content_sha256": "0a33ab212d9568937295226a66d9c4e64b7ab6f2a9485cba0c0077db928b923c",
+      "approved": true,
+      "reason": "Cleanup retries allow repeat delivery. Only deduplicating by event preserves distinct stock updates while suppressing repeats."
+    },
+    {
+      "id": "q-b2f2bba84931",
+      "content_sha256": "922fd89bb219734f62fd9159f35229608679f33c2bf8d8582c7345859a2d9323",
+      "approved": true,
+      "reason": "The saga guidance explicitly combines logging, escalation for persistent failures and continuing remaining independent compensations. Only one response includes all three."
+    },
+    {
+      "id": "q-be1c43bc57df",
+      "content_sha256": "a60db1aa2f8833897c0b366453fbe4fb1674c5d97142042be68393805a629ac9",
+      "approved": true,
+      "reason": "The run and Activity components stay stable across retries and distinguish A from B. Only separate reusable keys preserve both properties."
+    },
+    {
+      "id": "q-c25a8a8af451",
+      "content_sha256": "d1d52c7685d1ac53523bfb03ff2dd1f6056e462fe3d58c43e36e993dda2f9ef1",
+      "approved": true,
+      "reason": "The documented caller policy control uniquely preserves both retry budgets while sharing the retryable implementation."
+    },
+    {
+      "id": "q-fe3f4c9e943e",
+      "content_sha256": "bd5e02ebb0e81df4306da8f77e50703d21073229aa78901d4a0bfb6075a3ca12",
+      "approved": true,
+      "reason": "Visible intermediate saga state permits an unpaid reservation. Only the assumption that visibility proves payment conflicts with that fact."
+    }
+  ]
+}

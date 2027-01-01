@@ -1,40 +1,47 @@
 schema_version: 1
 id: q-5e5fb7f61c8a
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ands-lost-ack-trace
-stem: A label printer accepts a job and a worker dies before reporting success. Two executions of the
-  Activity appear in the logs. What evidence best distinguishes a harmless retry from a duplicate shipment
-  label?
+stem: A label printer accepts a job and a worker dies before reporting success.
+  Two executions of the Activity appear in the logs. What evidence best
+  distinguishes a harmless retry from a duplicate shipment label?
 options:
-- id: a
-  text: The presence of a second Activity attempt
-  correct: false
-  explanation: A repeated attempt may have been deduplicated.
-- id: b
-  text: The number of worker restarts
-  correct: false
-  explanation: Restarts do not count committed labels.
-- id: c
-  text: The final Activity duration
-  correct: false
-  explanation: Latency does not identify committed effects.
-- id: d
-  text: Committed label IDs for this job
-  correct: true
-  explanation: The external service can suppress a duplicate even when code ran twice.
+  - id: a
+    text: The presence of a second Activity attempt
+    correct: false
+    explanation: A repeated attempt may have been deduplicated.
+  - id: b
+    text: The number of worker restarts
+    correct: false
+    explanation: Restarts do not count committed labels.
+  - id: c
+    text: The final Activity duration
+    correct: false
+    explanation: Latency does not identify committed effects.
+  - id: d
+    text: Committed label IDs for this job
+    correct: true
+    explanation: The external service can suppress a duplicate even when code ran twice.
 evidence:
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: The Activity function completes successfully, but the Worker crashes just before it notifies
-    the Temporal Service. In this case, the Event History won’t reflect
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: the Activity will be retried. If the Activity is not idempotent, this could have negative consequences
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: If so, the duplicate request is ignored and does not result in another charge.
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: The Activity function completes successfully, but the Worker crashes
+      just before it notifies the Temporal Service. In this case, the Event
+      History won’t reflect
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: the Activity will be retried. If the Activity is not idempotent, this
+      could have negative consequences
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: If so, the duplicate request is ignored and does not result in another
+      charge.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: d6af131fce844ffb6ba52fc0a5bed8b18a489260ebb90395d7a1369d8b00aedf

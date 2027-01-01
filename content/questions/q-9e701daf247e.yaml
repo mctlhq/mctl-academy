@@ -1,37 +1,44 @@
 schema_version: 1
 id: q-9e701daf247e
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ands-lost-ack-trace
-stem: A dashboard counts completed Temporal Activities from history. A fulfillment provider counts accepted
-  orders. After a worker crash the provider count is higher. Which sequence explains the discrepancy without
-  assuming a provider error?
+stem: A dashboard counts completed Temporal Activities from history. A
+  fulfillment provider counts accepted orders. After a worker crash the provider
+  count is higher. Which sequence explains the discrepancy without assuming a
+  provider error?
 options:
-- id: a
-  text: Completion is recorded and the provider rejects the order
-  correct: false
-  explanation: This would tend to increase the history count instead.
-- id: b
-  text: Both systems record completion before the crash
-  correct: false
-  explanation: That adds one record to each count.
-- id: c
-  text: Acceptance, crash, missing completion
-  correct: true
-  explanation: History can lack a completion even after the external operation succeeds.
-- id: d
-  text: Worker crashes before sending anything to the provider
-  correct: false
-  explanation: That attempt cannot increase the provider count.
+  - id: a
+    text: Completion is recorded and the provider rejects the order
+    correct: false
+    explanation: This would tend to increase the history count instead.
+  - id: b
+    text: Both systems record completion before the crash
+    correct: false
+    explanation: That adds one record to each count.
+  - id: c
+    text: Acceptance, crash, missing completion
+    correct: true
+    explanation: History can lack a completion even after the external operation succeeds.
+  - id: d
+    text: Worker crashes before sending anything to the provider
+    correct: false
+    explanation: That attempt cannot increase the provider count.
 evidence:
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: The Activity function completes successfully, but the Worker crashes just before it notifies
-    the Temporal Service. In this case, the Event History won’t reflect
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: the Activity will be retried. If the Activity is not idempotent, this could have negative consequences
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: The Activity function completes successfully, but the Worker crashes
+      just before it notifies the Temporal Service. In this case, the Event
+      History won’t reflect
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: the Activity will be retried. If the Activity is not idempotent, this
+      could have negative consequences
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 6a8d836b63385da599ac8f42a7b30ee30c7559499be616ad0ab1e665db90b1df

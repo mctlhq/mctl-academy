@@ -1,35 +1,42 @@
 schema_version: 1
 id: q-a4e7d155a3c9
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ands-dedup-idempotency
-stem: Two workers submit the same debit token to separate replicas of a payment service. Each replica
-  currently remembers only its own requests. Which test exposes the gap in duplicate suppression?
+stem: Two workers submit the same debit token to separate replicas of a payment
+  service. Each replica currently remembers only its own requests. Which test
+  exposes the gap in duplicate suppression?
 options:
-- id: a
-  text: Verify each replica rejects its own local duplicate
-  correct: false
-  explanation: This misses the cross-replica case.
-- id: b
-  text: Split one token across replicas and count debits
-  correct: true
-  explanation: A single logical debit must remain singular across the service boundary.
-- id: c
-  text: Count how often each worker starts
-  correct: false
-  explanation: Worker activity does not measure external debits.
-- id: d
-  text: Send different tokens and compare response times
-  correct: false
-  explanation: Different tokens do not exercise replay of one request.
+  - id: a
+    text: Verify each replica rejects its own local duplicate
+    correct: false
+    explanation: This misses the cross-replica case.
+  - id: b
+    text: Split one token across replicas and count debits
+    correct: true
+    explanation: A single logical debit must remain singular across the service boundary.
+  - id: c
+    text: Count how often each worker starts
+    correct: false
+    explanation: Worker activity does not measure external debits.
+  - id: d
+    text: Send different tokens and compare response times
+    correct: false
+    explanation: Different tokens do not exercise replay of one request.
 evidence:
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: These are enforced by the service you are calling from your Activity, not by the Activity itself.
-- source_id: src-tm-activity-definition
-  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
-  excerpt: If so, the duplicate request is ignored and does not result in another charge.
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: These are enforced by the service you are calling from your Activity,
+      not by the Activity itself.
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: If so, the duplicate request is ignored and does not result in another
+      charge.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: fc3b44e4f2b85643ac8e92f6eab4522fd4fa1d37f7b133c9ea2d96c1ec7eb95e

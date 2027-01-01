@@ -1,36 +1,43 @@
 schema_version: 1
 id: q-fe3f4c9e943e
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-2
 objective: domain-2/ands-compensation-reconciliation
-stem: A checkout saga has reserved a seat but has not confirmed payment. Another process can read the
-  seat record. What assumption should its designer avoid?
+stem: A checkout saga has reserved a seat but has not confirmed payment. Another
+  process can read the seat record. What assumption should its designer avoid?
 options:
-- id: a
-  text: Every visible reservation represents a paid booking
-  correct: true
-  explanation: Eventual consistency allows another process to observe intermediate states.
-- id: b
-  text: A reservation can precede final confirmation
-  correct: false
-  explanation: The two steps are explicitly separate.
-- id: c
-  text: The reader may need to distinguish pending from confirmed
-  correct: false
-  explanation: The distinction is useful precisely because intermediate states are visible.
-- id: d
-  text: Payment may still be pending
-  correct: false
-  explanation: This is a possible intermediate state.
+  - id: a
+    text: Every visible reservation represents a paid booking
+    correct: true
+    explanation: Eventual consistency allows another process to observe intermediate states.
+  - id: b
+    text: A reservation can precede final confirmation
+    correct: false
+    explanation: The two steps are explicitly separate.
+  - id: c
+    text: The reader may need to distinguish pending from confirmed
+    correct: false
+    explanation: The distinction is useful precisely because intermediate states are
+      visible.
+  - id: d
+    text: Payment may still be pending
+    correct: false
+    explanation: This is a possible intermediate state.
 evidence:
-- source_id: src-tm-saga-pattern
-  source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
-  excerpt: It is not a good fit for operations that require strong ACID consistency, single-service transactions
-    that can use a local database transaction
-- source_id: src-tm-saga-pattern
-  source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
-  excerpt: only eventual consistency is provided — intermediate states are visible to other processes.
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: It is not a good fit for operations that require strong ACID
+      consistency, single-service transactions that can use a local database
+      transaction
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: only eventual consistency is provided — intermediate states are visible
+      to other processes.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: bd5e02ebb0e81df4306da8f77e50703d21073229aa78901d4a0bfb6075a3ca12

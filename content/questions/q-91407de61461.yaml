@@ -1,34 +1,40 @@
 schema_version: 1
 id: q-91407de61461
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-1
 objective: domain-1/ands-failure-ownership-boundary
-stem: A Temporal Activity implementation can identify a permanently unsupported file format. Three workflows
-  supply different retry policies. Where should the universal no-retry decision originate?
+stem: A Temporal Activity implementation can identify a permanently unsupported
+  file format. Three workflows supply different retry policies. Where should the
+  universal no-retry decision originate?
 options:
-- id: a
-  text: In the caller with the largest retry allowance
-  correct: false
-  explanation: A larger budget cannot make a format valid.
-- id: b
-  text: In the workflow with the shortest timeout
-  correct: false
-  explanation: A latency limit does not define format support.
-- id: c
-  text: In whichever workflow first receives the file
-  correct: false
-  explanation: One caller cannot set semantics for other callers.
-- id: d
-  text: In the implementation that recognizes the format error
-  correct: true
-  explanation: Only the implementer knows this failure is terminal for every caller.
+  - id: a
+    text: In the caller with the largest retry allowance
+    correct: false
+    explanation: A larger budget cannot make a format valid.
+  - id: b
+    text: In the workflow with the shortest timeout
+    correct: false
+    explanation: A latency limit does not define format support.
+  - id: c
+    text: In whichever workflow first receives the file
+    correct: false
+    explanation: One caller cannot set semantics for other callers.
+  - id: d
+    text: In the implementation that recognizes the format error
+    correct: true
+    explanation: Only the implementer knows this failure is terminal for every caller.
 evidence:
-- source_id: src-tm-retry-policies
-  source_sha256: 0cb469870304b2e58458ae9feb2baec441fb89f409e482a97f6b3aa24af6ed2d
-  excerpt: 'would be able to make decisions about their
+  - source_id: src-tm-retry-policies
+    source_sha256: 0cb469870304b2e58458ae9feb2baec441fb89f409e482a97f6b3aa24af6ed2d
+    excerpt: 'would be able to make decisions about their
 
-    Retry Policy, but only the implementer can decide whether an error should never be retryable'
+      Retry Policy, but only the implementer can decide whether an error should
+      never be retryable'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 1c7e754dc8474bac720725b38717d182decc1ef6b90b949006ade4a56ecfd070
