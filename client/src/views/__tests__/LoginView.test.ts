@@ -41,6 +41,30 @@ describe("LoginView", () => {
     expect(body.oauth_query).toBe(`${QUERY}&return=https%3A%2F%2Fevil.example`);
   });
 
+  it("with reviewer sign-in on, its open form comes before GitHub", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ zitadel: null, connectedApps: true, reviewerLogin: true }),
+      })),
+    );
+    const w = mount(LoginView, { attachTo: document.body });
+    await flushPromises();
+    expect(w.find("details").exists()).toBe(false);
+    expect(w.find('input[type="email"]').exists()).toBe(true);
+    expect(w.find('input[type="password"]').exists()).toBe(true);
+    expect(w.text()).toContain("They do not work on GitHub");
+    expect(w.findAll("button").map((b) => b.text())).toEqual(["Sign in", "Continue with GitHub"]);
+  });
+
+  it("with reviewer sign-in off it offers GitHub only", async () => {
+    const w = mount(LoginView, { attachTo: document.body });
+    await flushPromises();
+    expect(w.find("form").exists()).toBe(false);
+    expect(w.findAll("button").map((b) => b.text())).toEqual(["Continue with GitHub"]);
+  });
+
   it("with connected apps off it offers no sign-in and no continue", async () => {
     mocks.session.value = { isPending: false, data: { user: { id: "u1" } } };
     vi.stubGlobal(

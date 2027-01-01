@@ -34,8 +34,12 @@ async function signIn() {
 </script>
 
 <template>
-  <details class="reviewer-sign-in">
-    <summary>Directory reviewer sign-in</summary>
+  <section class="reviewer-sign-in" aria-labelledby="reviewer-sign-in-title">
+    <h2 id="reviewer-sign-in-title">Directory reviewer sign-in</h2>
+    <p>
+      Reviewing Academy for an app directory? Enter the demo email and password here. They do not work on
+      GitHub.
+    </p>
     <form @submit.prevent="signIn">
       <label>Email <input v-model="email" required type="email" autocomplete="username" /></label>
       <label>
@@ -45,12 +49,12 @@ async function signIn() {
       <MButton type="submit" :disabled="pending">Sign in</MButton>
       <p v-if="error" role="alert">Could not sign in with those reviewer credentials.</p>
     </form>
-  </details>
+  </section>
 </template>
 
 <style scoped>
 .reviewer-sign-in {
-  margin-block-start: 1.5rem;
+  margin-block-end: 1.5rem;
 }
 .reviewer-sign-in form {
   display: grid;
