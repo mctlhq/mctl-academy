@@ -1,0 +1,43 @@
+schema_version: 1
+id: q-0923ada85c20
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: In the Temporal document example, a client retries a resubmission after
+  losing the reply. The handler checks processed update IDs before checking
+  document status. The ID is recorded and the document is back in review. What
+  should the client infer from an accepted response marked duplicate?
+options:
+  - id: a
+    text: The document was rejected a second time
+    correct: false
+    explanation: The duplicate path returns before the rejection check.
+  - id: b
+    text: The previous resubmission was recognized
+    correct: true
+    explanation: The early return acknowledges the recorded ID without starting
+      another review.
+  - id: c
+    text: A second review cycle has just been opened
+    correct: false
+    explanation: Recognizing the earlier update does not process it again.
+  - id: d
+    text: The reviewer approved the revised content
+    correct: false
+    explanation: The acknowledgement describes an update, not a verdict.
+evidence:
+  - source_id: src-tm-document-approvals
+    source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+    excerpt: 'if update_id in self._processed_update_ids: return { "accepted": True,
+      "reason": "Resubmission already processed", "duplicate": True, }'
+  - source_id: src-tm-document-approvals
+    source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+    excerpt: Resubmission is only allowed after rejection.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: a4510553a14249b47b6ee50703a27f34ca9c52f3064ed56778ed9d2a306a6110

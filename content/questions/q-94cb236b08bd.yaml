@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-94cb236b08bd
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-rollback-thresholds
+stem: A proposed Argo rollback threshold has produced false alarms. The team
+  wants to record how it performs alongside a trusted blocking metric without
+  letting the candidate stop this rollout. Which configuration fits?
+options:
+  - id: a
+    text: Put only the trusted metric in dry-run mode
+    correct: false
+    explanation: That leaves the uncalibrated candidate in control.
+  - id: b
+    text: Give both metrics a higher failure limit
+    correct: false
+    explanation: The candidate can still block when its allowance is exhausted.
+  - id: c
+    text: Put only the candidate metric in dry-run mode
+    correct: true
+    explanation: The candidate can fail without affecting the outcome. The trusted
+      metric continues to govern release.
+  - id: d
+    text: Remove the candidate from the analysis
+    correct: false
+    explanation: Removing the metric loses the observations needed to calibrate it.
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: A metric running in the dry-run mode won't impact the final state of
+      the rollout or experiment even if it fails
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: or the evaluation comes out as inconclusive.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 3110cb69618947cb16a0ad4ce41d2acd3c57d8328fac9a876849f735ec9324ff

@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-6acf6e144315
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: A Temporal batch must stop after one total hour even if it continues as
+  new several times. Each individual run already has a one-hour timeout. Which
+  additional bound covers the entire chain?
+options:
+  - id: a
+    text: A one-hour timeout on the last activity
+    correct: false
+    explanation: An activity limit leaves earlier runs outside its scope.
+  - id: b
+    text: A fresh one-hour Workflow Run Timeout after each restart
+    correct: false
+    explanation: Each run would still have its own allowance.
+  - id: c
+    text: A one-hour timeout on each worker task
+    correct: false
+    explanation: Separate task limits cannot cap the elapsed time across runs.
+  - id: d
+    text: A one-hour Workflow Execution Timeout
+    correct: true
+    explanation: The execution timeout applies across the chain of runs.
+evidence:
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: The [Workflow Execution
+      Timeout](/encyclopedia/detecting-workflow-failures#workflow-execution-timeout)
+      applies to a Workflow Execution Chain.
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: The [Workflow Run
+      Timeout](/encyclopedia/detecting-workflow-failures#workflow-run-timeout)
+      applies to a single Workflow Execution (Workflow Run).
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: e51e592fcd50bbe78a3edb485736f0173c1068f237a1e39e5ce6c9f68e594cc6

@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-c1678a81422a
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: ADK Resume is enabled. A delayed confirmation carries the correct
+  confirmation call ID but a fresh invocation ID. The original workflow remains
+  paused. Which change routes the response back to the suspended invocation?
+options:
+  - id: a
+    text: Generate a new invocation ID for every retry
+    correct: false
+    explanation: Each fresh identifier misses the suspended invocation.
+  - id: b
+    text: Preserve the originating invocation ID alongside the call ID
+    correct: true
+    explanation: A different invocation ID starts a new invocation despite the
+      matching call ID.
+  - id: c
+    text: Replace the invocation ID with the user ID
+    correct: false
+    explanation: A user may initiate multiple invocations.
+  - id: d
+    text: Keep the fresh invocation ID and repeat the confirmation payload
+    correct: false
+    explanation: Repeating the data does not restore the original invocation identity.
+evidence:
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: The Invocation ID you provide must be the same invocation that
+      generated the confirmation request, otherwise the system starts a new
+      invocation
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: you also must include the Invocation ID (`invocation_id`) parameter
+      with the confirmation response.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 4654d78e6e79dd39a8f88732b56774f15ef687aa1372795efef3fd9d9f61ba2b

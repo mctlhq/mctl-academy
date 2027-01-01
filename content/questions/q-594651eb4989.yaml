@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-594651eb4989
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-context-freshness
+stem: A team measures how well its Tavily Search cache alone covers a support
+  corpus. The control run must prohibit live page fetches, even on a cache miss.
+  How should it set max_age_hours?
+options:
+  - id: a
+    text: Leave the parameter unset
+    correct: false
+    explanation: The default may fetch pages on demand.
+  - id: b
+    text: Set it to minus one
+    correct: true
+    explanation: This is the explicit no-live-fetch mode.
+  - id: c
+    text: Set it to zero
+    correct: false
+    explanation: Zero requests a live fetch.
+  - id: d
+    text: Set it to the largest positive cache age
+    correct: false
+    explanation: A generous age bound is still a freshness limit, not a ban on live
+      fetching.
+evidence:
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: '`-1` | Never fetch live'
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: unset | Default. Tavily serves cached copies and fetches pages live as
+      needed
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 0e846b47a7b309b91d683ed2b832f724a632524b9a85664e9297224691b134e9

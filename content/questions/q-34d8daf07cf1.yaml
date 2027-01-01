@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-34d8daf07cf1
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-queue-sizing-backpressure
+stem: Two Envoy worker threads admit connections to the same cluster at the same
+  priority. A burst briefly pushes the active connection count above the
+  configured threshold. What should a capacity model allow for?
+options:
+  - id: a
+    text: A full independent connection allowance per worker
+    correct: false
+    explanation: The threads share the breaker budget.
+  - id: b
+    text: An exact ceiling at every instant during the burst
+    correct: false
+    explanation: Eventual consistency leaves a window for excess admissions.
+  - id: c
+    text: A transient overshoot during concurrent admission
+    correct: true
+    explanation: Workers share a limit, but concurrent checks can race before the
+      counts converge.
+  - id: d
+    text: A permanently higher threshold after the first burst
+    correct: false
+    explanation: A race changes the observed count without rewriting the threshold.
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: Workers threads share circuit breaker limits
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: Since the implementation is eventually consistent, races between
+      threads may allow limits to be potentially exceeded.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 69de4ddc462bc40a461ce075dbd25cba824c29dbec77e9e005891aaad6efc3b2

@@ -1,0 +1,101 @@
+{
+  "reviewer": "agent:codex-reviewer",
+  "questions": [
+    {
+      "id": "q-34d8daf07cf1",
+      "content_sha256": "69de4ddc462bc40a461ce075dbd25cba824c29dbec77e9e005891aaad6efc3b2",
+      "approved": true,
+      "reason": "Envoy shares the threshold across workers. Eventual consistency permits temporary excess during simultaneous admissions."
+    },
+    {
+      "id": "q-0a8e51542276",
+      "content_sha256": "dceb17edd4d2d1ba66fe1a1aabeba90f7eaea70789e764fe15d234cb3d4523d4",
+      "approved": true,
+      "reason": "Dapr bypasses retries for chunked HTTP invocation because the consumed stream cannot be replayed."
+    },
+    {
+      "id": "q-fcdb2cf8466f",
+      "content_sha256": "ae68c9bb1a79913594b87eec8022c09a37ddd18fe3ff91726c2d95a456b06a6e",
+      "approved": true,
+      "reason": "An inconclusive measurement resets the error counter. The last error starts a streak of one."
+    },
+    {
+      "id": "q-aa2db0456a31",
+      "content_sha256": "e7e43316097005435060c468dee144de41a269dfa051edee2770b1f2e087199e",
+      "approved": true,
+      "reason": "Only restrict mode enforces the entire publisher list as a hard retrieval boundary."
+    },
+    {
+      "id": "q-6a17a750142f",
+      "content_sha256": "a20cd4f56d3d2a7393d9b0c6a7d1e9e60f0cb9989bd32e841e03a45d3d626b6c",
+      "approved": true,
+      "reason": "The separator marks distinct snippets ranked by query relevance. Neither rank nor common origin proves that the sentences are adjacent."
+    },
+    {
+      "id": "q-64cacf1ba675",
+      "content_sha256": "82e445d2e7f802e217fef9ac1c8f00522adaf0b4bc29d46fd36f3eae5b3ccb6a",
+      "approved": true,
+      "reason": "One project may span regions. Project Group grants reveal the relevant access controls for its endpoints."
+    },
+    {
+      "id": "q-1b563b0d5330",
+      "content_sha256": "31e51af6b60c1d4c498a76979c28fb9b254c10f4087f50b6068d34db307ec53f",
+      "approved": true,
+      "reason": "Organization Group memberships identify organizational grants omitted by a project-only audit."
+    },
+    {
+      "id": "q-594651eb4989",
+      "content_sha256": "0e846b47a7b309b91d683ed2b832f724a632524b9a85664e9297224691b134e9",
+      "approved": true,
+      "reason": "Only minus one forbids live fetching, including when the cache lacks a suitable copy."
+    },
+    {
+      "id": "q-9401f02ec1ed",
+      "content_sha256": "982b5e9db015c1f5992370b4176ff18fb208b7bd501bae003d341a9a2ee4afc3",
+      "approved": true,
+      "reason": "ADK requires the function response name adk_request_confirmation while the existing response object holds the decision and payload."
+    },
+    {
+      "id": "q-6acf6e144315",
+      "content_sha256": "e51e592fcd50bbe78a3edb485736f0173c1068f237a1e39e5ce6c9f68e594cc6",
+      "approved": true,
+      "reason": "Workflow Execution Timeout covers the whole chain including continuations. Each Run Timeout bounds a single run."
+    },
+    {
+      "id": "q-20d7876f32ae",
+      "content_sha256": "7269ab8078c80daa988c6738be50794cd329a91b52c69957b868419f814f73fd",
+      "approved": true,
+      "reason": "Run ID completes the unique Temporal execution identifier and distinguishes retries within the existing group."
+    },
+    {
+      "id": "q-0923ada85c20",
+      "content_sha256": "a4510553a14249b47b6ee50703a27f34ca9c52f3064ed56778ed9d2a306a6110",
+      "approved": true,
+      "reason": "The processed ID returns a duplicate acknowledgement before the state check. That response confirms recognition without a new review."
+    },
+    {
+      "id": "q-c1678a81422a",
+      "content_sha256": "4654d78e6e79dd39a8f88732b56774f15ef687aa1372795efef3fd9d9f61ba2b",
+      "approved": true,
+      "reason": "Resume requires the original invocation ID in addition to the confirmation call ID. A fresh ID begins a different invocation."
+    },
+    {
+      "id": "q-f61dcb7022b5",
+      "content_sha256": "099b9e0f9ce1bf2d18cdc3df2d19ca313b1bba22166be2c7344d2b3e68470d13",
+      "approved": true,
+      "reason": "Only the collaborative design lets the coordinator choose dynamically among the specialists after seeing a reply."
+    },
+    {
+      "id": "q-df0ab6756fd0",
+      "content_sha256": "73fe6929cd93521ba319abd6842516638875ea70e1562efef7ea39f0efdf1e74",
+      "approved": true,
+      "reason": "Independent metric delays let p99 collect five minutes of data while correctness starts immediately and both checks retain authority."
+    },
+    {
+      "id": "q-94cb236b08bd",
+      "content_sha256": "3110cb69618947cb16a0ad4ce41d2acd3c57d8328fac9a876849f735ec9324ff",
+      "approved": true,
+      "reason": "Dry-running only the candidate preserves its observations while leaving the trusted metric in control of rollout outcomes."
+    }
+  ]
+}

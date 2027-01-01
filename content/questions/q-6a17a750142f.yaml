@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-6a17a750142f
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-retrieval-provenance
+stem: A Tavily Extract request with a query yields two ranked chunks separated
+  by [...] in raw_content. An editor wants to quote the last sentence of the
+  first and the first sentence of the second as a continuous passage. What
+  preserves source fidelity?
+options:
+  - id: a
+    text: Delete the separator and retain the returned order
+    correct: false
+    explanation: Joining the snippets asserts an unverified sequence.
+  - id: b
+    text: Use the shared URL as proof of adjacency
+    correct: false
+    explanation: A page can contain both passages far apart.
+  - id: c
+    text: Join them if both snippets match the query
+    correct: false
+    explanation: Relevance to a query does not establish physical proximity.
+  - id: d
+    text: Keep the snippets separate until adjacency is verified
+    correct: true
+    explanation: The separator marks a chunk boundary. The response alone does not
+      establish continuity in the original.
+evidence:
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: Chunks are short content snippets (about 800 characters each) pulled
+      directly from the source.
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: 'Chunks will appear in the `raw_content` field as: `<chunk 1> [...]
+      <chunk 2> [...] <chunk 3>`.'
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: a20cd4f56d3d2a7393d9b0c6a7d1e9e60f0cb9989bd32e841e03a45d3d626b6c

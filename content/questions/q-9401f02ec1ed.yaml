@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-9401f02ec1ed
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: An ADK REST adapter replies to a confirmation event with the correct event
+  call ID and a response containing confirmed and payload. It names the function
+  response issue_refund, the underlying business tool. Which change corrects the
+  envelope without altering the grant?
+options:
+  - id: a
+    text: Set the response name to adk_request_confirmation
+    correct: true
+    explanation: The reply belongs to the confirmation function call.
+  - id: b
+    text: Replace the response name with the approver ID
+    correct: false
+    explanation: An actor identifier cannot identify the confirmation function.
+  - id: c
+    text: Move confirmed into the function name
+    correct: false
+    explanation: The decision belongs in the response object.
+  - id: d
+    text: Keep issue_refund and discard the grant payload
+    correct: false
+    explanation: Removing data leaves the response addressed to the wrong function.
+evidence:
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: The `name` should be `adk_request_confirmation`.
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: The `response` object contains the `confirmed` status and any
+      additional `payload` data.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 982b5e9db015c1f5992370b4176ff18fb208b7bd501bae003d341a9a2ee4afc3
