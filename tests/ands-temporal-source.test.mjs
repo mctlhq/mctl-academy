@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isAllowedSourceUrl, pinnedCommitOf } from "../scripts/lib/content-model.mjs";
+import {
+  isAllowedSourceUrl,
+  licenseFilesFor,
+  missingLicenses,
+  pinnedCommitOf,
+} from "../scripts/lib/content-model.mjs";
+import { retainLicenses } from "../scripts/capture-source.mjs";
+import { sha256 } from "../scripts/lib/snapshot-store.mjs";
 
 const sha = "2e888d25e0fb671248708659e5b8cfa31ca94918";
 const base = "https://raw.githubusercontent.com/temporalio/documentation/";
@@ -31,21 +38,35 @@ test("ANDS rejects other revisions, repositories, pages and transports", () => {
   }
 });
 
-test("Temporal capture stops before credentials, network or storage", async () => {
-  const { spawnSync } = await import("node:child_process");
-  const { fileURLToPath } = await import("node:url");
-  const cli = fileURLToPath(new URL("../scripts/capture-source.mjs", import.meta.url));
-  for (const url of [activity, workflow]) {
-    const result = spawnSync(
-      process.execPath,
-      [cli, url, "--id", "src-ands-test", "--objective", "domain-2/ands-lost-ack-trace"],
-      {
-        env: {},
-        encoding: "utf8",
-        timeout: 10000,
-      },
-    );
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /Temporal capture held pending MIT notice retention/);
+const envoy =
+  "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst";
+const store = () => {
+  const held = new Map();
+  return { held, put: async (text) => (held.set(sha256(text), text), sha256(text)) };
+};
+
+test("licensed pages name their license files at the pinned commit", () => {
+  assert.deepEqual(
+    licenseFilesFor(envoy).map((f) => f.name),
+    ["LICENSE", "NOTICE"],
+  );
+  assert.ok(licenseFilesFor(activity)[0].url.endsWith(`/${sha}/LICENSE.md`));
+  assert.equal(licenseFilesFor("https://docs.nebius.com/kubernetes/quickstart.md"), null);
+});
+
+test("capture stores each license and a record without one is reported", async () => {
+  const s = store();
+  const held = await retainLicenses(envoy, s, async (url) => new Response(`text of ${url}`));
+  assert.equal(s.held.size, 2);
+  assert.deepEqual(missingLicenses({ url: envoy, license: held }), []);
+  assert.deepEqual(missingLicenses({ url: envoy }), ["LICENSE", "NOTICE"]);
+  assert.deepEqual(missingLicenses({ url: envoy, license: held.slice(0, 1) }), ["NOTICE"]);
+});
+
+test("a license that cannot be read refuses the capture", async () => {
+  for (const response of [new Response("", { status: 200 }), new Response("no", { status: 404 })]) {
+    const s = store();
+    await assert.rejects(retainLicenses(envoy, s, async () => response.clone()));
+    assert.equal(s.held.size, 0);
   }
 });

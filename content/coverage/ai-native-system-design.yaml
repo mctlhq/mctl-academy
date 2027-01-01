@@ -1,0 +1,190 @@
+schema_version: 1
+course_id: ai-native-system-design
+reviewed_at: 2027-01-01
+
+# Authoring plan, not evidence. Every objective is partial: the pages support the
+# mechanism, and the question must not claim more than the cited excerpt says.
+
+objectives:
+  - id: domain-1/ands-step-mechanism-choice
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/index.md
+  - id: domain-1/ands-failure-ownership-boundary
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx
+  - id: domain-1/ands-deterministic-alternative
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/index.md
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md
+  - id: domain-2/ands-lost-ack-trace
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/detecting-activity-failures.mdx
+  - id: domain-2/ands-transactional-outbox
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md
+  - id: domain-2/ands-dedup-idempotency
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx
+  - id: domain-2/ands-compensation-reconciliation
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx
+      - url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md
+  - id: domain-3/ands-queue-sizing-backpressure
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst
+      - url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/operations/overload_manager.rst
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/capacity-and-scaling.md
+        existing: src-recovery-capacity
+  - id: domain-3/ands-retry-budget
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx
+      - url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md
+      - url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst
+      - url: https://docs.tavily.com/documentation/rate-limits.md
+        existing: src-tv-rate-limits
+  - id: domain-3/ands-load-shedding
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/operations/overload_manager.rst
+      - url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst
+  - id: domain-3/ands-slo-recovery-verification
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md
+      - url: https://docs.nebius.com/serverless/reliability/auto-restarts.md
+        existing: src-nb-serverless-reliability-auto-restarts
+  - id: domain-4/ands-retrieval-provenance
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://docs.tavily.com/documentation/api-reference/endpoint/search.md
+        existing: src-tv-api-search
+      - url: https://docs.tavily.com/documentation/best-practices/best-practices-search.md
+        existing: src-tv-bp-search
+      - url: https://docs.tavily.com/documentation/api-reference/endpoint/extract.md
+        existing: src-tv-api-extract
+  - id: domain-4/ands-tenant-isolation
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://docs.tokenfactory.nebius.com/team-access/org-projects.md
+        existing: src-org-projects
+  - id: domain-4/ands-context-freshness
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://docs.tavily.com/documentation/best-practices/best-practices-search.md
+        existing: src-tv-bp-search
+  - id: domain-4/ands-least-privilege-tool-contract
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/function-calling.md
+        existing: src-function-calling
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/json.md
+        existing: src-structured-output
+  - id: domain-5/ands-resume-after-interruption
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx
+      - url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md
+  - id: domain-5/ands-approval-expiry-on-change
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/approval.mdx
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md
+  - id: domain-5/ands-single-vs-multi-agent
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md
+  - id: domain-6/ands-cost-per-successful-task
+    status: open
+    strength: partial
+    volatile: true
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://docs.tavily.com/documentation/api-credits.md
+        existing: src-tv-api-credits
+  - id: domain-6/ands-tail-latency-quality
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md
+      - url: https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/best-practice.md
+        existing: src-recovery-best-practice
+  - id: domain-6/ands-rollback-thresholds
+    status: open
+    strength: partial
+    volatile: false
+    note: "Test the design decision the cited page supports, not a product figure or flag."
+    sources:
+      - url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md
+      - url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/canary/index.md

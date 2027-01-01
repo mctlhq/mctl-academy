@@ -243,6 +243,12 @@ jobs:
                 const text = await storeFromEnv().get(record.snapshot.key);
                 if (text === null) throw new Error(`snapshot ${record.snapshot.key} absent right after capture`);
                 writeFileSync(`captured/${id}.md`, text, "utf8");
+                // A copy of a licensed page travels with its license.
+                for (const notice of record.license ?? []) {
+                  const body = await storeFromEnv().get(notice.sha256);
+                  if (body === null) throw new Error(`${notice.name} of ${id} is absent from the store`);
+                  writeFileSync(`captured/${id}.${notice.name}`, body, "utf8");
+                }
               ' "$id" || echo "::warning::could not stage authoring copy for $id"
             else
               failed="$failed $id"

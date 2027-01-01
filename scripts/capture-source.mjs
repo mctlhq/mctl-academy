@@ -17,7 +17,13 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 
 import { join, resolve } from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
-import { isAllowedSourceUrl, movedTo, pinnedCommitOf, stripAgentFrontMatter } from "./lib/content-model.mjs";
+import {
+  isAllowedSourceUrl,
+  licenseFilesFor,
+  movedTo,
+  pinnedCommitOf,
+  stripAgentFrontMatter,
+} from "./lib/content-model.mjs";
 import { storeFromEnv, sha256 } from "./lib/snapshot-store.mjs";
 import { isMainModule } from "./lib/entry-point.mjs";
 
@@ -137,12 +143,32 @@ async function assertCommitOnBranch({ repo, branch, sha }, signal) {
   }
 }
 
-async function capture({ url, id, objectives, title, coverage }) {
-  // ANDS #967: R2 currently stores only page bytes. Fail before any I/O
-  // until storage and retrieval can preserve the upstream MIT notice.
-  if (pinnedCommitOf(url)?.repo === "temporalio/documentation") {
-    throw new Error("Temporal capture held pending MIT notice retention");
+/**
+ * Store the upstream license files of a URL and return their record entries,
+ * or undefined when none are required. Any failed read refuses the capture.
+ *
+ * @param {string} url
+ * @param {{ put(text: string): Promise<string> }} store
+ * @param {(url: string, init: RequestInit) => Promise<Response>} [fetcher]
+ */
+export async function retainLicenses(url, store, fetcher = fetch) {
+  const files = licenseFilesFor(url);
+  if (!files) return undefined;
+  const held = [];
+  for (const { name, url: address } of files) {
+    const res = await fetcher(address, {
+      redirect: "error",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`fetch ${address}: HTTP ${res.status}`);
+    const text = await res.text();
+    if (!text.trim()) throw new Error(`fetch ${address}: empty license file`);
+    held.push({ name, sha256: await store.put(text) });
   }
+  return held;
+}
+
+async function capture({ url, id, objectives, title, coverage }) {
   const store = storeFromEnv();
   if (!store)
     throw new Error(
@@ -151,12 +177,25 @@ async function capture({ url, id, objectives, title, coverage }) {
 
   const text = await fetchSource(url);
   const hash = sha256(Buffer.from(text, "utf8"));
+  // Before the page is stored: a snapshot must never exist without the
+  // license its retention terms require.
+  const license = await retainLicenses(url, store);
   const key = await store.put(text);
 
   const previous = existsSync(join(SOURCES, `${id}.yaml`))
     ? parseYaml(readFileSync(join(SOURCES, `${id}.yaml`), "utf8"))
     : null;
-  const record = buildSourceRecord({ id, url, title, objectives, coverage, hash, key, previous });
+  const record = buildSourceRecord({
+    id,
+    url,
+    title,
+    objectives,
+    coverage,
+    hash,
+    key,
+    previous,
+    license,
+  });
 
   mkdirSync(SOURCES, { recursive: true });
   writeFileSync(join(SOURCES, `${id}.yaml`), stringifyYaml(record));
@@ -279,9 +318,10 @@ async function check({ markDrifted = false } = {}) {
  *
  * @param {{ id: string, url: string, title?: string, objectives: string[],
  *           coverage?: { course_id: string, objective: string }[],
- *           hash: string, key: string, previous: any }} args
+ *           hash: string, key: string, previous: any,
+ *           license?: { name: string, sha256: string }[] }} args
  */
-export function buildSourceRecord({ id, url, title, objectives, coverage, hash, key, previous }) {
+export function buildSourceRecord({ id, url, title, objectives, coverage, hash, key, previous, license }) {
   const recordCoverage = coverage?.length ? coverage : previous?.coverage;
   /** @type {Record<string, any>} */
   const record = {
@@ -296,6 +336,7 @@ export function buildSourceRecord({ id, url, title, objectives, coverage, hash, 
     objectives,
     snapshot: { bucket: process.env.R2_BUCKET ?? "academy-source-snapshots", key },
     status: "current",
+    ...(license ? { license } : {}),
     ...(recordCoverage ? { coverage: recordCoverage } : {}),
     ...(previous?.notes ? { notes: previous.notes } : {}),
   };

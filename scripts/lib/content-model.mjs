@@ -36,10 +36,52 @@ export const ALLOWED_SOURCES = [
   {
     host: "raw.githubusercontent.com",
     pathPrefix: "/temporalio/documentation/",
-    // Only the two prose pages reviewed under this revision's MIT terms.
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
     pathPattern:
-      /^\/temporalio\/documentation\/2e888d25e0fb671248708659e5b8cfa31ca94918\/docs\/encyclopedia\/(activities\/activity-definition|workflow\/workflow-execution\/workflow-execution)\.mdx$/,
+      /^\/temporalio\/documentation\/2e888d25e0fb671248708659e5b8cfa31ca94918\/(docs\/encyclopedia\/activities\/activity-definition\.mdx|docs\/encyclopedia\/workflow\/workflow-execution\/workflow-execution\.mdx|docs\/encyclopedia\/detecting-activity-failures\.mdx|docs\/encyclopedia\/retry-policies\.mdx|docs\/design-patterns\/saga-pattern\.mdx|docs\/design-patterns\/approval\.mdx|docs\/guides\/reliable-document-approvals\.mdx)$/,
     pinned: { repo: "temporalio/documentation", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: ["LICENSE.md"],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/dapr/docs/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/dapr\/docs\/f113ad0619f0161b273f956da904dde8c97927fd\/(daprdocs\/content\/en\/developing-applications\/building-blocks\/state-management\/howto-outbox\.md|daprdocs\/content\/en\/developing-applications\/building-blocks\/workflow\/workflow-patterns\.md|daprdocs\/content\/en\/operations\/resiliency\/policies\/retries\/retries-overview\.md)$/,
+    pinned: { repo: "dapr/docs", branch: "v1.19" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: ["LICENSE"],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/google/adk-docs/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/google\/adk-docs\/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8\/(docs\/agents\/index\.md|docs\/workflows\/index\.md|docs\/agents\/workflow-agents\/index\.md|docs\/agents\/workflow-agents\/sequential-agents\.md|docs\/tools-custom\/confirmation\.md)$/,
+    pinned: { repo: "google/adk-docs", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: ["LICENSE"],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/envoyproxy/envoy/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/envoyproxy\/envoy\/7ba34ecb8749e10217dd457ba5a1815f596f04b3\/(docs\/root\/intro\/arch_overview\/upstream\/circuit_breaking\.rst|docs\/root\/intro\/arch_overview\/operations\/overload_manager\.rst|docs\/root\/configuration\/operations\/overload_manager\/overload_manager\.rst)$/,
+    pinned: { repo: "envoyproxy/envoy", branch: "main" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: ["LICENSE", "NOTICE"],
+  },
+  {
+    host: "raw.githubusercontent.com",
+    pathPrefix: "/argoproj/argo-rollouts/",
+    // Only the reviewed pages at the reviewed revision (SOURCES.md).
+    pathPattern:
+      /^\/argoproj\/argo-rollouts\/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32\/(docs\/features\/analysis\.md|docs\/features\/canary\/index\.md)$/,
+    pinned: { repo: "argoproj/argo-rollouts", branch: "master" },
+    // Stored beside every snapshot; see licenseFilesFor().
+    licenseFiles: ["LICENSE"],
   },
   { host: "docs.tokenfactory.nebius.com", pathPrefix: "/" },
   { host: "docs.nebius.com", pathPrefix: "/" },
@@ -131,6 +173,28 @@ export function pinnedCommitOf(value) {
   if (!entry) return null;
   const sha = url.pathname.slice(entry.pathPrefix.length).split("/")[0];
   return { repo: entry.pinned.repo, branch: entry.pinned.branch, sha };
+}
+
+/**
+ * The license files that must be retained with a snapshot of this URL, with
+ * their upstream addresses at the same pinned commit; null when the entry
+ * requires none.
+ */
+export function licenseFilesFor(value) {
+  const pin = pinnedCommitOf(value);
+  if (!pin) return null;
+  const entry = ALLOWED_SOURCES.find((s) => s.licenseFiles && s.pinned.repo === pin.repo);
+  if (!entry) return null;
+  return entry.licenseFiles.map((name) => ({
+    name,
+    url: `https://raw.githubusercontent.com/${pin.repo}/${pin.sha}/${name}`,
+  }));
+}
+
+/** Names of required license files that a source record does not carry. */
+export function missingLicenses(source) {
+  const held = new Set((source.license ?? []).map((l) => l.name));
+  return (licenseFilesFor(source.url) ?? []).map((f) => f.name).filter((name) => !held.has(name));
 }
 
 /**
