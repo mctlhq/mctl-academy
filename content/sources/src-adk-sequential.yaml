@@ -5,6 +5,7 @@ title: Sequential agents
 retrieved_at: 2027-01-01T08:40:36Z
 sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
 objectives:
+  - domain-1/ands-step-mechanism-choice
   - domain-1/ands-deterministic-alternative
 snapshot:
   bucket: academy-source-snapshots
@@ -14,5 +15,7 @@ license:
   - name: LICENSE
     sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 coverage:
+  - course_id: ai-native-system-design
+    objective: domain-1/ands-step-mechanism-choice
   - course_id: ai-native-system-design
     objective: domain-1/ands-deterministic-alternative
