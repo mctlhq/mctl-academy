@@ -105,7 +105,8 @@ Apache-2.0. Both licenses permit keeping a private copy and quoting excerpts of
 at most 25 words with attribution, provided the license (and, for Envoy, the
 NOTICE) stays with the copy. Capture reads those files at the same commit,
 stores them in the snapshot store and records their hashes in the source
-record's `license` list. The lint refuses a record without them, and evidence
+record's `license` list. The reviewed hash of each file is pinned in
+`ALLOWED_SOURCES`, and the lint refuses a record without exactly those, and evidence
 verification refuses a citation whose license cannot be read back.
 
 Treat MDX and reStructuredText as inert source text: do not render, execute

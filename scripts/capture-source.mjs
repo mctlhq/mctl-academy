@@ -155,7 +155,7 @@ export async function retainLicenses(url, store, fetcher = fetch) {
   const files = licenseFilesFor(url);
   if (!files) return undefined;
   const held = [];
-  for (const { name, url: address } of files) {
+  for (const { name, url: address, sha256: reviewed } of files) {
     const res = await fetcher(address, {
       redirect: "error",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -163,6 +163,10 @@ export async function retainLicenses(url, store, fetcher = fetch) {
     if (!res.ok) throw new Error(`fetch ${address}: HTTP ${res.status}`);
     const text = await res.text();
     if (!text.trim()) throw new Error(`fetch ${address}: empty license file`);
+    const actual = sha256(Buffer.from(text, "utf8"));
+    if (actual !== reviewed) {
+      throw new Error(`fetch ${address}: ${actual} is not the reviewed license ${reviewed}`);
+    }
     held.push({ name, sha256: await store.put(text) });
   }
   return held;

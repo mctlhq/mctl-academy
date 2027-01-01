@@ -54,17 +54,22 @@ test("licensed pages name their license files at the pinned commit", () => {
   assert.equal(licenseFilesFor("https://docs.nebius.com/kubernetes/quickstart.md"), null);
 });
 
-test("capture stores each license and a record without one is reported", async () => {
-  const s = store();
-  const held = await retainLicenses(envoy, s, async (url) => new Response(`text of ${url}`));
-  assert.equal(s.held.size, 2);
-  assert.deepEqual(missingLicenses({ url: envoy, license: held }), []);
+const reviewed = licenseFilesFor(envoy).map(({ name, sha256: hash }) => ({ name, sha256: hash }));
+
+test("a record without the reviewed license bytes is reported", () => {
+  assert.deepEqual(missingLicenses({ url: envoy, license: reviewed }), []);
   assert.deepEqual(missingLicenses({ url: envoy }), ["LICENSE", "NOTICE"]);
-  assert.deepEqual(missingLicenses({ url: envoy, license: held.slice(0, 1) }), ["NOTICE"]);
+  assert.deepEqual(missingLicenses({ url: envoy, license: reviewed.slice(0, 1) }), ["NOTICE"]);
+  const swapped = [reviewed[0], { name: "NOTICE", sha256: reviewed[0].sha256 }];
+  assert.deepEqual(missingLicenses({ url: envoy, license: swapped }), ["NOTICE"]);
 });
 
-test("a license that cannot be read refuses the capture", async () => {
-  for (const response of [new Response("", { status: 200 }), new Response("no", { status: 404 })]) {
+test("capture refuses a license that is unreadable or not the reviewed one", async () => {
+  for (const response of [
+    new Response("", { status: 200 }),
+    new Response("no", { status: 404 }),
+    new Response("some other license"),
+  ]) {
     const s = store();
     await assert.rejects(retainLicenses(envoy, s, async () => response.clone()));
     assert.equal(s.held.size, 0);
