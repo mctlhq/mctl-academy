@@ -339,7 +339,11 @@ describe("the plan in _meta", () => {
       const questions = bundle.filter((q) => q.course_id === id);
       const course = source.find((c) => c.id === id);
       const result = await handler(catalog, async () => []).run({ courseId: id }, as("u"));
-      const text = JSON.stringify(result._meta[PLAN_META_KEY]);
+      // A numeric answer such as "0" must not occur as text. Numeric counters may
+      // legitimately contain that digit. checkPlans checks their types and the full size.
+      const text = JSON.stringify(result._meta[PLAN_META_KEY], (_, value) =>
+        typeof value === "number" ? null : value,
+      );
       const forbidden = [
         id,
         course.title,
