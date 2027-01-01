@@ -29,13 +29,13 @@ options:
 evidence:
   - source_id: src-recovery-models
     excerpt: "type: boolean default: false title: Verbose"
-    source_sha256: 63d3d505219468bb9f90866074ab9e979c05e14bc6ceb4a54a49fa345f60fa34
+    source_sha256: 2bed94a2178e131ca3c2020c369d79187b4c9ba915663004c1d17a83bbde56b3
     locator: GET /v1/models > verbose parameter
 authored:
   by: agent:claude-author
   at: 2026-10-08T17:23:06Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-drift-reviewer-b3
-  at: 2026-12-23T00:12:14Z
-  content_sha256: 303e43f681a72e5fe482b5aa37355a43946b39e189b91e71344a2d6edd045342
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:20:29Z
+  content_sha256: 42a266ad2cea6ed3f019c5c5669e03bc5af4eb69209de182f1002bbf6d0e6a32

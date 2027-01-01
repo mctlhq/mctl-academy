@@ -31,12 +31,12 @@ evidence:
   - source_id: src-recovery-chat
     excerpt: Higher values like 0.8 will make the output more random, while lower
       values like 0.2 will make it more focused and deterministic.
-    source_sha256: a10717554869057f622b7ba2dd723e2e8da39ffce0e6fb462d5e7d0fd0e1099a
+    source_sha256: ac532a162de23271773b4712443c4488da3c28ad0b3e547046af562214a0774c
 authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:39:14Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-drift-reviewer-b3
-  at: 2026-12-23T00:12:14Z
-  content_sha256: 3be9698c2e587c989e011df4522d1d66d81ffaa82ab1360ff1ac19915aa9aa12
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:20:29Z
+  content_sha256: 8649be113c122224861cf53ed0ea6ee00787b360ec71b460f060d61a8ea63d79

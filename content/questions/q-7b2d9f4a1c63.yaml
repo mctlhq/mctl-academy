@@ -29,12 +29,12 @@ options:
 evidence:
   - source_id: src-recovery-embedding
     excerpt: "required: - model - input"
-    source_sha256: b2d2460b293b49a1f01ae40ee632202a42dc8f0e979828c963fea837dd1dd9f6
+    source_sha256: 26fa26a1b76a7448bf4bdb76f849b29e467e19e38eb557c73b0b41c590dd1aa3
 authored:
   by: agent:claude-author
   at: 2026-10-08T13:55:04Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-drift-reviewer-b3
-  at: 2026-12-23T00:12:14Z
-  content_sha256: a04a86df3624de9b2a9af675a8f8a1dcb23b713235721918776a371c364529d1
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:20:29Z
+  content_sha256: 5c8c1e182f272d16d545ba086726ab697601e6ed077ab5fbc2560cf6f30d41fc

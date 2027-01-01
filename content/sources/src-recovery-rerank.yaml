@@ -2,13 +2,13 @@ schema_version: 1
 id: src-recovery-rerank
 url: https://docs.tokenfactory.nebius.com/api-reference/inference/rerank-documents.md
 title: Reranking API
-retrieved_at: 2026-12-22T23:56:28Z
-sha256: bbb58a6682510221cbd03b2c6481a7c49b196f6ece5b65c7061e0f3779585c00
+retrieved_at: 2027-01-01T21:18:51Z
+sha256: 1d79a48b8e6b312573872299c2a4ebafb3f149c411f9bd64007a79fdcdcd9c40
 objectives:
   - domain-2/embeddings-and-rerank
 snapshot:
   bucket: academy-source-snapshots
-  key: bbb58a6682510221cbd03b2c6481a7c49b196f6ece5b65c7061e0f3779585c00
+  key: 1d79a48b8e6b312573872299c2a4ebafb3f149c411f9bd64007a79fdcdcd9c40
 status: current
 versions:
   - 2280e05e2708647e0001b119c3fcb79c7f4f4a387198e033e1f8131fb4d30423
@@ -20,3 +20,4 @@ versions:
   - ea8d9eeb4a6602447af66a072e5418b44b57705d95a612033df9d0a8c1ba18fc
   - 0408e895ca620514d9883f28332d38650dcc8438da67fe8b862760296f7ab1ef
   - 27f4650fba5fc2803dc1ff8006bd68a9f5bb94faac741e76a45507d7ba247456
+  - bbb58a6682510221cbd03b2c6481a7c49b196f6ece5b65c7061e0f3779585c00

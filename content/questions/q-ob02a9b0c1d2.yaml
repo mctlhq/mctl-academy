@@ -28,16 +28,16 @@ evidence:
     excerpt: "completion_tokens: type: integer title: Completion Tokens description:
       Number of tokens in the generated completion. prompt_tokens: type: integer
       title: Prompt Tokens"
-    source_sha256: a10717554869057f622b7ba2dd723e2e8da39ffce0e6fb462d5e7d0fd0e1099a
+    source_sha256: ac532a162de23271773b4712443c4488da3c28ad0b3e547046af562214a0774c
   - source_id: src-recovery-chat
     excerpt: "total_tokens: type: integer title: Total Tokens description: Total
       number of tokens used in the request (prompt + completion)."
-    source_sha256: a10717554869057f622b7ba2dd723e2e8da39ffce0e6fb462d5e7d0fd0e1099a
+    source_sha256: ac532a162de23271773b4712443c4488da3c28ad0b3e547046af562214a0774c
 authored:
   by: agent:claude-fable-5-1
   at: 2026-09-06T06:52:37Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-drift-reviewer-b3
-  at: 2026-12-23T00:12:14Z
-  content_sha256: 38a035d7d3233616b51958fd69d7032a6b92a64a77716a3e0afae973a8911fef
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:20:29Z
+  content_sha256: 2fa80dab9b65ac7ef38007a8639b9bd53a0d9b8791e2fedffb0169817859237b
