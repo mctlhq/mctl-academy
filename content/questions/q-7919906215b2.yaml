@@ -1,0 +1,52 @@
+schema_version: 1
+id: q-7919906215b2
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-compensation-reconciliation
+stem: "One service owns both the account balance and the transfer record in one
+  relational database. Readers must never observe one changed without the other.
+  A colleague proposes a two-step saga with a compensating update. What do you
+  recommend?"
+options:
+  - id: a
+    text: "Use the saga, and register the compensation before the first update so
+      that readers cannot see the intermediate state."
+    correct: false
+    explanation: "Registering early helps cleanup after failures, but it does not
+      hide committed intermediate state."
+  - id: b
+    text: "Use the saga, and make the compensation idempotent so that the two rows
+      can never be observed out of agreement."
+    correct: false
+    explanation: "Idempotency makes repeats safe; it does not prevent readers from
+      seeing the first step alone."
+  - id: c
+    text: "Use the saga, and run both steps in parallel so that the window in which
+      the rows disagree becomes very small."
+    correct: false
+    explanation: "A smaller window still exists, and the requirement is that it
+      never be observed."
+  - id: d
+    text: "Update both rows in one local transaction; a saga would expose
+      intermediate state."
+    correct: true
+    explanation: "Both rows are in one database, so a local transaction gives
+      atomicity that compensation cannot."
+evidence:
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: "It is not a good fit for operations that require strong ACID
+      consistency, single-service transactions that can use a local database
+      transaction"
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: "only eventual consistency is provided — intermediate states are
+      visible to other processes."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: e6c81ee2c5710dce978b7fdab2e00c83e13dcce6f8f2a4b4b4a021403e1ce63f

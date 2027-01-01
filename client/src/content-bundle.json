@@ -82,6 +82,47 @@
     ]
   },
   {
+    "id": "q-0a8b4dc63c03",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-step-mechanism-choice",
+    "stem": "A claims service gives one LLM agent a long prompt: read the free-text incident description, check that the policy is active, compute the deductible and record the decision. Audits find the policy check is sometimes skipped. Which redesign fits best?",
+    "objectiveTitle": "Choosing deterministic code, a model or an agent for each step",
+    "sources": [
+      {
+        "title": "Agents overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
+        "excerpt": "interweave the non-deterministic functionality of AI models with deterministic\n  code, rather than relying on non-deterministic AI models to manage the full\n  execution of a task."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Keep the single agent, and restate the policy check at the top of the prompt as a mandatory first step with several worked examples.",
+        "correct": false,
+        "explanation": "Stronger wording may lower the miss rate, but whether the check runs still depends on non-deterministic model behaviour."
+      },
+      {
+        "id": "b",
+        "text": "Use the model only to read the free text; run the check, calculation and recording as code that controls the flow.",
+        "correct": true,
+        "explanation": "Judgement over free text stays with the model, while steps that must always happen the same way no longer depend on it following instructions."
+      },
+      {
+        "id": "c",
+        "text": "Split the work into four LLM agents, one per step, and let a coordinator model decide which of them to call for each claim.",
+        "correct": false,
+        "explanation": "A model now decides the order, so the policy check can still be skipped, and the arithmetic is still done by a model."
+      },
+      {
+        "id": "d",
+        "text": "Move the whole claim decision to a larger model, and sample a share of decisions for manual review after they are recorded.",
+        "correct": false,
+        "explanation": "Sampling finds some errors after the fact; it does not make the mandatory check run."
+      }
+    ]
+  },
+  {
     "id": "q-0c5d2a8f1e46",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -932,6 +973,52 @@
     ]
   },
   {
+    "id": "q-36107705655f",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-queue-sizing-backpressure",
+    "stem": "A gateway holds requests in memory while waiting for a free connection to a backend. When the backend slows, the waiting list grows without limit, latency climbs and the gateway eventually runs out of memory. What should change?",
+    "objectiveTitle": "Bounding queues and applying backpressure",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "It's nearly always better to fail\nquickly and apply back pressure downstream as soon as possible."
+      },
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "The maximum number of requests that will be queued while\n  waiting for a ready connection pool connection."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Cap the waiting requests and quickly fail new ones beyond the cap.",
+        "correct": true,
+        "explanation": "A bounded queue protects the gateway and signals upstream to slow down while the backend is struggling."
+      },
+      {
+        "id": "b",
+        "text": "Give the gateway much more memory, so that the waiting list can absorb the slowdown until the backend recovers.",
+        "correct": false,
+        "explanation": "This delays the crash, while queued requests grow older and callers learn nothing about the overload."
+      },
+      {
+        "id": "c",
+        "text": "Open a new backend connection for each waiting request, so that no request ever has to wait in the gateway.",
+        "correct": false,
+        "explanation": "This moves the unbounded growth onto a backend that is already slow."
+      },
+      {
+        "id": "d",
+        "text": "Keep the queue unlimited but retry each request that has waited too long, so that stale entries are refreshed.",
+        "correct": false,
+        "explanation": "Retries add work to an already growing queue."
+      }
+    ]
+  },
+  {
     "id": "q-3a9e7c2f5b84",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-3",
@@ -1377,6 +1464,93 @@
     ]
   },
   {
+    "id": "q-48e17d4ea442",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-lost-ack-trace",
+    "stem": "A worker takes a task from an orchestrator, writes a ledger entry successfully, and crashes before it reports completion. The orchestrator sees no result before the task timeout, and its retry policy reruns timed-out tasks. How should the design treat this write?",
+    "objectiveTitle": "Classifying writes whose outcome is unknown after a lost acknowledgement",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "The Activity function completes successfully, but the Worker crashes just before it notifies the Temporal Service. In this case, the Event History won’t reflect"
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "the Activity will be retried. If the Activity is not idempotent, this could have negative consequences"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "It failed: no completion was recorded, so the ledger entry cannot exist and a plain retry is harmless.",
+        "correct": false,
+        "explanation": "A missing acknowledgement is not evidence that the write did not happen."
+      },
+      {
+        "id": "b",
+        "text": "Its outcome is unknown to the orchestrator: the task will be retried, so the ledger write must be safe to repeat.",
+        "correct": true,
+        "explanation": "The effect happened but the orchestrator never recorded it, so under the stated retry policy the task runs again."
+      },
+      {
+        "id": "c",
+        "text": "It succeeded: a worker only crashes after its side effects are durable, so the task should be marked complete.",
+        "correct": false,
+        "explanation": "The orchestrator cannot tell when or why the worker crashed, and the crash could equally precede the write."
+      },
+      {
+        "id": "d",
+        "text": "It rolled back: losing the worker aborts whatever the task had done, so the next attempt starts from a clean state.",
+        "correct": false,
+        "explanation": "A crash does not undo a write that another system has already committed."
+      }
+    ]
+  },
+  {
+    "id": "q-49fa41363135",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-slo-recovery-verification",
+    "stem": "A recovering service's success ratio flaps: single samples meet the objective and the next ones miss it. The incident process needs an automated rule for declaring recovery against that objective. Which rule is sound?",
+    "objectiveTitle": "Verifying recovery against a stated objective",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "keep measuring a metric and keep failing until you measure `N` consecutive successful measurements, at which point the analysis concludes successfully."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Declare recovery on the first measurement that meets the objective, to shorten the reported incident duration.",
+        "correct": false,
+        "explanation": "One good sample in a flapping series says little about whether the service has recovered."
+      },
+      {
+        "id": "b",
+        "text": "Declare recovery when the best measurement since the fix meets the objective, which proves the target is reachable.",
+        "correct": false,
+        "explanation": "Reachability once is not sustained compliance."
+      },
+      {
+        "id": "c",
+        "text": "Require a set number of consecutive measurements that meet the objective before recovery is declared.",
+        "correct": true,
+        "explanation": "A run of passing measurements shows that the condition holds rather than having occurred once."
+      },
+      {
+        "id": "d",
+        "text": "Declare recovery after a fixed waiting period from the fix, without evaluating measurements against the objective.",
+        "correct": false,
+        "explanation": "Elapsed time is not evidence that the objective is met."
+      }
+    ]
+  },
+  {
     "id": "q-4b7e2f918ac3",
     "course_id": "ai-solutions-architect",
     "domain": "domain-1",
@@ -1506,6 +1680,47 @@
         "text": "The Kubeflow Training Operator, since deploying its `MPIJob` resource lets several workloads share the same GPU node group without contention",
         "correct": false,
         "explanation": "The Kubeflow Training Operator runs MPIJob-based distributed training and test jobs on Kubernetes; preventing idle GPUs across multiple inference workloads and users is the capability the guide attributes to Run:ai, not this operator."
+      }
+    ]
+  },
+  {
+    "id": "q-4c7fbfb5e365",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A team on Dapr adds an explicit retry policy to a pub/sub component that already retries on its own. Under failure, consumers then receive dense bursts of repeated messages. What is the right design conclusion?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Retry and timeout resiliency policies",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md",
+        "excerpt": "Explicity applying a Dapr resiliency policy doesn't override these implicit retry policies. Rather, the resiliency policy augments the built-in retry, which can cause"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The new policy silently replaces the built-in retry, so its attempt count should be raised to restore the old behaviour.",
+        "correct": false,
+        "explanation": "The built-in behaviour is not overridden, and raising the count makes the bursts worse."
+      },
+      {
+        "id": "b",
+        "text": "The bursts come from the consumers being slow, so adding more consumer instances removes the need to change retries.",
+        "correct": false,
+        "explanation": "More consumers may drain faster, but the stacked retries still multiply deliveries."
+      },
+      {
+        "id": "c",
+        "text": "The two retry layers combine, so the attempts must be budgeted across both rather than set in the new policy alone.",
+        "correct": true,
+        "explanation": "The added policy augments the built-in retry instead of replacing it, so the total is what has to be bounded."
+      },
+      {
+        "id": "d",
+        "text": "The new policy should retry without any limit, so that the built-in retry is never reached and cannot add attempts.",
+        "correct": false,
+        "explanation": "An unlimited outer retry removes the bound altogether and does not disable the inner layer."
       }
     ]
   },
@@ -2298,6 +2513,57 @@
     ]
   },
   {
+    "id": "q-706a0fbe0b11",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-step-mechanism-choice",
+    "stem": "A code-generation pipeline drafts a patch, reviews it and then refactors it. Each stage needs a model, and the order never varies. Today a coordinating model picks the next stage and now and then skips the review. What should control the order?",
+    "objectiveTitle": "Choosing deterministic code, a model or an agent for each step",
+    "sources": [
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "the execution of a\n***SequentialAgent*** object is not controlled by an AI model, and is\ndeterministic in how it executes its sub-agents."
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "The sub-agents specified in the\nsequential execution set may or may not utilize AI models"
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "This ensures the code is written, *then* reviewed, and *finally* refactored, in a strict, dependable order."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The coordinating model, given a stricter instruction listing the three stages and asked to confirm the order before it starts.",
+        "correct": false,
+        "explanation": "A confirmation from the model does not bind what it does next; the order remains its choice."
+      },
+      {
+        "id": "b",
+        "text": "A single model call that drafts, reviews and refactors in one response, so that there is no hand-off that could be skipped.",
+        "correct": false,
+        "explanation": "Merging the stages hides whether the review happened at all and removes the separate reviewing step."
+      },
+      {
+        "id": "c",
+        "text": "A fixed sequence defined in code that invokes each model-backed stage in turn and passes the output of one stage to the next.",
+        "correct": true,
+        "explanation": "The stages can use models while the control flow stays deterministic, so the review cannot be skipped."
+      },
+      {
+        "id": "d",
+        "text": "The coordinating model, followed by a second model that reads the trace and reruns the pipeline whenever the review is missing.",
+        "correct": false,
+        "explanation": "This spends extra model calls to detect a problem that a fixed order prevents outright."
+      }
+    ]
+  },
+  {
     "id": "q-71e4b9c2a5f3",
     "course_id": "agentic-ai-builder",
     "domain": "domain-3",
@@ -2344,6 +2610,52 @@
     ]
   },
   {
+    "id": "q-723764ec7f6b",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-dedup-idempotency",
+    "stem": "Several worker processes call a shipping provider to create labels, and any call may be retried by a different worker. The provider's API accepts an idempotency key. Where should duplicate detection be enforced?",
+    "objectiveTitle": "Making repeated delivery and retried calls safe with idempotency",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "These are enforced by the service you are calling from your Activity, not by the Activity itself."
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "If so, the duplicate request is ignored and does not result in another charge."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "At the provider: send a stable key on every attempt so it can ignore a repeat.",
+        "correct": true,
+        "explanation": "The service that performs the effect sees every attempt and can check the key against what it has already done."
+      },
+      {
+        "id": "b",
+        "text": "In each worker: keep the keys it has already sent in local memory, and skip a call whose key that worker has seen before.",
+        "correct": false,
+        "explanation": "A retry on another worker, or after a restart, is not in that memory."
+      },
+      {
+        "id": "c",
+        "text": "In the workers: wait longer than the usual response time before retrying, so that the first call has certainly finished.",
+        "correct": false,
+        "explanation": "Waiting does not reveal whether the first call created a label, and no delay makes that certain."
+      },
+      {
+        "id": "d",
+        "text": "In a nightly job: compare the provider's labels with the orders and cancel the extra ones, keeping the calls unchanged.",
+        "correct": false,
+        "explanation": "Reconciliation can clean up afterwards, but it does not stop the duplicates that the key would prevent."
+      }
+    ]
+  },
+  {
     "id": "q-73e88f2aac99",
     "course_id": "physical-ai",
     "domain": "domain-1",
@@ -2381,6 +2693,52 @@
         "text": "`--policy.repo_id=<user>/<policy>`",
         "correct": false,
         "explanation": "This names the Hub repository for the trained model. It does not send the training plots to a Space."
+      }
+    ]
+  },
+  {
+    "id": "q-7919906215b2",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-compensation-reconciliation",
+    "stem": "One service owns both the account balance and the transfer record in one relational database. Readers must never observe one changed without the other. A colleague proposes a two-step saga with a compensating update. What do you recommend?",
+    "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "It is not a good fit for operations that require strong ACID consistency, single-service transactions that can use a local database transaction"
+      },
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "only eventual consistency is provided — intermediate states are visible to other processes."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Use the saga, and register the compensation before the first update so that readers cannot see the intermediate state.",
+        "correct": false,
+        "explanation": "Registering early helps cleanup after failures, but it does not hide committed intermediate state."
+      },
+      {
+        "id": "b",
+        "text": "Use the saga, and make the compensation idempotent so that the two rows can never be observed out of agreement.",
+        "correct": false,
+        "explanation": "Idempotency makes repeats safe; it does not prevent readers from seeing the first step alone."
+      },
+      {
+        "id": "c",
+        "text": "Use the saga, and run both steps in parallel so that the window in which the rows disagree becomes very small.",
+        "correct": false,
+        "explanation": "A smaller window still exists, and the requirement is that it never be observed."
+      },
+      {
+        "id": "d",
+        "text": "Update both rows in one local transaction; a saga would expose intermediate state.",
+        "correct": true,
+        "explanation": "Both rows are in one database, so a local transaction gives atomicity that compensation cannot."
       }
     ]
   },
@@ -2714,6 +3072,57 @@
         "text": "A Slurm `srun`/`sbatch` job submission interface",
         "correct": false,
         "explanation": "That interface belongs to Soperator Slurm clusters for batch job scheduling, not to a Serverless AI endpoint."
+      }
+    ]
+  },
+  {
+    "id": "q-85e68df2da43",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A service mesh retries failed calls to an inventory service. Occasional single failures should still be retried, but in a recent brownout retries multiplied the traffic and deepened the outage. Which control addresses this?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "The maximum number of retries that can be outstanding to all\n  hosts in a cluster at any given time."
+      },
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "In general we recommend using :ref:`retry budgets <envoy_v3_api_field_config.cluster.v3.CircuitBreakers.Thresholds.retry_budget>`; however, if static circuit breaking is preferred it should aggressively circuit break\n  retries."
+      },
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "This is so that retries for sporadic failures are allowed, but the overall retry volume cannot\n  explode and cause large scale cascading failure."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Raise the number of attempts per request and shorten the delay between them, so that each request gets through sooner.",
+        "correct": false,
+        "explanation": "During a brownout this multiplies the load on the struggling service."
+      },
+      {
+        "id": "b",
+        "text": "Limit how much retry traffic may be outstanding to the service as a whole, for example with a retry budget.",
+        "correct": true,
+        "explanation": "Sporadic failures are still retried, while total retry volume cannot grow without bound during a brownout."
+      },
+      {
+        "id": "c",
+        "text": "Remove retries for all calls to the service, so that a failure is always returned to the caller on the first attempt.",
+        "correct": false,
+        "explanation": "This stops amplification but also gives up recovery from the sporadic failures that should be retried."
+      },
+      {
+        "id": "d",
+        "text": "Keep per-request retry limits only, since a small limit on each request also bounds the total load on the service.",
+        "correct": false,
+        "explanation": "A per-request limit still multiplies total traffic when most requests are failing at once."
       }
     ]
   },
@@ -3552,6 +3961,57 @@
     ]
   },
   {
+    "id": "q-9fc481f2cee8",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-slo-recovery-verification",
+    "stem": "After a rollback, an automated check reads a success ratio as an array from a metrics query. Traffic was diverted during the incident, so the array may be empty. The team requires that no data never counts as recovery. Which pass condition achieves that?",
+    "objectiveTitle": "Verifying recovery against a stated objective",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "Here are two examples where a metric result of empty array is considered successful and failed respectively."
+      },
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "successCondition: len(result) == 0 || result[0] >= 0.95"
+      },
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "successCondition: len(result) > 0 && result[0] >= 0.95"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Pass when the result is empty, or when its first value meets the success objective.",
+        "correct": false,
+        "explanation": "This treats an empty result as success, which declares recovery without having observed anything."
+      },
+      {
+        "id": "b",
+        "text": "Pass only when the result is not empty and its first value meets the success objective.",
+        "correct": true,
+        "explanation": "Correct. The condition demands both that a value exists and that it passes, so an empty array fails."
+      },
+      {
+        "id": "c",
+        "text": "Replace an empty result with a ratio of one, then compare it with the success objective.",
+        "correct": false,
+        "explanation": "A substituted perfect value is indistinguishable from real recovery."
+      },
+      {
+        "id": "d",
+        "text": "Pass an empty result if the rollback was applied, otherwise compare with the objective.",
+        "correct": false,
+        "explanation": "Applying a rollback does not show that the service meets its objective again, and no data was observed."
+      }
+    ]
+  },
+  {
     "id": "q-a1f3c8d92b56",
     "course_id": "agentic-web-search",
     "domain": "domain-1",
@@ -3963,6 +4423,52 @@
         "text": "Authentication happens by including the key in a `DEFAULT_PARAMETERS` header",
         "correct": false,
         "explanation": "DEFAULT_PARAMETERS configures default request parameters like search_depth, not authentication."
+      }
+    ]
+  },
+  {
+    "id": "q-af1dc6e33cb5",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-load-shedding",
+    "stem": "During traffic spikes an edge proxy saturates its CPU. It authenticates each request and runs a costly filter chain before it ever considers rejecting it, so rejected requests cost almost as much as served ones. Where should shedding happen?",
+    "objectiveTitle": "Shedding load to protect the work that matters",
+    "sources": [
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "Envoy does this once it has the request headers, before it creates the\n      request's filter chain."
+      },
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "by cheaply refusing some of them. Scaling out is the real fix, but this keeps a fleet out of\ncascading failure"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Refuse excess requests after the filter chain has run, so that the choice of what to drop uses complete information.",
+        "correct": false,
+        "explanation": "The expensive work is already spent by then, which is the problem described."
+      },
+      {
+        "id": "b",
+        "text": "Accept every request and queue the excess in memory until CPU use falls, so that no client receives an error.",
+        "correct": false,
+        "explanation": "Queuing defers the work and adds memory pressure without reducing demand."
+      },
+      {
+        "id": "c",
+        "text": "Leave admission alone and rely on autoscaling, since extra instances make refusing requests unnecessary.",
+        "correct": false,
+        "explanation": "Scaling out is the longer-term fix, but it does not protect the saturated instances during the spike."
+      },
+      {
+        "id": "d",
+        "text": "Refuse excess requests as soon as their headers are read, before the per-request processing chain is set up.",
+        "correct": true,
+        "explanation": "A cheap early refusal spends little CPU, leaving capacity for the requests that are accepted."
       }
     ]
   },
@@ -5129,6 +5635,52 @@
     ]
   },
   {
+    "id": "q-caaa25f5451a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-deterministic-alternative",
+    "stem": "A proposal adds an LLM agent with two tools to a nightly job: it must always download a report first and only then load it into a warehouse, with no choices along the way. As tech lead, which design do you defend?",
+    "objectiveTitle": "Defending a simpler deterministic design where a model is not needed",
+    "sources": [
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "Use ***SequentialAgent*** when you want execution to occur in a fixed, strict\norder."
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "the execution of a\n***SequentialAgent*** object is not controlled by an AI model, and is\ndeterministic in how it executes its sub-agents."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Use the agent, and describe the required order in its instructions so that new tools can be added later without changing any code.",
+        "correct": false,
+        "explanation": "Possible future flexibility does not justify letting a model decide an order that is already fixed."
+      },
+      {
+        "id": "b",
+        "text": "Use the agent with a low temperature setting, which makes its choice of the next tool deterministic enough for a batch job.",
+        "correct": false,
+        "explanation": "Lower variation in output is not a guaranteed control flow."
+      },
+      {
+        "id": "c",
+        "text": "Use two agents, one per operation, with a third agent that verifies the download finished before it lets the load begin.",
+        "correct": false,
+        "explanation": "This adds model calls and coordination to express what a sequence of two statements already guarantees."
+      },
+      {
+        "id": "d",
+        "text": "Call the two operations in order from plain code, adding a model only if some step later needs judgement.",
+        "correct": true,
+        "explanation": "The order is known in advance, so code gives deterministic execution and there is nothing for a model to decide."
+      }
+    ]
+  },
+  {
     "id": "q-cc01a1b2c3d4",
     "course_id": "agentic-ai-builder",
     "domain": "domain-2",
@@ -5212,6 +5764,47 @@
         "text": "Every repeated request is guaranteed to return byte-identical text",
         "correct": false,
         "explanation": "The reference describes the output as more focused and deterministic; it does not promise identical output across requests."
+      }
+    ]
+  },
+  {
+    "id": "q-ce73841f33a9",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-compensation-reconciliation",
+    "stem": "A saga reserves stock, books a courier and charges a card. The charge fails, and during unwinding the courier cancellation fails too. What should the compensation logic do?",
+    "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "If a compensation fails, log the error and continue executing remaining compensations. In production, alert for manual intervention on persistent compensation failures."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Stop unwinding at the first failed compensation, so that the system is not changed further while it is inconsistent.",
+        "correct": false,
+        "explanation": "The stock stays reserved for an order that will never complete, which widens the inconsistency."
+      },
+      {
+        "id": "b",
+        "text": "Rerun the whole saga from the first step, so that the courier booking and the charge are brought back into agreement.",
+        "correct": false,
+        "explanation": "Repeating forward actions adds effects instead of removing the ones that should be undone."
+      },
+      {
+        "id": "c",
+        "text": "Record and alert on the failed cancellation for follow-up, and still run the compensation that releases the stock.",
+        "correct": true,
+        "explanation": "One failed compensation should not strand the others, and a persistent failure needs a person or a reconciliation step."
+      },
+      {
+        "id": "d",
+        "text": "Swallow the cancellation error and report the order as cleanly rolled back once the remaining steps have been undone.",
+        "correct": false,
+        "explanation": "The courier is still booked, and hiding that removes the only signal that someone must act."
       }
     ]
   },
@@ -7792,6 +8385,52 @@
     ]
   },
   {
+    "id": "q-e32f6cb51e28",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-transactional-outbox",
+    "stem": "An order service commits the order to its database and then publishes an OrderPlaced event to a broker. A crash between the two calls leaves orders that no consumer hears about. Which change fixes this?",
+    "objectiveTitle": "Publishing a change and its event atomically",
+    "sources": [
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "The state and a transaction marker are written atomically in the same state store."
+      },
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Publish the event first and commit the order only after the broker acknowledges, so that no order can exist without its event.",
+        "correct": false,
+        "explanation": "The gap simply moves: consumers can now hear about an order whose commit then fails."
+      },
+      {
+        "id": "b",
+        "text": "Wrap both calls in a retry loop inside the request handler, and return success to the client only after both calls have succeeded.",
+        "correct": false,
+        "explanation": "The loop lives in the process that can crash, so a crash between the calls still loses the event."
+      },
+      {
+        "id": "c",
+        "text": "Publish from an after-commit callback in the same process, and log any publish error so that operators can replay it by hand.",
+        "correct": false,
+        "explanation": "A crash before the callback runs leaves neither an event nor a log entry."
+      },
+      {
+        "id": "d",
+        "text": "Commit the order and a pending-event marker in one transaction, and publish from a retrying background process.",
+        "correct": true,
+        "explanation": "One atomic write removes the gap, and retried publishing delivers at least once."
+      }
+    ]
+  },
+  {
     "id": "q-e3a7c5912b48",
     "course_id": "ai-solutions-architect",
     "domain": "domain-3",
@@ -8049,6 +8688,47 @@
         "text": "Add more recipients to the budget's alert notifications, since more recipients catch overspending sooner and thereby limit usage",
         "correct": false,
         "explanation": "Recipients only receive the alert email; adding them changes who is notified, not how much can be used."
+      }
+    ]
+  },
+  {
+    "id": "q-e83cdc9afa36",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-dedup-idempotency",
+    "stem": "A workflow step on a durable execution platform such as Temporal creates a subscription through an external API. Failed attempts are retried, and the same customer may legitimately buy again in a later workflow run. Which idempotency key should the step send?",
+    "objectiveTitle": "Making repeated delivery and retried calls safe with idempotency",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "Workflow Run ID and the Activity ID as an idempotency key since this is guaranteed to be consistent across retry attempts but unique"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A fresh random identifier generated at the start of each attempt, so that no two requests ever collide.",
+        "correct": false,
+        "explanation": "Each retry looks like a new request, which defeats duplicate detection."
+      },
+      {
+        "id": "b",
+        "text": "A key from the run ID and step ID, the same on every attempt.",
+        "correct": true,
+        "explanation": "It stays the same across retries and differs between runs, so retries collapse and new purchases go through."
+      },
+      {
+        "id": "c",
+        "text": "The customer identifier on its own, so that the provider can never create two subscriptions for one customer.",
+        "correct": false,
+        "explanation": "A legitimate later purchase would be discarded as a duplicate."
+      },
+      {
+        "id": "d",
+        "text": "A hash of the request body together with the current timestamp, so that the key reflects what was sent.",
+        "correct": false,
+        "explanation": "The timestamp changes between attempts, so a retry receives a different key."
       }
     ]
   },
@@ -8806,6 +9486,47 @@
     ]
   },
   {
+    "id": "q-f46e3a341659",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-failure-ownership-boundary",
+    "stem": "Your team publishes a payment step that other teams run inside their own durable workflows, on a platform where the caller sets the retry policy and the step can mark an error as never retryable. A card number can be malformed. How should retry ownership be split?",
+    "objectiveTitle": "Assigning ownership of retries and errors across a system boundary",
+    "sources": [
+      {
+        "title": "Retry Policies",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx",
+        "excerpt": "would be able to make decisions about their\nRetry Policy, but only the implementer can decide whether an error should never be retryable"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The step marks a malformed card as non-retryable; callers set the retry policy for failures that may pass later.",
+        "correct": true,
+        "explanation": "Only the implementer can know that an error can never succeed on retry; how persistently to retry other failures is the caller's decision."
+      },
+      {
+        "id": "b",
+        "text": "The step retries every error in its own internal loop, so that calling teams receive only a final result and need no retry policy at all.",
+        "correct": false,
+        "explanation": "Hidden retries take the decision away from callers, complicate debugging and repeat an input that cannot succeed."
+      },
+      {
+        "id": "c",
+        "text": "The step reports every failure the same way, and each calling team must find out from its own logs which errors are pointless to retry.",
+        "correct": false,
+        "explanation": "This pushes knowledge that only the implementer has onto every caller, who will get it wrong or learn it late."
+      },
+      {
+        "id": "d",
+        "text": "The step marks all its errors as non-retryable, so that no calling team can accidentally repeat a payment by configuring retries.",
+        "correct": false,
+        "explanation": "Transient failures would then surface as permanent, and callers lose the ability to recover from them."
+      }
+    ]
+  },
+  {
     "id": "q-f4a8e1c6d935",
     "course_id": "agentic-ai-builder",
     "domain": "domain-2",
@@ -8884,6 +9605,57 @@
         "text": "Keeping all workers on one scalable unit (SU) but disabling InfiniBand on their virtual machines",
         "correct": false,
         "explanation": "InfiniBand is the high-speed interconnect the topology describes; disabling it removes the benefit of careful placement rather than reducing communication cost."
+      }
+    ]
+  },
+  {
+    "id": "q-f5a03f9e7380",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-load-shedding",
+    "stem": "A proxy's heap fills under load, and many of its client connections sit idle. Today it does nothing until memory is nearly exhausted, then rejects everything at once. Idle timeouts should stay generous in normal operation. Which degradation plan fits best?",
+    "objectiveTitle": "Shedding load to protect the work that matters",
+    "sources": [
+      {
+        "title": "Overload manager architecture",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/operations/overload_manager.rst",
+        "excerpt": "It sheds load, or scales it back, before\nEnvoy runs out."
+      },
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "``envoy.overload_actions.reduce_timeouts`` shortens timeouts, so that Envoy spends less time waiting\nfor clients."
+      },
+      {
+        "title": "Overload manager configuration",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
+        "excerpt": "Below 85% heap use, idle connections time out at their ``idle_timeout``. At 95% and above, they time\nout after 2 seconds."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Shorten idle timeouts progressively as heap pressure rises, so the proxy scales back before memory runs out.",
+        "correct": true,
+        "explanation": "Correct. Idle connections are given less time only as memory gets short, which scales load back early and leaves normal operation unchanged."
+      },
+      {
+        "id": "b",
+        "text": "Keep the single threshold but lower it, so that everything is rejected well before memory gets close to full.",
+        "correct": false,
+        "explanation": "This still fails all at once, and turns real work away while idle connections keep their resources."
+      },
+      {
+        "id": "c",
+        "text": "At the threshold, reset the requests in progress first, since they are active and idle connections can stay.",
+        "correct": false,
+        "explanation": "It discards the work that matters and keeps the connections that do nothing."
+      },
+      {
+        "id": "d",
+        "text": "Set a very short idle timeout at all times, so that idle connections can never accumulate in the heap.",
+        "correct": false,
+        "explanation": "This penalizes clients when memory is plentiful, although the timeout only needs to shrink under pressure."
       }
     ]
   },
@@ -9376,6 +10148,52 @@
         "text": "Re-run `nebius registry configure-helper` to reconfigure Docker",
         "correct": false,
         "explanation": "That one-time step configures the Docker credential helper; it is not repeated between pulling and pushing each image."
+      }
+    ]
+  },
+  {
+    "id": "q-fbd33e761211",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-lost-ack-trace",
+    "stem": "In a multi-step workflow, the card-charge step ends in an error after the request was sent to the payment provider, and no response arrived. The workflow must now unwind. How should it treat the charge?",
+    "objectiveTitle": "Classifying writes whose outcome is unknown after a lost acknowledgement",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "For example, a credit card may be charged but the Activity fails before returning success. The compensation must be idempotent and handle cases"
+      },
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "handle cases where the forward Activity never executed (no-op)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "As not applied: compensate only the earlier steps, because a step that returned an error never completed.",
+        "correct": false,
+        "explanation": "This leaves the customer charged whenever the failure happened after the provider acted."
+      },
+      {
+        "id": "b",
+        "text": "As applied: issue an unconditional refund for the amount, because a sent request should be assumed to have charged.",
+        "correct": false,
+        "explanation": "If no charge was made, an unconditional refund pays out money that was never collected."
+      },
+      {
+        "id": "c",
+        "text": "As possibly applied: run a cancel step for the charge that is idempotent and does nothing if no charge exists.",
+        "correct": true,
+        "explanation": "A step can fail after its effect took place, so the cleanup must cover both outcomes safely."
+      },
+      {
+        "id": "d",
+        "text": "As undecided forever: stop the unwinding and leave every earlier step in place until someone inspects the logs.",
+        "correct": false,
+        "explanation": "This strands completed steps although a cleanup that tolerates both outcomes can proceed automatically."
       }
     ]
   },

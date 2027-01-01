@@ -1,0 +1,60 @@
+schema_version: 1
+id: q-85e68df2da43
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-retry-budget
+stem: "A service mesh retries failed calls to an inventory service. Occasional
+  single failures should still be retried, but in a recent brownout retries
+  multiplied the traffic and deepened the outage. Which control addresses this?"
+options:
+  - id: a
+    text: "Raise the number of attempts per request and shorten the delay between
+      them, so that each request gets through sooner."
+    correct: false
+    explanation: "During a brownout this multiplies the load on the struggling service."
+  - id: b
+    text: "Limit how much retry traffic may be outstanding to the service as a
+      whole, for example with a retry budget."
+    correct: true
+    explanation: "Sporadic failures are still retried, while total retry volume
+      cannot grow without bound during a brownout."
+  - id: c
+    text: "Remove retries for all calls to the service, so that a failure is always
+      returned to the caller on the first attempt."
+    correct: false
+    explanation: "This stops amplification but also gives up recovery from the
+      sporadic failures that should be retried."
+  - id: d
+    text: "Keep per-request retry limits only, since a small limit on each request
+      also bounds the total load on the service."
+    correct: false
+    explanation: "A per-request limit still multiplies total traffic when most
+      requests are failing at once."
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of retries that can be outstanding to all
+
+      \  hosts in a cluster at any given time."
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "In general we recommend using :ref:`retry budgets
+      <envoy_v3_api_field_config.cluster.v3.CircuitBreakers.Thresholds.retry_bu\
+      dget>`; however, if static circuit breaking is preferred it should
+      aggressively circuit break
+
+      \  retries."
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "This is so that retries for sporadic failures are allowed, but the
+      overall retry volume cannot
+
+      \  explode and cause large scale cascading failure."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:48:36Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: fd27c320c50037efbfbf19e943a17c7a33931d7ac6be3dcdf24d7c072cc5833c

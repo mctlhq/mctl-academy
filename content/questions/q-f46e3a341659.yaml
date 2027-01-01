@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-f46e3a341659
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-failure-ownership-boundary
+stem: "Your team publishes a payment step that other teams run inside their own
+  durable workflows, on a platform where the caller sets the retry policy and
+  the step can mark an error as never retryable. A card number can be malformed.
+  How should retry ownership be split?"
+options:
+  - id: a
+    text: "The step marks a malformed card as non-retryable; callers set the retry
+      policy for failures that may pass later."
+    correct: true
+    explanation: "Only the implementer can know that an error can never succeed on
+      retry; how persistently to retry other failures is the caller's decision."
+  - id: b
+    text: "The step retries every error in its own internal loop, so that calling
+      teams receive only a final result and need no retry policy at all."
+    correct: false
+    explanation: "Hidden retries take the decision away from callers, complicate
+      debugging and repeat an input that cannot succeed."
+  - id: c
+    text: "The step reports every failure the same way, and each calling team must
+      find out from its own logs which errors are pointless to retry."
+    correct: false
+    explanation: "This pushes knowledge that only the implementer has onto every
+      caller, who will get it wrong or learn it late."
+  - id: d
+    text: "The step marks all its errors as non-retryable, so that no calling team
+      can accidentally repeat a payment by configuring retries."
+    correct: false
+    explanation: "Transient failures would then surface as permanent, and callers
+      lose the ability to recover from them."
+evidence:
+  - source_id: src-tm-retry-policies
+    source_sha256: 0cb469870304b2e58458ae9feb2baec441fb89f409e482a97f6b3aa24af6ed2d
+    excerpt: "would be able to make decisions about their
+
+      Retry Policy, but only the implementer can decide whether an error should
+      never be retryable"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 140c99cc1331f5fdd9d236f87ced40e4406017b85471e9e30c8edb300b19fa5b

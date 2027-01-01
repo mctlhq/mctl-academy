@@ -1,0 +1,45 @@
+schema_version: 1
+id: q-49fa41363135
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-slo-recovery-verification
+stem: "A recovering service's success ratio flaps: single samples meet the
+  objective and the next ones miss it. The incident process needs an automated
+  rule for declaring recovery against that objective. Which rule is sound?"
+options:
+  - id: a
+    text: "Declare recovery on the first measurement that meets the objective, to
+      shorten the reported incident duration."
+    correct: false
+    explanation: "One good sample in a flapping series says little about whether the
+      service has recovered."
+  - id: b
+    text: "Declare recovery when the best measurement since the fix meets the
+      objective, which proves the target is reachable."
+    correct: false
+    explanation: "Reachability once is not sustained compliance."
+  - id: c
+    text: "Require a set number of consecutive measurements that meet the objective
+      before recovery is declared."
+    correct: true
+    explanation: "A run of passing measurements shows that the condition holds
+      rather than having occurred once."
+  - id: d
+    text: "Declare recovery after a fixed waiting period from the fix, without
+      evaluating measurements against the objective."
+    correct: false
+    explanation: "Elapsed time is not evidence that the objective is met."
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "keep measuring a metric and keep failing until you measure `N`
+      consecutive successful measurements, at which point the analysis concludes
+      successfully."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 394ef2f5933a7e1fec9a2ef4badebcf8dfd0d5ff148cbcf999a501b58a4d6162

@@ -586,6 +586,152 @@
     }
   },
   {
+    "id": "ai-native-system-design",
+    "title": "AI-Native System Design",
+    "summary": "Independent MCTL training track. Not a certification. Design systems that stay correct when a model or a call fails.",
+    "publishedQuestionCount": 18,
+    "available": true,
+    "mock": {
+      "questionCount": 30,
+      "timeLimitMinutes": 60,
+      "discloseBankSize": true,
+      "domains": [
+        {
+          "id": "domain-1",
+          "title": "System boundaries",
+          "weight": 10,
+          "mockQuestions": 3,
+          "objectives": [
+            {
+              "id": "ands-step-mechanism-choice",
+              "title": "Choosing deterministic code, a model or an agent for each step"
+            },
+            {
+              "id": "ands-failure-ownership-boundary",
+              "title": "Assigning ownership of retries and errors across a system boundary"
+            },
+            {
+              "id": "ands-deterministic-alternative",
+              "title": "Defending a simpler deterministic design where a model is not needed"
+            }
+          ]
+        },
+        {
+          "id": "domain-2",
+          "title": "Distributed state and effects",
+          "weight": 20,
+          "mockQuestions": 6,
+          "objectives": [
+            {
+              "id": "ands-lost-ack-trace",
+              "title": "Classifying writes whose outcome is unknown after a lost acknowledgement"
+            },
+            {
+              "id": "ands-transactional-outbox",
+              "title": "Publishing a change and its event atomically"
+            },
+            {
+              "id": "ands-dedup-idempotency",
+              "title": "Making repeated delivery and retried calls safe with idempotency"
+            },
+            {
+              "id": "ands-compensation-reconciliation",
+              "title": "Compensating or reconciling a partly completed multi-step change"
+            }
+          ]
+        },
+        {
+          "id": "domain-3",
+          "title": "Production reliability",
+          "weight": 20,
+          "mockQuestions": 6,
+          "objectives": [
+            {
+              "id": "ands-queue-sizing-backpressure",
+              "title": "Bounding queues and applying backpressure"
+            },
+            {
+              "id": "ands-retry-budget",
+              "title": "Bounding retries so that they do not amplify an overload"
+            },
+            {
+              "id": "ands-load-shedding",
+              "title": "Shedding load to protect the work that matters"
+            },
+            {
+              "id": "ands-slo-recovery-verification",
+              "title": "Verifying recovery against a stated objective"
+            }
+          ]
+        },
+        {
+          "id": "domain-4",
+          "title": "Context and tool contracts",
+          "weight": 20,
+          "mockQuestions": 6,
+          "objectives": [
+            {
+              "id": "ands-retrieval-provenance",
+              "title": "Keeping the provenance of retrieved context"
+            },
+            {
+              "id": "ands-tenant-isolation",
+              "title": "Keeping one tenant's context and resources away from another"
+            },
+            {
+              "id": "ands-context-freshness",
+              "title": "Deciding when retrieved context is too stale to act on"
+            },
+            {
+              "id": "ands-least-privilege-tool-contract",
+              "title": "Constraining what a write-capable tool can do"
+            }
+          ]
+        },
+        {
+          "id": "domain-5",
+          "title": "Durable agent orchestration",
+          "weight": 20,
+          "mockQuestions": 6,
+          "objectives": [
+            {
+              "id": "ands-resume-after-interruption",
+              "title": "Resuming a long-running process after an interruption"
+            },
+            {
+              "id": "ands-approval-expiry-on-change",
+              "title": "Binding a human approval to what was approved and letting it expire"
+            },
+            {
+              "id": "ands-single-vs-multi-agent",
+              "title": "Justifying a single agent or several coordinated agents"
+            }
+          ]
+        },
+        {
+          "id": "domain-6",
+          "title": "Evaluation and economics",
+          "weight": 10,
+          "mockQuestions": 3,
+          "objectives": [
+            {
+              "id": "ands-cost-per-successful-task",
+              "title": "Comparing designs by cost per successful task"
+            },
+            {
+              "id": "ands-tail-latency-quality",
+              "title": "Weighing quality against tail latency"
+            },
+            {
+              "id": "ands-rollback-thresholds",
+              "title": "Stating rollback thresholds before a release"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "ai-solutions-architect",
     "title": "AI Solutions Architect",
     "summary": "Design AI workloads on a GPU cloud that perform, stay resilient, keep costs in check and isolate tenants and data securely.",
