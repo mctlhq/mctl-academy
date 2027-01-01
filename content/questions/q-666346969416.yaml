@@ -1,0 +1,52 @@
+schema_version: 1
+id: q-666346969416
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-deterministic-alternative
+stem: A transcription service must redact names before summarization. Both steps
+  use probabilistic models. Which property can a SequentialAgent guarantee for a
+  successful run?
+options:
+  - id: a
+    text: The same names disappear on every run
+    correct: false
+    explanation: The redactor itself is probabilistic.
+  - id: b
+    text: The two models run concurrently
+    correct: false
+    explanation: The selected controller runs the steps in sequence.
+  - id: c
+    text: Redaction runs before summarization
+    correct: true
+    explanation: The controller fixes invocation order even when individual outputs vary.
+  - id: d
+    text: The summary contains no sensitive detail
+    correct: false
+    explanation: Order alone cannot certify the redactor's output.
+evidence:
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: 'Use ***SequentialAgent*** when you want execution to occur in a fixed,
+      strict
+
+      order.'
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: 'the execution of a
+
+      ***SequentialAgent*** object is not controlled by an AI model, and is
+
+      deterministic in how it executes its sub-agents.'
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: 'The sub-agents specified in the
+
+      sequential execution set may or may not utilize AI models'
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: d69709b35369eb992782a5dfd27388d0971f02213692c536931b2a696f0e2d14

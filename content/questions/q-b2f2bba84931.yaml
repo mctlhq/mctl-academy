@@ -1,0 +1,40 @@
+schema_version: 1
+id: q-b2f2bba84931
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-compensation-reconciliation
+stem: A failed tour purchase has three independent undo actions. Cancelling a
+  ticket repeatedly fails. Hotel and car cancellations remain possible. What
+  should the recovery worker do?
+options:
+  - id: a
+    text: Release the car and discard the ticket error
+    correct: false
+    explanation: This hides a persistent failure from operators.
+  - id: b
+    text: Log, escalate and continue other reversals
+    correct: true
+    explanation: Independent cleanup can proceed while the persistent exception is
+      escalated.
+  - id: c
+    text: Mark all three reservations cancelled
+    correct: false
+    explanation: Two actions are still pending and one failed.
+  - id: d
+    text: Wait indefinitely before releasing the hotel
+    correct: false
+    explanation: One persistent error would block unrelated recovery.
+evidence:
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: If a compensation fails, log the error and continue executing remaining
+      compensations. In production, alert for manual intervention on persistent
+      compensation failures.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 922fd89bb219734f62fd9159f35229608679f33c2bf8d8582c7345859a2d9323

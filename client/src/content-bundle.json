@@ -41,6 +41,52 @@
     ]
   },
   {
+    "id": "q-051136a29a1f",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-compensation-reconciliation",
+    "stem": "A cancellation handler can receive a booking reference even when the forward call never created a booking. An authoritative lookup confirms no booking exists and none can still complete. Which outcome is appropriate?",
+    "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "For example, a credit card may be charged but the Activity fails before returning success. The compensation must be idempotent and handle cases"
+      },
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "handle cases where the forward Activity never executed (no-op)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Complete the cancellation without a mutation",
+        "correct": true,
+        "explanation": "The absent forward effect makes compensation a no-op."
+      },
+      {
+        "id": "b",
+        "text": "Create the booking and then cancel it",
+        "correct": false,
+        "explanation": "That introduces an unnecessary external effect."
+      },
+      {
+        "id": "c",
+        "text": "Retry cancellation until a booking appears",
+        "correct": false,
+        "explanation": "The premise rules out a pending creation."
+      },
+      {
+        "id": "d",
+        "text": "Refund a booking fee automatically",
+        "correct": false,
+        "explanation": "No charge was established."
+      }
+    ]
+  },
+  {
     "id": "q-057678883a53",
     "course_id": "ai-native-system-design",
     "domain": "domain-5",
@@ -78,6 +124,47 @@
         "text": "Start a separate workflow for the new content and leave the earlier one waiting for the old decision",
         "correct": false,
         "explanation": "This strands the first process and splits the audit trail instead of looping the revision back."
+      }
+    ]
+  },
+  {
+    "id": "q-08603d3e9a28",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-dedup-idempotency",
+    "stem": "A team uses a Workflow Run ID plus Activity ID as a payment key. A manual restart creates a new run with the same Activity ID for the same invoice. What should the team expect?",
+    "objectiveTitle": "Making repeated delivery and retried calls safe with idempotency",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "Workflow Run ID and the Activity ID as an idempotency key since this is guaranteed to be consistent across retry attempts but unique"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The key changes even though the invoice is unchanged",
+        "correct": true,
+        "explanation": "A new run changes one component of the key."
+      },
+      {
+        "id": "b",
+        "text": "The same invoice forces the same key",
+        "correct": false,
+        "explanation": "The invoice is not an input to this construction."
+      },
+      {
+        "id": "c",
+        "text": "The Activity ID cancels the run change",
+        "correct": false,
+        "explanation": "Both fields participate in the key."
+      },
+      {
+        "id": "d",
+        "text": "The provider recognizes this as a retry solely from that key",
+        "correct": false,
+        "explanation": "The new composite value does not identify the earlier attempt."
       }
     ]
   },
@@ -549,6 +636,47 @@
         "text": "Wait for Compute to automatically stop the VMs on the due date, since an automatic stop performs the maintenance without affecting the workload's stability",
         "correct": false,
         "explanation": "The guide warns that delayed maintenance performed by an automatic stop may cause VM instability, the opposite of an outcome with no effect on stability."
+      }
+    ]
+  },
+  {
+    "id": "q-1b3eb6d11801",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-step-mechanism-choice",
+    "stem": "An assistant interprets free text to identify a discount category. A signed table fixes the exact percentage for each category. Which design lets interpretation vary while making the percentage reproducible for a fixed category and table version?",
+    "objectiveTitle": "Choosing deterministic code, a model or an agent for each step",
+    "sources": [
+      {
+        "title": "Agents overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
+        "excerpt": "interweave the non-deterministic functionality of AI models with deterministic\n  code, rather than relying on non-deterministic AI models to manage the full\n  execution of a task."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Model classification followed by a table lookup",
+        "correct": true,
+        "explanation": "The variable decision ends where the deterministic mapping starts."
+      },
+      {
+        "id": "b",
+        "text": "Ask the model for both fields and log them",
+        "correct": false,
+        "explanation": "Logging does not enforce the table mapping."
+      },
+      {
+        "id": "c",
+        "text": "Average percentages proposed by three agents",
+        "correct": false,
+        "explanation": "A consensus can still contradict the table."
+      },
+      {
+        "id": "d",
+        "text": "Let the model select a percentage before classifying",
+        "correct": false,
+        "explanation": "This makes the governed output depend on generation."
       }
     ]
   },
@@ -1950,6 +2078,52 @@
     ]
   },
   {
+    "id": "q-4aa5246961c6",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-transactional-outbox",
+    "stem": "A broker is unavailable throughout a local outbox commit. The transaction succeeds. What should the operator expect before connectivity returns?",
+    "objectiveTitle": "Recording a change and its pending event atomically",
+    "sources": [
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "The state and a transaction marker are written atomically in the same state store."
+      },
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A local rollback solely because delivery is delayed",
+        "correct": false,
+        "explanation": "The scenario specifies a successful local commit."
+      },
+      {
+        "id": "b",
+        "text": "A confirmed broker delivery at commit time",
+        "correct": false,
+        "explanation": "The broker is unreachable."
+      },
+      {
+        "id": "c",
+        "text": "Durable state and marker without guaranteed immediate delivery",
+        "correct": true,
+        "explanation": "Local atomicity preserves intent while publishing can retry later."
+      },
+      {
+        "id": "d",
+        "text": "Exactly one consumer execution before recovery",
+        "correct": false,
+        "explanation": "No delivery to a consumer has been established."
+      }
+    ]
+  },
+  {
     "id": "q-4b7e2f918ac3",
     "course_id": "ai-solutions-architect",
     "domain": "domain-1",
@@ -2207,6 +2381,52 @@
         "text": "Create a VM from a standard platform image, connect to it and reinstall the required software, then save a custom boot disk image from that VM's disk.",
         "correct": false,
         "explanation": "This rebuilds the environment from a standard platform image rather than bringing in the team's existing image file, so the original workload's image is not what the plan preserves."
+      }
+    ]
+  },
+  {
+    "id": "q-4ef6896ddd31",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-deterministic-alternative",
+    "stem": "A team replaces a prompt that chooses pipeline order with a fixed sequence of parser, validator and formatter. Which test isolates whether the new controller respects its contract?",
+    "objectiveTitle": "Defending a simpler deterministic design where a model is not needed",
+    "sources": [
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "Use ***SequentialAgent*** when you want execution to occur in a fixed, strict\norder."
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "the execution of a\n***SequentialAgent*** object is not controlled by an AI model, and is\ndeterministic in how it executes its sub-agents."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Check only the formatter's exit code",
+        "correct": false,
+        "explanation": "A final success can conceal an earlier ordering error."
+      },
+      {
+        "id": "b",
+        "text": "Compare every output byte across different inputs",
+        "correct": false,
+        "explanation": "Content equality is unrelated to invocation order."
+      },
+      {
+        "id": "c",
+        "text": "Check that all three steps ran at least once",
+        "correct": false,
+        "explanation": "A set of steps loses their ordering."
+      },
+      {
+        "id": "d",
+        "text": "Record the ordered step names on each successful run",
+        "correct": true,
+        "explanation": "The sequence is the controller's directly observable guarantee."
       }
     ]
   },
@@ -2518,6 +2738,57 @@
     ]
   },
   {
+    "id": "q-5e5fb7f61c8a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-lost-ack-trace",
+    "stem": "A label printer accepts a job and a worker dies before reporting success. Two executions of the Activity appear in the logs. What evidence best distinguishes a harmless retry from a duplicate shipment label?",
+    "objectiveTitle": "Classifying writes whose outcome is unknown after a lost acknowledgement",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "The Activity function completes successfully, but the Worker crashes just before it notifies the Temporal Service. In this case, the Event History won’t reflect"
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "the Activity will be retried. If the Activity is not idempotent, this could have negative consequences"
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "If so, the duplicate request is ignored and does not result in another charge."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The presence of a second Activity attempt",
+        "correct": false,
+        "explanation": "A repeated attempt may have been deduplicated."
+      },
+      {
+        "id": "b",
+        "text": "The number of worker restarts",
+        "correct": false,
+        "explanation": "Restarts do not count committed labels."
+      },
+      {
+        "id": "c",
+        "text": "The final Activity duration",
+        "correct": false,
+        "explanation": "Latency does not identify committed effects."
+      },
+      {
+        "id": "d",
+        "text": "Committed label IDs for this job",
+        "correct": true,
+        "explanation": "The external service can suppress a duplicate even when code ran twice."
+      }
+    ]
+  },
+  {
     "id": "q-5e8a2c91f06d",
     "course_id": "agentic-ai-builder",
     "domain": "domain-2",
@@ -2724,6 +2995,57 @@
         "text": "One project per environment, such as staging and production, with both clients inside each one",
         "correct": false,
         "explanation": "That separates deployment stages but leaves both clients' resources in the same isolated environment."
+      }
+    ]
+  },
+  {
+    "id": "q-666346969416",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-deterministic-alternative",
+    "stem": "A transcription service must redact names before summarization. Both steps use probabilistic models. Which property can a SequentialAgent guarantee for a successful run?",
+    "objectiveTitle": "Defending a simpler deterministic design where a model is not needed",
+    "sources": [
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "Use ***SequentialAgent*** when you want execution to occur in a fixed, strict\norder."
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "the execution of a\n***SequentialAgent*** object is not controlled by an AI model, and is\ndeterministic in how it executes its sub-agents."
+      },
+      {
+        "title": "Sequential agents",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md",
+        "excerpt": "The sub-agents specified in the\nsequential execution set may or may not utilize AI models"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The same names disappear on every run",
+        "correct": false,
+        "explanation": "The redactor itself is probabilistic."
+      },
+      {
+        "id": "b",
+        "text": "The two models run concurrently",
+        "correct": false,
+        "explanation": "The selected controller runs the steps in sequence."
+      },
+      {
+        "id": "c",
+        "text": "Redaction runs before summarization",
+        "correct": true,
+        "explanation": "The controller fixes invocation order even when individual outputs vary."
+      },
+      {
+        "id": "d",
+        "text": "The summary contains no sensitive detail",
+        "correct": false,
+        "explanation": "Order alone cannot certify the redactor's output."
       }
     ]
   },
@@ -3879,6 +4201,47 @@
     ]
   },
   {
+    "id": "q-91407de61461",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-failure-ownership-boundary",
+    "stem": "A Temporal Activity implementation can identify a permanently unsupported file format. Three workflows supply different retry policies. Where should the universal no-retry decision originate?",
+    "objectiveTitle": "Assigning ownership of retries and errors across a system boundary",
+    "sources": [
+      {
+        "title": "Retry Policies",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx",
+        "excerpt": "would be able to make decisions about their\nRetry Policy, but only the implementer can decide whether an error should never be retryable"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "In the caller with the largest retry allowance",
+        "correct": false,
+        "explanation": "A larger budget cannot make a format valid."
+      },
+      {
+        "id": "b",
+        "text": "In the workflow with the shortest timeout",
+        "correct": false,
+        "explanation": "A latency limit does not define format support."
+      },
+      {
+        "id": "c",
+        "text": "In whichever workflow first receives the file",
+        "correct": false,
+        "explanation": "One caller cannot set semantics for other callers."
+      },
+      {
+        "id": "d",
+        "text": "In the implementation that recognizes the format error",
+        "correct": true,
+        "explanation": "Only the implementer knows this failure is terminal for every caller."
+      }
+    ]
+  },
+  {
     "id": "q-97c4f1a3e8b5",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-1",
@@ -4263,6 +4626,47 @@
     ]
   },
   {
+    "id": "q-9df55ca89da4",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-transactional-outbox",
+    "stem": "A service claims its Dapr outbox prevents a committed state update from losing its publication marker. Which fault-injection result would directly contradict that claim before any cleanup runs?",
+    "objectiveTitle": "Recording a change and its pending event atomically",
+    "sources": [
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "The state and a transaction marker are written atomically in the same state store."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Both writes are absent after rollback",
+        "correct": false,
+        "explanation": "Neither write surviving is consistent with atomicity."
+      },
+      {
+        "id": "b",
+        "text": "Both writes persist after commit",
+        "correct": false,
+        "explanation": "The pair is the expected successful outcome."
+      },
+      {
+        "id": "c",
+        "text": "The new state persists but its marker is absent",
+        "correct": true,
+        "explanation": "Atomic persistence rules out this split result."
+      },
+      {
+        "id": "d",
+        "text": "The broker is offline while both writes persist",
+        "correct": false,
+        "explanation": "Broker availability is separate from local atomicity."
+      }
+    ]
+  },
+  {
     "id": "q-9e2d6a4c8f15",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -4341,6 +4745,52 @@
         "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
         "correct": false,
         "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
+      }
+    ]
+  },
+  {
+    "id": "q-9e701daf247e",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-lost-ack-trace",
+    "stem": "A dashboard counts completed Temporal Activities from history. A fulfillment provider counts accepted orders. After a worker crash the provider count is higher. Which sequence explains the discrepancy without assuming a provider error?",
+    "objectiveTitle": "Classifying writes whose outcome is unknown after a lost acknowledgement",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "The Activity function completes successfully, but the Worker crashes just before it notifies the Temporal Service. In this case, the Event History won’t reflect"
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "the Activity will be retried. If the Activity is not idempotent, this could have negative consequences"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Completion is recorded and the provider rejects the order",
+        "correct": false,
+        "explanation": "This would tend to increase the history count instead."
+      },
+      {
+        "id": "b",
+        "text": "Both systems record completion before the crash",
+        "correct": false,
+        "explanation": "That adds one record to each count."
+      },
+      {
+        "id": "c",
+        "text": "Acceptance, crash, missing completion",
+        "correct": true,
+        "explanation": "History can lack a completion even after the external operation succeeds."
+      },
+      {
+        "id": "d",
+        "text": "Worker crashes before sending anything to the provider",
+        "correct": false,
+        "explanation": "That attempt cannot increase the provider count."
       }
     ]
   },
@@ -4667,6 +5117,52 @@
     ]
   },
   {
+    "id": "q-a4e7d155a3c9",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-dedup-idempotency",
+    "stem": "Two workers submit the same debit token to separate replicas of a payment service. Each replica currently remembers only its own requests. Which test exposes the gap in duplicate suppression?",
+    "objectiveTitle": "Making repeated delivery and retried calls safe with idempotency",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "These are enforced by the service you are calling from your Activity, not by the Activity itself."
+      },
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "If so, the duplicate request is ignored and does not result in another charge."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Verify each replica rejects its own local duplicate",
+        "correct": false,
+        "explanation": "This misses the cross-replica case."
+      },
+      {
+        "id": "b",
+        "text": "Split one token across replicas and count debits",
+        "correct": true,
+        "explanation": "A single logical debit must remain singular across the service boundary."
+      },
+      {
+        "id": "c",
+        "text": "Count how often each worker starts",
+        "correct": false,
+        "explanation": "Worker activity does not measure external debits."
+      },
+      {
+        "id": "d",
+        "text": "Send different tokens and compare response times",
+        "correct": false,
+        "explanation": "Different tokens do not exercise replay of one request."
+      }
+    ]
+  },
+  {
     "id": "q-a51f8c3e07d2",
     "course_id": "agentic-ai-builder",
     "domain": "domain-4",
@@ -4914,6 +5410,47 @@
         "text": "`model`",
         "correct": false,
         "explanation": "`model` selects which embedding model to call; requesting a vector size is a separate, dedicated parameter."
+      }
+    ]
+  },
+  {
+    "id": "q-aa11c5b4381a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-transactional-outbox",
+    "stem": "An outbox publishes a stock event, then cleanup fails and the event arrives again. A projection adds one unit per delivery. What change protects the total?",
+    "objectiveTitle": "Recording a change and its pending event atomically",
+    "sources": [
+      {
+        "title": "Enable the transactional outbox pattern",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
+        "excerpt": "If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Apply each event identity at most once in the projection",
+        "correct": true,
+        "explanation": "At-least-once delivery permits repeats of one logical event."
+      },
+      {
+        "id": "b",
+        "text": "Ignore all events after the first for each product",
+        "correct": false,
+        "explanation": "This would discard distinct legitimate events."
+      },
+      {
+        "id": "c",
+        "text": "Treat the second arrival as a new sale",
+        "correct": false,
+        "explanation": "Transport retries do not create business events."
+      },
+      {
+        "id": "d",
+        "text": "Count every delivery after cleanup retries",
+        "correct": false,
+        "explanation": "A repeated delivery would still inflate stock."
       }
     ]
   },
@@ -5175,6 +5712,47 @@
         "text": "DNS records and a TLS certificate before the tunnel can be created",
         "correct": false,
         "explanation": "Wrong. The documentation lists not needing to configure DNS and TLS certificates as a benefit of tunnels, not something left for the user to do."
+      }
+    ]
+  },
+  {
+    "id": "q-b2f2bba84931",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-compensation-reconciliation",
+    "stem": "A failed tour purchase has three independent undo actions. Cancelling a ticket repeatedly fails. Hotel and car cancellations remain possible. What should the recovery worker do?",
+    "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "If a compensation fails, log the error and continue executing remaining compensations. In production, alert for manual intervention on persistent compensation failures."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Release the car and discard the ticket error",
+        "correct": false,
+        "explanation": "This hides a persistent failure from operators."
+      },
+      {
+        "id": "b",
+        "text": "Log, escalate and continue other reversals",
+        "correct": true,
+        "explanation": "Independent cleanup can proceed while the persistent exception is escalated."
+      },
+      {
+        "id": "c",
+        "text": "Mark all three reservations cancelled",
+        "correct": false,
+        "explanation": "Two actions are still pending and one failed."
+      },
+      {
+        "id": "d",
+        "text": "Wait indefinitely before releasing the hotel",
+        "correct": false,
+        "explanation": "One persistent error would block unrelated recovery."
       }
     ]
   },
@@ -5614,6 +6192,47 @@
     ]
   },
   {
+    "id": "q-be1c43bc57df",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-dedup-idempotency",
+    "stem": "One workflow run invokes two independent Activities, A and B. Each can retry. Which token schedule follows the documented run-plus-activity construction?",
+    "objectiveTitle": "Making repeated delivery and retried calls safe with idempotency",
+    "sources": [
+      {
+        "title": "Activity Definition",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx",
+        "excerpt": "Workflow Run ID and the Activity ID as an idempotency key since this is guaranteed to be consistent across retry attempts but unique"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Use the attempt number alone",
+        "correct": false,
+        "explanation": "Attempt numbers can coincide across Activities and change on retry."
+      },
+      {
+        "id": "b",
+        "text": "A reuses its key, B has its own",
+        "correct": true,
+        "explanation": "A retry preserves both components and B changes the Activity ID."
+      },
+      {
+        "id": "c",
+        "text": "Each attempt receives a new UUID",
+        "correct": false,
+        "explanation": "Retries would no longer match their earlier attempt."
+      },
+      {
+        "id": "d",
+        "text": "All calls share the run ID alone",
+        "correct": false,
+        "explanation": "That collapses distinct Activities in one run."
+      }
+    ]
+  },
+  {
     "id": "q-be85d1a3c895",
     "course_id": "agentic-web-search",
     "domain": "domain-3",
@@ -5774,6 +6393,47 @@
         "text": "It authorizes the new call once the agent rewrites the reply to carry the new request's id",
         "correct": false,
         "explanation": "Rewriting the id fabricates an approval for a payee the human never confirmed."
+      }
+    ]
+  },
+  {
+    "id": "q-c25a8a8af451",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-1",
+    "objective": "domain-1/ands-failure-ownership-boundary",
+    "stem": "A shared Activity reports a transient fault. The implementer explicitly permits retries. An interactive client tolerates one retry and a batch job tolerates six. How can both use the same implementation?",
+    "objectiveTitle": "Assigning ownership of retries and errors across a system boundary",
+    "sources": [
+      {
+        "title": "Retry Policies",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx",
+        "excerpt": "would be able to make decisions about their\nRetry Policy, but only the implementer can decide whether an error should never be retryable"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Mark the fault permanently nonretryable",
+        "correct": false,
+        "explanation": "This prevents the retries both clients permit."
+      },
+      {
+        "id": "b",
+        "text": "Force six retries inside the shared operation",
+        "correct": false,
+        "explanation": "The interactive client loses its tighter bound."
+      },
+      {
+        "id": "c",
+        "text": "Force one retry inside the shared operation",
+        "correct": false,
+        "explanation": "The batch job loses its larger budget."
+      },
+      {
+        "id": "d",
+        "text": "Let each caller supply its own retry policy",
+        "correct": true,
+        "explanation": "Both callers can set different budgets within the implementation's retryability boundary."
       }
     ]
   },
@@ -11330,6 +11990,52 @@
         "text": "Retry shortly, or omit `max_age_hours` to be served from cache",
         "correct": true,
         "explanation": "Correct. The documentation states this exact remedy for a 434 Flex tier capacity response."
+      }
+    ]
+  },
+  {
+    "id": "q-fe3f4c9e943e",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-2",
+    "objective": "domain-2/ands-compensation-reconciliation",
+    "stem": "A checkout saga has reserved a seat but has not confirmed payment. Another process can read the seat record. What assumption should its designer avoid?",
+    "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
+    "sources": [
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "It is not a good fit for operations that require strong ACID consistency, single-service transactions that can use a local database transaction"
+      },
+      {
+        "title": "Saga Pattern",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
+        "excerpt": "only eventual consistency is provided — intermediate states are visible to other processes."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Every visible reservation represents a paid booking",
+        "correct": true,
+        "explanation": "Eventual consistency allows another process to observe intermediate states."
+      },
+      {
+        "id": "b",
+        "text": "A reservation can precede final confirmation",
+        "correct": false,
+        "explanation": "The two steps are explicitly separate."
+      },
+      {
+        "id": "c",
+        "text": "The reader may need to distinguish pending from confirmed",
+        "correct": false,
+        "explanation": "The distinction is useful precisely because intermediate states are visible."
+      },
+      {
+        "id": "d",
+        "text": "Payment may still be pending",
+        "correct": false,
+        "explanation": "This is a possible intermediate state."
       }
     ]
   },
