@@ -4,9 +4,9 @@ course_id: ai-native-system-design
 status: published
 domain: domain-3
 objective: domain-3/ands-load-shedding
-stem: A proxy must shed expensive inference traffic after reading headers but
-  before instantiating per-request filters. Where should a trace of a shed
-  request end?
+stem: An overloaded Envoy proxy uses stop_accepting_requests to refuse expensive
+  inference calls. At what stage does Envoy make the shedding decision for a new
+  HTTP request?
 options:
   - id: a
     text: After the last request filter runs
@@ -32,14 +32,13 @@ evidence:
       \      request's filter chain."
   - source_id: src-en-overload-config
     source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
-    excerpt: 'by cheaply refusing some of them. Scaling out is the real fix, but
-      this keeps a fleet out of
-
-      cascading failure'
+    excerpt: >-
+      ``envoy.overload_actions.stop_accepting_requests``
+          - Refuses new HTTP requests, in proportion to its state, with a ``503``
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T15:38:17Z
-  content_sha256: 39ce2a9fbc3697b8004855f3afa17ec801f59397a3ecb08481d3bbfa70cdaa47
+  at: 2027-01-01T16:11:42Z
+  content_sha256: 22e7290d26989f97d9729263de848085e6f5ef9ea528b361fb7a47394171a823

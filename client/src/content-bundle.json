@@ -506,7 +506,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-3",
     "objective": "domain-3/ands-queue-sizing-backpressure",
-    "stem": "An Envoy pool allows 40 pending requests. Thirty-six calls are waiting for a connection and 12 more are already executing. No call finishes. How many additional waiting requests fit under that limit alone?",
+    "stem": "An Envoy cluster has a limit of 40 pending requests. Thirty-six calls are waiting for a ready connection under that same limit and 12 more are already executing. No call finishes. How many additional waiting requests fit under that limit alone?",
     "objectiveTitle": "Bounding queues and applying backpressure",
     "sources": [
       {
@@ -3913,7 +3913,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-3",
     "objective": "domain-3/ands-load-shedding",
-    "stem": "A proxy must shed expensive inference traffic after reading headers but before instantiating per-request filters. Where should a trace of a shed request end?",
+    "stem": "An overloaded Envoy proxy uses stop_accepting_requests to refuse expensive inference calls. At what stage does Envoy make the shedding decision for a new HTTP request?",
     "objectiveTitle": "Shedding load to protect the work that matters",
     "sources": [
       {
@@ -3924,7 +3924,7 @@
       {
         "title": "Overload manager configuration",
         "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst",
-        "excerpt": "by cheaply refusing some of them. Scaling out is the real fix, but this keeps a fleet out of\ncascading failure"
+        "excerpt": "``envoy.overload_actions.stop_accepting_requests``\n    - Refuses new HTTP requests, in proportion to its state, with a ``503``"
       }
     ],
     "options": [
