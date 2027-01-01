@@ -62,6 +62,8 @@ test("a record without the reviewed license bytes is reported", () => {
   assert.deepEqual(missingLicenses({ url: envoy, license: reviewed.slice(0, 1) }), ["NOTICE"]);
   const swapped = [reviewed[0], { name: "NOTICE", sha256: reviewed[0].sha256 }];
   assert.deepEqual(missingLicenses({ url: envoy, license: swapped }), ["NOTICE"]);
+  const doubled = [...reviewed, swapped[1]];
+  assert.deepEqual(missingLicenses({ url: envoy, license: doubled }), ["NOTICE"]);
 });
 
 test("capture refuses a license that is unreadable or not the reviewed one", async () => {

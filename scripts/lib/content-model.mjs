@@ -204,14 +204,17 @@ export function licenseFilesFor(value) {
 }
 
 /**
- * Names of required license files a source record does not carry with the
- * reviewed hash. A record naming NOTICE but pointing at other bytes has not
- * retained the NOTICE.
+ * Names of required license files a source record does not carry exactly once
+ * with the reviewed hash. A record naming NOTICE but pointing at other bytes
+ * has not retained the NOTICE, and a second entry of the same name makes the
+ * list ambiguous.
  */
 export function missingLicenses(source) {
-  const held = new Set((source.license ?? []).map((l) => `${l.name} ${l.sha256}`));
   return (licenseFilesFor(source.url) ?? [])
-    .filter((f) => !held.has(`${f.name} ${f.sha256}`))
+    .filter((f) => {
+      const named = (source.license ?? []).filter((l) => l.name === f.name);
+      return named.length !== 1 || named[0].sha256 !== f.sha256;
+    })
     .map((f) => f.name);
 }
 

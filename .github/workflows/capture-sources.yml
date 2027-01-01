@@ -242,14 +242,16 @@ jobs:
                 const record = parse(readFileSync(`content/sources/${id}.yaml`, "utf8"));
                 const text = await storeFromEnv().get(record.snapshot.key);
                 if (text === null) throw new Error(`snapshot ${record.snapshot.key} absent right after capture`);
-                // A copy of a licensed page travels with its license, so read
-                // every file first and write nothing unless all of them exist.
-                const files = [[`captured/${id}.md`, text]];
+                // A copy of a licensed page travels with its license: read every
+                // file first, and write the page last, so a failed read or write
+                // can never leave a page without all of its license files.
+                const files = [];
                 for (const notice of record.license ?? []) {
                   const body = await storeFromEnv().get(notice.sha256);
                   if (body === null) throw new Error(`${notice.name} of ${id} is absent from the store`);
                   files.push([`captured/${id}.${notice.name}`, body]);
                 }
+                files.push([`captured/${id}.md`, text]);
                 for (const [path, body] of files) writeFileSync(path, body, "utf8");
               ' "$id" || echo "::warning::could not stage authoring copy for $id"
             else
