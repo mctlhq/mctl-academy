@@ -5,6 +5,7 @@ title: Best Practices
 retrieved_at: 2026-10-30T14:51:16Z
 sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
 objectives:
+  - domain-6/ands-tail-latency-quality
   - domain-4/billing-and-consumption
   - domain-4/capacity-and-scaling
   - domain-4/observability
@@ -16,5 +17,7 @@ versions:
   - b4f09c4433e8b3690ddf0024c6c37ed5a64e65766301a0e17fccd09f5e0a5982
   - c3f9513afb2bcd83438d76aa129f8eb955c696bf1893dbffc9dbee95e10b2a43
 coverage:
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-tail-latency-quality
   - course_id: ai-infrastructure-engineer
     objective: domain-3/ie-inference-slo-tuning

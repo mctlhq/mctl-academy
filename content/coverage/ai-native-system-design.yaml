@@ -12,6 +12,8 @@ objectives:
     volatile: false
     note: "Test the design decision the cited page supports, not a product figure or flag."
     sources:
+      - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/sequential-agents.md
+        existing: src-adk-sequential
       - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md
       - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md
       - url: https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/workflow-agents/index.md
@@ -37,6 +39,8 @@ objectives:
     volatile: false
     note: "Test the design decision the cited page supports, not a product figure or flag."
     sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx
+        existing: src-tm-saga-pattern
       - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/activities/activity-definition.mdx
       - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/detecting-activity-failures.mdx
   - id: domain-2/ands-transactional-outbox
@@ -144,6 +148,8 @@ objectives:
     volatile: false
     note: "Test the design decision the cited page supports, not a product figure or flag."
     sources:
+      - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx
+        existing: src-tm-document-approvals
       - url: https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx
       - url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/workflow/workflow-patterns.md
   - id: domain-5/ands-approval-expiry-on-change
@@ -169,6 +175,8 @@ objectives:
     volatile: true
     note: "Test the design decision the cited page supports, not a product figure or flag."
     sources:
+      - url: https://docs.tavily.com/documentation/best-practices/best-practices-search.md
+        existing: src-tv-bp-search
       - url: https://docs.tavily.com/documentation/api-credits.md
         existing: src-tv-api-credits
   - id: domain-6/ands-tail-latency-quality

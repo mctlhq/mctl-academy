@@ -5,6 +5,7 @@ title: Tavily Extract API reference
 retrieved_at: 2026-11-14T13:03:51Z
 sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
 objectives:
+  - domain-4/ands-retrieval-provenance
   - domain-2/response-fields
   - domain-2/extraction-recovery
 snapshot:
@@ -13,3 +14,6 @@ snapshot:
 status: current
 versions:
   - 200fb5074a7131a24105c09eeb756c1e6deee7db35cc640244c9ecf36d4c06db
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-4/ands-retrieval-provenance

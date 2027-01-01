@@ -55,8 +55,12 @@ function continueToApp() {
     </template>
     <template v-else>
       <p>An app asked to read your progress in mctl Academy. Sign in to review the request.</p>
+      <!-- Above GitHub and open: a directory reviewer typed the demo login into GitHub's form. -->
+      <template v-if="reviewerLogin">
+        <ReviewerSignIn @signed-in="continueToApp" />
+        <h2>Learner sign-in</h2>
+      </template>
       <OAuthSignIn callback-url="/" :oauth-query="raw" />
-      <ReviewerSignIn v-if="reviewerLogin" @signed-in="continueToApp" />
     </template>
   </section>
 </template>

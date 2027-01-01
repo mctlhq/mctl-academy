@@ -5,9 +5,13 @@ title: Tavily Credits and Pricing
 retrieved_at: 2026-10-31T01:11:30Z
 sha256: 5389452e88381c1d50fcb222a24982ec4946a352dadddb03b2309b6ce55426ff
 objectives:
+  - domain-6/ands-cost-per-successful-task
   - domain-4/credit-monitoring
   - domain-4/budget-and-forecasting
 snapshot:
   bucket: academy-source-snapshots
   key: 5389452e88381c1d50fcb222a24982ec4946a352dadddb03b2309b6ce55426ff
 status: current
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-cost-per-successful-task

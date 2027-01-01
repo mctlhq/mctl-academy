@@ -2481,44 +2481,44 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
     "objective": "domain-2/ands-transactional-outbox",
-    "stem": "A broker is unavailable throughout a local outbox commit. The transaction succeeds. What should the operator expect before connectivity returns?",
+    "stem": "A service uses Dapr's transactional outbox. The intent message reaches the internal outbox topic, but the state transaction then fails to commit. What should reach external subscribers?",
     "objectiveTitle": "Recording a change and its pending event atomically",
     "sources": [
       {
         "title": "Enable the transactional outbox pattern",
         "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
-        "excerpt": "The state and a transaction marker are written atomically in the same state store."
+        "excerpt": "The subscriber verifies the transaction marker in the state store."
       },
       {
         "title": "Enable the transactional outbox pattern",
         "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md",
-        "excerpt": "If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery."
+        "excerpt": "This check confirms that the database commit was successful before publishing externally."
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "A local rollback solely because delivery is delayed",
+        "text": "The business event, because the recorded intent is enough to publish it",
         "correct": false,
-        "explanation": "The scenario specifies a successful local commit."
+        "explanation": "An intent only says a change was meant to happen; publishing on it would announce a change that never committed."
       },
       {
         "id": "b",
-        "text": "A confirmed broker delivery at commit time",
-        "correct": false,
-        "explanation": "The broker is unreachable."
+        "text": "No business event, because no transaction marker confirms a commit",
+        "correct": true,
+        "explanation": "The subscriber looks for the marker in the state store and publishes externally only after it confirms the commit."
       },
       {
         "id": "c",
-        "text": "Durable state and marker without guaranteed immediate delivery",
-        "correct": true,
-        "explanation": "Local atomicity preserves intent while publishing can retry later."
+        "text": "The business event now, with a correction event after the failure is seen",
+        "correct": false,
+        "explanation": "Subscribers would act on a change that does not exist; the check comes before external publication."
       },
       {
         "id": "d",
-        "text": "Exactly one consumer execution before recovery",
+        "text": "The previous state value, sent as an update to keep subscribers in step",
         "correct": false,
-        "explanation": "No delivery to a consumer has been established."
+        "explanation": "Nothing changed, so there is no update to announce."
       }
     ]
   },
@@ -4865,39 +4865,39 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-1",
     "objective": "domain-1/ands-failure-ownership-boundary",
-    "stem": "A Temporal Activity implementation can identify a permanently unsupported file format. Three workflows supply different retry policies. Where should the universal no-retry decision originate?",
+    "stem": "A shared Temporal Activity raises an ordinary retryable error of type RecordLocked. A nightly job can wait it out. One interactive screen must fail at once on that error but keep retrying other faults. Where should the change go?",
     "objectiveTitle": "Assigning ownership of retries and errors across a system boundary",
     "sources": [
       {
         "title": "Retry Policies",
         "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/retry-policies.mdx",
-        "excerpt": "would be able to make decisions about their\nRetry Policy, but only the implementer can decide whether an error should never be retryable"
+        "excerpt": "you can always mark that error type as non-retryable in your Activity's Retry Policy"
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "In the caller with the largest retry allowance",
+        "text": "In the shared Activity, by raising RecordLocked as non-retryable",
         "correct": false,
-        "explanation": "A larger budget cannot make a format valid."
+        "explanation": "That overrides every caller, including the nightly job that can wait for the lock."
       },
       {
         "id": "b",
-        "text": "In the workflow with the shortest timeout",
+        "text": "In that screen's retry policy, by limiting it to a single attempt",
         "correct": false,
-        "explanation": "A latency limit does not define format support."
+        "explanation": "This also stops retries of the other faults the screen still wants retried."
       },
       {
         "id": "c",
-        "text": "In whichever workflow first receives the file",
-        "correct": false,
-        "explanation": "One caller cannot set semantics for other callers."
+        "text": "In that screen's retry policy, by listing RecordLocked as non-retryable",
+        "correct": true,
+        "explanation": "A caller can exclude one error type in its own retry policy when the implementation left it retryable."
       },
       {
         "id": "d",
-        "text": "In the implementation that recognizes the format error",
-        "correct": true,
-        "explanation": "Only the implementer knows this failure is terminal for every caller."
+        "text": "In the shared Activity, by returning an empty result on RecordLocked",
+        "correct": false,
+        "explanation": "This hides the failure from all callers and reports success for work that did not happen."
       }
     ]
   },
@@ -6467,39 +6467,39 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
     "objective": "domain-2/ands-compensation-reconciliation",
-    "stem": "A failed tour purchase has three independent undo actions. Cancelling a ticket repeatedly fails. Hotel and car cancellations remain possible. What should the recovery worker do?",
+    "stem": "A TypeScript Temporal Workflow runs saga compensations when a step fails. When a user cancels the Workflow instead, the compensation Activities are cancelled too and the bookings remain. What should change?",
     "objectiveTitle": "Compensating or reconciling a partly completed multi-step change",
     "sources": [
       {
         "title": "Saga Pattern",
         "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/design-patterns/saga-pattern.mdx",
-        "excerpt": "If a compensation fails, log the error and continue executing remaining compensations. In production, alert for manual intervention on persistent compensation failures."
+        "excerpt": "TypeScript adds each compensation to the front of an array with `unshift()` and runs the array inside `CancellationScope.nonCancellable`."
       }
     ],
     "options": [
       {
         "id": "a",
-        "text": "Release the car and discard the ticket error",
-        "correct": false,
-        "explanation": "This hides a persistent failure from operators."
+        "text": "Run the compensations inside a non-cancellable scope",
+        "correct": true,
+        "explanation": "The cancellation then no longer reaches the cleanup work, so the reversals can finish."
       },
       {
         "id": "b",
-        "text": "Log, escalate and continue other reversals",
-        "correct": true,
-        "explanation": "Independent cleanup can proceed while the persistent exception is escalated."
+        "text": "Raise the compensation Activities' maximum retry attempts",
+        "correct": false,
+        "explanation": "Retries do not help work that is being cancelled rather than failing."
       },
       {
         "id": "c",
-        "text": "Mark all three reservations cancelled",
+        "text": "Register each compensation only once a cancellation arrives",
         "correct": false,
-        "explanation": "Two actions are still pending and one failed."
+        "explanation": "Registration belongs before each step; late registration can miss work already in flight."
       },
       {
         "id": "d",
-        "text": "Wait indefinitely before releasing the hotel",
+        "text": "Lengthen each compensation Activity's start-to-close timeout",
         "correct": false,
-        "explanation": "One persistent error would block unrelated recovery."
+        "explanation": "The activities are not timing out; the cancellation is reaching them."
       }
     ]
   },
