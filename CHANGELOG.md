@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.198](https://github.com/mctlhq/mctl-academy/compare/0.1.197...0.1.198) (2027-01-01)
+
+
+### Features
+
+* **content:** expand AI-Native System Design from 74 to 90 ([9a76793](https://github.com/mctlhq/mctl-academy/commit/9a76793ca206d8efa71982b22bed451a0a12dc7e))
+* **content:** expand AI-Native System Design from 74 to 90 ([58edc32](https://github.com/mctlhq/mctl-academy/commit/58edc324bda21e1d424e3a12e22b01ef95aba42c))
+
 ## [0.1.197](https://github.com/mctlhq/mctl-academy/compare/0.1.196...0.1.197) (2027-01-01)
 
 
