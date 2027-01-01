@@ -1,0 +1,48 @@
+schema_version: 1
+id: q-cfcb7d1ef150
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-retrieval-provenance
+stem: "A research agent uses a web search API whose result date is the
+  provider's estimate of when a page was published or last updated. Reports must
+  tell readers when each cited claim was originally published. How should the
+  pipeline treat that field?"
+options:
+  - id: a
+    text: "Record it as the original publication date, since a search index stores
+      the first time it saw each page online"
+    correct: false
+    explanation: "The documented meaning includes the last update, so it does not
+      establish when the page first appeared."
+  - id: b
+    text: "Record it as an estimate that may reflect a later update, and confirm
+      first publication separately where needed"
+    correct: true
+    explanation: "Correct. The provider states the date is a best estimate of
+      publication or last update, so it can be later than the original publish
+      date."
+  - id: c
+    text: "Record the time of the agent's own search call instead, since retrieval
+      time is when the claim became public"
+    correct: false
+    explanation: "Retrieval time says when the agent read the page, which is
+      unrelated to when the claim was published."
+  - id: d
+    text: "Record it as the original publication date, but only for results ranked
+      highest for relevance to the query"
+    correct: false
+    explanation: "Relevance ranking measures fit to the query and does not change
+      what the date field means."
+evidence:
+  - source_id: src-tv-api-search
+    source_sha256: 2541b8dc55c062fdb57aacb6c0d1f5da53750234d3572c12c2b872e3547e97dd
+    excerpt: "The date is Tavily's best estimate of when the source was published or
+      last updated, so it can be later than the original publish date."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 18f4ac0ffd02f86faf450d0974210efb985a77b402275d27ef65c255cf1af221

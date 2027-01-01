@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-0ab17581e4ba
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-tail-latency-quality
+stem: "A dedicated inference endpoint misses its latency target even when a
+  replica serves one request at a time. Quality evaluations pass with the
+  current model. The proposal is to raise the maximum replica count. What should
+  you try instead?"
+options:
+  - id: a
+    text: "Raise the maximum replica count much further, so that every request has
+      more hardware behind it"
+    correct: false
+    explanation: "A request runs on one replica, so extra replicas do not speed up a
+      request that is already alone."
+  - id: b
+    text: "Give each replica more or faster GPU capacity, then recheck latency and
+      quality under load"
+    correct: true
+    explanation: "Correct. More replicas serve concurrency; slow individual requests
+      from too little GPU need a stronger replica."
+  - id: c
+    text: "Switch to a much smaller model immediately and skip evaluation, since
+      latency is the stated target"
+    correct: false
+    explanation: "Changing the model without evaluation risks trading away the
+      quality that currently passes."
+  - id: d
+    text: "Raise the minimum replica count so that idle capacity absorbs the slow
+      requests as they arrive"
+    correct: false
+    explanation: "Idle replicas address burst capacity and cold starts, not the time
+      one replica takes per request."
+evidence:
+  - source_id: src-recovery-best-practice
+    source_sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
+    excerpt: "More replicas help concurrency, but they do not fix poor per-request
+      latency caused by insufficient GPU resources."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: d55bfcd3ea923c08768fd7ef6a65241dde577974fb4edfd45ff14c2ab0ff5856

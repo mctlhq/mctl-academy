@@ -1,0 +1,53 @@
+schema_version: 1
+id: q-af1dc6e33cb5
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-load-shedding
+stem: "During traffic spikes an edge proxy saturates its CPU. It authenticates
+  each request and runs a costly filter chain before it ever considers rejecting
+  it, so rejected requests cost almost as much as served ones. Where should
+  shedding happen?"
+options:
+  - id: a
+    text: "Refuse excess requests after the filter chain has run, so that the choice
+      of what to drop uses complete information."
+    correct: false
+    explanation: "The expensive work is already spent by then, which is the problem
+      described."
+  - id: b
+    text: "Accept every request and queue the excess in memory until CPU use falls,
+      so that no client receives an error."
+    correct: false
+    explanation: "Queuing defers the work and adds memory pressure without reducing demand."
+  - id: c
+    text: "Leave admission alone and rely on autoscaling, since extra instances make
+      refusing requests unnecessary."
+    correct: false
+    explanation: "Scaling out is the longer-term fix, but it does not protect the
+      saturated instances during the spike."
+  - id: d
+    text: "Refuse excess requests as soon as their headers are read, before the
+      per-request processing chain is set up."
+    correct: true
+    explanation: "A cheap early refusal spends little CPU, leaving capacity for the
+      requests that are accepted."
+evidence:
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: "Envoy does this once it has the request headers, before it creates the
+
+      \      request's filter chain."
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: "by cheaply refusing some of them. Scaling out is the real fix, but
+      this keeps a fleet out of
+
+      cascading failure"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: e99cfd6373d9ae9f3401d1518b42e6225c817bd0b69b64c86e5684c3b170110b

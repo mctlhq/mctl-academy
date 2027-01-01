@@ -1,0 +1,59 @@
+schema_version: 1
+id: q-706a0fbe0b11
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-step-mechanism-choice
+stem: "A code-generation pipeline drafts a patch, reviews it and then refactors
+  it. Each stage needs a model, and the order never varies. Today a coordinating
+  model picks the next stage and now and then skips the review. What should
+  control the order?"
+options:
+  - id: a
+    text: "The coordinating model, given a stricter instruction listing the three
+      stages and asked to confirm the order before it starts."
+    correct: false
+    explanation: "A confirmation from the model does not bind what it does next; the
+      order remains its choice."
+  - id: b
+    text: "A single model call that drafts, reviews and refactors in one response,
+      so that there is no hand-off that could be skipped."
+    correct: false
+    explanation: "Merging the stages hides whether the review happened at all and
+      removes the separate reviewing step."
+  - id: c
+    text: "A fixed sequence defined in code that invokes each model-backed stage in
+      turn and passes the output of one stage to the next."
+    correct: true
+    explanation: "The stages can use models while the control flow stays
+      deterministic, so the review cannot be skipped."
+  - id: d
+    text: "The coordinating model, followed by a second model that reads the trace
+      and reruns the pipeline whenever the review is missing."
+    correct: false
+    explanation: "This spends extra model calls to detect a problem that a fixed
+      order prevents outright."
+evidence:
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: "the execution of a
+
+      ***SequentialAgent*** object is not controlled by an AI model, and is
+
+      deterministic in how it executes its sub-agents."
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: "The sub-agents specified in the
+
+      sequential execution set may or may not utilize AI models"
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: "This ensures the code is written, *then* reviewed, and *finally*
+      refactored, in a strict, dependable order."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:47:51Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 28378e99a4985c2a622927c922e125bb68b312aa4b9365f6f3da00ebf02daa70

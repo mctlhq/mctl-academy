@@ -1,0 +1,61 @@
+schema_version: 1
+id: q-f5a03f9e7380
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-load-shedding
+stem: "A proxy's heap fills under load, and many of its client connections sit
+  idle. Today it does nothing until memory is nearly exhausted, then rejects
+  everything at once. Idle timeouts should stay generous in normal operation.
+  Which degradation plan fits best?"
+options:
+  - id: a
+    text: "Shorten idle timeouts progressively as heap pressure rises, so the proxy
+      scales back before memory runs out."
+    correct: true
+    explanation: "Correct. Idle connections are given less time only as memory gets
+      short, which scales load back early and leaves normal operation
+      unchanged."
+  - id: b
+    text: "Keep the single threshold but lower it, so that everything is rejected
+      well before memory gets close to full."
+    correct: false
+    explanation: "This still fails all at once, and turns real work away while idle
+      connections keep their resources."
+  - id: c
+    text: "At the threshold, reset the requests in progress first, since they are
+      active and idle connections can stay."
+    correct: false
+    explanation: "It discards the work that matters and keeps the connections that
+      do nothing."
+  - id: d
+    text: "Set a very short idle timeout at all times, so that idle connections can
+      never accumulate in the heap."
+    correct: false
+    explanation: "This penalizes clients when memory is plentiful, although the
+      timeout only needs to shrink under pressure."
+evidence:
+  - source_id: src-en-overload-arch
+    source_sha256: 0b53ca94645a2d76c14a789d2d5272274c4605729142ee1cacf743977f808e25
+    excerpt: "It sheds load, or scales it back, before
+
+      Envoy runs out."
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: "``envoy.overload_actions.reduce_timeouts`` shortens timeouts, so that
+      Envoy spends less time waiting
+
+      for clients."
+  - source_id: src-en-overload-config
+    source_sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+    excerpt: "Below 85% heap use, idle connections time out at their
+      ``idle_timeout``. At 95% and above, they time
+
+      out after 2 seconds."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:48:36Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 2f1201a8ac2f4a1eca3b278c1db8c8f6a053252b9f9edb588e6c27b206e03921

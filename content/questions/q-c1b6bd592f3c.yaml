@@ -1,0 +1,48 @@
+schema_version: 1
+id: q-c1b6bd592f3c
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: "An agent using ADK tool confirmation asks a human to approve a payment
+  call. The user then changes the payee, so the agent voids that request and
+  issues a new call needing its own confirmation. A late 'approve' carrying the
+  first request's id arrives. What does it authorize for the new call?"
+options:
+  - id: a
+    text: "It authorizes the new call, because it is the most recent decision the
+      user sent in this session"
+    correct: false
+    explanation: "Arrival order does not change which request was answered; the
+      human reviewed the earlier payee."
+  - id: b
+    text: "Nothing, so the new call keeps waiting for a reply that carries the id
+      from its own request"
+    correct: true
+    explanation: "Correct. A confirmation reply is matched to the call that
+      requested it, so this one does not answer the new request."
+  - id: c
+    text: "It authorizes the new call, since both requests concern the same payment
+      tool in the same session"
+    correct: false
+    explanation: "Matching by tool or session ignores which arguments the human
+      actually reviewed."
+  - id: d
+    text: "It authorizes the new call once the agent rewrites the reply to carry the
+      new request's id"
+    correct: false
+    explanation: "Rewriting the id fabricates an approval for a payee the human
+      never confirmed."
+evidence:
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: "The `id` in the `function_response` should match the
+      `function_call_id` from the `adk_request_confirmation` `FunctionCall`
+      event."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:48:11Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: f037954ce821196593c3d8950484e2dda34ab5f2c4eb79ec1901e10ee73fef91

@@ -1,0 +1,51 @@
+schema_version: 1
+id: q-6504173e3897
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-tenant-isolation
+stem: "You host agents for two client companies on a model platform that
+  organizes resources as an organization containing projects, where API keys,
+  endpoints and datasets live inside a project. Neither client may reach the
+  other's data. Which layout fits?"
+options:
+  - id: a
+    text: "A separate project per client, each with its own keys, datasets and
+      project-level access groups"
+    correct: true
+    explanation: "Correct. A project is described as an isolated environment, and
+      its resources inherit the project's access settings."
+  - id: b
+    text: "One shared project with a distinct API key per client, and dataset names
+      prefixed by client"
+    correct: false
+    explanation: "Keys and datasets in one project share its access settings; a
+      naming prefix is a convention, not a boundary."
+  - id: c
+    text: "One shared project, with the system prompt telling each agent to use only
+      its own client's data"
+    correct: false
+    explanation: "A prompt instruction is not an access control and can be bypassed
+      by model error or injected input."
+  - id: d
+    text: "One project per environment, such as staging and production, with both
+      clients inside each one"
+    correct: false
+    explanation: "That separates deployment stages but leaves both clients'
+      resources in the same isolated environment."
+evidence:
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: "Each **Project** within an organization acts as an isolated
+      environment for related resources and teams."
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: "**Resources**—such as models, endpoints, files, and datasets—exist
+      inside a project and inherit its access settings."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: beab779b6c61ad07b70d3eb3e13993203ba4c9b8d4f3404ef2954affc1a81af7

@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-4c7fbfb5e365
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-retry-budget
+stem: "A team on Dapr adds an explicit retry policy to a pub/sub component that
+  already retries on its own. Under failure, consumers then receive dense bursts
+  of repeated messages. What is the right design conclusion?"
+options:
+  - id: a
+    text: "The new policy silently replaces the built-in retry, so its attempt count
+      should be raised to restore the old behaviour."
+    correct: false
+    explanation: "The built-in behaviour is not overridden, and raising the count
+      makes the bursts worse."
+  - id: b
+    text: "The bursts come from the consumers being slow, so adding more consumer
+      instances removes the need to change retries."
+    correct: false
+    explanation: "More consumers may drain faster, but the stacked retries still
+      multiply deliveries."
+  - id: c
+    text: "The two retry layers combine, so the attempts must be budgeted across
+      both rather than set in the new policy alone."
+    correct: true
+    explanation: "The added policy augments the built-in retry instead of replacing
+      it, so the total is what has to be bounded."
+  - id: d
+    text: "The new policy should retry without any limit, so that the built-in retry
+      is never reached and cannot add attempts."
+    correct: false
+    explanation: "An unlimited outer retry removes the bound altogether and does not
+      disable the inner layer."
+evidence:
+  - source_id: src-dp-retries
+    source_sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+    excerpt: "Explicity applying a Dapr resiliency policy doesn't override these
+      implicit retry policies. Rather, the resiliency policy augments the
+      built-in retry, which can cause"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: b632f841ca57aff9e93149a822da7bd311cfb31aa0cf095a5e1c8efbf3133630

@@ -1,0 +1,46 @@
+schema_version: 1
+id: q-057678883a53
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-approval-expiry-on-change
+stem: "In a document approval workflow, a reviewer rejects a document and the
+  author resubmits revised content. The workflow still holds a pending decision
+  field written during the earlier round. What should resubmission do?"
+options:
+  - id: a
+    text: "Keep the pending decision and apply it to the new content, because the
+      same reviewer is still assigned to it"
+    correct: false
+    explanation: "That decision was made about different content and says nothing
+      about the revision."
+  - id: b
+    text: "Keep the pending decision unless the new content is much longer than the
+      previously reviewed version"
+    correct: false
+    explanation: "Size is not a measure of material change; a short edit can reverse
+      the meaning."
+  - id: c
+    text: "Clear any pending decision and return the document to submitted, so the
+      new content is reviewed afresh"
+    correct: true
+    explanation: "Correct. The referenced design resets the status and clears the
+      pending decision when new content arrives."
+  - id: d
+    text: "Start a separate workflow for the new content and leave the earlier one
+      waiting for the old decision"
+    correct: false
+    explanation: "This strands the first process and splits the audit trail instead
+      of looping the revision back."
+evidence:
+  - source_id: src-tm-document-approvals
+    source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+    excerpt: "self._state.resubmission_count += 1 self._state.status =
+      DocumentStatus.SUBMITTED self._pending_decision = None"
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: e9ab9ac7737590d4f1176a1a6e54145b9a8517db9e13d27db5b68609bd311955
