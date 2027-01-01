@@ -1,0 +1,41 @@
+schema_version: 1
+id: q-051136a29a1f
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-compensation-reconciliation
+stem: A cancellation handler can receive a booking reference even when the
+  forward call never created a booking. An authoritative lookup confirms no
+  booking exists and none can still complete. Which outcome is appropriate?
+options:
+  - id: a
+    text: Complete the cancellation without a mutation
+    correct: true
+    explanation: The absent forward effect makes compensation a no-op.
+  - id: b
+    text: Create the booking and then cancel it
+    correct: false
+    explanation: That introduces an unnecessary external effect.
+  - id: c
+    text: Retry cancellation until a booking appears
+    correct: false
+    explanation: The premise rules out a pending creation.
+  - id: d
+    text: Refund a booking fee automatically
+    correct: false
+    explanation: No charge was established.
+evidence:
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: For example, a credit card may be charged but the Activity fails before
+      returning success. The compensation must be idempotent and handle cases
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: handle cases where the forward Activity never executed (no-op).
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: 5da3b6e63e92c6ca61834ea5138738491c2db31cf8c18748de47f422b3ddfcbc

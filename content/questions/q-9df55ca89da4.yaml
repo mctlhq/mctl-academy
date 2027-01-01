@@ -1,0 +1,38 @@
+schema_version: 1
+id: q-9df55ca89da4
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-transactional-outbox
+stem: A service claims its Dapr outbox prevents a committed state update from
+  losing its publication marker. Which fault-injection result would directly
+  contradict that claim before any cleanup runs?
+options:
+  - id: a
+    text: Both writes are absent after rollback
+    correct: false
+    explanation: Neither write surviving is consistent with atomicity.
+  - id: b
+    text: Both writes persist after commit
+    correct: false
+    explanation: The pair is the expected successful outcome.
+  - id: c
+    text: The new state persists but its marker is absent
+    correct: true
+    explanation: Atomic persistence rules out this split result.
+  - id: d
+    text: The broker is offline while both writes persist
+    correct: false
+    explanation: Broker availability is separate from local atomicity.
+evidence:
+  - source_id: src-dp-outbox
+    source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+    excerpt: The state and a transaction marker are written atomically in the same
+      state store.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: a4841f235db7b680ba85fe25c8150d05f8ea94e91fd9962e5b9ee22129b7eb99

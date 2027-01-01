@@ -1,0 +1,41 @@
+schema_version: 1
+id: q-c25a8a8af451
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-failure-ownership-boundary
+stem: A shared Activity reports a transient fault. The implementer explicitly
+  permits retries. An interactive client tolerates one retry and a batch job
+  tolerates six. How can both use the same implementation?
+options:
+  - id: a
+    text: Mark the fault permanently nonretryable
+    correct: false
+    explanation: This prevents the retries both clients permit.
+  - id: b
+    text: Force six retries inside the shared operation
+    correct: false
+    explanation: The interactive client loses its tighter bound.
+  - id: c
+    text: Force one retry inside the shared operation
+    correct: false
+    explanation: The batch job loses its larger budget.
+  - id: d
+    text: Let each caller supply its own retry policy
+    correct: true
+    explanation: Both callers can set different budgets within the implementation's
+      retryability boundary.
+evidence:
+  - source_id: src-tm-retry-policies
+    source_sha256: 0cb469870304b2e58458ae9feb2baec441fb89f409e482a97f6b3aa24af6ed2d
+    excerpt: 'would be able to make decisions about their
+
+      Retry Policy, but only the implementer can decide whether an error should
+      never be retryable'
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:06Z
+  content_sha256: d1d52c7685d1ac53523bfb03ff2dd1f6056e462fe3d58c43e36e993dda2f9ef1
