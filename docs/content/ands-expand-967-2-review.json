@@ -3,9 +3,9 @@
   "questions": [
     {
       "id": "q-10efe724de5e",
-      "content_sha256": "f058d48a6aff23fda47183d6014dbe49f654c0627e3b5ce9cd52527d8661116b",
+      "content_sha256": "666761a09d2958e5d704d2fb86a021dd912b6de694636ba3bcccfba254857a18",
       "approved": true,
-      "reason": "Envoy counts calls awaiting a connection. The 36 queued calls leave room for four additional waiting requests."
+      "reason": "The cluster pending limit counts requests awaiting a ready connection. The 36 waiting requests leave four slots. Executing requests consume none of those slots."
     },
     {
       "id": "q-149d5f8ad41c",
@@ -51,9 +51,9 @@
     },
     {
       "id": "q-79a246e34b4a",
-      "content_sha256": "39ce2a9fbc3697b8004855f3afa17ec801f59397a3ecb08481d3bbfa70cdaa47",
+      "content_sha256": "22e7290d26989f97d9729263de848085e6f5ef9ea528b361fb7a47394171a823",
       "approved": true,
-      "reason": "Envoy refuses the request once it has headers and before creating its filter chain."
+      "reason": "Envoy applies stop_accepting_requests after receiving HTTP headers and before creating the request filter chain. Connection refusal uses separate actions."
     },
     {
       "id": "q-7ce15753113e",

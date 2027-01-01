@@ -4,9 +4,10 @@ course_id: ai-native-system-design
 status: published
 domain: domain-3
 objective: domain-3/ands-queue-sizing-backpressure
-stem: An Envoy pool allows 40 pending requests. Thirty-six calls are waiting for
-  a connection and 12 more are already executing. No call finishes. How many
-  additional waiting requests fit under that limit alone?
+stem: An Envoy cluster has a limit of 40 pending requests. Thirty-six calls are
+  waiting for a ready connection under that same limit and 12 more are already
+  executing. No call finishes. How many additional waiting requests fit under
+  that limit alone?
 options:
   - id: a
     text: 40 additional waiting requests
@@ -35,5 +36,5 @@ authored:
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T16:06:13Z
-  content_sha256: f058d48a6aff23fda47183d6014dbe49f654c0627e3b5ce9cd52527d8661116b
+  at: 2027-01-01T16:11:42Z
+  content_sha256: 666761a09d2958e5d704d2fb86a021dd912b6de694636ba3bcccfba254857a18
