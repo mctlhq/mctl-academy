@@ -7475,7 +7475,7 @@
     "course_id": "ai-native-system-design",
     "domain": "domain-4",
     "objective": "domain-4/ands-retrieval-provenance",
-    "stem": "A search result shows March 12 while the publisher lists January 3 as the original release. How should a provenance report label the March date?",
+    "stem": "A Tavily Search result lists March 12 in its published_date field while the publisher lists January 3 as the original release. How should a provenance report label the March date?",
     "objectiveTitle": "Keeping the provenance of retrieved context",
     "sources": [
       {
@@ -7487,7 +7487,7 @@
     "options": [
       {
         "id": "a",
-        "text": "An estimated publication or update date from the search provider",
+        "text": "An estimate of publication or update time",
         "correct": true,
         "explanation": "The estimate may refer to an update after original publication."
       },

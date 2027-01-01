@@ -93,9 +93,9 @@
     },
     {
       "id": "q-c8332b3c7855",
-      "content_sha256": "9ab7f0ad0d3f2905743d536ce63ace075dc75c67a0fa315f5a0c9452101890c5",
+      "content_sha256": "752e81decec2de6afe854537f8380a2751e134c549268faa0c25a90e58be9704",
       "approved": true,
-      "reason": "Tavily estimates publication or last update. A later date can reflect an update without establishing a new original release."
+      "reason": "Tavily defines published_date as an estimate of publication or last update. March 12 could reflect an update and does not prove retrieval time, the first publication date or a change to the original release date."
     },
     {
       "id": "q-dcf5509e7cdc",

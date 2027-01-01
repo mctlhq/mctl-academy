@@ -342,9 +342,15 @@ describe("the plan in _meta", () => {
       const result = await handler(catalog, async () => []).run({ courseId: id }, as("u"));
       // A numeric answer such as "0" must not occur as text. Numeric counters may
       // legitimately contain that digit. checkPlans checks their types and the full size.
-      const text = JSON.stringify(result._meta[PLAN_META_KEY], (key, value) => {
+      const plan = result._meta[PLAN_META_KEY];
+      assert.deepEqual(Object.keys(plan), ["steps"], id);
+      assert.ok(Array.isArray(plan.steps), id);
+      const text = JSON.stringify(plan, function (key, value) {
         if (typeof value !== "number") return value;
-        assert.ok(PLAN_COUNTERS.includes(key), `${id}: unexpected number in ${key}`);
+        assert.ok(
+          plan.steps.includes(this) && PLAN_COUNTERS.includes(key),
+          `${id}: unexpected number in ${key}`,
+        );
         return null;
       });
       const forbidden = [
