@@ -518,25 +518,25 @@
     "options": [
       {
         "id": "a",
-        "text": "40",
+        "text": "40 additional waiting requests",
         "correct": false,
         "explanation": "The queue already occupies most slots."
       },
       {
         "id": "b",
-        "text": "28",
+        "text": "28 additional waiting requests",
         "correct": false,
         "explanation": "Subtracting only active calls ignores the queue."
       },
       {
         "id": "c",
-        "text": "0",
+        "text": "0 additional waiting requests",
         "correct": false,
         "explanation": "Counting executing calls as pending conflates two states."
       },
       {
         "id": "d",
-        "text": "4",
+        "text": "4 additional waiting requests",
         "correct": true,
         "explanation": "Only the 36 waiting calls count against the 40 pending slots."
       }
@@ -3856,9 +3856,9 @@
       },
       {
         "id": "d",
-        "text": "An empty result",
+        "text": "A successful query returning an empty array",
         "correct": true,
-        "explanation": "A accepts absence while B requires a sample."
+        "explanation": "A accepts a zero-length array while B requires a sample."
       }
     ]
   },
@@ -4053,25 +4053,25 @@
     "options": [
       {
         "id": "a",
-        "text": "0",
+        "text": "0 days",
         "correct": false,
         "explanation": "A positive minimum does not enter the rejection branch."
       },
       {
         "id": "b",
-        "text": "5",
+        "text": "5 days",
         "correct": true,
         "explanation": "The original request bounds the larger grant."
       },
       {
         "id": "c",
-        "text": "3",
+        "text": "3 days",
         "correct": false,
         "explanation": "The code takes a minimum rather than a difference."
       },
       {
         "id": "d",
-        "text": "8",
+        "text": "8 days",
         "correct": false,
         "explanation": "The handler does not accept the payload unchecked."
       }
@@ -6499,25 +6499,25 @@
     "options": [
       {
         "id": "a",
-        "text": "6",
+        "text": "Reading 6",
         "correct": true,
         "explanation": "The failure breaks the first streak and the next three pass."
       },
       {
         "id": "b",
-        "text": "5",
+        "text": "Reading 5",
         "correct": false,
         "explanation": "Only two successes follow the bad reading by then."
       },
       {
         "id": "c",
-        "text": "4",
+        "text": "Reading 4",
         "correct": false,
         "explanation": "Three successes in total are not a streak."
       },
       {
         "id": "d",
-        "text": "3",
+        "text": "Reading 3",
         "correct": false,
         "explanation": "The third reading is bad."
       }

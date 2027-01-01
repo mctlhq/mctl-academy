@@ -9,19 +9,19 @@ stem: An Envoy pool allows 40 pending requests. Thirty-six calls are waiting for
   additional waiting requests fit under that limit alone?
 options:
   - id: a
-    text: '40'
+    text: 40 additional waiting requests
     correct: false
     explanation: The queue already occupies most slots.
   - id: b
-    text: '28'
+    text: 28 additional waiting requests
     correct: false
     explanation: Subtracting only active calls ignores the queue.
   - id: c
-    text: '0'
+    text: 0 additional waiting requests
     correct: false
     explanation: Counting executing calls as pending conflates two states.
   - id: d
-    text: '4'
+    text: 4 additional waiting requests
     correct: true
     explanation: Only the 36 waiting calls count against the 40 pending slots.
 evidence:
@@ -35,5 +35,5 @@ authored:
   at: '2027-01-01T15:34:19Z'
 reviewed:
   by: agent:codex-reviewer
-  at: 2027-01-01T15:38:17Z
-  content_sha256: ae607898e8b487572b548ded017879906b0020a0fc26cdad8da92b9bec56ca39
+  at: 2027-01-01T16:06:13Z
+  content_sha256: f058d48a6aff23fda47183d6014dbe49f654c0627e3b5ce9cd52527d8661116b

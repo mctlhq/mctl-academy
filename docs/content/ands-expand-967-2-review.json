@@ -3,9 +3,9 @@
   "questions": [
     {
       "id": "q-10efe724de5e",
-      "content_sha256": "ae607898e8b487572b548ded017879906b0020a0fc26cdad8da92b9bec56ca39",
+      "content_sha256": "f058d48a6aff23fda47183d6014dbe49f654c0627e3b5ce9cd52527d8661116b",
       "approved": true,
-      "reason": "Only waiting calls consume pending slots, leaving 40 minus 36 or four."
+      "reason": "Envoy counts calls awaiting a connection. The 36 queued calls leave room for four additional waiting requests."
     },
     {
       "id": "q-149d5f8ad41c",
@@ -45,9 +45,9 @@
     },
     {
       "id": "q-7521b96224dd",
-      "content_sha256": "888a8e4c3d36e8214d3e2fd046ac11ea9b63554fb7977ab130039ba46613eca0",
+      "content_sha256": "86faba06936feaed391dd7eb171ee4d4f1c39d836bc040411019fd3d1f34040f",
       "approved": true,
-      "reason": "The two documented conditions agree for present samples and give opposite outcomes for empty arrays."
+      "reason": "The documented OR accepts an empty array and the AND requires a sample. Both apply the same inclusive comparison to each nonempty example."
     },
     {
       "id": "q-79a246e34b4a",
@@ -57,9 +57,9 @@
     },
     {
       "id": "q-7ce15753113e",
-      "content_sha256": "093fa78c8f7fc064a93051bd275f8f4b80ea89c25267bd88d16d33738ffa1281",
+      "content_sha256": "75ab8a9ba776fd376669b7c72ac4ca73f887e9df8814008225a666efecf6f2f6",
       "approved": true,
-      "reason": "The confirmation handler limits the grant to the requested five days and rejects only zero."
+      "reason": "The handler takes the smaller of eight granted and five requested days. The result is five days, above the rejection threshold of zero."
     },
     {
       "id": "q-8342b93e07f3",
@@ -81,9 +81,9 @@
     },
     {
       "id": "q-b5fddd609f2c",
-      "content_sha256": "a59748c84a8e2cab739b047f2c2fd73e6502d3033cd196a4d4e5ae27b7d2d125",
+      "content_sha256": "fd2050f2f4546838d0021ff8c36cee4f0f0651724ef8da86af3e12c4da22df6d",
       "approved": true,
-      "reason": "Reading three interrupts the streak. Readings four through six form the first three consecutive successes."
+      "reason": "Reading three breaks the streak. Reading six is the first to complete three consecutive successes."
     },
     {
       "id": "q-c1bf13d9739d",
