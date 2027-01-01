@@ -1,0 +1,35 @@
+schema_version: 1
+id: q-a4e7d155a3c9
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-2
+objective: domain-2/ands-dedup-idempotency
+stem: Two workers submit the same debit token to separate replicas of a payment service. Each replica
+  currently remembers only its own requests. Which test exposes the gap in duplicate suppression?
+options:
+- id: a
+  text: Verify each replica rejects its own local duplicate
+  correct: false
+  explanation: This misses the cross-replica case.
+- id: b
+  text: Route matching tokens to different replicas and count committed debits
+  correct: true
+  explanation: A single logical debit must remain singular across the service boundary.
+- id: c
+  text: Count how often each worker starts
+  correct: false
+  explanation: Worker activity does not measure external debits.
+- id: d
+  text: Send different tokens and compare response times
+  correct: false
+  explanation: Different tokens do not exercise replay of one request.
+evidence:
+- source_id: src-tm-activity-definition
+  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+  excerpt: These are enforced by the service you are calling from your Activity, not by the Activity itself.
+- source_id: src-tm-activity-definition
+  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+  excerpt: If so, the duplicate request is ignored and does not result in another charge.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:30:52Z'

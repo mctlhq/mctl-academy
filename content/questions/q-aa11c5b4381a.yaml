@@ -1,0 +1,32 @@
+schema_version: 1
+id: q-aa11c5b4381a
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-2
+objective: domain-2/ands-transactional-outbox
+stem: An outbox publishes a stock event, then cleanup fails and the event arrives again. A projection
+  adds one unit per delivery. What change protects the total?
+options:
+- id: a
+  text: Apply each event identity at most once in the projection
+  correct: true
+  explanation: At-least-once delivery permits repeats of one logical event.
+- id: b
+  text: Ignore all events after the first for each product
+  correct: false
+  explanation: This would discard distinct legitimate events.
+- id: c
+  text: Treat the second arrival as a new sale
+  correct: false
+  explanation: Transport retries do not create business events.
+- id: d
+  text: Count every delivery after cleanup retries
+  correct: false
+  explanation: A repeated delivery would still inflate stock.
+evidence:
+- source_id: src-dp-outbox
+  source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+  excerpt: If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:30:52Z'

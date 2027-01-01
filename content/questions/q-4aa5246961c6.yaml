@@ -1,0 +1,35 @@
+schema_version: 1
+id: q-4aa5246961c6
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-2
+objective: domain-2/ands-transactional-outbox
+stem: A broker is unavailable throughout a local outbox commit. The transaction succeeds. What should
+  the operator expect before connectivity returns?
+options:
+- id: a
+  text: A local rollback solely because delivery is delayed
+  correct: false
+  explanation: The scenario specifies a successful local commit.
+- id: b
+  text: A confirmed broker delivery at commit time
+  correct: false
+  explanation: The broker is unreachable.
+- id: c
+  text: Durable state and marker without guaranteed immediate delivery
+  correct: true
+  explanation: Local atomicity preserves intent while publishing can retry later.
+- id: d
+  text: Exactly one consumer execution before recovery
+  correct: false
+  explanation: No delivery to a consumer has been established.
+evidence:
+- source_id: src-dp-outbox
+  source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+  excerpt: The state and a transaction marker are written atomically in the same state store.
+- source_id: src-dp-outbox
+  source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+  excerpt: If publishing or cleanup fails, Dapr retries, ensuring reliable at-least-once delivery.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:30:52Z'

@@ -1,0 +1,33 @@
+schema_version: 1
+id: q-be1c43bc57df
+course_id: ai-native-system-design
+status: review_ready
+domain: domain-2
+objective: domain-2/ands-dedup-idempotency
+stem: One workflow run invokes two independent Activities, A and B. Each can retry. Which token schedule
+  follows the documented run-plus-activity construction?
+options:
+- id: a
+  text: Use the attempt number alone
+  correct: false
+  explanation: Attempt numbers can coincide across Activities and change on retry.
+- id: b
+  text: A and its retry share a token, while B gets another
+  correct: true
+  explanation: A retry preserves both components and B changes the Activity ID.
+- id: c
+  text: Each attempt receives a new UUID
+  correct: false
+  explanation: Retries would no longer match their earlier attempt.
+- id: d
+  text: All calls share the run ID alone
+  correct: false
+  explanation: That collapses distinct Activities in one run.
+evidence:
+- source_id: src-tm-activity-definition
+  source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+  excerpt: Workflow Run ID and the Activity ID as an idempotency key since this is guaranteed to be consistent
+    across retry attempts but unique
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:30:52Z'
