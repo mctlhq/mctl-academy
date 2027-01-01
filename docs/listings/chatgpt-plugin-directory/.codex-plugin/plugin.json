@@ -1,6 +1,6 @@
 {
   "name": "mctl-academy",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Practice MCTL Academy questions in chat and see what to study next from your saved progress.",
   "author": {
     "name": "MCTL",
@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "MCTL Academy",
     "shortDescription": "Practice and see your progress",
-    "longDescription": "Explore courses, compare exam-domain weights, and see how your own recorded practice is going in MCTL Academy. Open the progress card to see solved questions, open mistakes, and a study plan ordered by what needs attention. Open a practice session card to answer course questions in chat: each answer you choose in the card is recorded in your Academy progress, with the explanation and sources. The connection requires authorization from your Academy account, and the consent page lists recording answers as its own permission. Mock exams stay on the Academy website. MCTL Academy is independent and has no affiliation with any certification vendor.",
+    "longDescription": "Practice course questions in chat and see what to study next. The progress card shows solved questions, open mistakes and a study plan. In the practice card, each answer you choose is recorded in your Academy progress and explained with sources. You need an MCTL Academy account. Mock exams stay on the Academy website. MCTL Academy is independent and not affiliated with any certification vendor.",
     "developerName": "MCTL",
     "category": "Education & Research",
     "capabilities": ["Course catalog", "Course details", "Practice progress", "Practice sessions"],
