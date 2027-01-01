@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.196](https://github.com/mctlhq/mctl-academy/compare/0.1.195...0.1.196) (2027-01-01)
+
+
+### Bug Fixes
+
+* **content:** key the card charge items to the billing threshold ([bf9376e](https://github.com/mctlhq/mctl-academy/commit/bf9376ea5efafcfcb6c9f246285bcc6f5e3e08c8))
+* **content:** key the card charge items to the billing threshold ([6887520](https://github.com/mctlhq/mctl-academy/commit/6887520ee35da1e5e10f55d515d04352dd3aaf52))
+* **content:** quarantine Nebius AI Cloud items before re-capture ([e91a43d](https://github.com/mctlhq/mctl-academy/commit/e91a43dcb392fbec3957a4c40d8761e12baa73a7))
+* **content:** quarantine three billing items before re-capture ([d83dd20](https://github.com/mctlhq/mctl-academy/commit/d83dd20141dc20bdf523d516c05af48bc7698055))
+* **content:** quarantine Token Factory API items before re-capture ([850f1bf](https://github.com/mctlhq/mctl-academy/commit/850f1bff2b463138429903a21ea269d20a2bafbd))
+* **content:** restore Nebius AI Cloud items after source drift ([71eb8b6](https://github.com/mctlhq/mctl-academy/commit/71eb8b609dce63a4b72354ff03502e4f8caaf4ad))
+* **content:** restore Nebius AI Cloud items after source drift ([50d5bd1](https://github.com/mctlhq/mctl-academy/commit/50d5bd1144e1fa9c7aeab5b7b0056397e1154fad))
+* **content:** restore Token Factory API items after source drift ([5075918](https://github.com/mctlhq/mctl-academy/commit/50759186e77ffd6d10900d247967460a1f0ac318))
+* **content:** restore Token Factory API items after source drift ([b54f665](https://github.com/mctlhq/mctl-academy/commit/b54f66579ac9a677113a230a134784cf331ccf7f))
+
 ## [0.1.195](https://github.com/mctlhq/mctl-academy/compare/0.1.194...0.1.195) (2027-01-01)
 
 
