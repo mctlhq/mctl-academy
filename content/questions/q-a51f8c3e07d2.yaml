@@ -1,43 +1,45 @@
 schema_version: 1
 id: q-a51f8c3e07d2
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/billing-and-consumption
-stem: With a bank card as the payment method, when is the card automatically charged?
+stem: With a bank card as the payment method, what triggers an automatic charge
+  and how much is taken?
 options:
-  - id: a
-    text: At the start of the month if the balance is negative, or when the
-      configured billing threshold is reached
-    correct: true
-    explanation: The automatic charging section lists exactly these two cases; the
-      charge amount brings the balance back to zero.
-  - id: b
-    text: Only at the start of every month, regardless of balance
-    correct: false
-    explanation: A month-start charge applies when the balance is negative; a
-      threshold-triggered charge can happen at any point in the month.
-  - id: c
-    text: Whenever the balance falls below the trial credit amount
-    correct: false
-    explanation: Trial credit is a sign-up bonus with its own 30-day validity; it is
-      not the trigger for automatic charging.
-  - id: d
-    text: Only when a promo code is applied to the account
-    correct: false
-    explanation: Promo codes add free credits to the balance; they are not an
-      automatic charging trigger.
+- id: a
+  text: The amount owed going over the billing threshold; the charge brings the
+    balance back to zero
+  correct: true
+  explanation: Correct. Crossing the threshold triggers the charge, and its amount
+    is calculated to clear the balance.
+- id: b
+  text: The start of each month; the card is charged for the previous month's usage
+  correct: false
+  explanation: The monthly invoice for the previous month's usage belongs to bank
+    transfer, not to card payment.
+- id: c
+  text: The balance falling below the trial credit; the card restores the trial
+    credit amount
+  correct: false
+  explanation: Trial credit is not a trigger for automatic charging.
+- id: d
+  text: A manual top-up; the card is charged the same amount a second time
+  correct: false
+  explanation: A manual top-up is a way to avoid automatic charging and does not
+    cause a second charge.
 evidence:
-  - source_id: src-recovery-consumption
-    excerpt: At the start of the month, if your balance is negative
-    source_sha256: efdc0dc2c9fe02d1cd408f9389217723b6e0c789ba95676457ce7b62c7744666
-  - source_id: src-recovery-consumption
-    excerpt: When the configured billing threshold is reached
-    source_sha256: efdc0dc2c9fe02d1cd408f9389217723b6e0c789ba95676457ce7b62c7744666
+- source_id: src-recovery-consumption
+  excerpt: Your card is charged automatically when the amount you owe goes over
+    your billing threshold.
+  source_sha256: db4e22afafa1863440365dddb22e959b85b072ac0fed29b609256e09a643a984
+- source_id: src-recovery-consumption
+  excerpt: The charge amount is calculated to bring your balance back to zero.
+  source_sha256: db4e22afafa1863440365dddb22e959b85b072ac0fed29b609256e09a643a984
 authored:
   by: agent:claude-author
-  at: 2026-09-12T22:44:56Z
+  at: '2027-01-01T21:11:27Z'
 course_id: agentic-ai-builder
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: 208f627d551c7a5b525e421aced98b6fbf0e74249949359ff9193f2ccb0bb6a4
+  at: 2027-01-01T21:12:46Z
+  content_sha256: 92492591c9425bf9e3b30f8e1a0c5364fee45c1c60e902a1015a993ddbee375d

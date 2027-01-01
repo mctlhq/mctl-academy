@@ -1,40 +1,44 @@
 schema_version: 1
 id: q-ld6022d95b1b
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/cost-and-billing
-stem: Under which conditions is a bank card charged automatically?
+stem: When is a bank card on file charged automatically?
 options:
-  - id: a
-    text: Only when the customer manually tops up the balance
-    correct: false
-    explanation: A manual top-up is an alternative to automatic charging, not a
-      trigger for it.
-  - id: b
-    text: Only at the end of a billing period, in arrears
-    correct: false
-    explanation: The balance is debited in real time, with charges triggered by the
-      conditions below.
-  - id: c
-    text: At the start of the month if the balance is negative, or when the billing
-      threshold is reached
-    correct: true
-    explanation: Correct. Those are the two documented triggers, each charging
-      enough to bring the balance back to zero.
-  - id: d
-    text: Whenever any request is made against a paid model
-    correct: false
-    explanation: Charging is not per request; the balance is debited and settled on
-      those triggers.
+- id: a
+  text: Only when the customer manually tops up the balance
+  correct: false
+  explanation: A manual top-up is a way to add funds yourself and avoid automatic
+    charging; it is not what triggers it.
+- id: b
+  text: Only at the start of each month, for the previous month's usage
+  correct: false
+  explanation: The monthly invoice for the previous month is described for bank
+    transfer, not for bank cards.
+- id: c
+  text: When the amount owed goes over the billing threshold, which can happen several
+    times a day
+  correct: true
+  explanation: Correct. The balance is debited in real time and crossing the threshold
+    triggers the charge.
+- id: d
+  text: After every request made against a paid model
+  correct: false
+  explanation: The balance is debited in real time, but the card is charged only
+    once the amount owed passes the threshold.
 evidence:
-  - source_id: src-ld-billing
-    excerpt: At the start of the month, if your balance is negative
-    source_sha256: efdc0dc2c9fe02d1cd408f9389217723b6e0c789ba95676457ce7b62c7744666
+- source_id: src-ld-billing
+  excerpt: Your card is charged automatically when the amount you owe goes over
+    your billing threshold.
+  source_sha256: db4e22afafa1863440365dddb22e959b85b072ac0fed29b609256e09a643a984
+- source_id: src-ld-billing
+  excerpt: This can happen several times a day.
+  source_sha256: db4e22afafa1863440365dddb22e959b85b072ac0fed29b609256e09a643a984
 authored:
-  by: agent:claude
-  at: 2026-08-16T19:20:00Z
+  by: agent:claude-author
+  at: '2027-01-01T21:11:27Z'
 course_id: ai-leader
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: 0a28fcaa7c015b69b715465ac24ed7c26f3daa0a810eb5edfd544bda89c6a886
+  at: 2027-01-01T21:12:46Z
+  content_sha256: ff133239430d165b39d5ecddf89fadde2e05600a2f528f6018eef59dc1be0fd0

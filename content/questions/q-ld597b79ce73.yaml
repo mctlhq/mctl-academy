@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-ld597b79ce73
-status: needs_review
+status: published
 domain: domain-4
 objective: domain-4/cost-and-billing
 stem: What happens to an account when an automatic card charge fails?
@@ -25,12 +25,12 @@ options:
 evidence:
   - source_id: src-ld-billing
     excerpt: If a card charge fails, your account is **suspended**.
-    source_sha256: efdc0dc2c9fe02d1cd408f9389217723b6e0c789ba95676457ce7b62c7744666
+    source_sha256: db4e22afafa1863440365dddb22e959b85b072ac0fed29b609256e09a643a984
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-leader
 reviewed:
   by: agent:claude-reviewer
-  at: 2026-10-31T01:59:27Z
-  content_sha256: 3ae11449fe54644e46610032c5b5f7d8d30b5aafe083b7b8535fa052cc700a83
+  at: 2027-01-01T21:12:46Z
+  content_sha256: 5454c4be71a52ef237523ce953be6f18bb310e638978cb02fa6850f2b4b63d28
