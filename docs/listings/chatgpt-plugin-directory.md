@@ -67,8 +67,10 @@ With personal MCP enabled, the OAuth login page offers **Directory reviewer
 sign-in**. In Review details, give the reviewer the email
 `openai-reviewer@academy.invalid`, the generated password, and these steps:
 
-1. Connect MCTL Academy in ChatGPT. When redirected to Academy, expand
-   **Directory reviewer sign-in**, enter the credentials and select **Sign in**.
+1. Connect MCTL Academy in ChatGPT. When redirected to Academy, use the
+   **Directory reviewer sign-in** form at the top of the page: enter the
+   credentials and select **Sign in**. Do not select **Continue with GitHub**;
+   the demo account is not a GitHub account.
 2. Review Academy's consent prompt and approve the requested access: reading
    progress and practice sessions, and recording practice answers.
 3. Return to ChatGPT, select the plugin and follow the review cases.
