@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.194](https://github.com/mctlhq/mctl-academy/compare/0.1.193...0.1.194) (2027-01-01)
+
+
+### Bug Fixes
+
+* **client:** show the directory reviewer form above GitHub ([9418cfc](https://github.com/mctlhq/mctl-academy/commit/9418cfc4d2ed3b1c63cb7302dca063f641d9346b))
+* **client:** show the directory reviewer form above GitHub ([d385938](https://github.com/mctlhq/mctl-academy/commit/d3859382e0cdc9a7e3fffc234be84630316a491d))
+
 ## [0.1.193](https://github.com/mctlhq/mctl-academy/compare/0.1.192...0.1.193) (2027-01-01)
 
 
