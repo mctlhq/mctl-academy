@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.197](https://github.com/mctlhq/mctl-academy/compare/0.1.196...0.1.197) (2027-01-01)
+
+
+### Features
+
+* **mcp:** let a listed learner's model submit a voice answer ([b41158b](https://github.com/mctlhq/mctl-academy/commit/b41158bb092743ec7800bfddfb5d304e5d149c29))
+
 ## [0.1.196](https://github.com/mctlhq/mctl-academy/compare/0.1.195...0.1.196) (2027-01-01)
 
 
