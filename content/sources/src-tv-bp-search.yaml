@@ -5,6 +5,8 @@ title: Tavily Search best practices
 retrieved_at: 2026-12-07T18:27:26Z
 sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
 objectives:
+  - domain-6/ands-cost-per-successful-task
+  - domain-4/ands-context-freshness
   - domain-2/search-parameters
   - domain-1/source-quality
 snapshot:
@@ -14,3 +16,8 @@ status: current
 versions:
   - e68ed528e037a62638367faebd53116f287b63fb87b7a0c98635a5e0bb282a6d
   - f899d424be5ac83b64a300814fadeab770379555101a0336d136e39bdea14b7a
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-cost-per-successful-task
+  - course_id: ai-native-system-design
+    objective: domain-4/ands-context-freshness

@@ -5,6 +5,7 @@ title: Organizations and Projects
 retrieved_at: 2026-10-18T01:26:23Z
 sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
 objectives:
+  - domain-4/ands-tenant-isolation
   - domain-1/organizations-and-projects
   - domain-4/platform-capabilities
 snapshot:
@@ -13,3 +14,6 @@ snapshot:
 status: current
 versions:
   - 4395ddd46ec3b5b70661a1fdfbf8d4f2a4dc06546dfa74b8aa59617a0bc4c4a0
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-4/ands-tenant-isolation

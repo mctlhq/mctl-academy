@@ -5,6 +5,7 @@ title: Human-in-the-loop document approval Workflow
 retrieved_at: 2027-01-01T08:40:20Z
 sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
 objectives:
+  - domain-5/ands-resume-after-interruption
   - domain-5/ands-approval-expiry-on-change
 snapshot:
   bucket: academy-source-snapshots
@@ -14,5 +15,7 @@ license:
   - name: LICENSE.md
     sha256: e807d852b395ebd320881f256ac22d15631e0004617fbf8b3450e04651fa0b7a
 coverage:
+  - course_id: ai-native-system-design
+    objective: domain-5/ands-resume-after-interruption
   - course_id: ai-native-system-design
     objective: domain-5/ands-approval-expiry-on-change
