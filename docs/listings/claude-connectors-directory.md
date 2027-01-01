@@ -14,6 +14,11 @@ owner pastes it into the published listing's edit page; the edit goes through
 review before it replaces the 2026-12-09 text. The text follows the ChatGPT
 plugin 1.1.0 packet (`chatgpt-plugin-directory/`).
 
+**Shorter description (2027-01-01):** the practice-in-chat text above is live.
+The description below is a shorter version of it, for the owner to paste into
+the listing's Edit tab and send for review, together with **Refresh from
+server** under Tools: the portal's tool list dates from 2026-12-09.
+
 The portal had no field for carousel screenshots at any point; the PNGs below
 are kept for when it asks.
 
@@ -75,19 +80,15 @@ writes are `visibility: ["app"]`, so it leaves them out; that is expected.
 
 > Practice MCTL Academy questions in chat and see your progress: solved questions, open mistakes and a study plan per exam domain.
 
-**Description** (max 2,000; this text is 1,947 characters):
+**Description** (max 2,000; this text is 966 characters):
 
-> MCTL Academy is a free, English-first practice site for agentic AI and AI infrastructure certification exams. Its question banks are written from public product documentation, each question cites its source, and courses with enough questions offer timed mock exams.
+> MCTL Academy is a free, English-first practice site for agentic AI and AI infrastructure certification exams. Questions are written from public product documentation, and each one cites its source.
 >
-> This connector brings your Academy practice into Claude. Ask how you are doing in a course and Claude reads the counts behind your account: questions solved correctly, open mistakes and questions not yet answered, overall and for each exam domain. The answer comes with an interactive card: a bar per domain, the domain to work on next, a study plan ordered by what needs attention, and a list of all courses you can switch between without leaving the chat.
+> Ask how you are doing in a course, and a card shows solved questions, open mistakes, progress per exam domain and a study plan.
 >
-> You can also practice in chat, in any course. Ask for a practice session and Claude opens a session card: Start practice shows a question, you choose an option and check it, and the card shows whether you were right, with the explanation and its sources. Each answer you choose in the card is recorded in your Academy progress, as on the website. The card records answers; Academy cannot tell whether you or the app chose one. Mock exams stay on academy.mctl.ai.
+> Ask for a practice session to answer questions in chat. The card shows whether you were right, with an explanation and sources. Each answer is recorded in your Academy progress. Mock exams stay on academy.mctl.ai.
 >
-> It also lists the courses and describes any of them: exam domains with their weights, published question counts, and the mock exam's size and time limit.
->
-> What it never does: it cannot read your e-mail address, your name or any account id, and it cannot see or change another learner's data. Academy's consent page lists reading progress and recording practice answers as separate permissions.
->
-> Signing in uses OAuth: you sign in to MCTL Academy (GitHub or an MCTL account) and approve the connection on Academy's own consent page. You can disconnect at any time under Connected apps in your Academy account menu, which also ends access at once.
+> You sign in with OAuth and approve access on Academy's consent page, which lists reading progress and recording answers as separate permissions. The connector cannot read your name or e-mail address, or see another learner's data. You can disconnect at any time under Connected apps in your Academy account menu.
 >
 > MCTL Academy is independent and is not affiliated with, endorsed by or sponsored by any certification vendor.
 
