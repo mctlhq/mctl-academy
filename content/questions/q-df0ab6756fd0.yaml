@@ -1,0 +1,39 @@
+schema_version: 1
+id: q-df0ab6756fd0
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-tail-latency-quality
+stem: An Argo canary exposes task correctness immediately. Its p99 provider
+  needs five minutes to collect a full window. Both checks must remain blocking
+  in one analysis, and correctness must run from the start. Which change meets
+  both requirements?
+options:
+  - id: a
+    text: Delay creation of the entire analysis by five minutes
+    correct: false
+    explanation: That also postpones the correctness check.
+  - id: b
+    text: Make p99 a dry-run metric throughout the rollout
+    correct: false
+    explanation: The latency check would lose its blocking role.
+  - id: c
+    text: Increase the allowed p99 value for the first five minutes
+    correct: false
+    explanation: A relaxed bound does not provide the missing measurement window.
+  - id: d
+    text: Delay only the p99 metric by five minutes
+    correct: true
+    explanation: A metric-specific delay preserves immediate evaluation of correctness.
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: Analysis Runs can delay the specific metric analysis. Each metric can
+      be configured to have a different delay.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 73fe6929cd93521ba319abd6842516638875ea70e1562efef7ea39f0efdf1e74

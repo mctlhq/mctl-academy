@@ -1,0 +1,43 @@
+schema_version: 1
+id: q-64cacf1ba675
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-tenant-isolation
+stem: A Nebius Token Factory auditor finds endpoints in two regions under one
+  project. The deployment report treats the region names as evidence of separate
+  access policies. What should the auditor inspect first?
+options:
+  - id: a
+    text: Whether the endpoints use different model families
+    correct: false
+    explanation: A model family does not identify the principals with project access.
+  - id: b
+    text: Whether the region names appear in the resource IDs
+    correct: false
+    explanation: Naming can document location without restricting access.
+  - id: c
+    text: Project Group grants covering the endpoints
+    correct: true
+    explanation: A single project can span regions. The grants reveal the project
+      access boundary.
+  - id: d
+    text: Whether each region has its own capacity quota
+    correct: false
+    explanation: Capacity accounting does not establish who can use the resources.
+evidence:
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: Projects can be **multi-region**, allowing you to group resources by
+      product, team, use case, or any other organizational criteria.
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: Each project includes **Project Groups** that control access to project
+      resources.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 82e445d2e7f802e217fef9ac1c8f00522adaf0b4bc29d46fd36f3eae5b3ccb6a

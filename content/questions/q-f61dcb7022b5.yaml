@@ -1,0 +1,43 @@
+schema_version: 1
+id: q-f61dcb7022b5
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: An ADK triage assistant has three approved specialists. For each case a
+  coordinator agent must decide which specialist to consult next from the
+  previous reply. Which design gives that decision to the intended actor?
+options:
+  - id: a
+    text: A collaborative workflow with one coordinating agent
+    correct: true
+    explanation: The coordinator can dynamically choose among the specified sub-agents.
+  - id: b
+    text: A fixed sequence that calls all three in order
+    correct: false
+    explanation: A static sequence fixes the next specialist in advance.
+  - id: c
+    text: A parallel template that starts every specialist immediately
+    correct: false
+    explanation: It starts the calls before the earlier reply can guide selection.
+  - id: d
+    text: A fixed rotation that repeats the same specialist order
+    correct: false
+    explanation: Repeating a predetermined order still leaves the coordinator no
+      routing choice.
+evidence:
+  - source_id: src-adk-workflows
+    source_sha256: 71f09baedaf6239660438cd1d279d56ba8463db1f341d3a5a4ff4309881fcf3f
+    excerpt: This workflow type allows a single agent to act in a dynamic
+      coordinator role to accomplish tasks with a set of specified sub-agents.
+  - source_id: src-adk-workflows
+    source_sha256: 71f09baedaf6239660438cd1d279d56ba8463db1f341d3a5a4ff4309881fcf3f
+    excerpt: provide fixed execution logic structures including sequences, loops,
+      and parallel execution.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 099b9e0f9ce1bf2d18cdc3df2d19ca313b1bba22166be2c7344d2b3e68470d13

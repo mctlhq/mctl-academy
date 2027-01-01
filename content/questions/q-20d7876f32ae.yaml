@@ -1,0 +1,46 @@
+schema_version: 1
+id: q-20d7876f32ae
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: An incident viewer groups Temporal histories by namespace and Workflow ID.
+  After a retry, the earlier run disappears because the latest history
+  overwrites its entry. Which additional key should distinguish histories while
+  retaining the group?
+options:
+  - id: a
+    text: Workflow ID copied into the record title
+    correct: false
+    explanation: The chain already shares this value.
+  - id: b
+    text: The common retry policy name
+    correct: false
+    explanation: One policy can cover several executions.
+  - id: c
+    text: Run ID
+    correct: true
+    explanation: A run distinguishes individual executions within the shared
+      workflow identity.
+  - id: d
+    text: The namespace copied into the partition name
+    correct: false
+    explanation: The collision already occurs inside one namespace.
+evidence:
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: A Workflow Execution Chain is a sequence of Workflow Executions that
+      share the same Workflow Id.
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: A Workflow Execution is uniquely identified by its
+      [Namespace](/namespaces), [Workflow
+      Id](/workflow-execution/workflowid-runid#workflow-id), and [Run
+      Id](/workflow-execution/workflowid-runid#run-id).
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 7269ab8078c80daa988c6738be50794cd329a91b52c69957b868419f814f73fd

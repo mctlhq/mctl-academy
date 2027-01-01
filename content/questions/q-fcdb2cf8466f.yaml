@@ -1,0 +1,43 @@
+schema_version: 1
+id: q-fcdb2cf8466f
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-slo-recovery-verification
+stem: An Argo recovery analysis allows two consecutive measurement errors. It
+  observes Error, Error, Inconclusive, Error. Other limits allow the run to
+  continue. What is the provider error streak after the last measurement?
+options:
+  - id: a
+    text: Three errors
+    correct: false
+    explanation: This counts cumulative provider errors across a reset.
+  - id: b
+    text: Two errors
+    correct: false
+    explanation: The first pair no longer contributes after the inconclusive result.
+  - id: c
+    text: Zero errors
+    correct: false
+    explanation: The final provider failure comes after the reset.
+  - id: d
+    text: One error
+    correct: true
+    explanation: The inconclusive measurement breaks the streak. The final error
+      starts another.
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: '`consecutiveErrorLimit` is the maximum number of measurements in a row
+      that may end in `Error`'
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: The counter resets as soon as a measurement completes with any other
+      result, so intermittent provider errors do not fail the analysis.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: ae68c9bb1a79913594b87eec8022c09a37ddd18fe3ff91726c2d95a456b06a6e

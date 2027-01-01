@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-aa2db0456a31
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-retrieval-provenance
+stem: A citation service sets include_domains to two approved publishers in
+  Tavily Search. A change to prefer mode admits an outside blog. Which edit
+  restores the publisher boundary at retrieval time?
+options:
+  - id: a
+    text: Keep prefer mode and request fewer results
+    correct: false
+    explanation: A smaller result set can still contain an outside domain.
+  - id: b
+    text: Keep the list and select restrict mode
+    correct: true
+    explanation: Restrict confines results to the listed domains.
+  - id: c
+    text: Exclude the blog and leave prefer mode enabled
+    correct: false
+    explanation: The next unlisted publisher could still appear.
+  - id: d
+    text: Raise the relevance cutoff in prefer mode
+    correct: false
+    explanation: Relevance does not establish publisher membership.
+evidence:
+  - source_id: src-tv-api-search
+    source_sha256: 2541b8dc55c062fdb57aacb6c0d1f5da53750234d3572c12c2b872e3547e97dd
+    excerpt: '`restrict` limits results to only the listed domains. `prefer` also
+      searches the rest of the web, so results outside `include_domains`'
+  - source_id: src-tv-api-search
+    source_sha256: 2541b8dc55c062fdb57aacb6c0d1f5da53750234d3572c12c2b872e3547e97dd
+    excerpt: '`restrict`, so `include_domains` acts as a hard filter unless set to
+      `prefer`.'
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: e7e43316097005435060c468dee144de41a269dfa051edee2770b1f2e087199e

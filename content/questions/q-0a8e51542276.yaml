@@ -1,0 +1,43 @@
+schema_version: 1
+id: q-0a8e51542276
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-retry-budget
+stem: A Dapr HTTP service invocation sends a chunked upload. A transient failure
+  occurs halfway through the body. Why does a configured retry policy produce no
+  second upload?
+options:
+  - id: a
+    text: The streaming body has already been partly consumed
+    correct: true
+    explanation: Dapr bypasses the policy for streaming invocations because it
+      cannot replay that body.
+  - id: b
+    text: The retry interval starts only after the stream closes
+    correct: false
+    explanation: The policy is bypassed rather than postponed.
+  - id: c
+    text: The policy requires a higher retry count for uploads
+    correct: false
+    explanation: Increasing the count cannot make a consumed stream replayable.
+  - id: d
+    text: Chunked transfer reserves retries for the final chunk
+    correct: false
+    explanation: The bypass applies to the streaming request as a whole.
+evidence:
+  - source_id: src-dp-retries
+    source_sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+    excerpt: retry policies are automatically bypassed for streaming requests (those
+      using chunked transfer encoding or without a known `Content-Length`).
+  - source_id: src-dp-retries
+    source_sha256: 442614cc20e7a5d34525672764f3f5a9139bf17519c28f264321c26bad77262f
+    excerpt: Since the request body is consumed as it is read, it cannot be replayed
+      on retry.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: dceb17edd4d2d1ba66fe1a1aabeba90f7eaea70789e764fe15d234cb3d4523d4

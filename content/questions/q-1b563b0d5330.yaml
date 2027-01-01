@@ -1,0 +1,42 @@
+schema_version: 1
+id: q-1b563b0d5330
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-tenant-isolation
+stem: A Nebius Token Factory offboarding job checks only Project Groups. The
+  audit also covers grants to organizational resources. Which additional
+  membership inventory closes this specific gap?
+options:
+  - id: a
+    text: Organization Groups for the departing user
+    correct: true
+    explanation: Organization Groups can grant access at the organizational level.
+  - id: b
+    text: Project Groups for the default project a second time
+    correct: false
+    explanation: Repeating a project check leaves organization membership unexamined.
+  - id: c
+    text: The list of projects that span multiple regions
+    correct: false
+    explanation: Placement does not identify organizational grants.
+  - id: d
+    text: The list of datasets owned by the user
+    correct: false
+    explanation: Ownership records cannot enumerate group membership.
+evidence:
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: To grant a user access to organizational resources, add them to the
+      relevant **Organization Group**.
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: Each project includes **Project Groups** that control access to project
+      resources.
+authored:
+  by: agent:codex
+  at: '2027-01-01T22:45:00Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T22:47:35Z
+  content_sha256: 31e51af6b60c1d4c498a76979c28fb9b254c10f4087f50b6068d34db307ec53f

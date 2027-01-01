@@ -210,6 +210,52 @@
     ]
   },
   {
+    "id": "q-0923ada85c20",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-approval-expiry-on-change",
+    "stem": "In the Temporal document example, a client retries a resubmission after losing the reply. The handler checks processed update IDs before checking document status. The ID is recorded and the document is back in review. What should the client infer from an accepted response marked duplicate?",
+    "objectiveTitle": "Binding a human approval to what was approved and letting it expire",
+    "sources": [
+      {
+        "title": "Human-in-the-loop document approval Workflow",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx",
+        "excerpt": "if update_id in self._processed_update_ids: return { \"accepted\": True, \"reason\": \"Resubmission already processed\", \"duplicate\": True, }"
+      },
+      {
+        "title": "Human-in-the-loop document approval Workflow",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/guides/reliable-document-approvals.mdx",
+        "excerpt": "Resubmission is only allowed after rejection."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The document was rejected a second time",
+        "correct": false,
+        "explanation": "The duplicate path returns before the rejection check."
+      },
+      {
+        "id": "b",
+        "text": "The previous resubmission was recognized",
+        "correct": true,
+        "explanation": "The early return acknowledges the recorded ID without starting another review."
+      },
+      {
+        "id": "c",
+        "text": "A second review cycle has just been opened",
+        "correct": false,
+        "explanation": "Recognizing the earlier update does not process it again."
+      },
+      {
+        "id": "d",
+        "text": "The reviewer approved the revised content",
+        "correct": false,
+        "explanation": "The acknowledgement describes an update, not a verdict."
+      }
+    ]
+  },
+  {
     "id": "q-0a4b9e2c7d53",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -288,6 +334,52 @@
         "text": "Move the whole claim decision to a larger model, and sample a share of decisions for manual review after they are recorded.",
         "correct": false,
         "explanation": "Sampling finds some errors after the fact; it does not make the mandatory check run."
+      }
+    ]
+  },
+  {
+    "id": "q-0a8e51542276",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-retry-budget",
+    "stem": "A Dapr HTTP service invocation sends a chunked upload. A transient failure occurs halfway through the body. Why does a configured retry policy produce no second upload?",
+    "objectiveTitle": "Bounding retries so that they do not amplify an overload",
+    "sources": [
+      {
+        "title": "Retry and timeout resiliency policies",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md",
+        "excerpt": "retry policies are automatically bypassed for streaming requests (those using chunked transfer encoding or without a known `Content-Length`)."
+      },
+      {
+        "title": "Retry and timeout resiliency policies",
+        "url": "https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/operations/resiliency/policies/retries/retries-overview.md",
+        "excerpt": "Since the request body is consumed as it is read, it cannot be replayed on retry."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The streaming body has already been partly consumed",
+        "correct": true,
+        "explanation": "Dapr bypasses the policy for streaming invocations because it cannot replay that body."
+      },
+      {
+        "id": "b",
+        "text": "The retry interval starts only after the stream closes",
+        "correct": false,
+        "explanation": "The policy is bypassed rather than postponed."
+      },
+      {
+        "id": "c",
+        "text": "The policy requires a higher retry count for uploads",
+        "correct": false,
+        "explanation": "Increasing the count cannot make a consumed stream replayable."
+      },
+      {
+        "id": "d",
+        "text": "Chunked transfer reserves retries for the final chunk",
+        "correct": false,
+        "explanation": "The bypass applies to the streaming request as a whole."
       }
     ]
   },
@@ -845,6 +937,52 @@
     ]
   },
   {
+    "id": "q-1b563b0d5330",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-tenant-isolation",
+    "stem": "A Nebius Token Factory offboarding job checks only Project Groups. The audit also covers grants to organizational resources. Which additional membership inventory closes this specific gap?",
+    "objectiveTitle": "Keeping one tenant's context and resources away from another",
+    "sources": [
+      {
+        "title": "Organizations and Projects",
+        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
+        "excerpt": "To grant a user access to organizational resources, add them to the relevant **Organization Group**."
+      },
+      {
+        "title": "Organizations and Projects",
+        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
+        "excerpt": "Each project includes **Project Groups** that control access to project resources."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Organization Groups for the departing user",
+        "correct": true,
+        "explanation": "Organization Groups can grant access at the organizational level."
+      },
+      {
+        "id": "b",
+        "text": "Project Groups for the default project a second time",
+        "correct": false,
+        "explanation": "Repeating a project check leaves organization membership unexamined."
+      },
+      {
+        "id": "c",
+        "text": "The list of projects that span multiple regions",
+        "correct": false,
+        "explanation": "Placement does not identify organizational grants."
+      },
+      {
+        "id": "d",
+        "text": "The list of datasets owned by the user",
+        "correct": false,
+        "explanation": "Ownership records cannot enumerate group membership."
+      }
+    ]
+  },
+  {
     "id": "q-1b6f4a9c8e53",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-4",
@@ -1133,6 +1271,52 @@
         "text": "Make the two conditions overlap, so borderline values count as both passing and failing at once",
         "correct": false,
         "explanation": "Overlapping conditions create ambiguity and do not express a deliberate hand-off to a person."
+      }
+    ]
+  },
+  {
+    "id": "q-20d7876f32ae",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-resume-after-interruption",
+    "stem": "An incident viewer groups Temporal histories by namespace and Workflow ID. After a retry, the earlier run disappears because the latest history overwrites its entry. Which additional key should distinguish histories while retaining the group?",
+    "objectiveTitle": "Resuming a long-running process after an interruption",
+    "sources": [
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "A Workflow Execution Chain is a sequence of Workflow Executions that share the same Workflow Id."
+      },
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "A Workflow Execution is uniquely identified by its [Namespace](/namespaces), [Workflow Id](/workflow-execution/workflowid-runid#workflow-id), and [Run Id](/workflow-execution/workflowid-runid#run-id)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Workflow ID copied into the record title",
+        "correct": false,
+        "explanation": "The chain already shares this value."
+      },
+      {
+        "id": "b",
+        "text": "The common retry policy name",
+        "correct": false,
+        "explanation": "One policy can cover several executions."
+      },
+      {
+        "id": "c",
+        "text": "Run ID",
+        "correct": true,
+        "explanation": "A run distinguishes individual executions within the shared workflow identity."
+      },
+      {
+        "id": "d",
+        "text": "The namespace copied into the partition name",
+        "correct": false,
+        "explanation": "The collision already occurs inside one namespace."
       }
     ]
   },
@@ -1614,6 +1798,52 @@
         "text": "In the backend code that executes the call, checking the proposed arguments against the caller's identity",
         "correct": true,
         "explanation": "Correct. The model only proposes a call; your system executes it, so that is where permission can be enforced."
+      }
+    ]
+  },
+  {
+    "id": "q-34d8daf07cf1",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-queue-sizing-backpressure",
+    "stem": "Two Envoy worker threads admit connections to the same cluster at the same priority. A burst briefly pushes the active connection count above the configured threshold. What should a capacity model allow for?",
+    "objectiveTitle": "Bounding queues and applying backpressure",
+    "sources": [
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "Workers threads share circuit breaker limits"
+      },
+      {
+        "title": "Circuit breaking",
+        "url": "https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/intro/arch_overview/upstream/circuit_breaking.rst",
+        "excerpt": "Since the implementation is eventually consistent, races between threads may allow limits to be potentially exceeded."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A full independent connection allowance per worker",
+        "correct": false,
+        "explanation": "The threads share the breaker budget."
+      },
+      {
+        "id": "b",
+        "text": "An exact ceiling at every instant during the burst",
+        "correct": false,
+        "explanation": "Eventual consistency leaves a window for excess admissions."
+      },
+      {
+        "id": "c",
+        "text": "A transient overshoot during concurrent admission",
+        "correct": true,
+        "explanation": "Workers share a limit, but concurrent checks can race before the counts converge."
+      },
+      {
+        "id": "d",
+        "text": "A permanently higher threshold after the first burst",
+        "correct": false,
+        "explanation": "A race changes the observed count without rewriting the threshold."
       }
     ]
   },
@@ -2912,6 +3142,52 @@
     ]
   },
   {
+    "id": "q-594651eb4989",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-context-freshness",
+    "stem": "A team measures how well its Tavily Search cache alone covers a support corpus. The control run must prohibit live page fetches, even on a cache miss. How should it set max_age_hours?",
+    "objectiveTitle": "Deciding when retrieved context is too stale to act on",
+    "sources": [
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "`-1` | Never fetch live"
+      },
+      {
+        "title": "Tavily Search best practices",
+        "url": "https://docs.tavily.com/documentation/best-practices/best-practices-search.md",
+        "excerpt": "unset | Default. Tavily serves cached copies and fetches pages live as needed"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Leave the parameter unset",
+        "correct": false,
+        "explanation": "The default may fetch pages on demand."
+      },
+      {
+        "id": "b",
+        "text": "Set it to minus one",
+        "correct": true,
+        "explanation": "This is the explicit no-live-fetch mode."
+      },
+      {
+        "id": "c",
+        "text": "Set it to zero",
+        "correct": false,
+        "explanation": "Zero requests a live fetch."
+      },
+      {
+        "id": "d",
+        "text": "Set it to the largest positive cache age",
+        "correct": false,
+        "explanation": "A generous age bound is still a freshness limit, not a ban on live fetching."
+      }
+    ]
+  },
+  {
     "id": "q-5a3f7d9c1e48",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -3434,6 +3710,52 @@
     ]
   },
   {
+    "id": "q-64cacf1ba675",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-tenant-isolation",
+    "stem": "A Nebius Token Factory auditor finds endpoints in two regions under one project. The deployment report treats the region names as evidence of separate access policies. What should the auditor inspect first?",
+    "objectiveTitle": "Keeping one tenant's context and resources away from another",
+    "sources": [
+      {
+        "title": "Organizations and Projects",
+        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
+        "excerpt": "Projects can be **multi-region**, allowing you to group resources by product, team, use case, or any other organizational criteria."
+      },
+      {
+        "title": "Organizations and Projects",
+        "url": "https://docs.tokenfactory.nebius.com/team-access/org-projects.md",
+        "excerpt": "Each project includes **Project Groups** that control access to project resources."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Whether the endpoints use different model families",
+        "correct": false,
+        "explanation": "A model family does not identify the principals with project access."
+      },
+      {
+        "id": "b",
+        "text": "Whether the region names appear in the resource IDs",
+        "correct": false,
+        "explanation": "Naming can document location without restricting access."
+      },
+      {
+        "id": "c",
+        "text": "Project Group grants covering the endpoints",
+        "correct": true,
+        "explanation": "A single project can span regions. The grants reveal the project access boundary."
+      },
+      {
+        "id": "d",
+        "text": "Whether each region has its own capacity quota",
+        "correct": false,
+        "explanation": "Capacity accounting does not establish who can use the resources."
+      }
+    ]
+  },
+  {
     "id": "q-6504173e3897",
     "course_id": "ai-native-system-design",
     "domain": "domain-4",
@@ -3577,6 +3899,52 @@
     ]
   },
   {
+    "id": "q-6a17a750142f",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-retrieval-provenance",
+    "stem": "A Tavily Extract request with a query yields two ranked chunks separated by [...] in raw_content. An editor wants to quote the last sentence of the first and the first sentence of the second as a continuous passage. What preserves source fidelity?",
+    "objectiveTitle": "Keeping the provenance of retrieved context",
+    "sources": [
+      {
+        "title": "Tavily Extract API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
+        "excerpt": "Chunks are short content snippets (about 800 characters each) pulled directly from the source."
+      },
+      {
+        "title": "Tavily Extract API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
+        "excerpt": "Chunks will appear in the `raw_content` field as: `<chunk 1> [...] <chunk 2> [...] <chunk 3>`."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Delete the separator and retain the returned order",
+        "correct": false,
+        "explanation": "Joining the snippets asserts an unverified sequence."
+      },
+      {
+        "id": "b",
+        "text": "Use the shared URL as proof of adjacency",
+        "correct": false,
+        "explanation": "A page can contain both passages far apart."
+      },
+      {
+        "id": "c",
+        "text": "Join them if both snippets match the query",
+        "correct": false,
+        "explanation": "Relevance to a query does not establish physical proximity."
+      },
+      {
+        "id": "d",
+        "text": "Keep the snippets separate until adjacency is verified",
+        "correct": true,
+        "explanation": "The separator marks a chunk boundary. The response alone does not establish continuity in the original."
+      }
+    ]
+  },
+  {
     "id": "q-6ab42f817c93",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -3614,6 +3982,52 @@
         "text": "The number of GPU workers allocated for the render job",
         "correct": false,
         "explanation": "Worker allocation (for example, one RTX PRO 6000 worker) is infrastructure sizing, a separate figure from the scene's object counts."
+      }
+    ]
+  },
+  {
+    "id": "q-6acf6e144315",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-resume-after-interruption",
+    "stem": "A Temporal batch must stop after one total hour even if it continues as new several times. Each individual run already has a one-hour timeout. Which additional bound covers the entire chain?",
+    "objectiveTitle": "Resuming a long-running process after an interruption",
+    "sources": [
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "The [Workflow Execution Timeout](/encyclopedia/detecting-workflow-failures#workflow-execution-timeout) applies to a Workflow Execution Chain."
+      },
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "The [Workflow Run Timeout](/encyclopedia/detecting-workflow-failures#workflow-run-timeout) applies to a single Workflow Execution (Workflow Run)."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A one-hour timeout on the last activity",
+        "correct": false,
+        "explanation": "An activity limit leaves earlier runs outside its scope."
+      },
+      {
+        "id": "b",
+        "text": "A fresh one-hour Workflow Run Timeout after each restart",
+        "correct": false,
+        "explanation": "Each run would still have its own allowance."
+      },
+      {
+        "id": "c",
+        "text": "A one-hour timeout on each worker task",
+        "correct": false,
+        "explanation": "Separate task limits cannot cap the elapsed time across runs."
+      },
+      {
+        "id": "d",
+        "text": "A one-hour Workflow Execution Timeout",
+        "correct": true,
+        "explanation": "The execution timeout applies across the chain of runs."
       }
     ]
   },
@@ -4943,6 +5357,98 @@
     ]
   },
   {
+    "id": "q-9401f02ec1ed",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-least-privilege-tool-contract",
+    "stem": "An ADK REST adapter replies to a confirmation event with the correct event call ID and a response containing confirmed and payload. It names the function response issue_refund, the underlying business tool. Which change corrects the envelope without altering the grant?",
+    "objectiveTitle": "Constraining what a write-capable tool can do",
+    "sources": [
+      {
+        "title": "Tool confirmation",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
+        "excerpt": "The `name` should be `adk_request_confirmation`."
+      },
+      {
+        "title": "Tool confirmation",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
+        "excerpt": "The `response` object contains the `confirmed` status and any additional `payload` data."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Set the response name to adk_request_confirmation",
+        "correct": true,
+        "explanation": "The reply belongs to the confirmation function call."
+      },
+      {
+        "id": "b",
+        "text": "Replace the response name with the approver ID",
+        "correct": false,
+        "explanation": "An actor identifier cannot identify the confirmation function."
+      },
+      {
+        "id": "c",
+        "text": "Move confirmed into the function name",
+        "correct": false,
+        "explanation": "The decision belongs in the response object."
+      },
+      {
+        "id": "d",
+        "text": "Keep issue_refund and discard the grant payload",
+        "correct": false,
+        "explanation": "Removing data leaves the response addressed to the wrong function."
+      }
+    ]
+  },
+  {
+    "id": "q-94cb236b08bd",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-6",
+    "objective": "domain-6/ands-rollback-thresholds",
+    "stem": "A proposed Argo rollback threshold has produced false alarms. The team wants to record how it performs alongside a trusted blocking metric without letting the candidate stop this rollout. Which configuration fits?",
+    "objectiveTitle": "Stating rollback thresholds before a release",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "A metric running in the dry-run mode won't impact the final state of the rollout or experiment even if it fails"
+      },
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "or the evaluation comes out as inconclusive."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Put only the trusted metric in dry-run mode",
+        "correct": false,
+        "explanation": "That leaves the uncalibrated candidate in control."
+      },
+      {
+        "id": "b",
+        "text": "Give both metrics a higher failure limit",
+        "correct": false,
+        "explanation": "The candidate can still block when its allowance is exhausted."
+      },
+      {
+        "id": "c",
+        "text": "Put only the candidate metric in dry-run mode",
+        "correct": true,
+        "explanation": "The candidate can fail without affecting the outcome. The trusted metric continues to govern release."
+      },
+      {
+        "id": "d",
+        "text": "Remove the candidate from the analysis",
+        "correct": false,
+        "explanation": "Removing the metric loses the observations needed to calibrate it."
+      }
+    ]
+  },
+  {
     "id": "q-97c4f1a3e8b5",
     "course_id": "ai-infrastructure-engineer",
     "domain": "domain-1",
@@ -6202,6 +6708,52 @@
     ]
   },
   {
+    "id": "q-aa2db0456a31",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-retrieval-provenance",
+    "stem": "A citation service sets include_domains to two approved publishers in Tavily Search. A change to prefer mode admits an outside blog. Which edit restores the publisher boundary at retrieval time?",
+    "objectiveTitle": "Keeping the provenance of retrieved context",
+    "sources": [
+      {
+        "title": "Tavily Search API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search.md",
+        "excerpt": "`restrict` limits results to only the listed domains. `prefer` also searches the rest of the web, so results outside `include_domains`"
+      },
+      {
+        "title": "Tavily Search API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search.md",
+        "excerpt": "`restrict`, so `include_domains` acts as a hard filter unless set to `prefer`."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Keep prefer mode and request fewer results",
+        "correct": false,
+        "explanation": "A smaller result set can still contain an outside domain."
+      },
+      {
+        "id": "b",
+        "text": "Keep the list and select restrict mode",
+        "correct": true,
+        "explanation": "Restrict confines results to the listed domains."
+      },
+      {
+        "id": "c",
+        "text": "Exclude the blog and leave prefer mode enabled",
+        "correct": false,
+        "explanation": "The next unlisted publisher could still appear."
+      },
+      {
+        "id": "d",
+        "text": "Raise the relevance cutoff in prefer mode",
+        "correct": false,
+        "explanation": "Relevance does not establish publisher membership."
+      }
+    ]
+  },
+  {
     "id": "q-ad74c0f2b784",
     "course_id": "agentic-web-search",
     "domain": "domain-3",
@@ -7099,6 +7651,52 @@
         "text": "You must re-run `accelerate config` to register the robot's hardware profile",
         "correct": false,
         "explanation": "`accelerate config` configures multi-GPU training hardware, not the policy's motor/camera feature adaptation."
+      }
+    ]
+  },
+  {
+    "id": "q-c1678a81422a",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-approval-expiry-on-change",
+    "stem": "ADK Resume is enabled. A delayed confirmation carries the correct confirmation call ID but a fresh invocation ID. The original workflow remains paused. Which change routes the response back to the suspended invocation?",
+    "objectiveTitle": "Binding a human approval to what was approved and letting it expire",
+    "sources": [
+      {
+        "title": "Tool confirmation",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
+        "excerpt": "The Invocation ID you provide must be the same invocation that generated the confirmation request, otherwise the system starts a new invocation"
+      },
+      {
+        "title": "Tool confirmation",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
+        "excerpt": "you also must include the Invocation ID (`invocation_id`) parameter with the confirmation response."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Generate a new invocation ID for every retry",
+        "correct": false,
+        "explanation": "Each fresh identifier misses the suspended invocation."
+      },
+      {
+        "id": "b",
+        "text": "Preserve the originating invocation ID alongside the call ID",
+        "correct": true,
+        "explanation": "A different invocation ID starts a new invocation despite the matching call ID."
+      },
+      {
+        "id": "c",
+        "text": "Replace the invocation ID with the user ID",
+        "correct": false,
+        "explanation": "A user may initiate multiple invocations."
+      },
+      {
+        "id": "d",
+        "text": "Keep the fresh invocation ID and repeat the confirmation payload",
+        "correct": false,
+        "explanation": "Repeating the data does not restore the original invocation identity."
       }
     ]
   },
@@ -10426,6 +11024,47 @@
     ]
   },
   {
+    "id": "q-df0ab6756fd0",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-6",
+    "objective": "domain-6/ands-tail-latency-quality",
+    "stem": "An Argo canary exposes task correctness immediately. Its p99 provider needs five minutes to collect a full window. Both checks must remain blocking in one analysis, and correctness must run from the start. Which change meets both requirements?",
+    "objectiveTitle": "Weighing quality against tail latency",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "Analysis Runs can delay the specific metric analysis. Each metric can be configured to have a different delay."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Delay creation of the entire analysis by five minutes",
+        "correct": false,
+        "explanation": "That also postpones the correctness check."
+      },
+      {
+        "id": "b",
+        "text": "Make p99 a dry-run metric throughout the rollout",
+        "correct": false,
+        "explanation": "The latency check would lose its blocking role."
+      },
+      {
+        "id": "c",
+        "text": "Increase the allowed p99 value for the first five minutes",
+        "correct": false,
+        "explanation": "A relaxed bound does not provide the missing measurement window."
+      },
+      {
+        "id": "d",
+        "text": "Delay only the p99 metric by five minutes",
+        "correct": true,
+        "explanation": "A metric-specific delay preserves immediate evaluation of correctness."
+      }
+    ]
+  },
+  {
     "id": "q-dl01a3b4c5d6",
     "course_id": "agentic-ai-builder",
     "domain": "domain-3",
@@ -12075,6 +12714,52 @@
     ]
   },
   {
+    "id": "q-f61dcb7022b5",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-single-vs-multi-agent",
+    "stem": "An ADK triage assistant has three approved specialists. For each case a coordinator agent must decide which specialist to consult next from the previous reply. Which design gives that decision to the intended actor?",
+    "objectiveTitle": "Justifying a single agent or several coordinated agents",
+    "sources": [
+      {
+        "title": "Workflows overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md",
+        "excerpt": "This workflow type allows a single agent to act in a dynamic coordinator role to accomplish tasks with a set of specified sub-agents."
+      },
+      {
+        "title": "Workflows overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md",
+        "excerpt": "provide fixed execution logic structures including sequences, loops, and parallel execution."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "A collaborative workflow with one coordinating agent",
+        "correct": true,
+        "explanation": "The coordinator can dynamically choose among the specified sub-agents."
+      },
+      {
+        "id": "b",
+        "text": "A fixed sequence that calls all three in order",
+        "correct": false,
+        "explanation": "A static sequence fixes the next specialist in advance."
+      },
+      {
+        "id": "c",
+        "text": "A parallel template that starts every specialist immediately",
+        "correct": false,
+        "explanation": "It starts the calls before the earlier reply can guide selection."
+      },
+      {
+        "id": "d",
+        "text": "A fixed rotation that repeats the same specialist order",
+        "correct": false,
+        "explanation": "Repeating a predetermined order still leaves the coordinator no routing choice."
+      }
+    ]
+  },
+  {
     "id": "q-f62d0a9c3b57",
     "course_id": "physical-ai",
     "domain": "domain-1",
@@ -12911,6 +13596,52 @@
         "text": "max_depth must always equal max_breadth for the crawl to succeed",
         "correct": false,
         "explanation": "max_depth and max_breadth are independent parameters; the documentation does not require them to match."
+      }
+    ]
+  },
+  {
+    "id": "q-fcdb2cf8466f",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-3",
+    "objective": "domain-3/ands-slo-recovery-verification",
+    "stem": "An Argo recovery analysis allows two consecutive measurement errors. It observes Error, Error, Inconclusive, Error. Other limits allow the run to continue. What is the provider error streak after the last measurement?",
+    "objectiveTitle": "Verifying recovery against a stated objective",
+    "sources": [
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "`consecutiveErrorLimit` is the maximum number of measurements in a row that may end in `Error`"
+      },
+      {
+        "title": "Analysis and progressive delivery",
+        "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md",
+        "excerpt": "The counter resets as soon as a measurement completes with any other result, so intermittent provider errors do not fail the analysis."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Three errors",
+        "correct": false,
+        "explanation": "This counts cumulative provider errors across a reset."
+      },
+      {
+        "id": "b",
+        "text": "Two errors",
+        "correct": false,
+        "explanation": "The first pair no longer contributes after the inconclusive result."
+      },
+      {
+        "id": "c",
+        "text": "Zero errors",
+        "correct": false,
+        "explanation": "The final provider failure comes after the reset."
+      },
+      {
+        "id": "d",
+        "text": "One error",
+        "correct": true,
+        "explanation": "The inconclusive measurement breaks the streak. The final error starts another."
       }
     ]
   },
