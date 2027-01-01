@@ -1,0 +1,55 @@
+schema_version: 1
+id: q-437264325260
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-cost-per-successful-task
+stem: "A research agent uses Tavily search with automatic parameters, so search
+  depth can differ between requests. The team defines cost per successful task
+  as all search credits spent, failed runs included, divided by successful
+  tasks. How should the spend be measured?"
+options:
+  - id: a
+    text: "Multiply the number of searches the agent made by the credit price of a
+      basic-depth request"
+    correct: false
+    explanation: "Depth determines request cost and automatic parameters may choose
+      the costlier depth, so a single basic price can undercount."
+  - id: b
+    text: "Sum the usage reported on responses from successful runs only, leaving
+      the failed runs out"
+    correct: false
+    explanation: "The team's definition includes failed runs, so leaving them out
+      understates what each success costs."
+  - id: c
+    text: "Request usage data on every search and sum what the responses report,
+      across all runs"
+    correct: true
+    explanation: "Correct. Reported usage reflects what each request actually
+      consumed, whichever depth was chosen, and summing it over all runs matches
+      the definition."
+  - id: d
+    text: "Take the credit allowance of the monthly plan and divide it by that
+      month's successful tasks"
+    correct: false
+    explanation: "An allowance is what may be spent, not what these tasks consumed."
+evidence:
+  - source_id: src-tv-api-credits
+    source_sha256: 5389452e88381c1d50fcb222a24982ec4946a352dadddb03b2309b6ce55426ff
+    excerpt: "Your [search
+      depth](https://docs.tavily.com/api-reference/endpoint/search.md#body-sear\
+      ch-depth) determines the cost of your request."
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "`auto_parameters` may set `search_depth` to `advanced` (2 credits)."
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "Pass `include_usage=True` and sum the `usage` from each response to
+      see total credits spent across the batch."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:48:11Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 12c7e37c977f3ba24bd14200284f9874f75750ff26916e49b3f8a6b9b1d93704

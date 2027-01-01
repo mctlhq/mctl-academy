@@ -1,0 +1,52 @@
+schema_version: 1
+id: q-a3114d5c62f7
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-retrieval-provenance
+stem: "An agent sends a batch of URLs to a content extraction API that reports
+  per-URL failures inside an otherwise successful HTTP response and does not
+  guarantee result order. The agent then writes a summary citing every URL it
+  requested. What should the design change?"
+options:
+  - id: a
+    text: "Treat the HTTP success status as confirmation of the batch, and retry the
+      whole batch only on error statuses"
+    correct: false
+    explanation: "A success status can coexist with per-URL failures, so it does not
+      show that every page was read."
+  - id: b
+    text: "Match returned content to requested URLs by position, and cite each URL
+      against the content at its index"
+    correct: false
+    explanation: "Pairing by position breaks when some URLs fail, and the API does
+      not guarantee output order."
+  - id: c
+    text: "Let the model infer from the returned text which URLs it covers, and cite
+      the ones that appear consistent"
+    correct: false
+    explanation: "Provenance should come from the structured response, not from a
+      model guessing which page text came from."
+  - id: d
+    text: "Build the citation list from the URLs reported as successful, and surface
+      the failed ones as not read"
+    correct: true
+    explanation: "Correct. Successes and failures are listed separately even on HTTP
+      200, so only URLs actually extracted can support citations."
+evidence:
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: "Successful URLs appear in results; per-URL failures appear in
+      failed_results. Check both arrays even when the response is HTTP 200."
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: "HTTP 200 can have an empty results array when all valid URLs fail
+
+      \            during extraction; output order is not guaranteed."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:48:36Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 96b7fe00161e12f2056e3eceb1b21b1e423296c165f74c3635d019b9b8411075

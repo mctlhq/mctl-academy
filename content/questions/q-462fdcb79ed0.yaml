@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-462fdcb79ed0
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: "A team is starting an internal assistant with one clear task and a few
+  tools. An architect proposes a coordinator with several specialist sub-agents
+  from day one, to be ready for growth. What is the better plan?"
+options:
+  - id: a
+    text: "Build one agent with the tools, and split it when an observed limitation
+      of that design justifies it"
+    correct: true
+    explanation: "Correct. A single agent is a good starting point, and the move to
+      workflows can follow discovered limitations."
+  - id: b
+    text: "Build the coordinator and specialists now, because moving to several
+      agents later on is not practical"
+    correct: false
+    explanation: "The guidance describes evolving from a single agent to modular
+      workflows when needs appear."
+  - id: c
+    text: "Build one sub-agent per tool, so that each tool has a dedicated model
+      context and instruction set"
+    correct: false
+    explanation: "Splitting by tool count adds orchestration with no demonstrated need."
+  - id: d
+    text: "Build several identical agents in parallel and merge their answers to
+      make the assistant dependable"
+    correct: false
+    explanation: "Replicating agents adds cost and merging logic without addressing
+      any identified limitation."
+evidence:
+  - source_id: src-adk-agents
+    source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+    excerpt: "You can decide when to make that change based on the needs of your
+      project, or as you discover limitations of a single-agent approach"
+  - source_id: src-adk-agents
+    source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+    excerpt: "Building an agent with just a model, instructions, and tools is a
+      great place to start for most developers."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: ac5b89824a57430e45ea2701ca82f1443b8b8806cd91d885b87443573943486d

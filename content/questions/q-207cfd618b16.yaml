@@ -1,0 +1,52 @@
+schema_version: 1
+id: q-207cfd618b16
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-rollback-thresholds
+stem: "An Argo Rollouts analysis gates the canary of a new agent version on task
+  success rate. Clearly good results should promote and clearly bad ones roll
+  back, but a middle band needs human judgement. The analysis supports separate
+  success and failure conditions. How do you configure it?"
+options:
+  - id: a
+    text: "Use one success threshold only, so that every value below it aborts and
+      every value above it promotes"
+    correct: false
+    explanation: "A single cut-off gives no middle band, so borderline results are
+      decided automatically."
+  - id: b
+    text: "Run the metric in dry-run mode, so that it reports values without ever
+      changing the rollout"
+    correct: false
+    explanation: "A dry-run metric has no effect on the outcome, so clearly bad
+      versions would not roll back."
+  - id: c
+    text: "Set the two conditions apart, so a value meeting neither pauses the
+      rollout for a person to decide"
+    correct: true
+    explanation: "Correct. In Argo Rollouts, a measurement meeting neither condition
+      is inconclusive, which pauses the rollout until someone resumes or
+      aborts."
+  - id: d
+    text: "Make the two conditions overlap, so borderline values count as both
+      passing and failing at once"
+    correct: false
+    explanation: "Overlapping conditions create ambiguity and do not express a
+      deliberate hand-off to a person."
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "Inconclusive runs causes a rollout to become paused at its current step."
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "`Inconclusive` analysis runs might also happen when both success and
+      failure conditions are specified, but the measurement value did not meet
+      either condition."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:48:11Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 880472a634b01d07b84f04ae9fd68453f8fee45fdfa44a0164d65b3d05669b91

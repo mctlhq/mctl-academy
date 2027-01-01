@@ -1,0 +1,50 @@
+schema_version: 1
+id: q-af945a44f5ef
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-rollback-thresholds
+stem: "A canary gate queries a metrics store for success rate. The success
+  expression accepts an empty result so that quiet periods do not fail. A
+  release whose telemetry is broken was just promoted. How should the gate be
+  corrected?"
+options:
+  - id: a
+    text: "Require a non-empty result as well as the threshold, so missing data
+      cannot count as a pass"
+    correct: true
+    explanation: "Correct. An empty result means nothing was measured; the condition
+      should demand data before it can succeed."
+  - id: b
+    text: "Lower the success threshold, so that the gate is less sensitive to short
+      gaps in the metric data"
+    correct: false
+    explanation: "The threshold was never evaluated for the broken release; lowering
+      it only weakens the gate."
+  - id: c
+    text: "Keep accepting empty results and lengthen the pause between traffic steps
+      to gather more data"
+    correct: false
+    explanation: "Waiting longer changes nothing if broken telemetry keeps returning
+      empty and empty still passes."
+  - id: d
+    text: "Replace an empty result with the previous release's success rate and
+      evaluate that value instead"
+    correct: false
+    explanation: "This judges the new release on the old release's behaviour, which
+      can hide any regression."
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "Metric providers can sometimes return empty array, e.g., no data
+      returned from prometheus query."
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "successCondition: len(result) > 0 && result[0] >= 0.95"
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 8156f8d37a77f310afa69a5ce44e7bfa2e8842163987fb90656a8f7dd85b5478
