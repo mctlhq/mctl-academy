@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-61d8933fb569
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: "An approval step can stay open for weeks, with an escalation deadline.
+  Services are redeployed daily, and today the wait is an in-process sleep, so
+  deadlines silently vanish. The team uses a workflow engine with persisted
+  state and timers. What should they do?"
+options:
+  - id: a
+    text: "Keep the in-process sleep and freeze deployments while any approval is
+      still waiting for a decision"
+    correct: false
+    explanation: "Freezing releases for weeks is impractical and does nothing about
+      crashes."
+  - id: b
+    text: "Restart the whole approval from the first step after each deployment,
+      notifying the approver again"
+    correct: false
+    explanation: "This resets the deadline and discards progress, so escalation may
+      never be reached."
+  - id: c
+    text: "Store the deadline in the approver's notification and expect them to
+      report when it has passed"
+    correct: false
+    explanation: "A deadline that depends on the unresponsive person cannot trigger
+      escalation."
+  - id: d
+    text: "Wait inside the workflow for the decision with an engine timer, so both
+      survive restarts of workers"
+    correct: true
+    explanation: "Correct. The waiting state and the timer are persisted by the
+      engine and resume after worker restarts and deployments."
+evidence:
+  - source_id: src-tm-document-approvals
+    source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+    excerpt: "durable timers are persisted to the Server's database and survive
+      Worker restarts, deployments, and infrastructure migrations."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: db2a5a971dcc5989d64c04ebd6319af84a93646019b83f822afce083a31afb40

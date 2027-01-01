@@ -1,0 +1,54 @@
+schema_version: 1
+id: q-1c4c012f09bc
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: "A leave-request tool pauses for a manager, who replies with a structured
+  payload giving the number of days approved. The agent originally requested
+  five days. The reply arrives through an API that other internal tools can also
+  post to. How should the tool apply it?"
+options:
+  - id: a
+    text: "Apply the approved number as given, since the manager's reply is the
+      authoritative final decision"
+    correct: false
+    explanation: "An unbounded reply would let a mistake or another caller grant
+      more than was ever requested."
+  - id: b
+    text: "Cap the approved number at the requested number, and treat zero as a
+      rejection before acting"
+    correct: true
+    explanation: "Correct. The response can narrow what was asked for but should
+      never widen it; the documented example bounds the value this way. A real
+      tool should also reject negative numbers, which neither check catches."
+  - id: c
+    text: "Ignore the number and grant the full request whenever any reply payload
+      is present at all"
+    correct: false
+    explanation: "A reply can be a partial grant or a rejection, and this discards
+      the human decision."
+  - id: d
+    text: "Pass the reply text to the model and let it work out how many days should
+      be granted"
+    correct: false
+    explanation: "This replaces a structured, checkable decision with a model's
+      interpretation of it."
+evidence:
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: "approved_days = tool_confirmation.payload['approved_days']
+
+      \        approved_days = min(approved_days, days)
+
+      \        if approved_days == 0:
+
+      \            return {'status': 'The time off request is rejected.',
+      'approved_days': 0}"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:48:36Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: b52d8b9aacf11f3e8e6b65090d6bb8027b42285ba54277bf3af78de96009a148

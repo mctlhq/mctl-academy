@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-334d08e0104c
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: "An agent exposes a delete_record tool to a model through function
+  calling. The team describes in the tool schema that it may only delete records
+  owned by the current user. Where must that restriction actually be enforced?"
+options:
+  - id: a
+    text: "In the tool description, stating the ownership rule in strong terms so
+      that the model respects it"
+    correct: false
+    explanation: "A description guides the model's choice but cannot stop a wrong or
+      manipulated proposal from running."
+  - id: b
+    text: "In the argument schema, typing the record identifier strictly so that
+      only valid identifiers are produced"
+    correct: false
+    explanation: "A type check confirms shape, not that the record belongs to the
+      current user."
+  - id: c
+    text: "In the system prompt, asking the model to verify ownership before it
+      proposes any deletion call"
+    correct: false
+    explanation: "Asking the model to police itself leaves the executing system
+      without a real authorization check."
+  - id: d
+    text: "In the backend code that executes the call, checking the proposed
+      arguments against the caller's identity"
+    correct: true
+    explanation: "Correct. The model only proposes a call; your system executes it,
+      so that is where permission can be enforced."
+evidence:
+  - source_id: src-function-calling
+    source_sha256: 3c770506260f162039fbed5fedba4859b91c27573f5f01b9f5013ac8cfcd4a2d
+    excerpt: "The model **does not execute** the functions itself."
+  - source_id: src-function-calling
+    source_sha256: 3c770506260f162039fbed5fedba4859b91c27573f5f01b9f5013ac8cfcd4a2d
+    excerpt: "If a function call is proposed, your system is responsible for
+      executing the function with the provided arguments."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 7e6a399adf8252508c330ac4d365b3d60422cef33235e7bd3e01674c511e3e33

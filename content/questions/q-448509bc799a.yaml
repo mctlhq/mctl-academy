@@ -1,0 +1,46 @@
+schema_version: 1
+id: q-448509bc799a
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-least-privilege-tool-contract
+stem: "A support agent has a refund tool. Nearly all refunds are small and
+  should run unattended, but large ones need a human. Reviewers are already
+  rubber-stamping because every call asks them. Which tool contract fits?"
+options:
+  - id: a
+    text: "Decide from the call's arguments, in code, whether this refund must pause
+      for human confirmation"
+    correct: true
+    explanation: "Correct. The confirmation requirement can be a function of the
+      tool's input, reserving review for risky calls."
+  - id: b
+    text: "Keep confirmation on every call and add a reviewer note asking for closer
+      attention to large amounts"
+    correct: false
+    explanation: "This keeps the review volume that caused rubber-stamping and
+      relies on attention that is already gone."
+  - id: c
+    text: "Remove confirmation entirely and rely on a daily audit of refunds to find
+      the large ones afterwards"
+    correct: false
+    explanation: "An audit after execution cannot stop a large refund that should
+      not have been issued."
+  - id: d
+    text: "Let the model state whether a refund is risky, and request confirmation
+      only when it says so"
+    correct: false
+    explanation: "The party being controlled should not decide whether the control
+      applies to its own proposal."
+evidence:
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: "You can modify the behavior of the confirmation requirement by using a
+      function that returns a boolean response based on the tool's input."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 91b5ef1577b7566f4be3b79c5cf7a451a11a9bfa0bc35c0f0ad565a077784fdd

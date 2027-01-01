@@ -1,0 +1,48 @@
+schema_version: 1
+id: q-e9d37737696d
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: "Your agent runs on a durable execution engine that recovers by replaying
+  workflow code against the recorded event history. A release reorders two
+  tool-calling steps while many runs are mid-flight. What should the release
+  plan include?"
+options:
+  - id: a
+    text: "Nothing extra, because each run resumes from its latest state and then
+      follows whatever code is deployed"
+    correct: false
+    explanation: "Resumption works by replaying code against history, so changed
+      command order conflicts with what was recorded."
+  - id: b
+    text: "A longer retry policy on the tool calls, so that mismatched steps
+      eventually succeed after restarts"
+    correct: false
+    explanation: "Retrying does not change the order of commands the new code
+      generates during replay."
+  - id: c
+    text: "A way to keep in-flight runs on the old step order, applying the new
+      order only where history allows it"
+    correct: true
+    explanation: "Correct. On replay the commands the code generates are checked
+      against the recorded history, so reordered code no longer matches old
+      runs."
+  - id: d
+    text: "A flush of worker caches before deployment, so every run reloads and
+      accepts the new step order"
+    correct: false
+    explanation: "A cleared cache forces a full replay, which still compares the new
+      code with the old history."
+evidence:
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: "During a Replay the Commands that are generated are checked against an
+      existing Event History."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 39be40eec9d68e6537d709c31028f01ec8034361b49d318578ddc30c74b3c350

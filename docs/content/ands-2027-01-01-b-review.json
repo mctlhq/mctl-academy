@@ -1,0 +1,132 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T10:40:28Z",
+  "questions": [
+    {
+      "id": "q-1c4c012f09bc",
+      "content_sha256": "b52d8b9aacf11f3e8e6b65090d6bb8027b42285ba54277bf3af78de96009a148",
+      "approved": true,
+      "reason": "The excerpt is a contiguous block of the time-off example in src-adk-confirmation, not a lone line. In context it does exactly what option b says: approved_days = min(approved_days, days), and zero returns a rejection before the ok path. a, c and d are clearly worse for a five-day request answered through a channel other tools can post to. The note that neither check catches negative numbers is correct, since min(-3, 5) is -3 and is not equal to 0. Minor caveat: 'should never widen it' is a design principle that the sample code demonstrates but no cited prose states. It is acceptable because the keyed action is the documented behaviour itself.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-334d08e0104c",
+      "content_sha256": "7e6a399adf8252508c330ac4d365b3d60422cef33235e7bd3e01674c511e3e33",
+      "approved": true,
+      "reason": "The excerpts say the model only proposes a call and your system executes it. It follows directly that a restriction on deletion can only be enforced in the executing code. The source does not mention authorization, so this is a one-step deduction, which I accept. The other three options are guidance or shape checks that cannot block execution, so d is clearly best.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-448509bc799a",
+      "content_sha256": "91b5ef1577b7566f4be3b79c5cf7a451a11a9bfa0bc35c0f0ad565a077784fdd",
+      "approved": true,
+      "reason": "In context, the excerpt says the confirmation requirement can be a function of the tool's input, and the page shows an amount threshold. This supports a. Options b, c and d either keep the review fatigue, act after execution, or let the model decide its own control, so none is defensible.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-6504173e3897",
+      "content_sha256": "beab779b6c61ad07b70d3eb3e13993203ba4c9b8d4f3404ef2954affc1a81af7",
+      "approved": true,
+      "reason": "The excerpts say each project is an isolated environment and its resources, including datasets and endpoints, inherit its access settings. This supports one project per client. The stem states the resource model. The shared-project, prompt-only and per-environment layouts do not separate the clients, so a is the only best option.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-a3114d5c62f7",
+      "content_sha256": "96b7fe00161e12f2056e3eceb1b21b1e423296c165f74c3635d019b9b8411075",
+      "approved": true,
+      "reason": "The two excerpts from src-tv-api-extract state that successes appear in results and per-URL failures in failed_results even on HTTP 200, that results can be empty on a 200, and that output order is not guaranteed. This directly supports building citations from the successful URLs and reporting the failed ones as not read (d). a ignores partial failure, b depends on ordering, and c replaces structured provenance with model guesswork. The stem states both API behaviours it relies on, and the explanations are accurate.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-c751f2f077f4",
+      "content_sha256": "96a2951a5e939fdcc857c6b0dc32f85cdceb40527f25606e639a0c0182199917",
+      "approved": true,
+      "reason": "The four excerpts from src-tv-bp-search support that date filters act on publish date, that continuously updated pages with old publish dates are dropped while less relevant pages fill in, that max_age_hours bounds how recently a copy was fetched, and that stale copies which cannot be fetched live are omitted. The stem states the publish-date filter and the cache-age bound, and c is the only option that both stops excluding old-published pages and bounds staleness. a may still exclude long-ago pages and does not bound copy age, and b and d leave the excluding filter in place. Minor suggestion: the omission of stale copies appears only in the explanation and option c ('handle getting fewer results'), so the stem could mention it. The key does not depend on it.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-cfcb7d1ef150",
+      "content_sha256": "18f4ac0ffd02f86faf450d0974210efb985a77b402275d27ef65c255cf1af221",
+      "approved": true,
+      "reason": "The excerpt states the date is a best estimate of publication or last update and can be later than the original publish date. This directly supports b. Options a, c and d treat the estimate or the retrieval time as the original publication date, so none is defensible.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-057678883a53",
+      "content_sha256": "e9ab9ac7737590d4f1176a1a6e54145b9a8517db9e13d27db5b68609bd311955",
+      "approved": true,
+      "reason": "In context, the three cited lines are the body of resubmit_document: they increment the resubmission count, set the status to SUBMITTED and clear _pending_decision, and the run loop then returns to IN_REVIEW and sends a new approval request. That supports c. The excerpt is code but is self-describing, not a lone fragment. c is the only option that does not reuse a stale decision or strand the first workflow. The solver agreed. Optional: also cite 'Resubmissions loop back cleanly'.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-0b5ba67b2305",
+      "content_sha256": "bdff2910b14d2e685856c7847a584779574b8fa088bfaa8ead717b8877317caa",
+      "approved": true,
+      "reason": "The cited passage says workflow execution is durable and that after a crash with 40 of 100 parallel tasks done, only the remaining 60 are scheduled. This directly supports a. The option states the property it relies on, so no product dependence is hidden. b, c and d record no usable per-task progress. The solver agreed.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-207cfd618b16",
+      "content_sha256": "880472a634b01d07b84f04ae9fd68453f8fee45fdfa44a0164d65b3d05669b91",
+      "approved": true,
+      "reason": "Both excerpts check out in context (Argo Rollouts analysis docs, 'Inconclusive Runs'). A measurement meeting neither the success nor the failure condition is inconclusive, and an inconclusive run pauses the rollout at its step until someone resumes or aborts it. inconclusiveLimit defaults to 0, so one such measurement is enough. The stem names the product. Option c is the only one that gives promote, abort and human-decision bands: a has no middle band, b (dry-run) never affects the outcome, and d does not create a hand-off.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-437264325260",
+      "content_sha256": "12c7e37c977f3ba24bd14200284f9874f75750ff26916e49b3f8a6b9b1d93704",
+      "approved": true,
+      "reason": "The excerpts support every step in context. Search depth determines request cost (basic 1 credit, advanced 2), auto_parameters may choose advanced, and the best-practices checklist says to pass include_usage=True and sum usage across responses. The API schema also exposes include_usage and usage.credits. The stem names Tavily and defines the metric to include failed runs. So c is the only option that measures actual spend over all runs: a can undercount, b omits failed runs, and d measures the allowance rather than consumption.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-462fdcb79ed0",
+      "content_sha256": "ac5b89824a57430e45ea2701ca82f1443b8b8806cd91d885b87443573943486d",
+      "approved": true,
+      "reason": "The cited text says a single agent with model, instructions and tools is a great starting point, and that the move to workflows can be made when project needs or discovered limitations call for it. This supports a. b contradicts the guidance, and c and d add agents with no identified need. The solver agreed.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-61d8933fb569",
+      "content_sha256": "db2a5a971dcc5989d64c04ebd6319af84a93646019b83f822afce083a31afb40",
+      "approved": true,
+      "reason": "The cited sentence says durable timers are persisted in the server database and survive worker restarts and deployments. The preceding sentences in the same paragraph say the workflow state is persisted while it waits for a signal or timeout. The stem states that the engine has persisted state and timers, so product dependence is disclosed. d is the only option that keeps the deadline enforceable. Optional: also cite 'The Workflow's state is persisted and suspended on the Server' for the decision-wait half.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-af945a44f5ef",
+      "content_sha256": "8156f8d37a77f310afa69a5ce44e7bfa2e8842163987fb90656a8f7dd85b5478",
+      "approved": true,
+      "reason": "The first excerpt says providers can return an empty array. The second is a success condition that requires len(result) > 0 and the threshold, which by itself expresses exactly the keyed fix, and in context it is the example where an empty result is Failed. a is the only option that stops missing telemetry from passing. It also makes quiet periods fail, but no option handles them as inconclusive, so no second option is defensible. Recommended: also cite 'Here are two examples where a metric result of empty array is considered successful and failed respectively.'",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-c1b6bd592f3c",
+      "content_sha256": "f037954ce821196593c3d8950484e2dda34ab5f2c4eb79ec1901e10ee73fef91",
+      "approved": true,
+      "reason": "The excerpt is a stated requirement of ADK confirmation responses (REST section): the function_response id should match the function_call_id of the adk_request_confirmation call. A reply carrying the first request's id therefore does not answer the new call's request, so it authorizes nothing for the new call. The stem names ADK and states that the new call needs its own confirmation. The question is limited to the new call, so nothing is claimed about how ADK treats the voided one. Options a and c ignore id matching, and d fabricates an approval, so only b is defensible.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-e9d37737696d",
+      "content_sha256": "39be40eec9d68e6537d709c31028f01ec8034361b49d318578ddc30c74b3c350",
+      "approved": true,
+      "reason": "The stem states the replay model, and the cited sentence says commands generated during replay are checked against the existing event history. Reordered steps therefore conflict for in-flight runs, so c is the only option that addresses it; retries and cache flushes do not. The excerpt does not itself say what a mismatch does. Recommended: add the captured sentence from src-tm-document-approvals, 'If the code generates different commands on replay, the SDK raises a `NondeterminismError`.'",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-fa5130adbc83",
+      "content_sha256": "f84b5c95bb0b5cfda6e6e08d6235961973277242da6ea1695e12faac4fe19ca2",
+      "approved": true,
+      "reason": "The first excerpt names exceeding the context window as a limitation that motivates moving beyond a single agent. The second says composing agents allows separating task responsibilities and limiting data contexts. Together they support d. a, b and c leave the full material in each context. The solver agreed.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-0ab17581e4ba",
+      "content_sha256": "ac80da2068a6879c2215315b3ef67b2eb8e287e210270385b084ee65cf79e9af",
+      "approved": true,
+      "reason": "The excerpt appears verbatim in src-recovery-best-practice and supports changing GPU capacity per replica, not adding replicas, when individual requests are slow. The stem rules out queueing and places the delay in model compute, so b is the only option that addresses the cause while keeping the model that passes quality. Options a and d add replicas and c gives up the quality bar; the item fits the quality versus tail latency objective.",
+      "reviewed_at": "2027-01-01T10:40:28Z"
+    }
+  ]
+}

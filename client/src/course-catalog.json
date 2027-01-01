@@ -589,7 +589,7 @@
     "id": "ai-native-system-design",
     "title": "AI-Native System Design",
     "summary": "Independent MCTL training track. Not a certification. Design systems that stay correct when a model or a call fails.",
-    "publishedQuestionCount": 18,
+    "publishedQuestionCount": 36,
     "available": true,
     "mock": {
       "questionCount": 30,

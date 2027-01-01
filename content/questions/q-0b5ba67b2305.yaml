@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-0b5ba67b2305
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: "An agent fans out many independent document analyses, each an expensive
+  model call, then aggregates them. The orchestrator process sometimes crashes
+  midway. Which design avoids paying again for finished analyses?"
+options:
+  - id: a
+    text: "Run the fan-out in a durable workflow that records each completion and
+      schedules only unfinished tasks"
+    correct: true
+    explanation: "Correct. Durable workflow execution restarts after a crash and
+      schedules just the work that had not completed."
+  - id: b
+    text: "Keep results in the orchestrator's memory and restart the whole fan-out
+      whenever the process comes back"
+    correct: false
+    explanation: "Memory is lost on a crash, so every finished analysis is paid for
+      a second time."
+  - id: c
+    text: "Run the analyses one after another, so a crash can only ever interrupt a
+      single task in progress"
+    correct: false
+    explanation: "Sequencing adds latency and, without recorded progress, a restart
+      still begins at the first document."
+  - id: d
+    text: "Write only the final aggregate to storage, and rerun the fan-out if that
+      aggregate is missing"
+    correct: false
+    explanation: "Saving only the end result records no partial progress, which is
+      what a midway crash needs."
+evidence:
+  - source_id: src-dp-workflow-patterns
+    source_sha256: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+    excerpt: "Furthermore, the execution of the workflow is durable."
+  - source_id: src-dp-workflow-patterns
+    source_sha256: ccacdb5a8aa22217c9d271644562224ac025af46e1004f9585c257ddce2d3006
+    excerpt: "the workflow restarts itself automatically and only schedules the
+      remaining 60 tasks."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: bdff2910b14d2e685856c7847a584779574b8fa088bfaa8ead717b8877317caa

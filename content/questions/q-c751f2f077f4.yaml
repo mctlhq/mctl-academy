@@ -1,0 +1,61 @@
+schema_version: 1
+id: q-c751f2f077f4
+course_id: ai-native-system-design
+status: published
+domain: domain-4
+objective: domain-4/ands-context-freshness
+stem: "A purchasing agent needs current stock levels from product pages that
+  were first published long ago and change during the day. Its search call
+  filters to pages published in the last day and returns irrelevant pages. The
+  search API also lets callers bound the age of its cached copy. What should
+  change?"
+options:
+  - id: a
+    text: "Widen the publish-date filter to the last year and ask the model to
+      prefer the most recent-looking values"
+    correct: false
+    explanation: "A wider publish window still says nothing about how old the
+      retrieved copy of each page is."
+  - id: b
+    text: "Keep the publish-date filter and raise the number of results, so that
+      current product pages surface"
+    correct: false
+    explanation: "The filter excludes the old-published pages, so a larger result
+      count cannot bring them back."
+  - id: c
+    text: "Drop the publish-date filter, bound how old the fetched copy may be, and
+      handle getting fewer results"
+    correct: true
+    explanation: "Correct. Date filters act on publish date, while the freshness
+      bound acts on when the page was fetched; stale copies that cannot be
+      refetched are omitted."
+  - id: d
+    text: "Keep the publish-date filter and select the higher-relevance search depth
+      to recover the missing pages"
+    correct: false
+    explanation: "Relevance depth does not change which publish dates pass the
+      filter or how fresh a cached copy is."
+evidence:
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "Date filters match a page's publish date, not its last update."
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "Continuously updated pages (weather forecasts, prices, exchange rates)
+      often have old publish dates, so date filters drop them and less relevant
+      pages fill in."
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "Date filters choose pages by when they were published. `max_age_hours`
+      sets how recently Tavily must have fetched each page"
+  - source_id: src-tv-bp-search
+    source_sha256: 7fe4b3f19b6b29fd3f21bc051137ca101a0ba82f79e6ec8bea3f5e7067a08f99
+    excerpt: "When a page's cached copy is older than `max_age_hours` and Tavily
+      can't fetch the page live, the page is left out of the results."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:48:36Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: 96a2951a5e939fdcc857c6b0dc32f85cdceb40527f25606e639a0c0182199917

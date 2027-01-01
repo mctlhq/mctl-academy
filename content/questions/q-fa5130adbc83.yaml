@@ -1,0 +1,51 @@
+schema_version: 1
+id: q-fa5130adbc83
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-single-vs-multi-agent
+stem: "A single agent handles contract review, pricing checks and email
+  drafting. Traces show that the combined material no longer fits the model's
+  context window, and each stage needs only part of it. Which change addresses
+  this?"
+options:
+  - id: a
+    text: "Keep one agent and lengthen its instructions so it knows which parts of
+      the material to ignore"
+    correct: false
+    explanation: "Longer instructions consume more context and the material is still
+      all present."
+  - id: b
+    text: "Keep one agent and run it several times in parallel on the same full
+      material, then vote"
+    correct: false
+    explanation: "Each copy receives the same oversized input, so the limit is hit
+      in every run."
+  - id: c
+    text: "Split into several agents that each receive the entire material and
+      conversation history"
+    correct: false
+    explanation: "More agents with the same full context do not relieve the window limit."
+  - id: d
+    text: "Split the stages into separate agents in a workflow, passing each only
+      the data its task needs"
+    correct: true
+    explanation: "Correct. Context limits are a recognized reason to split, and
+      composing agents allows limiting each task's data context."
+evidence:
+  - source_id: src-adk-agents
+    source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+    excerpt: "You may discover that the amount of data required to perform an agent
+      task exceeds the context window limitations of the AI model"
+  - source_id: src-adk-workflows
+    source_sha256: 71f09baedaf6239660438cd1d279d56ba8463db1f341d3a5a4ff4309881fcf3f
+    excerpt: "Build complex processes more manageably by composing agents elements,
+      separating task responsibilities, and limiting data contexts for given
+      tasks."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:53Z
+  content_sha256: f84b5c95bb0b5cfda6e6e08d6235961973277242da6ea1695e12faac4fe19ca2

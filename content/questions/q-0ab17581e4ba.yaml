@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-0ab17581e4ba
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-tail-latency-quality
+stem: "A dedicated inference endpoint misses its p99 latency target even when a
+  replica serves one request at a time. The current model passes quality
+  evaluations; a much smaller model would meet the target but fails them. The
+  proposal is to raise the maximum replica count. What should you try instead?"
+options:
+  - id: a
+    text: "Raise the maximum replica count much further, so that every request has
+      more hardware behind it"
+    correct: false
+    explanation: "A request runs on one replica, so extra replicas do not speed up a
+      request that is already alone."
+  - id: b
+    text: "Give each replica more or faster GPU capacity, then recheck p99 latency and
+      quality under load"
+    correct: true
+    explanation: "Correct. More replicas serve concurrency; slow individual requests
+      from too little GPU need a stronger replica."
+  - id: c
+    text: "Switch to the much smaller model, since the p99 target matters more than
+      the quality evaluations it fails"
+    correct: false
+    explanation: "This meets the latency target by giving up the quality bar; first try more
+      capacity for the model that passes."
+  - id: d
+    text: "Raise the minimum replica count so that idle capacity absorbs the slow
+      requests as they arrive"
+    correct: false
+    explanation: "Idle replicas address burst capacity and cold starts, not the time
+      one replica takes per request."
+evidence:
+  - source_id: src-recovery-best-practice
+    source_sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
+    excerpt: "More replicas help concurrency, but they do not fix poor per-request
+      latency caused by insufficient GPU resources."
+authored:
+  by: agent:claude-author
+  at: 2027-01-01T08:43:49Z
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T10:40:28Z
+  content_sha256: ac80da2068a6879c2215315b3ef67b2eb8e287e210270385b084ee65cf79e9af
