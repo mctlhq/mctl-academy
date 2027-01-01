@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.193](https://github.com/mctlhq/mctl-academy/compare/0.1.192...0.1.193) (2027-01-01)
+
+
+### Features
+
+* **content:** add AI-Native System Design course and its sources ([bfa0add](https://github.com/mctlhq/mctl-academy/commit/bfa0addd94a218ef08e1c58cf7ada06bf70969ca))
+* **content:** add AI-Native System Design course and sources ([95f470f](https://github.com/mctlhq/mctl-academy/commit/95f470ff446e37e1a38d08c8bf4fe4fc90bd2deb))
+* **content:** publish 18 ANDS questions for domains 1-3 ([3b03c11](https://github.com/mctlhq/mctl-academy/commit/3b03c11146e0e051adf2bd09587703b20abd3e84))
+* **content:** publish 18 ANDS questions for domains 1-3 ([03d0d6c](https://github.com/mctlhq/mctl-academy/commit/03d0d6ca62cbcdd3d58a5b3dc9f8972094f8ed25))
+* **content:** publish 18 ANDS questions for domains 4-6 ([9231eb0](https://github.com/mctlhq/mctl-academy/commit/9231eb0ec9f81134f7656c57dd7dd009607f324f))
+* **content:** publish 18 ANDS questions for domains 4-6 ([28a2c92](https://github.com/mctlhq/mctl-academy/commit/28a2c92c524e259bc8bab564f01313c36c82d734))
+* scope Temporal source onboarding for AI-Native System Design ([fe03096](https://github.com/mctlhq/mctl-academy/commit/fe03096db22f843ff9165c954dc7e721cd52e325))
+
+
+### Bug Fixes
+
+* **content:** accept only the reviewed license list and stage it with pages ([6cbfcab](https://github.com/mctlhq/mctl-academy/commit/6cbfcab2b4f7ebf4fad38456feb675a367ff8995))
+* **content:** require each retained license exactly once ([045581b](https://github.com/mctlhq/mctl-academy/commit/045581bb92f1b802590cdf9db5d0126b6de54b38))
+* **content:** tighten four ANDS questions from review ([9fd8599](https://github.com/mctlhq/mctl-academy/commit/9fd859992ce700411ada00b0ac9e25371ad7261c))
+* **content:** verify retained licenses against their reviewed hashes ([1c6cdfe](https://github.com/mctlhq/mctl-academy/commit/1c6cdfeb8f083e1711e6ccdb2c47b014b92b5361))
+
 ## [0.1.192](https://github.com/mctlhq/mctl-academy/compare/0.1.191...0.1.192) (2026-12-31)
 
 
