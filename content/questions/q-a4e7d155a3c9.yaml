@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: This misses the cross-replica case.
 - id: b
-  text: Route matching tokens to different replicas and count committed debits
+  text: Split one token across replicas and count debits
   correct: true
   explanation: A single logical debit must remain singular across the service boundary.
 - id: c
@@ -32,4 +32,4 @@ evidence:
   excerpt: If so, the duplicate request is ignored and does not result in another charge.
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'

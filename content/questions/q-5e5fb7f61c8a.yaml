@@ -21,7 +21,7 @@ options:
   correct: false
   explanation: Latency does not identify committed effects.
 - id: d
-  text: The printer's committed label IDs for that logical job
+  text: Committed label IDs for this job
   correct: true
   explanation: The external service can suppress a duplicate even when code ran twice.
 evidence:
@@ -37,4 +37,4 @@ evidence:
   excerpt: If so, the duplicate request is ignored and does not result in another charge.
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'

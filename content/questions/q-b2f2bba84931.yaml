@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: This hides a persistent failure from operators.
 - id: b
-  text: Log the ticket failure, continue the other cancellations and alert an operator
+  text: Log, escalate and continue other reversals
   correct: true
   explanation: Independent cleanup can proceed while the persistent exception is escalated.
 - id: c
@@ -30,4 +30,4 @@ evidence:
     alert for manual intervention on persistent compensation failures.
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'

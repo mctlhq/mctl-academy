@@ -12,7 +12,7 @@ options:
   correct: false
   explanation: Attempt numbers can coincide across Activities and change on retry.
 - id: b
-  text: A and its retry share a token, while B gets another
+  text: A reuses its key, B has its own
   correct: true
   explanation: A retry preserves both components and B changes the Activity ID.
 - id: c
@@ -30,4 +30,4 @@ evidence:
     across retry attempts but unique
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'

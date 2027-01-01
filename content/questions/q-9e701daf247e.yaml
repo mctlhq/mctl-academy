@@ -17,7 +17,7 @@ options:
   correct: false
   explanation: That adds one record to each count.
 - id: c
-  text: Provider accepts, worker crashes, completion never reaches Temporal
+  text: Acceptance, crash, missing completion
   correct: true
   explanation: History can lack a completion even after the external operation succeeds.
 - id: d
@@ -34,4 +34,4 @@ evidence:
   excerpt: the Activity will be retried. If the Activity is not idempotent, this could have negative consequences
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'

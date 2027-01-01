@@ -9,7 +9,7 @@ stem: An assistant interprets free text to identify a discount category. A signe
   for a fixed category and table version?
 options:
 - id: a
-  text: Classify with the model and look up the percentage in code
+  text: Model classification followed by a table lookup
   correct: true
   explanation: The variable decision ends where the deterministic mapping starts.
 - id: b
@@ -31,4 +31,4 @@ evidence:
     \ than relying on non-deterministic AI models to manage the full\n  execution of a task."
 authored:
   by: agent:codex
-  at: '2027-01-01T15:30:52Z'
+  at: '2027-01-01T15:34:19Z'
