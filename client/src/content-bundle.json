@@ -748,62 +748,6 @@
     ]
   },
   {
-    "id": "q-1a5d8c4b3f97",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-long-run-reliability",
-    "stem": "A platform team running a multi-day training job on a Soperator cluster gets a maintenance notice for the underlying VMs, with a due date that falls before the job is expected to finish. They cannot stop the job early. What should they do to keep it running as long as possible without risking the instability an overdue maintenance causes?",
-    "objectiveTitle": "Keeping multi-day training and always-on inference healthy",
-    "sources": [
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "If you need to keep your VMs running, [contact the support team](https://console.nebius.com/support/create-ticket) to request rescheduling maintenance of the affected VMs."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "The Compute service performs maintenance for all virtual machines, including nodes of [Managed Service for Kubernetes®](https://docs.nebius.com/kubernetes/index.md) clusters and [Soperator](https://docs.nebius.com/slurm-soperator/overview/why-slurm-soperator.md) clusters."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "Delayed maintenance may cause VM instability."
-      },
-      {
-        "title": "Maintenance of Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/maintenance.md",
-        "excerpt": "You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Contact support to request that the maintenance be rescheduled, since Compute lets owners postpone a VM's maintenance date through a support request",
-        "correct": true,
-        "explanation": "Correct. The guide says that if you need to keep your VMs running, you can contact the support team to request rescheduling the maintenance."
-      },
-      {
-        "id": "b",
-        "text": "Ignore the maintenance notice and keep the Soperator cluster's VMs running past the due date, since Compute's maintenance process excludes Soperator cluster nodes",
-        "correct": false,
-        "explanation": "Maintenance does apply to Soperator cluster nodes. Soperator handles it by draining and re-creating a node, but jobs still running at the deadline can be interrupted."
-      },
-      {
-        "id": "c",
-        "text": "Request one reschedule of the maintenance that postpones it indefinitely, since Compute lets owners push back a VM's maintenance date for as long as a workload needs",
-        "correct": false,
-        "explanation": "The guide caps a reschedule request at up to two times, each postponing the date by up to seven days, so a single request cannot postpone maintenance indefinitely."
-      },
-      {
-        "id": "d",
-        "text": "Wait for Compute to automatically stop the VMs on the due date, since an automatic stop performs the maintenance without affecting the workload's stability",
-        "correct": false,
-        "explanation": "The guide warns that delayed maintenance performed by an automatic stop may cause VM instability, the opposite of an outcome with no effect on stability."
-      }
-    ]
-  },
-  {
     "id": "q-1b3eb6d11801",
     "course_id": "ai-native-system-design",
     "domain": "domain-1",
@@ -1271,52 +1215,6 @@
         "text": "A Serverless AI endpoint's container exiting with an error, since restart policies recover endpoint containers the same way they recover job containers.",
         "correct": false,
         "explanation": "The documentation says automatic restarts aren't available for Serverless AI endpoints at all, so this scenario isn't a restart-policy case to begin with."
-      }
-    ]
-  },
-  {
-    "id": "q-2b7f84ac5d19",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-1",
-    "objective": "domain-1/ie-compliance-residency",
-    "stem": "A compliance team stores a regulated dataset in an Object Storage bucket and wants to be able to recover an object after an ordinary accidental deletion. Assume that no lifecycle rule or later manual action has permanently removed its earlier versions. What must the infrastructure engineer have configured before the deletion happens?",
-    "objectiveTitle": "Choosing regions, deleting and exporting data, and auditing actions",
-    "sources": [
-      {
-        "title": "Data deletion in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/overview/data-deletion.md",
-        "excerpt": "Deleted objects cannot be restored unless [bucket versioning](https://docs.nebius.com/object-storage/buckets/versioning.md) is enabled."
-      },
-      {
-        "title": "How to manage object versioning in a bucket",
-        "url": "https://docs.nebius.com/object-storage/buckets/versioning.md",
-        "excerpt": "Versioning helps protect data from accidental deletion, overwriting or application errors and allows you to restore previous versions of objects."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Bucket versioning, since a deleted object cannot be restored unless it is enabled on the bucket",
-        "correct": true,
-        "explanation": "Correct. Deleted objects cannot be restored unless bucket versioning is enabled, and versioning allows previous versions of objects to be restored while those versions are still retained."
-      },
-      {
-        "id": "b",
-        "text": "A Compute disk snapshot of the volume backing the bucket, since disk snapshots preserve data after it is deleted",
-        "correct": false,
-        "explanation": "The documented condition for restoring a deleted object is bucket versioning; a Compute disk snapshot does not meet it for objects in an Object Storage bucket."
-      },
-      {
-        "id": "c",
-        "text": "Audit Logs export of bucket events to Object Storage, since the exported events retain the full content of every deleted object",
-        "correct": false,
-        "explanation": "Exported event records do not meet the documented condition for restoring a deleted object, which is bucket versioning."
-      },
-      {
-        "id": "d",
-        "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
-        "correct": false,
-        "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
       }
     ]
   },
@@ -4375,47 +4273,6 @@
     ]
   },
   {
-    "id": "q-7f1a93cd5e82",
-    "course_id": "ai-solutions-architect",
-    "domain": "domain-1",
-    "objective": "domain-1/sa-storage-architecture",
-    "stem": "An architecture team is designing storage for a training pipeline's checkpoints and model artifacts, and is deciding whether to expose an existing shared filesystem through Object Storage as a filesystem bucket, or create a regular Object Storage bucket for the same artifacts instead. What constraint should shape this decision before either bucket is created?",
-    "objectiveTitle": "Storage design for training data, checkpoints and model artifacts",
-    "sources": [
-      {
-        "title": "How to manage filesystem buckets",
-        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
-        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The bucket's type must be chosen at creation, since a bucket cannot be changed from regular to filesystem or from filesystem to regular afterward.",
-        "correct": true,
-        "explanation": "Correct. The documentation says that after you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular, so the choice has to match the storage needed from the start."
-      },
-      {
-        "id": "b",
-        "text": "Favor the filesystem bucket, since bucket policies grant it anonymous access the same way they do for a regular bucket.",
-        "correct": false,
-        "explanation": "The documentation says bucket policies cannot be used to grant anonymous access to a filesystem bucket, so this is not a capability the two bucket types share."
-      },
-      {
-        "id": "c",
-        "text": "Favor the filesystem bucket, since it supports delayed deletion and bucket restoration the same way a regular bucket does.",
-        "correct": false,
-        "explanation": "The documentation lists delayed deletion and bucket restoration as unsupported for filesystem buckets, so this protection is not available the way it is for a regular bucket."
-      },
-      {
-        "id": "d",
-        "text": "Favor either bucket type freely, since object integrity checksums are supported identically for filesystem and regular buckets.",
-        "correct": false,
-        "explanation": "The documentation lists object integrity checksums as a limitation of filesystem buckets, so the two types do not support this identically."
-      }
-    ]
-  },
-  {
     "id": "q-7fa13c2e9b84",
     "course_id": "physical-ai",
     "domain": "domain-1",
@@ -5405,47 +5262,6 @@
         "text": "Gaps between intervals are allowed as long as the gap is shorter than one second",
         "correct": false,
         "explanation": "The guide requires complete coverage of every frame with no gaps; there is no documented gap-duration allowance."
-      }
-    ]
-  },
-  {
-    "id": "q-9e3c5a187db2",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/ie-storage-tiers",
-    "stem": "A platform team created a regular Object Storage bucket for a training dataset, and later wants that same bucket to also serve as the S3-compatible interface for a shared filesystem used by training VMs. What must they do, given the bucket already exists as a regular bucket?",
-    "objectiveTitle": "Picking storage tiers for datasets, checkpoints and scratch data",
-    "sources": [
-      {
-        "title": "How to manage filesystem buckets",
-        "url": "https://docs.nebius.com/object-storage/buckets/filesystem-buckets.md",
-        "excerpt": "After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Create a new filesystem bucket attached to the shared filesystem and migrate the dataset into it, since an existing bucket's type cannot be changed from regular to filesystem",
-        "correct": true,
-        "explanation": "Correct. The guide states that after you create a bucket, you cannot change its type from regular to filesystem or back, so a new filesystem bucket is required."
-      },
-      {
-        "id": "b",
-        "text": "Run a bucket update operation that points the existing bucket at the shared filesystem, since Object Storage's bucket update operation can change an existing bucket's type",
-        "correct": false,
-        "explanation": "The guide's update operation changes a filesystem bucket's ownership, permission and logging settings; it is not a way to turn a regular bucket into a filesystem bucket."
-      },
-      {
-        "id": "c",
-        "text": "Enable the filesystem interface in the existing bucket's advanced settings, since any regular bucket can be switched to a filesystem interface there",
-        "correct": false,
-        "explanation": "The guide creates a filesystem bucket as such; an existing bucket's type cannot be changed, so no setting switches a regular bucket over."
-      },
-      {
-        "id": "d",
-        "text": "Attach the shared filesystem to the existing bucket from the shared filesystem's Attached buckets tab, since that tab links a filesystem to any existing bucket, filesystem or regular",
-        "correct": false,
-        "explanation": "The Attached buckets tab shows filesystem buckets already created for that filesystem; it is not a way to attach a filesystem to a bucket that was created as a regular bucket."
       }
     ]
   },
@@ -7395,62 +7211,6 @@
     ]
   },
   {
-    "id": "q-c62e9f3a518d",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-cross-cloud-data",
-    "stem": "A platform team sets up a Nebius AI Cloud data transfer to move a dataset in from an external S3-compatible store, and that external provider enforces its own request-rate limit on incoming traffic. What should the team configure on the transfer to stay under the source provider's limit?",
-    "objectiveTitle": "Moving and integrating data between clouds and on-premises systems",
-    "sources": [
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "Your source provider imposes rate or bandwidth restrictions."
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "Every data transfer has limits for request rate and bandwidth."
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "If you don't set the limits or set them to zero, the default values apply"
-      },
-      {
-        "title": "Data transfer limits on request rate and bandwidth",
-        "url": "https://docs.nebius.com/object-storage/transfer/limits.md",
-        "excerpt": "The request rate and bandwidth cannot be unlimited, but you can set high values for them"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Lower the transfer's request rate limit to the source provider's enforced rate, since request rate and bandwidth limits are configurable when a transfer is created or modified",
-        "correct": true,
-        "explanation": "Correct. The guide lists a source provider's rate or bandwidth restriction as exactly the case these configurable limits are useful for."
-      },
-      {
-        "id": "b",
-        "text": "No request rate limit on the transfer, since leaving the limit unset removes any cap on how many requests the transfer sends",
-        "correct": false,
-        "explanation": "The guide states that if the limits are left unset or set to zero, the default values apply instead of removing the cap."
-      },
-      {
-        "id": "c",
-        "text": "The transfer's bandwidth limit instead, since bandwidth and request rate share one configurable limit on a data transfer",
-        "correct": false,
-        "explanation": "The guide describes request rate and bandwidth as two separate limits on a transfer, each set independently, not one shared value."
-      },
-      {
-        "id": "d",
-        "text": "The transfer's request rate limit set as high as it will go, since a data transfer's request rate and bandwidth limits can both be made unlimited for a demanding source that needs maximum throughput",
-        "correct": false,
-        "explanation": "The guide states that the request rate and bandwidth cannot be unlimited, though you can set high values for them."
-      }
-    ]
-  },
-  {
     "id": "q-c6a4f1d93b72",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -8639,88 +8399,6 @@
     ]
   },
   {
-    "id": "q-co356433d8e1",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/iam-roles",
-    "stem": "An on-call rotation must be able to stop and start VMs during incidents, but should not gain broader Compute permissions. Which role fits?",
-    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
-    "sources": [
-      {
-        "title": "Roles for Nebius AI Cloud groups",
-        "url": "https://docs.nebius.com/iam/authorization/roles.md",
-        "excerpt": "`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`editor`, scoped to the project containing the VMs",
-        "correct": false,
-        "explanation": "The editor role grants management of most resource types, which is broader than the task requires."
-      },
-      {
-        "id": "b",
-        "text": "`compute.instance-power-operator`",
-        "correct": true,
-        "explanation": "Correct. It exists precisely to allow power operations on VMs without broader Compute permissions."
-      },
-      {
-        "id": "c",
-        "text": "`compute.serial-console-user`",
-        "correct": false,
-        "explanation": "That role covers interactive troubleshooting over the serial console, not powering machines on and off."
-      },
-      {
-        "id": "d",
-        "text": "`viewer`, which permits state changes on resources it can see",
-        "correct": false,
-        "explanation": "The viewer role is for viewing resources and accessing data in them, not for changing their power state."
-      }
-    ]
-  },
-  {
-    "id": "q-co36b9e8169f",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/iam-roles",
-    "stem": "A data-collection agent must drop files into a bucket but must not be able to read back or enumerate what is already there. Which role matches?",
-    "objectiveTitle": "User access, IAM roles, service accounts, and permissions",
-    "sources": [
-      {
-        "title": "Roles for Nebius AI Cloud groups",
-        "url": "https://docs.nebius.com/iam/authorization/roles.md",
-        "excerpt": "`storage.uploader`: view buckets, upload objects but not list or download them"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "`storage.object-viewer`",
-        "correct": false,
-        "explanation": "That grants reading objects, which is what this agent must not be able to do."
-      },
-      {
-        "id": "b",
-        "text": "`storage.object-lister`",
-        "correct": false,
-        "explanation": "Listing objects and viewing version metadata is exactly the enumeration being withheld."
-      },
-      {
-        "id": "c",
-        "text": "`storage.uploader`",
-        "correct": true,
-        "explanation": "Correct. It allows viewing buckets and uploading objects while withholding listing and downloading."
-      },
-      {
-        "id": "d",
-        "text": "`storage.editor`",
-        "correct": false,
-        "explanation": "That is a broad Object Storage role and grants far more than write-only submission."
-      }
-    ]
-  },
-  {
     "id": "q-co37d7aa468e",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-2",
@@ -8799,93 +8477,6 @@
         "text": "Delete it by removing every user account from it",
         "correct": false,
         "explanation": "Removing accounts changes who can act in the tenant, not whether the tenant exists."
-      }
-    ]
-  },
-  {
-    "id": "q-co40c9898d9e",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/security-policies",
-    "stem": "Your organization's IdP has rotated the signing certificate used for single sign-on. What does the federation configuration in Nebius AI Cloud let you do about it?",
-    "objectiveTitle": "Enforcing security policies and single sign-on",
-    "sources": [
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates."
-      },
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "A federation cannot function correctly without at least one valid certificate."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Nothing; the federation must be deleted and created again",
-        "correct": false,
-        "explanation": "Certificates are managed on an existing federation, so a rebuild is not required. Deleting a federation cannot even be reversed, so it would be the destructive option."
-      },
-      {
-        "id": "b",
-        "text": "Only deactivate the federation until the IdP is rolled back",
-        "correct": false,
-        "explanation": "Deactivation is available, but while a federation is inactive its users cannot sign in until it is reactivated; it is not the mechanism for handling a rotated certificate."
-      },
-      {
-        "id": "c",
-        "text": "Rotate it automatically, since certificates are synced from the IdP",
-        "correct": false,
-        "explanation": "Certificates are uploaded and managed deliberately rather than synchronized on their own; the page describes uploading or deleting attached certificates, not automatic rotation."
-      },
-      {
-        "id": "d",
-        "text": "Upload the new certificate and delete the old one on the existing federation",
-        "correct": true,
-        "explanation": "Correct. You can upload or delete attached certificates as part of managing a federation, so the rotated certificate replaces the old one in place."
-      }
-    ]
-  },
-  {
-    "id": "q-co427b99b29e",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/security-policies",
-    "stem": "You are preparing to create a federation and want to gather everything needed beforehand. What must you obtain from the identity provider?",
-    "objectiveTitle": "Enforcing security policies and single sign-on",
-    "sources": [
-      {
-        "title": "How to manage federations in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/iam/federations/manage.md",
-        "excerpt": "you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate)"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "A service account access key issued by the identity provider",
-        "correct": false,
-        "explanation": "Access keys authenticate service accounts against AWS-compatible APIs; they are unrelated to configuring an IdP."
-      },
-      {
-        "id": "b",
-        "text": "The private signing key used by the identity provider",
-        "correct": false,
-        "explanation": "A private key is never handed over; the federation is configured with the public certificate instead."
-      },
-      {
-        "id": "c",
-        "text": "The SAML application metadata: login URL, identifier and certificate",
-        "correct": true,
-        "explanation": "Correct. These are the values the federation is built from, obtained through the IdP admin portal."
-      },
-      {
-        "id": "d",
-        "text": "A list of every user account that should be allowed to sign in",
-        "correct": false,
-        "explanation": "Users arrive through the federation itself; enumerating them up front is not part of creating it."
       }
     ]
   },
@@ -9095,47 +8686,6 @@
     ]
   },
   {
-    "id": "q-co49d3cee498",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-3",
-    "objective": "domain-3/node-recovery",
-    "stem": "A team plans to scale a node group from six nodes to ten and worries the running workloads will be disrupted by node replacement. What should you tell them?",
-    "objectiveTitle": "Handling failed GPU nodes, node restarts, and health checks",
-    "sources": [
-      {
-        "title": "Creating and modifying Managed Service for Kubernetes node groups",
-        "url": "https://docs.nebius.com/kubernetes/node-groups/manage.md",
-        "excerpt": "scales a node group up or down, Managed Kubernetes does not recreate any nodes"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Scaling does not recreate nodes, so existing nodes are left in place",
-        "correct": true,
-        "explanation": "Correct. Scaling a node group up or down does not recreate any nodes; replacement comes from template changes instead."
-      },
-      {
-        "id": "b",
-        "text": "Every node is replaced on any change to the node group's size",
-        "correct": false,
-        "explanation": "Replacement is triggered by modifying the node group template, not by changing its size."
-      },
-      {
-        "id": "c",
-        "text": "Scaling always drains and recreates one node at a time",
-        "correct": false,
-        "explanation": "That describes the rolling update that follows a template change."
-      },
-      {
-        "id": "d",
-        "text": "Scaling is only safe when the group is first cordoned entirely",
-        "correct": false,
-        "explanation": "No such precaution is required for scaling."
-      }
-    ]
-  },
-  {
     "id": "q-co502cd7b152",
     "course_id": "ai-cloudops-engineer",
     "domain": "domain-3",
@@ -9214,134 +8764,6 @@
         "text": "Compute quota is only consulted when a node group uses a GPU cluster",
         "correct": false,
         "explanation": "The accounting does not depend on whether the node group is attached to a GPU cluster."
-      }
-    ]
-  },
-  {
-    "id": "q-co5387b84806",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "PyTorch on a multi-GPU VM fails with `system not yet initialized (error 802)`. Which cause should you investigate first?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues"
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "The GPU quota for the project has been exhausted",
-        "correct": false,
-        "explanation": "A quota problem prevents creating machines; it does not surface as a CUDA initialization error on a running VM."
-      },
-      {
-        "id": "b",
-        "text": "The boot disk image lacks an NVIDIA driver",
-        "correct": false,
-        "explanation": "The error reports that the driver is present but CUDA failed to initialize."
-      },
-      {
-        "id": "c",
-        "text": "A security group is blocking traffic between the GPUs",
-        "correct": false,
-        "explanation": "GPU initialization on a single VM does not depend on VPC traffic filtering."
-      },
-      {
-        "id": "d",
-        "text": "The `nvidia-fabricmanager` service failed to initialize at VM startup",
-        "correct": true,
-        "explanation": "Correct. A race condition or timing issue can leave that service uninitialized, which breaks CUDA initialization."
-      }
-    ]
-  },
-  {
-    "id": "q-co546c4c3ecd",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "You have confirmed a CUDA initialization failure on a GPU VM. What is the documented range of remedies?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "You can resolve this issue by restarting the NVIDIA Fabric Manager service, the GPUs on the VM, or the entire VM."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Restart the NVIDIA Fabric Manager service, the GPUs, or the entire VM",
-        "correct": true,
-        "explanation": "Correct. These are the three documented remedies, in increasing order of disruption."
-      },
-      {
-        "id": "b",
-        "text": "Recreate the VM from a different boot disk image",
-        "correct": false,
-        "explanation": "The failure is not attributed to the image, and rebuilding is not the documented fix."
-      },
-      {
-        "id": "c",
-        "text": "Detach and reattach the local SSD disks holding the workload data",
-        "correct": false,
-        "explanation": "Storage attachment is unrelated to CUDA initialization."
-      },
-      {
-        "id": "d",
-        "text": "Move the VM into a different InfiniBand fabric",
-        "correct": false,
-        "explanation": "Fabric choice concerns cluster networking and cannot be changed for an existing resource anyway."
-      }
-    ]
-  },
-  {
-    "id": "q-co564ab8cfb2",
-    "course_id": "ai-cloudops-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/operational-troubleshooting",
-    "stem": "An intermittent VM fault is happening right now, and Support will want diagnostic logs. What is the recommended practice?",
-    "objectiveTitle": "Diagnosing GPU workload failures and network bottlenecks",
-    "sources": [
-      {
-        "title": "How to collect diagnostic logs from Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
-        "excerpt": "We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state"
-      },
-      {
-        "title": "How to collect diagnostic logs from Compute virtual machines",
-        "url": "https://docs.nebius.com/compute/virtual-machines/logs.md",
-        "excerpt": "than logs collected after the issue has been resolved."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Wait until the system is stable again, so the output is not distorted",
-        "correct": false,
-        "explanation": "The guide advises the opposite: logs collected after the issue has been resolved capture less information about the broken state."
-      },
-      {
-        "id": "b",
-        "text": "Wait for the recovery, then keep only the logs that postdate it, to avoid noise",
-        "correct": false,
-        "explanation": "Keeping only what follows the recovery discards the information about the broken state that the investigation needs."
-      },
-      {
-        "id": "c",
-        "text": "Collect the logs while the issue is still occurring, because they capture more about the broken state",
-        "correct": true,
-        "explanation": "Correct. The guide strongly recommends collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after it has been resolved."
-      },
-      {
-        "id": "d",
-        "text": "Collect no logs and reproduce the fault in a fresh VM instead",
-        "correct": false,
-        "explanation": "An intermittent fault may not reproduce, and doing this gives up the chance to capture the broken state that is present now."
       }
     ]
   },
@@ -11737,47 +11159,6 @@
     ]
   },
   {
-    "id": "q-f3b6e2a84c17",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-2",
-    "objective": "domain-2/ie-training-cluster-lifecycle",
-    "stem": "A platform team increases a GPU node group's target node count to add training capacity, without changing the node group's template. Does Managed Kubernetes replace any of the group's existing nodes as part of this change?",
-    "objectiveTitle": "Creating, scaling and retiring GPU clusters for training",
-    "sources": [
-      {
-        "title": "Creating and modifying Managed Service for Kubernetes node groups",
-        "url": "https://docs.nebius.com/kubernetes/node-groups/manage.md",
-        "excerpt": "scales a node group up or down, Managed Kubernetes does not recreate any nodes."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "No -- scaling a node group up or down, whether done manually or by the autoscaler, does not recreate any existing nodes",
-        "correct": true,
-        "explanation": "Correct. The documentation states that scaling a node group up or down, whether you or the autoscaler does it, does not recreate any nodes."
-      },
-      {
-        "id": "b",
-        "text": "Yes -- scaling up or down triggers the same cordon, drain, delete and recreate sequence used when the node template changes",
-        "correct": false,
-        "explanation": "That cordon-drain-delete-create sequence is the deployment strategy used when the node group's template changes, not when it is only scaled."
-      },
-      {
-        "id": "c",
-        "text": "Yes, if the node group additionally has a GPU cluster attached for high-speed InfiniBand interconnect",
-        "correct": false,
-        "explanation": "Whether the group uses a GPU cluster is unrelated to whether scaling recreates nodes; the behavior described is the same either way."
-      },
-      {
-        "id": "d",
-        "text": "No, but just when the autoscaler performs the scaling rather than a manual request",
-        "correct": false,
-        "explanation": "The documentation treats manual and autoscaler-driven scaling the same way: neither recreates existing nodes."
-      }
-    ]
-  },
-  {
     "id": "q-f3b8d6a92c41",
     "course_id": "agentic-web-search",
     "domain": "domain-4",
@@ -12363,47 +11744,6 @@
         "text": "`extract_depth`, since it caps how thoroughly each page is extracted",
         "correct": false,
         "explanation": "extract_depth controls extraction thoroughness per page, not the total number of pages crawled."
-      }
-    ]
-  },
-  {
-    "id": "q-f8b25d7a3c64",
-    "course_id": "ai-infrastructure-engineer",
-    "domain": "domain-4",
-    "objective": "domain-4/ie-fabric-incidents",
-    "stem": "While working through the documented CUDA initialization error remedies, an engineer finds that restarting the NVIDIA Fabric Manager service did not resolve the issue. The affected VM is a Managed Kubernetes node (its name starts with `mk8snodegroup`). What should the recovery procedure do next?",
-    "objectiveTitle": "Troubleshooting failing nodes, interconnect faults and stalled jobs",
-    "sources": [
-      {
-        "title": "CUDA initialization error on virtual machines in Nebius AI Cloud",
-        "url": "https://docs.nebius.com/compute/virtual-machines/cuda-init-error.md",
-        "excerpt": "node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step."
-      }
-    ],
-    "options": [
-      {
-        "id": "a",
-        "text": "Skip the GPU-restart step using `nvidia-smi -r` and proceed directly to restarting the whole VM",
-        "correct": true,
-        "explanation": "Correct. The guide explicitly says to skip the GPU-restart step for Managed Kubernetes nodes and proceed to the next step, which is restarting the VM."
-      },
-      {
-        "id": "b",
-        "text": "Run `sudo nvidia-smi -r` to restart the GPUs before restarting the VM, since that step precedes a VM restart for every affected VM",
-        "correct": false,
-        "explanation": "The guide calls out an exception: if the VM's name starts with `mk8snodegroup`, skip the GPU-restart step entirely rather than running it before the VM restart."
-      },
-      {
-        "id": "c",
-        "text": "Contact support immediately, since restarting the Fabric Manager service has already failed",
-        "correct": false,
-        "explanation": "Contacting support is the documented fallback after restarting the VM has also failed to resolve the issue, not before trying that step."
-      },
-      {
-        "id": "d",
-        "text": "Stop the `nebius_observability_agent` and `nvidia-dcgm.service` monitoring services and leave them stopped, since the node no longer needs monitoring",
-        "correct": false,
-        "explanation": "Stopping those monitoring services is part of the GPU-restart procedure, which is the very step this Kubernetes node should skip; they are otherwise meant to keep running."
       }
     ]
   },
