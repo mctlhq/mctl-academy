@@ -97,8 +97,8 @@ recording to a reviewer-accessible URL and verify playback while signed out.
   upload the new ZIP with **Create draft from ZIP**. The portal keeps the
   rejected version. Check the reviewer credentials in **Review information →
   Review details** for the new draft; they are never part of the ZIP. Version
-  1.1.0 was rejected on 2027-01-01 (guideline 1.4, reviewer sign-in); 1.1.1
-  follows the sign-in page fix in Academy 0.1.194.
+  1.1.0 was rejected on 2027-01-01 (guideline 1.4, reviewer sign-in); 1.1.2
+  follows the sign-in page fix in Academy 0.1.194 and shortens the description.
 - Verify the business identity in [OpenAI organization settings](https://platform.openai.com/settings/organization/general).
   Select that identity and its owning project in [Plugins](https://platform.openai.com/plugins).
 - Approve the public Terms text, deploy the Academy release and check the
