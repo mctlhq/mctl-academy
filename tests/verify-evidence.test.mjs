@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 
 import { verifyEvidence, normalize, requiresVerification } from "../scripts/verify-evidence.mjs";
+import { licenseFilesFor } from "../scripts/lib/content-model.mjs";
 
 const sha256 = (s) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("hex");
 
@@ -249,4 +250,19 @@ test("charges a bad excerpt to the item and an unreadable snapshot to the store"
     [["content/questions/q0.yaml", "store"]],
   );
   assert.equal(unreadable.errors.length, unreadable.failures.length);
+});
+
+const LICENSED_URL =
+  "https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/analysis.md";
+const licensed = licenseFilesFor(LICENSED_URL).map(({ name, sha256: hash }) => ({ name, sha256: hash }));
+
+test("fails when a licensed source retains no license", async () => {
+  const { errors } = await run({ sources: [source({ url: LICENSED_URL })] });
+  assert.match(errors.join("\n"), /reviewed files \(LICENSE\)/);
+});
+
+test("fails when a retained license cannot be read back from the store", async () => {
+  const { failures } = await run({ sources: [source({ url: LICENSED_URL, license: licensed })] });
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].kind, "store");
 });

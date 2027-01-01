@@ -81,6 +81,7 @@ import {
 } from "./lib/content-model.mjs";
 import { questionFingerprint } from "./lib/question-review.mjs";
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
+import { stageSource } from "./lib/stage-source.mjs";
 import { verifyEvidence } from "./verify-evidence.mjs";
 import { isMainModule } from "./lib/entry-point.mjs";
 
@@ -1067,10 +1068,7 @@ async function main(argv) {
         console.warn(`::warning::${id}: no snapshot recorded yet; not staged`);
         continue;
       }
-      const text = await store.get(rec.snapshot.key);
-      if (text === null) throw new Error(`${id}: snapshot ${rec.sha256} absent from the store`);
-      writeFileSync(join(dir, `${id}.md`), text, "utf8");
-      console.log(`staged ${join(dir, `${id}.md`)}`);
+      console.log(`staged ${await stageSource({ record: rec, store, dir })}`);
     }
     return;
   }

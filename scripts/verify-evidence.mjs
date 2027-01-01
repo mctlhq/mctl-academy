@@ -18,6 +18,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
+import { licenseProblem } from "./lib/content-model.mjs";
 import { storeFromEnv } from "./lib/snapshot-store.mjs";
 import { isMainModule } from "./lib/entry-point.mjs";
 
@@ -171,6 +172,21 @@ export async function verifyEvidence({ contentDir, store }) {
       const { text, reason } = await fetchSnapshotByHash(targetHash, ev.source_id);
       if (!text) {
         fail(file, "store", reason);
+        continue;
+      }
+
+      const problem = licenseProblem(src);
+      if (problem) {
+        fail(file, "citation", `${ev.source_id}: ${problem}`);
+        continue;
+      }
+      let unreadable = null;
+      for (const notice of src.license ?? []) {
+        const held = await fetchSnapshotByHash(notice.sha256, `${ev.source_id} ${notice.name}`);
+        if (!held.text) unreadable = held.reason;
+      }
+      if (unreadable) {
+        fail(file, "store", unreadable);
         continue;
       }
 

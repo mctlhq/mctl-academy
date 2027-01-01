@@ -1,0 +1,20 @@
+schema_version: 1
+id: src-en-overload-config
+url: https://raw.githubusercontent.com/envoyproxy/envoy/7ba34ecb8749e10217dd457ba5a1815f596f04b3/docs/root/configuration/operations/overload_manager/overload_manager.rst
+title: Overload manager configuration
+retrieved_at: 2027-01-01T08:40:47Z
+sha256: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+objectives:
+  - domain-3/ands-load-shedding
+snapshot:
+  bucket: academy-source-snapshots
+  key: 99e0ad7f056661841b01b40b48f6acc50744f7b023abb7ea933c78700879e575
+status: current
+license:
+  - name: LICENSE
+    sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - name: NOTICE
+    sha256: 329d90738f1ee3633da8e7439ea6f9624ec6274a9cbd72437aafa0e8df9de32e
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-3/ands-load-shedding

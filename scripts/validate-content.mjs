@@ -19,6 +19,7 @@ import { join, basename, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import {
   isAllowedSourceUrl,
+  licenseProblem,
   checkBundleEligibility,
   defaultReviewDir,
   loadReviewReceipts,
@@ -234,6 +235,8 @@ for (const { file, data } of sources) {
   if (data.snapshot && data.snapshot.key !== data.sha256) {
     err(file, "snapshot.key must equal sha256 — snapshots are keyed by content hash");
   }
+  const license = licenseProblem(data);
+  if (license) err(file, license);
   for (const o of data.objectives ?? []) {
     if (allKnownObjectives.size && !allKnownObjectives.has(o)) {
       err(file, `objective ${o} is not defined in any course map`);

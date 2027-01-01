@@ -1,0 +1,18 @@
+schema_version: 1
+id: src-dp-outbox
+url: https://raw.githubusercontent.com/dapr/docs/f113ad0619f0161b273f956da904dde8c97927fd/daprdocs/content/en/developing-applications/building-blocks/state-management/howto-outbox.md
+title: Enable the transactional outbox pattern
+retrieved_at: 2027-01-01T08:40:23Z
+sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+objectives:
+  - domain-2/ands-transactional-outbox
+snapshot:
+  bucket: academy-source-snapshots
+  key: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+status: current
+license:
+  - name: LICENSE
+    sha256: 0b9cab20a5e2ae7e44f40a5ee6b8416f12d2135a547f9fef00e5b61f8d5be99a
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-2/ands-transactional-outbox

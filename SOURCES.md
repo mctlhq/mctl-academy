@@ -8,6 +8,11 @@ unpublished rather than being covered from general knowledge.
 
 | Source Host | Scope | Retention | Approved Date |
 |---|---|---|---|
+| `raw.githubusercontent.com/temporalio/documentation/<commit>/` | Listed ANDS pages only, pinned commit | Private R2 with the MIT license beside every snapshot | 2027-01-01 |
+| `raw.githubusercontent.com/dapr/docs/<commit>/` | Listed ANDS pages only, pinned commit | Private R2 with the Apache-2.0 license beside every snapshot | 2027-01-01 |
+| `raw.githubusercontent.com/google/adk-docs/<commit>/` | Listed ANDS pages only, pinned commit | Private R2 with the Apache-2.0 license beside every snapshot | 2027-01-01 |
+| `raw.githubusercontent.com/envoyproxy/envoy/<commit>/` | Listed ANDS pages only, pinned commit | Private R2 with the Apache-2.0 license and NOTICE beside every snapshot | 2027-01-01 |
+| `raw.githubusercontent.com/argoproj/argo-rollouts/<commit>/` | Listed ANDS pages only, pinned commit | Private R2 with the Apache-2.0 license beside every snapshot | 2027-01-01 |
 | `docs.tokenfactory.nebius.com` | Public Token Factory documentation — inference, function calling, structured output, post-training, sandboxes, dedicated endpoints, inference observability, team access and single sign-on, billing and consumption | Snapshot to private R2 | 2026-08-06 |
 | `docs.nebius.com` | Public AI Cloud documentation — GPU compute and clusters, Managed Service for Kubernetes, block/shared/object storage, VPC networking and security groups, IAM, projects and federations, Observability (metrics, dashboards, alerts, logs), quotas and limits, node lifecycle and troubleshooting | Snapshot to private R2 | 2026-08-06 |
 | `huggingface.co/docs/lerobot/` (this path prefix only) | Public LeRobot documentation — dataset format and recording, teleoperation, training and fine-tuning robot policies (including VLA policies and PEFT), simulation environments, policy evaluation and deployment. The rest of `huggingface.co` (other libraries' docs, model and dataset cards, the blog, forums) is out of scope | Snapshot to private R2 | 2026-10-18 |
@@ -86,6 +91,27 @@ scope: prices change without notice, so a question that depends on one would
 drift. The pages are the same public documentation already covered by the
 original 2026-08-06 retention review.
 
+### AI-Native System Design retention scope
+
+Owner decision of 2027-01-01 on #967. These five repositories are sources for
+the `ai-native-system-design` course only. The exact pages and commits are the
+`pathPattern` entries of `ALLOWED_SOURCES` in `scripts/lib/content-model.mjs`,
+and the rows with `batch: ands` in `content/capture-manifest.yaml`. A new page
+or revision needs a new review.
+
+Retention review: `temporalio/documentation` is MIT licensed; `dapr/docs`,
+`google/adk-docs`, `envoyproxy/envoy` and `argoproj/argo-rollouts` are
+Apache-2.0. Both licenses permit keeping a private copy and quoting excerpts of
+at most 25 words with attribution, provided the license (and, for Envoy, the
+NOTICE) stays with the copy. Capture reads those files at the same commit,
+stores them in the snapshot store and records their hashes in the source
+record's `license` list. The reviewed hash of each file is pinned in
+`ALLOWED_SOURCES`, and the lint refuses a record without exactly those, and evidence
+verification refuses a citation whose license cannot be read back.
+
+Treat MDX and reStructuredText as inert source text: do not render, execute
+imports or fetch embedded assets. Discovery does not poll these repositories.
+
 ### Candidates under review
 - `docs.nvidia.com` (Cosmos, OSMO) and `docs.isaacsim.omniverse.nvidia.com` / `isaac-sim.github.io/IsaacLab` (Isaac Sim, Isaac Lab): simulation, synthetic data and robot training tooling. Currently **pending retention review**: the pages are marked "All rights reserved" rather than openly licensed, and the Isaac sites serve no `.md` twin, so a snapshot would hash navigation chrome as well as content.
 
@@ -102,6 +128,7 @@ Source priorities are scoped per course, reflecting the public exam bounds:
 | **AI Infrastructure Engineer** (`ai-infrastructure-engineer`) | `docs.nebius.com` | `docs.tokenfactory.nebius.com` | Pricing tables |
 | **AI Solutions Architect** (`ai-solutions-architect`) | `docs.nebius.com` | `docs.tokenfactory.nebius.com` | Pricing tables |
 | **Physical AI** (`physical-ai`) | `docs.nebius.com` | `huggingface.co/docs/lerobot/`, `nebius/nebius-physical-ai` (pinned guides), `docs.tokenfactory.nebius.com` | Other `huggingface.co` docs; the rest of `nebius/nebius-physical-ai` |
+| **AI-Native System Design** (`ai-native-system-design`, independent track) | the five pinned ANDS repositories | `docs.tokenfactory.nebius.com`, `docs.nebius.com`, `docs.tavily.com` | Pricing tables; DSPy/GEPA |
 | **Forward-Deployed AI Engineer** (`forward-deployed-ai-engineer`, independent track) | `docs.tokenfactory.nebius.com` | `docs.nebius.com`, `docs.tavily.com` | Pricing tables; exam guides; the screenshots referenced in #757 |
 
 `huggingface.co/docs/lerobot/` and `nebius/nebius-physical-ai` are sources for the Physical AI course only.
@@ -126,9 +153,7 @@ its pages are added by hand to `content/capture-manifest.yaml`, and once
 captured they are drift-checked like every other source. Context7 and external GitHub
 repositories (e.g. `nebius/api`, `nebius/token-factory-cookbook`) may be used as
 secondary research tools by agents, but **never** as canonical evidence sources or
-authoritative change triggers. The one exception is the scoped, commit-pinned
-`nebius/nebius-physical-ai` pages in the allowlist above; the rest of that
-repository, and every other repository, remains a research tool only.
+authoritative change triggers. Only the scoped, commit-pinned pages for Physical AI and AI-Native System Design listed above are exceptions. All other repository material remains research-only.
 
 ## Explicitly not sources
 

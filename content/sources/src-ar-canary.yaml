@@ -1,0 +1,18 @@
+schema_version: 1
+id: src-ar-canary
+url: https://raw.githubusercontent.com/argoproj/argo-rollouts/0c1c2cd923e07bb3b64cd8f3c0d61d8a66198d32/docs/features/canary/index.md
+title: Canary deployment strategy
+retrieved_at: 2027-01-01T08:40:52Z
+sha256: d50dadb21ed9ec2010be77ec0c7cde8af90a1b32e5af005102fad6a841b8c4ee
+objectives:
+  - domain-6/ands-rollback-thresholds
+snapshot:
+  bucket: academy-source-snapshots
+  key: d50dadb21ed9ec2010be77ec0c7cde8af90a1b32e5af005102fad6a841b8c4ee
+status: current
+license:
+  - name: LICENSE
+    sha256: c996fc213c94f4a4a838407d355b081226caa7b103a4f239bb87fb8f1d8e3a60
+coverage:
+  - course_id: ai-native-system-design
+    objective: domain-6/ands-rollback-thresholds
