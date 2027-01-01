@@ -138,6 +138,11 @@ async function assertCommitOnBranch({ repo, branch, sha }, signal) {
 }
 
 async function capture({ url, id, objectives, title, coverage }) {
+  // ANDS #967: R2 currently stores only page bytes. Fail before any I/O
+  // until storage and retrieval can preserve the upstream MIT notice.
+  if (pinnedCommitOf(url)?.repo === "temporalio/documentation") {
+    throw new Error("Temporal capture held pending MIT notice retention");
+  }
   const store = storeFromEnv();
   if (!store)
     throw new Error(

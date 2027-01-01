@@ -8,6 +8,7 @@ unpublished rather than being covered from general knowledge.
 
 | Source Host | Scope | Retention | Approved Date |
 |---|---|---|---|
+| `raw.githubusercontent.com/temporalio/documentation/` | Only the two ANDS pages at the exact revision below | Private R2 with MIT notice alongside every copy | Pending independent review and merge |
 | `docs.tokenfactory.nebius.com` | Public Token Factory documentation — inference, function calling, structured output, post-training, sandboxes, dedicated endpoints, inference observability, team access and single sign-on, billing and consumption | Snapshot to private R2 | 2026-08-06 |
 | `docs.nebius.com` | Public AI Cloud documentation — GPU compute and clusters, Managed Service for Kubernetes, block/shared/object storage, VPC networking and security groups, IAM, projects and federations, Observability (metrics, dashboards, alerts, logs), quotas and limits, node lifecycle and troubleshooting | Snapshot to private R2 | 2026-08-06 |
 | `huggingface.co/docs/lerobot/` (this path prefix only) | Public LeRobot documentation — dataset format and recording, teleoperation, training and fine-tuning robot policies (including VLA policies and PEFT), simulation environments, policy evaluation and deployment. The rest of `huggingface.co` (other libraries' docs, model and dataset cards, the blog, forums) is out of scope | Snapshot to private R2 | 2026-10-18 |
@@ -86,6 +87,45 @@ scope: prices change without notice, so a question that depends on one would
 drift. The pages are the same public documentation already covered by the
 original 2026-08-06 retention review.
 
+### AI-Native System Design retention scope
+
+Only these upstream paths at `2e888d25e0fb671248708659e5b8cfa31ca94918` are in scope for #967.
+
+- `docs/encyclopedia/activities/activity-definition.mdx` for activity retry and duplicate effects.
+- `docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx` for history replay and resumption.
+
+Verify upstream main ancestry on capture. Treat MDX as inert source text. Do not render, execute imports or fetch embedded assets. No discovery expansion. A new revision needs a new review. The runtime URL gate limits pages and revision. Course scope is an editorial constraint.
+
+[Upstream license](https://github.com/temporalio/documentation/blob/2e888d25e0fb671248708659e5b8cfa31ca94918/LICENSE.md) permits copying with the notice below. Keep the complete notice with each retained copy and any substantial excerpt. Block capture until the private snapshot workflow can preserve this notice alongside the original bytes and verify the association on retrieval. No source record, coverage, or publishing approval follows from this entry.
+
+```text
+Temporal documentation
+
+MIT License
+
+Copyright (c) 2022 Temporal Technologies Inc. All rights reserved.
+
+Copyright (c) 2017 Uber Technologies, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
 ### Candidates under review
 - `docs.nvidia.com` (Cosmos, OSMO) and `docs.isaacsim.omniverse.nvidia.com` / `isaac-sim.github.io/IsaacLab` (Isaac Sim, Isaac Lab): simulation, synthetic data and robot training tooling. Currently **pending retention review**: the pages are marked "All rights reserved" rather than openly licensed, and the Isaac sites serve no `.md` twin, so a snapshot would hash navigation chrome as well as content.
 
@@ -126,9 +166,7 @@ its pages are added by hand to `content/capture-manifest.yaml`, and once
 captured they are drift-checked like every other source. Context7 and external GitHub
 repositories (e.g. `nebius/api`, `nebius/token-factory-cookbook`) may be used as
 secondary research tools by agents, but **never** as canonical evidence sources or
-authoritative change triggers. The one exception is the scoped, commit-pinned
-`nebius/nebius-physical-ai` pages in the allowlist above; the rest of that
-repository, and every other repository, remains a research tool only.
+authoritative change triggers. Only the scoped, commit-pinned pages for Physical AI and Temporal listed above are exceptions. All other repository material remains research-only.
 
 ## Explicitly not sources
 
