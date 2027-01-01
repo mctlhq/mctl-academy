@@ -2,13 +2,13 @@ schema_version: 1
 id: src-nb-object-storage-buckets-versioning
 url: https://docs.nebius.com/object-storage/buckets/versioning.md
 title: How to manage object versioning in a bucket
-retrieved_at: 2026-12-22T23:43:04Z
-sha256: 146f172e8513b44aa765eb407efe78dd40047f2d5c1d6efee840d4836e5d5652
+retrieved_at: 2027-01-01T21:14:38Z
+sha256: e00893ba7c5fcdedef89da4c2e8c322cc5cbfa9929ceb087bd0ca731dd18aaed
 objectives:
   - domain-2/sa-checkpoint-strategy
 snapshot:
   bucket: academy-source-snapshots
-  key: 146f172e8513b44aa765eb407efe78dd40047f2d5c1d6efee840d4836e5d5652
+  key: e00893ba7c5fcdedef89da4c2e8c322cc5cbfa9929ceb087bd0ca731dd18aaed
 status: current
 coverage:
   - course_id: ai-solutions-architect
@@ -16,3 +16,4 @@ coverage:
 versions:
   - 14377164decd045d01c722eda25ac487cf7cf599a88cd3dc2cce10aba48604fe
   - 2f8b998a441e566c233e951809cd5dd7594553d441d9c52e3f2408938775fc20
+  - 146f172e8513b44aa765eb407efe78dd40047f2d5c1d6efee840d4836e5d5652

@@ -8649,7 +8649,7 @@
       {
         "title": "Roles for Nebius AI Cloud groups",
         "url": "https://docs.nebius.com/iam/authorization/roles.md",
-        "excerpt": "`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions"
+        "excerpt": "`compute.instance-power-operator`: Perform power operations on virtual machines without broader Compute permissions"
       }
     ],
     "options": [
@@ -8690,7 +8690,7 @@
       {
         "title": "Roles for Nebius AI Cloud groups",
         "url": "https://docs.nebius.com/iam/authorization/roles.md",
-        "excerpt": "`storage.uploader`: view buckets, upload objects but not list or download them"
+        "excerpt": "`storage.uploader`: View buckets, upload objects but not list or download them"
       }
     ],
     "options": [

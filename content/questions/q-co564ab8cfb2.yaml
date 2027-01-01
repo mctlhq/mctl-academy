@@ -33,15 +33,15 @@ evidence:
   - source_id: src-co-vm-logs
     excerpt: We strongly recommend collecting logs while the issue is still
       occurring, because they capture more information about the broken state
-    source_sha256: d759204a3090337dd74eccc3bc9be8b95c0b7fdcf1e09eb537a68590265f377c
+    source_sha256: 10a74b59dc4c8a3621187ad8abdc75bebc9c727a459dd8bc72ed747000177ef4
   - source_id: src-co-vm-logs
-    source_sha256: d759204a3090337dd74eccc3bc9be8b95c0b7fdcf1e09eb537a68590265f377c
+    source_sha256: 10a74b59dc4c8a3621187ad8abdc75bebc9c727a459dd8bc72ed747000177ef4
     excerpt: than logs collected after the issue has been resolved.
 authored:
   by: agent:claude-editor
   at: 2026-12-05T09:09:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:codex-fix-reviewer
-  at: 2026-12-05T09:38:14Z
-  content_sha256: 02386f8c5b6a80e3b53020ad8ff527d52ef030444dc424f6534a163c41de3077
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: 5374a8de44f7a46b1b934dce608035f43726982ceaf292c5febd262c7ffa3da1

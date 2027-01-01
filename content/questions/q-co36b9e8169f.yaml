@@ -28,14 +28,14 @@ options:
       write-only submission.
 evidence:
   - source_id: src-co-iam-roles
-    excerpt: '`storage.uploader`: view buckets, upload objects but not list or
+    excerpt: '`storage.uploader`: View buckets, upload objects but not list or
       download them'
-    source_sha256: 5933031b6c3050db5b1ed0950e358501524dd43b13938a26a5228b54ad5fc866
+    source_sha256: 89777f48af12b7c22a2c9cba405398436810f38c1be35319f9b7f807247efcfe
 authored:
   by: agent:claude
   at: 2026-08-16T19:20:00Z
 course_id: ai-cloudops-engineer
 reviewed:
-  by: agent:claude-drift-reviewer-b5
-  at: 2026-12-23T00:14:05Z
-  content_sha256: d0cebb5e9bce945fe12c2558a01f76a04fed194815621d0209b416ec5facf795
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: 4261325dfa006a6319e8eb0e56f37e13c8f678f9328c1d02e0f2fe4270065b49

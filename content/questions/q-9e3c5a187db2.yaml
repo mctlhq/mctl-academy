@@ -42,7 +42,7 @@ options:
       that was created as a regular bucket."
 evidence:
   - source_id: src-nb-object-storage-buckets-filesystem-buckets
-    source_sha256: 6c8baf9d54fabcb3165e38998f565f5b5dfafc97d5ff50a897337f3eeab9f45a
+    source_sha256: 2b27cae88039faf7abb69ac1e581370423534a4e1c24700ca2b4dfc656f25dcd
     excerpt: "After you create a bucket, you cannot change its type from regular to
       filesystem or from filesystem to regular."
     locator: "Limitations, bucket management"
@@ -51,6 +51,6 @@ authored:
   at: "2026-12-23T00:09:43Z"
 course_id: ai-infrastructure-engineer
 reviewed:
-  by: agent:claude-drift-reviewer-b2
-  at: 2026-12-23T00:11:19Z
-  content_sha256: 05176d91ccf274f8ad0551f6881015e83e9aaa3cf47df0e71ab49f4505ae57e3
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:17:02Z
+  content_sha256: 6a74225897eb4c81e9345dfceaf59aafd712c081b817a77661d2e19dbe5d6a5b

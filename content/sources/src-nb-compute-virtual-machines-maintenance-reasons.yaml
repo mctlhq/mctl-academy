@@ -2,13 +2,13 @@ schema_version: 1
 id: src-nb-compute-virtual-machines-maintenance-reasons
 url: https://docs.nebius.com/compute/virtual-machines/maintenance-reasons.md
 title: Maintenance reasons in Nebius AI Cloud
-retrieved_at: 2026-12-22T23:36:21Z
-sha256: 39f491b8e4044650d71184952905f4b0c79d46f50becd01bac1219051e79c2a2
+retrieved_at: 2027-01-01T21:14:32Z
+sha256: 89be38587462b6b971926a6a5c04211a98c3953ebf4f3e4e7319fa5fc1e587f9
 objectives:
   - domain-2/sa-failure-support-model
 snapshot:
   bucket: academy-source-snapshots
-  key: 39f491b8e4044650d71184952905f4b0c79d46f50becd01bac1219051e79c2a2
+  key: 89be38587462b6b971926a6a5c04211a98c3953ebf4f3e4e7319fa5fc1e587f9
 status: current
 coverage:
   - course_id: ai-solutions-architect
@@ -16,3 +16,4 @@ coverage:
 versions:
   - 4a9f21d5090e963471c6269c555abb2dbefbbb8cd347595cea3e3a6426523ec6
   - 2b1fe1a489541eefe3b4ab606c355b28c714755bc7a0146583d48a089c3187f9
+  - 39f491b8e4044650d71184952905f4b0c79d46f50becd01bac1219051e79c2a2

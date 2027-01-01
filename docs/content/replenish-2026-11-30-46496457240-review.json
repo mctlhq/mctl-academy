@@ -10,13 +10,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-1a5d8c4b3f97",
-      "content_sha256": "9189ab0e56cfd93477e093e57d07c29e24885a0f4d9370d03a4e73166d238cd0",
-      "approved": true,
-      "reason": "\"If you need to keep your VMs running, [contact the support team](...) to request rescheduling maintenance of the affected VMs\" supports option a, while \"You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time\" and \"Delayed maintenance may cause VM instability\" rule out the indefinite-postponement and automatic-stop distractors.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-1b6f4a9c8e53",
       "content_sha256": "c3a6285e7baf8952882da755f14124bea5e893f60023d12e7ac9a3c2aa2994d0",
       "approved": true,
@@ -35,13 +28,6 @@
       "content_sha256": "9c8e2fe7f0cb01ec74e5288b6fe05ccbb77a2ae480aa3a55916eca076551f823",
       "approved": true,
       "reason": "\"When jobs aren't restarted\" lists \"Preemption: ... Nebius AI Cloud reclaims (preempts) the underlying virtual machine (VM)\", while the table states \"If the container exits with a non-zero exit code, Serverless AI automatically restarts it\" — so only the preemption case needs separate checkpoint-and-resubmit logic.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-2b7f84ac5d19",
-      "content_sha256": "112638670f34e5ae6835f7790232cb26cf258712943a0925c0b422b6770133f5",
-      "approved": true,
-      "reason": "\"Deleted objects cannot be restored unless [bucket versioning] is enabled\" is verbatim in the data-deletion page and supports configuring versioning beforehand; disk snapshots, audit export and a DSR are not described as object recovery mechanisms.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -178,13 +164,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-7f1a93cd5e82",
-      "content_sha256": "73a0a86f9bf2e3a6a571488c7999971725cd0a8255719cb43f3ceeca810168d3",
-      "approved": true,
-      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" supports option a, and the same Limitations list rules out the other three (no anonymous access via bucket policies, no delayed deletion/restoration, no object integrity checksums).",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-82e5d1c4930b",
       "content_sha256": "4bfb89860132b1387bea40635115496e4c0105f07ba41bde927a62f60d4b7783",
       "approved": true,
@@ -245,13 +224,6 @@
       "content_sha256": "5e7b62457fe800392d9047e32e048202d1ed303db0b2e67e6766185b0afc6a9a",
       "approved": true,
       "reason": "Step 3 of the port-state test says \"For each device in the result, check the physical state (`phys state`): it should be `LinkUp`\"; the example output shows `link_layer: InfiniBand`, and the bandwidth test expects \"non-zero values for the bytes sent\", excluding the other options.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-9e3c5a187db2",
-      "content_sha256": "aaa8abcce081ad9ac5f45406e7ce6c860ab07aa1f420f82e752cd262b3e30a5b",
-      "approved": true,
-      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" means a new filesystem bucket is required; the Attached buckets tab is described only as a place to find filesystem buckets already created for the filesystem.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -329,13 +301,6 @@
       "content_sha256": "7a28eae78c581963e6150ed56c960f9ad94fcf74bffeaa0f1672dc7b6deaa30f",
       "approved": true,
       "reason": "The RerankRequest schema ends with \"required: - model - query - documents\"; `user` and `service_tier` appear as optional properties, so only option a is right.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-c62e9f3a518d",
-      "content_sha256": "7ea8c73125f173062420acc5a96183e88b63b8a4ce402a57641e8212d715ff51",
-      "approved": true,
-      "reason": "\"Your source provider imposes rate or bandwidth restrictions\" is listed as a case these configurable limits are for; the page also states defaults apply if limits are unset or zero, that request rate and bandwidth are separate limits, and that they \"cannot be unlimited\".",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -465,20 +430,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-co356433d8e1",
-      "content_sha256": "ba93e8cb95bcb5d33313d35ce473d9a2ff4dff6c36be4dfa87d2e613690fe8c7",
-      "approved": true,
-      "reason": "\"`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions\" matches the requirement exactly; serial-console-user covers troubleshooting and editor/viewer are broader or read-only.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co36b9e8169f",
-      "content_sha256": "bef14284ac92446f13fc63c2af207d1db369e47bd0d32bff06f3de9791f6bc54",
-      "approved": true,
-      "reason": "\"`storage.uploader`: view buckets, upload objects but not list or download them\" is the write-only role requested; object-viewer, object-lister and editor all grant the read or list access being withheld.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-co37d7aa468e",
       "content_sha256": "b82e99df62dce85f633be30dee75a406690f465d17b499a2128384d96a888f2f",
       "approved": true,
@@ -490,20 +441,6 @@
       "content_sha256": "f530afdd6a9dd571637ce5a4e4165b1aed6e5ab3cc6125ffb4c38e1ce3b50021",
       "approved": true,
       "reason": "\"You cannot delete a tenant\" is verbatim in the tenants section, so the cleanup can only cover the tenant's contents.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co40c9898d9e",
-      "content_sha256": "0eefa6ad7c61d74562a13d3f9c514691316062215612ab4e966363a450190715",
-      "approved": true,
-      "reason": "\"you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates\" supports replacing the certificate in place; the page warns a federation \"cannot function correctly without at least one valid certificate\" and describes no automatic certificate sync.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co427b99b29e",
-      "content_sha256": "77c6f2485ebb64774bae790f20a3f6666cf0fe1abec08811b00adb7745cb77c5",
-      "approved": true,
-      "reason": "The prerequisites say \"Make sure that you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate) required to create a federation\", which is option c; a private key is never obtained.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -549,13 +486,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-co49d3cee498",
-      "content_sha256": "226f3a2cb246d44b18f2d0c9dedddf34b368bf86434d229fa633965f6325132f",
-      "approved": true,
-      "reason": "\"When you or the [autoscaler] scales a node group up or down, Managed Kubernetes does not recreate any nodes\"; the cordon-drain-recreate rolling update is tied to modifying the node group template instead.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-co502cd7b152",
       "content_sha256": "74f9ba3888aea9f28252cd5e4c80b41247c010c33b2fdfba64a4c30e1a7dd5bc",
       "approved": true,
@@ -567,27 +497,6 @@
       "content_sha256": "229e9fc9f29cde6bdb5d7c0dd75d12c8f14ce3cf8e96c37c5f50ddfc9dede666",
       "approved": true,
       "reason": "\"These quotas apply to Compute VMs and also to Managed Service for Soperator and Managed Service for Kubernetes® nodes, which are based on Compute VMs\" supports option b; no mirrored Kubernetes quota is described.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co5387b84806",
-      "content_sha256": "37127cffdd5004e81e8798c64892867a49a0556d3b72b9e7a09bd0aa3ffd6c31",
-      "approved": true,
-      "reason": "\"In rare cases, its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues. This can cause initialization issues for CUDA and GPUs on the VM\" supports option d; the error is not attributed to quotas, missing drivers or VPC filtering.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co546c4c3ecd",
-      "content_sha256": "5e6d05867be73704c0472357727fa5c756eea6486fd7e7c5529c0fb7032ec186",
-      "approved": true,
-      "reason": "\"You can resolve this issue by restarting the NVIDIA Fabric Manager service, the GPUs on the VM, or the entire VM\" lists exactly the three remedies in option a.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-co564ab8cfb2",
-      "content_sha256": "351bc07b6846b95492b120ca19a47e7c2b168330d097d07095bc12840409bad4",
-      "approved": true,
-      "reason": "\"We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after the issue has been resolved\" is verbatim and supports option c.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -682,13 +591,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-f3b6e2a84c17",
-      "content_sha256": "da9ebe90f5dbac952f9f641459e1697df335dc71d6bfbf14d421165c7d702899",
-      "approved": true,
-      "reason": "\"When you or the autoscaler scales a node group up or down, Managed Kubernetes does not recreate any nodes\" covers both manual and autoscaler scaling; the cordon-drain-delete-create sequence belongs to template changes.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-f4c71d9a3b58",
       "content_sha256": "9627f6886c656f8eba61afa948398dd0e302c64ffa9b0b5ec2701e0d8a021402",
       "approved": true,
@@ -721,13 +623,6 @@
       "content_sha256": "4e313ed4f09d955b3616806826b7b5031bb1e7320cf4bf501da6f933ff7f0160",
       "approved": true,
       "reason": "\"Usage data for endpoints and jobs becomes available 5-10 minutes after a resource is created\" (en dash in source) supports option a, and the 15-second refresh is separately documented as the update cadence.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-f8b25d7a3c64",
-      "content_sha256": "64271039a9574c3d3bd6ad330f2464f72ea7e1d3f3bd19c0225cd5edbb6899d3",
-      "approved": true,
-      "reason": "The step-2 warning \"If your VM is a Managed Service for Kubernetes® node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step\" supports option a, and contacting support is documented only after the VM restart fails.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -813,6 +708,128 @@
       "approved": true,
       "reason": "\"Each security group is associated with a [network] and can only apply to VMs in this network\" makes one reusable group across two networks unworkable; stateful/stateless only controls connection tracking.",
       "reviewed_at": "2026-11-30T20:06:42Z"
+    }
+  ],
+  "superseded": [
+    {
+      "id": "q-1a5d8c4b3f97",
+      "content_sha256": "9189ab0e56cfd93477e093e57d07c29e24885a0f4d9370d03a4e73166d238cd0",
+      "approved": true,
+      "reason": "\"If you need to keep your VMs running, [contact the support team](...) to request rescheduling maintenance of the affected VMs\" supports option a, while \"You can request to reschedule it up to two times, and you can postpone the maintenance by up to seven days each time\" and \"Delayed maintenance may cause VM instability\" rule out the indefinite-postponement and automatic-stop distractors.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-2b7f84ac5d19",
+      "content_sha256": "112638670f34e5ae6835f7790232cb26cf258712943a0925c0b422b6770133f5",
+      "approved": true,
+      "reason": "\"Deleted objects cannot be restored unless [bucket versioning] is enabled\" is verbatim in the data-deletion page and supports configuring versioning beforehand; disk snapshots, audit export and a DSR are not described as object recovery mechanisms.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-7f1a93cd5e82",
+      "content_sha256": "73a0a86f9bf2e3a6a571488c7999971725cd0a8255719cb43f3ceeca810168d3",
+      "approved": true,
+      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" supports option a, and the same Limitations list rules out the other three (no anonymous access via bucket policies, no delayed deletion/restoration, no object integrity checksums).",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-9e3c5a187db2",
+      "content_sha256": "aaa8abcce081ad9ac5f45406e7ce6c860ab07aa1f420f82e752cd262b3e30a5b",
+      "approved": true,
+      "reason": "\"After you create a bucket, you cannot change its type from regular to filesystem or from filesystem to regular\" means a new filesystem bucket is required; the Attached buckets tab is described only as a place to find filesystem buckets already created for the filesystem.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-c62e9f3a518d",
+      "content_sha256": "7ea8c73125f173062420acc5a96183e88b63b8a4ce402a57641e8212d715ff51",
+      "approved": true,
+      "reason": "\"Your source provider imposes rate or bandwidth restrictions\" is listed as a case these configurable limits are for; the page also states defaults apply if limits are unset or zero, that request rate and bandwidth are separate limits, and that they \"cannot be unlimited\".",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co356433d8e1",
+      "content_sha256": "ba93e8cb95bcb5d33313d35ce473d9a2ff4dff6c36be4dfa87d2e613690fe8c7",
+      "approved": true,
+      "reason": "\"`compute.instance-power-operator`: perform power operations on virtual machines without broader Compute permissions\" matches the requirement exactly; serial-console-user covers troubleshooting and editor/viewer are broader or read-only.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co36b9e8169f",
+      "content_sha256": "bef14284ac92446f13fc63c2af207d1db369e47bd0d32bff06f3de9791f6bc54",
+      "approved": true,
+      "reason": "\"`storage.uploader`: view buckets, upload objects but not list or download them\" is the write-only role requested; object-viewer, object-lister and editor all grant the read or list access being withheld.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co40c9898d9e",
+      "content_sha256": "0eefa6ad7c61d74562a13d3f9c514691316062215612ab4e966363a450190715",
+      "approved": true,
+      "reason": "\"you can create, activate, deactivate and delete federations, change their settings, and upload or delete attached certificates\" supports replacing the certificate in place; the page warns a federation \"cannot function correctly without at least one valid certificate\" and describes no automatic certificate sync.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co427b99b29e",
+      "content_sha256": "77c6f2485ebb64774bae790f20a3f6666cf0fe1abec08811b00adb7745cb77c5",
+      "approved": true,
+      "reason": "The prerequisites say \"Make sure that you have access to your IdP admin portal and can get the SAML application metadata (login URL, identifier, certificate) required to create a federation\", which is option c; a private key is never obtained.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co49d3cee498",
+      "content_sha256": "226f3a2cb246d44b18f2d0c9dedddf34b368bf86434d229fa633965f6325132f",
+      "approved": true,
+      "reason": "\"When you or the [autoscaler] scales a node group up or down, Managed Kubernetes does not recreate any nodes\"; the cordon-drain-recreate rolling update is tied to modifying the node group template instead.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co5387b84806",
+      "content_sha256": "37127cffdd5004e81e8798c64892867a49a0556d3b72b9e7a09bd0aa3ffd6c31",
+      "approved": true,
+      "reason": "\"In rare cases, its service, `nvidia-fabricmanager`, does not initialize on VM startup because of a race condition or other timing issues. This can cause initialization issues for CUDA and GPUs on the VM\" supports option d; the error is not attributed to quotas, missing drivers or VPC filtering.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co546c4c3ecd",
+      "content_sha256": "5e6d05867be73704c0472357727fa5c756eea6486fd7e7c5529c0fb7032ec186",
+      "approved": true,
+      "reason": "\"You can resolve this issue by restarting the NVIDIA Fabric Manager service, the GPUs on the VM, or the entire VM\" lists exactly the three remedies in option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-co564ab8cfb2",
+      "content_sha256": "351bc07b6846b95492b120ca19a47e7c2b168330d097d07095bc12840409bad4",
+      "approved": true,
+      "reason": "\"We strongly recommend collecting logs while the issue is still occurring, because they capture more information about the broken state than logs collected after the issue has been resolved\" is verbatim and supports option c.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-f3b6e2a84c17",
+      "content_sha256": "da9ebe90f5dbac952f9f641459e1697df335dc71d6bfbf14d421165c7d702899",
+      "approved": true,
+      "reason": "\"When you or the autoscaler scales a node group up or down, Managed Kubernetes does not recreate any nodes\" covers both manual and autoscaler scaling; the cordon-drain-delete-create sequence belongs to template changes.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-f8b25d7a3c64",
+      "content_sha256": "64271039a9574c3d3bd6ad330f2464f72ea7e1d3f3bd19c0225cd5edbb6899d3",
+      "approved": true,
+      "reason": "The step-2 warning \"If your VM is a Managed Service for Kubernetes® node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step\" supports option a, and contacting support is documented only after the VM restart fails.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:17:02Z"
     }
   ]
 }
