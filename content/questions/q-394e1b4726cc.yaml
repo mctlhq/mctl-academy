@@ -1,37 +1,44 @@
 schema_version: 1
 id: q-394e1b4726cc
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ands-retrieval-provenance
-stem: A citation pipeline receives HTTP 200 with no successful extractions. The batch contained valid
-  URLs. Which diagnostic should precede declaring the articles empty?
+stem: A citation pipeline receives HTTP 200 with no successful extractions. The
+  batch contained valid URLs. Which diagnostic should precede declaring the
+  articles empty?
 options:
-- id: a
-  text: Treat 200 as proof each article was parsed
-  correct: false
-  explanation: Transport success does not establish per-page success.
-- id: b
-  text: Inspect failed_results for per-URL extraction errors
-  correct: true
-  explanation: Even valid inputs can all fail extraction within a successful HTTP response.
-- id: c
-  text: Assume the last URL caused every failure
-  correct: false
-  explanation: The return order cannot identify a common cause.
-- id: d
-  text: Record every input as a successfully read blank page
-  correct: false
-  explanation: No successful extraction supports that claim.
+  - id: a
+    text: Treat 200 as proof each article was parsed
+    correct: false
+    explanation: Transport success does not establish per-page success.
+  - id: b
+    text: Inspect failed_results for per-URL extraction errors
+    correct: true
+    explanation: Even valid inputs can all fail extraction within a successful HTTP
+      response.
+  - id: c
+    text: Assume the last URL caused every failure
+    correct: false
+    explanation: The return order cannot identify a common cause.
+  - id: d
+    text: Record every input as a successfully read blank page
+    correct: false
+    explanation: No successful extraction supports that claim.
 evidence:
-- source_id: src-tv-api-extract
-  source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
-  excerpt: Successful URLs appear in results; per-URL failures appear in failed_results. Check both arrays
-    even when the response is HTTP 200.
-- source_id: src-tv-api-extract
-  source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
-  excerpt: "HTTP 200 can have an empty results array when all valid URLs fail\n            during extraction;\
-    \ output order is not guaranteed."
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: Successful URLs appear in results; per-URL failures appear in
+      failed_results. Check both arrays even when the response is HTTP 200.
+  - source_id: src-tv-api-extract
+    source_sha256: e113eaaa99a6ed198d2e4a2170b576f0a92bd2b1600c2655fbaff276b1703a34
+    excerpt: "HTTP 200 can have an empty results array when all valid URLs fail
+
+      \            during extraction; output order is not guaranteed."
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: 4b5df75fb1c14f735fe49b3400b41537ac9ec8d69832682691b5be0279af1d5c

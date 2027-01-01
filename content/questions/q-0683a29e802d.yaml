@@ -1,37 +1,42 @@
 schema_version: 1
 id: q-0683a29e802d
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-4
 objective: domain-4/ands-tenant-isolation
-stem: An audit finds a sensitive dataset inside a project shared with contractors. Only an internal team
-  should inherit access. Which remediation changes the relevant inheritance boundary?
+stem: An audit finds a sensitive dataset inside a project shared with
+  contractors. Only an internal team should inherit access. Which remediation
+  changes the relevant inheritance boundary?
 options:
-- id: a
-  text: Create a restricted project but leave the dataset where it is
-  correct: false
-  explanation: An unrelated project does not govern this dataset.
-- id: b
-  text: Hide the dataset from the assistant's suggestions
-  correct: false
-  explanation: Presentation controls do not change the underlying access setting.
-- id: c
-  text: Give the dataset a private-looking name in the same project
-  correct: false
-  explanation: Naming cannot change inherited access.
-- id: d
-  text: Place the dataset in a project restricted to the internal team
-  correct: true
-  explanation: The dataset inherits the settings of its containing project.
+  - id: a
+    text: Create a restricted project but leave the dataset where it is
+    correct: false
+    explanation: An unrelated project does not govern this dataset.
+  - id: b
+    text: Hide the dataset from the assistant's suggestions
+    correct: false
+    explanation: Presentation controls do not change the underlying access setting.
+  - id: c
+    text: Give the dataset a private-looking name in the same project
+    correct: false
+    explanation: Naming cannot change inherited access.
+  - id: d
+    text: Place the dataset in a project restricted to the internal team
+    correct: true
+    explanation: The dataset inherits the settings of its containing project.
 evidence:
-- source_id: src-org-projects
-  source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
-  excerpt: Each **Project** within an organization acts as an isolated environment for related resources
-    and teams.
-- source_id: src-org-projects
-  source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
-  excerpt: '**Resources**—such as models, endpoints, files, and datasets—exist inside a project and inherit
-    its access settings.'
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: Each **Project** within an organization acts as an isolated environment
+      for related resources and teams.
+  - source_id: src-org-projects
+    source_sha256: a7bcff26cbbc60cf72ee0bb665631dfc8f78caf39ee54dc4e998a9c95935728d
+    excerpt: '**Resources**—such as models, endpoints, files, and datasets—exist
+      inside a project and inherit its access settings.'
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: a51d31b8b6a320ba1256442de503e3a71fa022155a8a7bfe7b48473bd65f732b

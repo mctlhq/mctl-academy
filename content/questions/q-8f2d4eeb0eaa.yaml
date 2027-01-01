@@ -1,37 +1,43 @@
 schema_version: 1
 id: q-8f2d4eeb0eaa
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-5
 objective: domain-5/ands-approval-expiry-on-change
-stem: A revised document opens confirmation C2 after its previous pending decision was cleared. An approval
-  arrives with response ID C1. What should the handler do about C2?
+stem: A revised document opens confirmation C2 after its previous pending
+  decision was cleared. An approval arrives with response ID C1. What should the
+  handler do about C2?
 options:
-- id: a
-  text: Leave C2 pending until a matching response arrives
-  correct: true
-  explanation: Clearing old state and matching the call ID prevents an old response approving a revision.
-- id: b
-  text: Treat C1 as C2 because the document ID matches
-  correct: false
-  explanation: Document identity is not confirmation identity.
-- id: c
-  text: Restore the earlier pending decision on the revision
-  correct: false
-  explanation: Resubmission explicitly clears that state.
-- id: d
-  text: Replace the response ID with C2 before processing
-  correct: false
-  explanation: Relabeling a response would destroy the correspondence with its request.
+  - id: a
+    text: Leave C2 pending until a matching response arrives
+    correct: true
+    explanation: Clearing old state and matching the call ID prevents an old
+      response approving a revision.
+  - id: b
+    text: Treat C1 as C2 because the document ID matches
+    correct: false
+    explanation: Document identity is not confirmation identity.
+  - id: c
+    text: Restore the earlier pending decision on the revision
+    correct: false
+    explanation: Resubmission explicitly clears that state.
+  - id: d
+    text: Replace the response ID with C2 before processing
+    correct: false
+    explanation: Relabeling a response would destroy the correspondence with its request.
 evidence:
-- source_id: src-tm-document-approvals
-  source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
-  excerpt: self._state.resubmission_count += 1 self._state.status = DocumentStatus.SUBMITTED self._pending_decision
-    = None
-- source_id: src-adk-confirmation
-  source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
-  excerpt: The `id` in the `function_response` should match the `function_call_id` from the `adk_request_confirmation`
-    `FunctionCall` event.
+  - source_id: src-tm-document-approvals
+    source_sha256: 10aa45ca002f54ebccdc6ca274eff084f21cb01acad59b65aef920ac9e708265
+    excerpt: self._state.resubmission_count += 1 self._state.status =
+      DocumentStatus.SUBMITTED self._pending_decision = None
+  - source_id: src-adk-confirmation
+    source_sha256: dfa346e05d25cbba38890ea580d980b3974c106f3723ffe6c67a7c29e1047ca3
+    excerpt: The `id` in the `function_response` should match the `function_call_id`
+      from the `adk_request_confirmation` `FunctionCall` event.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: 2d149d78c1843562ec2369b692cd69c243a5ba8dbbfc68c15d38a26a9895d43a

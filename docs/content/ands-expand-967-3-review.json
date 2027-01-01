@@ -1,0 +1,119 @@
+{
+  "reviewer": "agent:codex-reviewer",
+  "questions": [
+    {
+      "id": "q-05a7718bc951",
+      "content_sha256": "a66f32209ea62106c90a7f57ed803add011529502529fa39b16cd67ab51793f6",
+      "approved": true,
+      "reason": "Only the input each specialist receives measures ADK's task-specific context restriction directly."
+    },
+    {
+      "id": "q-0683a29e802d",
+      "content_sha256": "a51d31b8b6a320ba1256442de503e3a71fa022155a8a7bfe7b48473bd65f732b",
+      "approved": true,
+      "reason": "Project settings govern contained datasets. Only placing the dataset in the restricted project changes its inheritance."
+    },
+    {
+      "id": "q-1370a83c8f13",
+      "content_sha256": "d23937ee14c8016c1d606fc364ec801ccc76e7b1e3c00813f9135934b2ca15e4",
+      "approved": true,
+      "reason": "ADK allows confirmation based on tool input. Only a guest-list predicate distinguishes these calls."
+    },
+    {
+      "id": "q-1f6be3a4a13a",
+      "content_sha256": "21fecd6892e79cd955535f37219d0ed66f6da56c25a2bdf72239d7616b74b27c",
+      "approved": true,
+      "reason": "94 meets neither condition. Argo pauses an inconclusive rollout at its current step."
+    },
+    {
+      "id": "q-217ff3d73c99",
+      "content_sha256": "4adaea1e7739e46863a32a27357eeb5aa4136e7b5a72c9275cd76a35ff56d9e0",
+      "approved": true,
+      "reason": "ADK identifies context overflow and scoped tasks. Only the same-case comparison varies partitioning while holding workload and window fixed."
+    },
+    {
+      "id": "q-2c72a8d5979b",
+      "content_sha256": "d1292170a4f5f2f92991a48d51c4bc7160491f2cc13ed5a7a1334ac9b0d017bf",
+      "approved": true,
+      "reason": "ADK matches each confirmation response to its call ID. R7 alone identifies the request answered."
+    },
+    {
+      "id": "q-341ec782d368",
+      "content_sha256": "6dd6be38eff7cf87b10b210de07d243cc91435c7421dd5a731333eb54839d0d1",
+      "approved": true,
+      "reason": "The reference resubmission explicitly clears the pending decision. Only the reset assertion detects the stale approval."
+    },
+    {
+      "id": "q-38c18e806347",
+      "content_sha256": "b4069d96470b860f8b39da2c135ee67c159d0ba7c477f7f24656601a580f7ef8",
+      "approved": true,
+      "reason": "Temporal documents an in-memory workflow cache that avoids full replay. Worker replacement removes that advantage."
+    },
+    {
+      "id": "q-394e1b4726cc",
+      "content_sha256": "4b5df75fb1c14f735fe49b3400b41537ac9ec8d69832682691b5be0279af1d5c",
+      "approved": true,
+      "reason": "Tavily allows all valid URLs to fail under HTTP 200. Only failed_results provides individual errors."
+    },
+    {
+      "id": "q-427bcf3be8e8",
+      "content_sha256": "c5caafe8752558f17d7dbc4c1a74fc950b363ccec812a1443cdf48408e3b035d",
+      "approved": true,
+      "reason": "ADK links oversized task inputs to context limits. Only filtering annexes reduces each specialist's input."
+    },
+    {
+      "id": "q-50cbc497a8ac",
+      "content_sha256": "2210a0ad682ee784532dfe6dbfef21adb435814ecdf66003b33ee1c592097a41",
+      "approved": true,
+      "reason": "Crawl adds both charges. The original uses 14/7 = 2 credits per verified report versus 12/4 = 3."
+    },
+    {
+      "id": "q-61bfe6a75864",
+      "content_sha256": "bf8dcc0f46bc4728da59d12e71a6e6d6af6caf0f3e51920acf784d5f480031a2",
+      "approved": true,
+      "reason": "Temporal replay compares commands against event history. Only comparing those sequences exposes this discrepancy directly."
+    },
+    {
+      "id": "q-6eebbe333eff",
+      "content_sha256": "eeaeb0db0d0d19c9a833a6f67993359385df172f4320d623b7c6154e5ee4b631",
+      "approved": true,
+      "reason": "The documented search charges total six credits. Three verified tasks yield two credits each."
+    },
+    {
+      "id": "q-7b5e70a4d981",
+      "content_sha256": "5703bdfccaad88d756b253601a5f7e53894b4798faef1c4abf46b99217cea458",
+      "approved": true,
+      "reason": "ADK ties decomposition to project needs or limitations. Only asking about a limitation tests that rationale."
+    },
+    {
+      "id": "q-8f2d4eeb0eaa",
+      "content_sha256": "2d149d78c1843562ec2369b692cd69c243a5ba8dbbfc68c15d38a26a9895d43a",
+      "approved": true,
+      "reason": "Resubmission clears the decision and ADK requires matching confirmation IDs. C1 cannot resolve C2, so C2 remains pending."
+    },
+    {
+      "id": "q-932f24657ed3",
+      "content_sha256": "8812814c0b56c26ed268ab8241c94c5df082600a55a6731fb8927fd4712c0467",
+      "approved": true,
+      "reason": "Temporal resumes progress at the last recorded event. B alone was recorded before the failure at C."
+    },
+    {
+      "id": "q-b46cd784efa2",
+      "content_sha256": "12acd7e152794679541a51f4f5a97bdabe2c5826eaf7f8124a0f5781bc5e70e7",
+      "approved": true,
+      "reason": "Dapr schedules only outstanding fan-out work after restart. The remaining set contains 120 minus 95, or 25 jobs."
+    },
+    {
+      "id": "q-e4d91e937363",
+      "content_sha256": "273cc01f1f234ed2684c1df131094c1dafea8cf6e935f23503dab05fb8e491f5",
+      "approved": true,
+      "reason": "The source distinguishes concurrency from insufficient GPU capacity per request. Only isolated slow calls with a GPU deficit directly support the latter."
+    },
+    {
+      "id": "q-e5af410bf673",
+      "content_sha256": "9dc8db1a6bab4a4503d09c000735d408dc13e060204ed445730de5fe93e22ce3",
+      "approved": true,
+      "reason": "Identical replicas increase concurrency while the documented per-request GPU shortfall persists. Only the first option predicts both effects."
+    }
+  ]
+}

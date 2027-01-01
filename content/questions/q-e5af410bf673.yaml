@@ -1,33 +1,40 @@
 schema_version: 1
 id: q-e5af410bf673
 course_id: ai-native-system-design
-status: review_ready
+status: published
 domain: domain-6
 objective: domain-6/ands-tail-latency-quality
-stem: A single inference request misses its latency target even with no competing traffic. Profiling confirms
-  insufficient GPU resources per request. Which observation is consistent with adding identical replicas?
+stem: A single inference request misses its latency target even with no
+  competing traffic. Profiling confirms insufficient GPU resources per request.
+  Which observation is consistent with adding identical replicas?
 options:
-- id: a
-  text: More simultaneous requests fit, but the isolated request still misses its target
-  correct: true
-  explanation: Replication improves concurrency without addressing the per-request GPU shortfall.
-- id: b
-  text: The isolated request becomes a queueing problem by definition
-  correct: false
-  explanation: The test explicitly removes competing traffic.
-- id: c
-  text: Per-request GPU demand disappears as replicas increase
-  correct: false
-  explanation: The computation for an individual request still requires resources.
-- id: d
-  text: The request necessarily finishes twice as fast with two replicas
-  correct: false
-  explanation: Replica count does not double the resources assigned to one request.
+  - id: a
+    text: More simultaneous requests fit, but the isolated request still misses its
+      target
+    correct: true
+    explanation: Replication improves concurrency without addressing the per-request
+      GPU shortfall.
+  - id: b
+    text: The isolated request becomes a queueing problem by definition
+    correct: false
+    explanation: The test explicitly removes competing traffic.
+  - id: c
+    text: Per-request GPU demand disappears as replicas increase
+    correct: false
+    explanation: The computation for an individual request still requires resources.
+  - id: d
+    text: The request necessarily finishes twice as fast with two replicas
+    correct: false
+    explanation: Replica count does not double the resources assigned to one request.
 evidence:
-- source_id: src-recovery-best-practice
-  source_sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
-  excerpt: More replicas help concurrency, but they do not fix poor per-request latency caused by insufficient
-    GPU resources.
+  - source_id: src-recovery-best-practice
+    source_sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
+    excerpt: More replicas help concurrency, but they do not fix poor per-request
+      latency caused by insufficient GPU resources.
 authored:
   by: agent:codex
   at: '2027-01-01T15:34:20Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: 9dc8db1a6bab4a4503d09c000735d408dc13e060204ed445730de5fe93e22ce3
