@@ -1,0 +1,51 @@
+schema_version: 1
+id: q-fbd33e761211
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-lost-ack-trace
+stem: "In a multi-step workflow, the payment provider finished handling the
+  card-charge request, but its response was lost and the step ended in an error.
+  The workflow cannot tell what the provider did and must now unwind. How should
+  it treat the charge?"
+options:
+  - id: a
+    text: "As not applied: compensate only the earlier steps, because a step that
+      returned an error never completed."
+    correct: false
+    explanation: "This leaves the customer charged whenever the failure happened
+      after the provider acted."
+  - id: b
+    text: "As applied: issue an unconditional refund for the amount, because a sent
+      request should be assumed to have charged."
+    correct: false
+    explanation: "If no charge was made, an unconditional refund pays out money that
+      was never collected."
+  - id: c
+    text: "As possibly applied: run a cancel step for the charge that is idempotent
+      and does nothing if no charge exists."
+    correct: true
+    explanation: "A step can fail after its effect took place, so the cleanup must
+      cover both outcomes safely."
+  - id: d
+    text: "As undecided forever: stop the unwinding and leave every earlier step in
+      place until someone inspects the logs."
+    correct: false
+    explanation: "This strands completed steps although a cleanup that tolerates
+      both outcomes can proceed automatically."
+evidence:
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: "For example, a credit card may be charged but the Activity fails
+      before returning success. The compensation must be idempotent and handle
+      cases"
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: "handle cases where the forward Activity never executed (no-op)."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T10:29:35Z
+  content_sha256: ed93513790f4ab5d12a164c110b02db22380cbb8c0ff8ad745b6729582baa2d3

@@ -1,0 +1,132 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T10:29:35Z",
+  "questions": [
+    {
+      "id": "q-0a8b4dc63c03",
+      "content_sha256": "dd02d78f5b916a3025484cdd99e06f703951bcbc547aa657a479aaf9ce5b29ad",
+      "approved": true,
+      "reason": "The cited bullet says to interweave model work with deterministic code rather than let a model manage the whole task, which supports b. In context, the same list also names unreliable completion of long multi-step instructions, matching the skipped check. a leaves the check to the model, c leaves the order to a coordinator model, and d only detects errors afterwards, so b is the only best option.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-48e17d4ea442",
+      "content_sha256": "b6c63dbce821291bc1b99b488777a3f7a52bcd7a8e24d30783710acf3ea242d8",
+      "approved": true,
+      "reason": "Both excerpts are verbatim, their hashes match, and in context (the idempotency edge case) they support the key: a successful action whose worker crashes before reporting is not recorded, is retried, and is harmful if not idempotent. The stem states the retry policy itself, so it does not depend on unstated product behaviour. Only b is best: a and d deny a write that the stem says succeeded, and c marks the task complete although the orchestrator has no evidence of success, on a false premise about when crashes happen.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-706a0fbe0b11",
+      "content_sha256": "28378e99a4985c2a622927c922e125bb68b312aa4b9365f6f3da00ebf02daa70",
+      "approved": true,
+      "reason": "All three excerpts are verbatim with a matching hash. In context they support the key: a sequential agent's order is not controlled by an AI model and is deterministic, its sub-agents may use models, and the code write, review and refactor pipeline runs in strict order. The general wording (a fixed sequence defined in code) does not rely on ADK-specific behaviour. The deprecation notice on template workflows does not affect the claim. Only c is best: a and d leave the order to the model, and b merges the stages instead of controlling their order. Minor, not blocking: the output-passing part of option c is supported by the sentence right after the third excerpt, which is not itself quoted.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-723764ec7f6b",
+      "content_sha256": "1f4fb06791f89668a096445043f029bd07d0e2df0a1cf013562bc8b850de145e",
+      "approved": true,
+      "reason": "The excerpts, read with the preceding sentence about idempotency keys, say the called service enforces them and ignores a duplicate request, which supports a. Local worker memory, a longer delay and nightly reconciliation do not prevent a duplicate from a different worker, so only a is best.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-caaa25f5451a",
+      "content_sha256": "b8f9664786422e62609357eafecf410f92fa3cb66176fc3c5df9777020f57561",
+      "approved": true,
+      "reason": "The excerpts say a fixed, strict order calls for execution that is not controlled by an AI model and is deterministic. Ordinary code calling the two operations in order is the only option that satisfies this, as a, b and c all put a model in charge of the run. The source's own example is an ADK SequentialAgent rather than plain code; adding the src-adk-agents sentence about deterministic code would strengthen the citation, but the narrower claim already holds.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-ce73841f33a9",
+      "content_sha256": "dda4b124451de5dde9e3fc90941e37f562139c811830368d36d19fae7bcaa4d4",
+      "approved": true,
+      "reason": "The cited sentence says to log a failed compensation, continue with the remaining ones, and alert for manual intervention on persistent failures, which matches c. a strands the stock reservation, b repeats forward effects and d hides the failure, so only c is best.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-e32f6cb51e28",
+      "content_sha256": "f3f07642d54549fe49eddc8d761425f8fe6535f50b7ff0c918d26f56d676589b",
+      "approved": true,
+      "reason": "The excerpts state that the state and a transaction marker are written atomically and that publishing is retried for at-least-once delivery. In context (steps 3 to 9) a background subscriber does the publishing, which supports d as a generic outbox. a, b and c each keep a crash window between two non-atomic actions, so only d is best.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-e83cdc9afa36",
+      "content_sha256": "6e170e9d0224522aa0483455bc097d07d3fa67c754a8c4e6886c52473dbbfcc1",
+      "approved": true,
+      "reason": "The cited text recommends Workflow Run ID plus Activity ID because it stays the same across retries and is unique among workflow executions (the excerpt stops at 'unique'; the context completes it). The stem names the platform. a and d change on every attempt and c blocks a legitimate later purchase, so only b is best.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-f46e3a341659",
+      "content_sha256": "140c99cc1331f5fdd9d236f87ced40e4406017b85471e9e30c8edb300b19fa5b",
+      "approved": true,
+      "reason": "In context, the caller decides the Retry Policy and only the implementer can decide that an error is never retryable out of the box, which supports a; the stem states the platform features it relies on. b, c and d either hide retries, push the implementer's knowledge onto callers or block recovery from transient errors, so only a is best. Optionally extend the excerpt back to 'Anyone who is calling your Activity' so its subject is included.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-49fa41363135",
+      "content_sha256": "394ef2f5933a7e1fec9a2ef4badebcf8dfd0d5ff148cbcf999a501b58a4d6162",
+      "approved": true,
+      "reason": "The excerpt describes requiring N consecutive successful measurements before an analysis concludes successfully, which supports c for a flapping series. The other options rely on one sample, the best sample or elapsed time. The source context is rollout analysis, and its sentence 'waiting for a condition to hold' would be a useful addition.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-4c7fbfb5e365",
+      "content_sha256": "b632f841ca57aff9e93149a822da7bd311cfb31aa0cf095a5e1c8efbf3133630",
+      "approved": true,
+      "reason": "The stem names Dapr. The excerpt says an explicit policy does not override the built-in pub/sub retry but augments it, so c (bound the combined attempts) follows. The other options contradict augmentation or remove the bound. The excerpt ends at 'which can cause'; the source continues 'repetitive clustering of messages', which matches the stem.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-85e68df2da43",
+      "content_sha256": "fd27c320c50037efbfbf19e943a17c7a33931d7ac6be3dcdf24d7c072cc5833c",
+      "approved": true,
+      "reason": "The Envoy circuit breaking text defines the maximum retries outstanding to all hosts in a cluster, recommends retry budgets, and says sporadic retries should be allowed while total retry volume must not explode into cascading failure. That supports b for the stem as written. c gives up the sporadic-failure recovery the stem requires. a multiplies load. d is the per-request limit, which bounds load only to a multiple of incoming traffic and so does not address the amplification, and its explanation says so correctly. The stem and key rely on no unstated product-specific behaviour.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-9fc481f2cee8",
+      "content_sha256": "7e7d9349406dd326625e56f4ccb3137fc9a4a6a1c151d47fc61810bd17605380",
+      "approved": true,
+      "reason": "The Empty array section shows that the condition allowing an empty result marks an empty array Successful and the length-guarded one marks it Failed, which supports b; b is the only option that never passes an empty result.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-af1dc6e33cb5",
+      "content_sha256": "e99cfd6373d9ae9f3401d1518b42e6225c817bd0b69b64c86e5684c3b170110b",
+      "approved": true,
+      "reason": "Read in context, the excerpts show that refusal happens once headers are read and before the filter chain is created, and that cheaply refusing requests protects a CPU-saturated proxy. This supports d, and no other option reduces the spent work. Suggested tightening: 'Envoy does this' has no antecedent in the excerpt, and the decode_headers load shed point bullet ('Refusing a new HTTP request with a local reply, once its headers are decoded, before its filter chain is created') is self-contained.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-f5a03f9e7380",
+      "content_sha256": "2f1201a8ac2f4a1eca3b278c1db8c8f6a053252b9f9edb588e6c27b206e03921",
+      "approved": true,
+      "reason": "The cited text says the overload manager sheds or scales back load before running out, that reduce_timeouts shortens timeouts, and that idle connections keep idle_timeout below 85% heap and drop to 2 seconds at 95% and above. This supports a: the timeout stays generous normally and shrinks under heap pressure. b and d penalise work or clients unnecessarily, and c discards active requests while keeping idle ones. The word 'progressively' is confirmed by the sentence right after the third excerpt in the same paragraph ('In between ... the timeout is scaled', here 181.4s at 92%). Adding that sentence to the excerpt would make the citation self-contained.",
+      "reviewed_at": "2027-01-01T08:51:52Z"
+    },
+    {
+      "id": "q-fbd33e761211",
+      "content_sha256": "ed93513790f4ab5d12a164c110b02db22380cbb8c0ff8ad745b6729582baa2d3",
+      "approved": true,
+      "reason": "Both excerpts occur in src-tm-saga-pattern and support the key: a charge can take effect before the step reports failure, so compensation must be idempotent and a no-op if the charge never happened. The stem states that the response was lost and the outcome is unknown to the workflow, so only c is safe either way; a can leave the customer charged, b can refund money never collected, and d stalls an unwind that can proceed.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
+    },
+    {
+      "id": "q-7919906215b2",
+      "content_sha256": "e38b1de15b78b5cac724637605ff54415e1e42fba7e1a5bdf66777914f3d83be",
+      "approved": true,
+      "reason": "Both excerpts occur in the saga source, which says a saga is a poor fit for single-service local transactions and exposes intermediate states. The stem states one service, one relational database, a single-query read and no visible partial change, so d is the only option that meets the requirement; a, b and c all keep a saga with observable intermediate state.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
+    },
+    {
+      "id": "q-36107705655f",
+      "content_sha256": "32a697d110a3a5a2d3d591992dcbb60f30cf6a1ddae29f10539d9ea82e1511a8",
+      "approved": true,
+      "reason": "Both excerpts occur in src-en-circuit-breaking (the first matches once the source's curly apostrophe is normalized, as scripts/verify-evidence.mjs does) and support bounding pending requests and failing fast to apply back pressure. The stem states the unbounded in-memory waiting list, slow backend and memory exhaustion, and only a bounds that growth; b delays the failure, c shifts load onto the slow backend, and d adds retry work.",
+      "reviewed_at": "2027-01-01T10:29:35Z"
+    }
+  ]
+}

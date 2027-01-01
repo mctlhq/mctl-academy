@@ -1,0 +1,44 @@
+schema_version: 1
+id: q-e83cdc9afa36
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-dedup-idempotency
+stem: "A workflow step on a durable execution platform such as Temporal creates
+  a subscription through an external API. Failed attempts are retried, and the
+  same customer may legitimately buy again in a later workflow run. Which
+  idempotency key should the step send?"
+options:
+  - id: a
+    text: "A fresh random identifier generated at the start of each attempt, so that
+      no two requests ever collide."
+    correct: false
+    explanation: "Each retry looks like a new request, which defeats duplicate detection."
+  - id: b
+    text: "A key from the run ID and step ID, the same on every attempt."
+    correct: true
+    explanation: "It stays the same across retries and differs between runs, so
+      retries collapse and new purchases go through."
+  - id: c
+    text: "The customer identifier on its own, so that the provider can never create
+      two subscriptions for one customer."
+    correct: false
+    explanation: "A legitimate later purchase would be discarded as a duplicate."
+  - id: d
+    text: "A hash of the request body together with the current timestamp, so that
+      the key reflects what was sent."
+    correct: false
+    explanation: "The timestamp changes between attempts, so a retry receives a
+      different key."
+evidence:
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: "Workflow Run ID and the Activity ID as an idempotency key since this
+      is guaranteed to be consistent across retry attempts but unique"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 6e170e9d0224522aa0483455bc097d07d3fa67c754a8c4e6886c52473dbbfcc1

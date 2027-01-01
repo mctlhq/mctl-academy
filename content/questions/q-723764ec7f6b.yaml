@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-723764ec7f6b
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-dedup-idempotency
+stem: "Several worker processes call a shipping provider to create labels, and
+  any call may be retried by a different worker. The provider's API accepts an
+  idempotency key. Where should duplicate detection be enforced?"
+options:
+  - id: a
+    text: "At the provider: send a stable key on every attempt so it can ignore a
+      repeat."
+    correct: true
+    explanation: "The service that performs the effect sees every attempt and can
+      check the key against what it has already done."
+  - id: b
+    text: "In each worker: keep the keys it has already sent in local memory, and
+      skip a call whose key that worker has seen before."
+    correct: false
+    explanation: "A retry on another worker, or after a restart, is not in that memory."
+  - id: c
+    text: "In the workers: wait longer than the usual response time before retrying,
+      so that the first call has certainly finished."
+    correct: false
+    explanation: "Waiting does not reveal whether the first call created a label,
+      and no delay makes that certain."
+  - id: d
+    text: "In a nightly job: compare the provider's labels with the orders and
+      cancel the extra ones, keeping the calls unchanged."
+    correct: false
+    explanation: "Reconciliation can clean up afterwards, but it does not stop the
+      duplicates that the key would prevent."
+evidence:
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: "These are enforced by the service you are calling from your Activity,
+      not by the Activity itself."
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: "If so, the duplicate request is ignored and does not result in another
+      charge."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 1f4fb06791f89668a096445043f029bd07d0e2df0a1cf013562bc8b850de145e

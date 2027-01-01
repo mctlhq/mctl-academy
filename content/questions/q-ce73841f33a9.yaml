@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-ce73841f33a9
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-compensation-reconciliation
+stem: "A saga reserves stock, books a courier and charges a card. The charge
+  fails, and during unwinding the courier cancellation fails too. What should
+  the compensation logic do?"
+options:
+  - id: a
+    text: "Stop unwinding at the first failed compensation, so that the system is
+      not changed further while it is inconsistent."
+    correct: false
+    explanation: "The stock stays reserved for an order that will never complete,
+      which widens the inconsistency."
+  - id: b
+    text: "Rerun the whole saga from the first step, so that the courier booking and
+      the charge are brought back into agreement."
+    correct: false
+    explanation: "Repeating forward actions adds effects instead of removing the
+      ones that should be undone."
+  - id: c
+    text: "Record and alert on the failed cancellation for follow-up, and still run
+      the compensation that releases the stock."
+    correct: true
+    explanation: "One failed compensation should not strand the others, and a
+      persistent failure needs a person or a reconciliation step."
+  - id: d
+    text: "Swallow the cancellation error and report the order as cleanly rolled
+      back once the remaining steps have been undone."
+    correct: false
+    explanation: "The courier is still booked, and hiding that removes the only
+      signal that someone must act."
+evidence:
+  - source_id: src-tm-saga-pattern
+    source_sha256: 2e4f65077427362a7519eb4a31c91cd84e7520d2609a1d108e337f305c7b30bf
+    excerpt: "If a compensation fails, log the error and continue executing
+      remaining compensations. In production, alert for manual intervention on
+      persistent compensation failures."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: dda4b124451de5dde9e3fc90941e37f562139c811830368d36d19fae7bcaa4d4

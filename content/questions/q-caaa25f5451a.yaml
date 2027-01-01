@@ -1,0 +1,54 @@
+schema_version: 1
+id: q-caaa25f5451a
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-deterministic-alternative
+stem: "A proposal adds an LLM agent with two tools to a nightly job: it must
+  always download a report first and only then load it into a warehouse, with no
+  choices along the way. As tech lead, which design do you defend?"
+options:
+  - id: a
+    text: "Use the agent, and describe the required order in its instructions so
+      that new tools can be added later without changing any code."
+    correct: false
+    explanation: "Possible future flexibility does not justify letting a model
+      decide an order that is already fixed."
+  - id: b
+    text: "Use the agent with a low temperature setting, which makes its choice of
+      the next tool deterministic enough for a batch job."
+    correct: false
+    explanation: "Lower variation in output is not a guaranteed control flow."
+  - id: c
+    text: "Use two agents, one per operation, with a third agent that verifies the
+      download finished before it lets the load begin."
+    correct: false
+    explanation: "This adds model calls and coordination to express what a sequence
+      of two statements already guarantees."
+  - id: d
+    text: "Call the two operations in order from plain code, adding a model only if
+      some step later needs judgement."
+    correct: true
+    explanation: "The order is known in advance, so code gives deterministic
+      execution and there is nothing for a model to decide."
+evidence:
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: "Use ***SequentialAgent*** when you want execution to occur in a fixed,
+      strict
+
+      order."
+  - source_id: src-adk-sequential
+    source_sha256: 244b1af0d62cf37b66c683ec79b46cebbc65726f64a3488c8a8460b75b07c75f
+    excerpt: "the execution of a
+
+      ***SequentialAgent*** object is not controlled by an AI model, and is
+
+      deterministic in how it executes its sub-agents."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: b8f9664786422e62609357eafecf410f92fa3cb66176fc3c5df9777020f57561

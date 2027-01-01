@@ -1,0 +1,50 @@
+schema_version: 1
+id: q-36107705655f
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-queue-sizing-backpressure
+stem: "A gateway holds requests in memory while waiting for a free connection to
+  a backend. When the backend slows, the waiting list grows without limit,
+  latency climbs and the gateway eventually runs out of memory. What should
+  change?"
+options:
+  - id: a
+    text: "Cap the waiting requests and quickly fail new ones beyond the cap."
+    correct: true
+    explanation: "A bounded queue protects the gateway and signals callers to slow
+      down while the backend is struggling."
+  - id: b
+    text: "Give the gateway much more memory, so that the waiting list can absorb
+      the slowdown until the backend recovers."
+    correct: false
+    explanation: "This delays the crash, while queued requests grow older and
+      callers learn nothing about the overload."
+  - id: c
+    text: "Open a new backend connection for each waiting request, so that no
+      request ever has to wait in the gateway."
+    correct: false
+    explanation: "This moves the unbounded growth onto a backend that is already slow."
+  - id: d
+    text: "Keep the queue unlimited but retry each request that has waited too long,
+      so that stale entries are refreshed."
+    correct: false
+    explanation: "Retries add work to an already growing queue."
+evidence:
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "It's nearly always better to fail
+
+      quickly and apply back pressure downstream as soon as possible."
+  - source_id: src-en-circuit-breaking
+    source_sha256: 5b035e75eff0fd76b334ff2cd08e5f62c3b3167215242efdc0343ffbe526a473
+    excerpt: "The maximum number of requests that will be queued while
+
+      \  waiting for a ready connection pool connection."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T10:29:35Z
+  content_sha256: 32a697d110a3a5a2d3d591992dcbb60f30cf6a1ddae29f10539d9ea82e1511a8

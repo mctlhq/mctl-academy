@@ -1,0 +1,53 @@
+schema_version: 1
+id: q-0a8b4dc63c03
+course_id: ai-native-system-design
+status: published
+domain: domain-1
+objective: domain-1/ands-step-mechanism-choice
+stem: "A claims service gives one LLM agent a long prompt: read the free-text
+  incident description, check that the policy is active, compute the deductible
+  and record the decision. Audits find the policy check is sometimes skipped.
+  Which redesign fits best?"
+options:
+  - id: a
+    text: "Keep the single agent, and restate the policy check at the top of the
+      prompt as a mandatory first step with several worked examples."
+    correct: false
+    explanation: "Stronger wording may lower the miss rate, but whether the check
+      runs still depends on non-deterministic model behaviour."
+  - id: b
+    text: "Use the model only to read the free text; run the check, calculation and
+      recording as code that controls the flow."
+    correct: true
+    explanation: "Judgement over free text stays with the model, while steps that
+      must always happen the same way no longer depend on it following
+      instructions."
+  - id: c
+    text: "Split the work into four LLM agents, one per step, and let a coordinator
+      model decide which of them to call for each claim."
+    correct: false
+    explanation: "A model now decides the order, so the policy check can still be
+      skipped, and the arithmetic is still done by a model."
+  - id: d
+    text: "Move the whole claim decision to a larger model, and sample a share of
+      decisions for manual review after they are recorded."
+    correct: false
+    explanation: "Sampling finds some errors after the fact; it does not make the
+      mandatory check run."
+evidence:
+  - source_id: src-adk-agents
+    source_sha256: b2f66b5b77f1539410a288ed6163a68da3998df8aec5309ad1ddadcdd7b307c8
+    excerpt: "interweave the non-deterministic functionality of AI models with
+      deterministic
+
+      \  code, rather than relying on non-deterministic AI models to manage the
+      full
+
+      \  execution of a task."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: dd02d78f5b916a3025484cdd99e06f703951bcbc547aa657a479aaf9ce5b29ad

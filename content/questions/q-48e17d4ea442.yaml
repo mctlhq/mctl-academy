@@ -1,0 +1,50 @@
+schema_version: 1
+id: q-48e17d4ea442
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-lost-ack-trace
+stem: "A worker takes a task from an orchestrator, writes a ledger entry
+  successfully, and crashes before it reports completion. The orchestrator sees
+  no result before the task timeout, and its retry policy reruns timed-out
+  tasks. How should the design treat this write?"
+options:
+  - id: a
+    text: "It failed: no completion was recorded, so the ledger entry cannot exist
+      and a plain retry is harmless."
+    correct: false
+    explanation: "A missing acknowledgement is not evidence that the write did not happen."
+  - id: b
+    text: "Its outcome is unknown to the orchestrator: the task will be retried, so
+      the ledger write must be safe to repeat."
+    correct: true
+    explanation: "The effect happened but the orchestrator never recorded it, so
+      under the stated retry policy the task runs again."
+  - id: c
+    text: "It succeeded: a worker only crashes after its side effects are durable,
+      so the task should be marked complete."
+    correct: false
+    explanation: "The orchestrator cannot tell when or why the worker crashed, and
+      the crash could equally precede the write."
+  - id: d
+    text: "It rolled back: losing the worker aborts whatever the task had done, so
+      the next attempt starts from a clean state."
+    correct: false
+    explanation: "A crash does not undo a write that another system has already committed."
+evidence:
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: "The Activity function completes successfully, but the Worker crashes
+      just before it notifies the Temporal Service. In this case, the Event
+      History won’t reflect"
+  - source_id: src-tm-activity-definition
+    source_sha256: dcda10e8e324fd9c286c5103fba14aebb987584b544aa5e31194cf219fad1992
+    excerpt: "the Activity will be retried. If the Activity is not idempotent, this
+      could have negative consequences"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:47:51Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: b6c63dbce821291bc1b99b488777a3f7a52bcd7a8e24d30783710acf3ea242d8

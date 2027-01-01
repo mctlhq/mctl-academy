@@ -1,0 +1,49 @@
+schema_version: 1
+id: q-e32f6cb51e28
+course_id: ai-native-system-design
+status: published
+domain: domain-2
+objective: domain-2/ands-transactional-outbox
+stem: "An order service commits the order to its database and then publishes an
+  OrderPlaced event to a broker. A crash between the two calls leaves orders
+  that no consumer hears about. Which change fixes this?"
+options:
+  - id: a
+    text: "Publish the event first and commit the order only after the broker
+      acknowledges, so that no order can exist without its event."
+    correct: false
+    explanation: "The gap simply moves: consumers can now hear about an order whose
+      commit then fails."
+  - id: b
+    text: "Wrap both calls in a retry loop inside the request handler, and return
+      success to the client only after both calls have succeeded."
+    correct: false
+    explanation: "The loop lives in the process that can crash, so a crash between
+      the calls still loses the event."
+  - id: c
+    text: "Publish from an after-commit callback in the same process, and log any
+      publish error so that operators can replay it by hand."
+    correct: false
+    explanation: "A crash before the callback runs leaves neither an event nor a log entry."
+  - id: d
+    text: "Commit the order and a pending-event marker in one transaction, and
+      publish from a retrying background process."
+    correct: true
+    explanation: "One atomic write removes the gap, and retried publishing delivers
+      at least once."
+evidence:
+  - source_id: src-dp-outbox
+    source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+    excerpt: "The state and a transaction marker are written atomically in the same
+      state store."
+  - source_id: src-dp-outbox
+    source_sha256: 2c8e374932e5e375a6c096f7cdbf6027f66af6d7ffec16da21146b264761fe7a
+    excerpt: "If publishing or cleanup fails, Dapr retries, ensuring reliable
+      at-least-once delivery."
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:43:57Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: f3f07642d54549fe49eddc8d761425f8fe6535f50b7ff0c918d26f56d676589b

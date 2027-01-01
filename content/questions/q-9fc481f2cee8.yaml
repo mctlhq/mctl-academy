@@ -1,0 +1,52 @@
+schema_version: 1
+id: q-9fc481f2cee8
+course_id: ai-native-system-design
+status: published
+domain: domain-3
+objective: domain-3/ands-slo-recovery-verification
+stem: "After a rollback, an automated check reads a success ratio as an array
+  from a metrics query. Traffic was diverted during the incident, so the array
+  may be empty. The team requires that no data never counts as recovery. Which
+  pass condition achieves that?"
+options:
+  - id: a
+    text: "Pass when the result is empty, or when its first value meets the success
+      objective."
+    correct: false
+    explanation: "This treats an empty result as success, which declares recovery
+      without having observed anything."
+  - id: b
+    text: "Pass only when the result is not empty and its first value meets the
+      success objective."
+    correct: true
+    explanation: "Correct. The condition demands both that a value exists and that
+      it passes, so an empty array fails."
+  - id: c
+    text: "Replace an empty result with a ratio of one, then compare it with the
+      success objective."
+    correct: false
+    explanation: "A substituted perfect value is indistinguishable from real recovery."
+  - id: d
+    text: "Pass an empty result if the rollback was applied, otherwise compare with
+      the objective."
+    correct: false
+    explanation: "Applying a rollback does not show that the service meets its
+      objective again, and no data was observed."
+evidence:
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "Here are two examples where a metric result of empty array is
+      considered successful and failed respectively."
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "successCondition: len(result) == 0 || result[0] >= 0.95"
+  - source_id: src-ar-analysis
+    source_sha256: d398b6f01fad43818def795fa11b83b3b4a8807a52dd391d6b2ce1006749eb5d
+    excerpt: "successCondition: len(result) > 0 && result[0] >= 0.95"
+authored:
+  by: agent:claude-author
+  at: "2027-01-01T08:49:55Z"
+reviewed:
+  by: agent:claude-reviewer
+  at: 2027-01-01T08:51:52Z
+  content_sha256: 7e7d9349406dd326625e56f4ccb3137fc9a4a6a1c151d47fc61810bd17605380
