@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.195](https://github.com/mctlhq/mctl-academy/compare/0.1.194...0.1.195) (2027-01-01)
+
+
+### Features
+
+* **content:** stage 10 ANDS questions for review (batch 3 of 3) ([dae7c84](https://github.com/mctlhq/mctl-academy/commit/dae7c84c3f489a171f8c05c63facbe4ed2a9a545))
+* **content:** stage 12 ANDS questions for review (batch 2 of 3) ([8c998fe](https://github.com/mctlhq/mctl-academy/commit/8c998fe2b3032094162ee0aafd142a2418922a66))
+* **content:** stage 16 ANDS questions for review (batch 1 of 3) ([e483ecf](https://github.com/mctlhq/mctl-academy/commit/e483ecf41e193779f9d54a12563767df47a5e171))
+
+
+### Bug Fixes
+
+* **content:** align ANDS objective and source mappings ([4943d8f](https://github.com/mctlhq/mctl-academy/commit/4943d8fec6957cc2d52d083ce147c8be787d9241))
+* **content:** drop nine ANDS items that repeat existing ones ([b3888b6](https://github.com/mctlhq/mctl-academy/commit/b3888b617ab16019ec1cbbb83d430d7ab0dc2c41))
+* **content:** drop seven ANDS items that repeat existing ones ([efcf2a6](https://github.com/mctlhq/mctl-academy/commit/efcf2a692edbd62f562aa8e30dd5cbc11a7c32ec))
+* **content:** give the Envoy thresholds in the reduce-timeouts item ([9f2d46d](https://github.com/mctlhq/mctl-academy/commit/9f2d46dfb16e8ec5d7e06c74ed326ac02afd0259))
+* **content:** label numeric answers and clarify the empty array case ([ada9179](https://github.com/mctlhq/mctl-academy/commit/ada9179a1db519796302be5f9d9135e3decb6954))
+* **content:** rewrite three ANDS items from expansion batch 1 ([d0664a7](https://github.com/mctlhq/mctl-academy/commit/d0664a77ab9b6138146baad4dc20915386d1e7cd))
+* **content:** rewrite three ANDS items from expansion batch 1 ([06426dd](https://github.com/mctlhq/mctl-academy/commit/06426dd8154b1761faeee7876809dba1abd7f9eb))
+* **content:** scope the Envoy limit and ask about the shedding decision ([51e8ee9](https://github.com/mctlhq/mctl-academy/commit/51e8ee9de56b1ee51c3f39beb24ce8c8ca3c0e99))
+
 ## [0.1.194](https://github.com/mctlhq/mctl-academy/compare/0.1.193...0.1.194) (2027-01-01)
 
 
