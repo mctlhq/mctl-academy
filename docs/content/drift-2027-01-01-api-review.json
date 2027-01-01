@@ -1,0 +1,97 @@
+{
+  "reviewer": "agent:claude-reviewer",
+  "reviewed_at": "2027-01-01T21:20:29Z",
+  "questions": [
+    {
+      "id": "q-b58e3f9a2c71",
+      "content_sha256": "db35a4d6b7a7e3f1f796810c9ea10ab07ba9121cff177edb2d69a01e8f38f8e3",
+      "approved": true,
+      "reason": "system_fingerprint description unchanged and supports a; user and usage distractor explanations hold; no other option is true. Non-blocking: the field is only in ChatCompletionChunk (streaming), not ChatCompletionResponse, and seed is no longer listed among request properties although the description still names it.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-cc01a1b2c3d4",
+      "content_sha256": "2b9449e123f4fd6d948a7bfeb98c3e908fe3ffbcf2933fd750bff56dd4c34856",
+      "approved": true,
+      "reason": "stream description still says data-only server-sent events terminated by data: [DONE]; no distractor became true.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-cc02b2c3d4e5",
+      "content_sha256": "8649be113c122224861cf53ed0ea6ee00787b360ec71b460f060d61a8ea63d79",
+      "approved": true,
+      "reason": "temperature range and 0.2/0.8 wording unchanged; top_p recommendation does not disable either; no determinism guarantee.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-d49a1e7f3c82",
+      "content_sha256": "f7203b8a83bb9951769de10d31283ea3dbff07b0688fef2789591f64326837d3",
+      "approved": true,
+      "reason": "max_tokens still defaults to 131072 or less when the prompt leaves less room; 100 is only an example; max_completion_tokens has no stated default that changes this.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-ob02a9b0c1d2",
+      "content_sha256": "2fa80dab9b65ac7ef38007a8639b9bd53a0d9b8791e2fedffb0169817859237b",
+      "approved": true,
+      "reason": "Usage still requires completion_tokens, prompt_tokens, total_tokens; added details objects do not make any distractor true.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-pf11f0a1b2c3",
+      "content_sha256": "435eccf971a6ed5aaf2d73efdd2dab1881e3ae85066507d49ef1c9e39886edef",
+      "approved": true,
+      "reason": "temperature wording unchanged; only one model parameter among the options.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-0f3d9a7c2b56",
+      "content_sha256": "42a266ad2cea6ed3f019c5c5669e03bc5af4eb69209de182f1002bbf6d0e6a32",
+      "approved": true,
+      "reason": "GET /v1/models verbose is still boolean with default false; Chat Completions n default 1 and service_tier default auto still hold.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-5e8a2c91f06d",
+      "content_sha256": "63aed488e4d86a9def0e86332973fa4f6dd851da1b021e1721b8fafa766623f6",
+      "approved": true,
+      "reason": "RerankResult.relevance_score still documented as 'Relevance score of the document'; total_tokens, embedding and owned_by explanations match the current specs.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-6b9e2f4a17c3",
+      "content_sha256": "650558d3a34870a5defbf7a6403c7dbab5434391c9781a57a6a683df26a9935f",
+      "approved": true,
+      "reason": "Rerank still reranks documents by relevance to a query, returning index and relevance_score; embeddings, chat completion and list models descriptions unchanged. Only c is correct.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-7b2d9f4a1c63",
+      "content_sha256": "5c8c1e182f272d16d545ba086726ab697601e6ed077ab5fbc2560cf6f30d41fc",
+      "approved": true,
+      "reason": "EmbeddingRequest required list is still model, input; encoding_format default float, dimensions integer or null, user optional.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-a94f1d2b7c3e",
+      "content_sha256": "e1748116ff49846db978ba1578e2e79f0c0bfc1f92f82f276bcdb36740db7354",
+      "approved": true,
+      "reason": "dimensions still 'The dimensions to use for the request'; no other listed parameter changes vector size.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-c56f1a9d4e82",
+      "content_sha256": "5753082d48c6a5af95c86ab6af217d410857cf6ab612db42f355031fc1d69c57",
+      "approved": true,
+      "reason": "RerankRequest required list is still model, query, documents; user optional, service_tier default auto.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-pf06a4b5c6d7",
+      "content_sha256": "8969dd93b0a34621f783290139c1865c8ad2af3559048cdb0878ea2fdc0c490f",
+      "approved": true,
+      "reason": "Playground page (fetched live) still says to call List models with verbose=true; RichModel still includes required context_length. Distractors remain wrong.",
+      "reviewed_at": "2027-01-01T21:20:29Z"
+    }
+  ]
+}

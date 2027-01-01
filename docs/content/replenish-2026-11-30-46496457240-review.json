@@ -3,13 +3,6 @@
   "reviewed_at": "2026-11-30T20:06:42Z",
   "questions": [
     {
-      "id": "q-0f3d9a7c2b56",
-      "content_sha256": "4a967273c8a792037d2cb0843cf05affd3c51ed50edf4e5d2d698b45c070df74",
-      "approved": true,
-      "reason": "The captured GET /v1/models schema for the verbose query parameter reads \"type: boolean / default: false / title: Verbose\", which establishes `false` as the default; no other option matches a documented default for this parameter.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-1b6f4a9c8e53",
       "content_sha256": "c3a6285e7baf8952882da755f14124bea5e893f60023d12e7ac9a3c2aa2994d0",
       "approved": true,
@@ -115,24 +108,10 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-5e8a2c91f06d",
-      "content_sha256": "9b8a13800698335131c191551060dd1a2b5abecc5a35de4e61ed80fefcfa4835",
-      "approved": true,
-      "reason": "The RerankResult schema documents `relevance_score` with \"description: Relevance score of the document\"; `total_tokens`, `embedding` and `owned_by` belong to other schemas in the captured references.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-5e9b7a2c1046",
       "content_sha256": "8a8a52285e1fd2afd5dcf14d34991673fcc9b5ca76c695f86f06f3e62d04a3f6",
       "approved": true,
       "reason": "\"You need to explicitly enable data encryption when you create a WEKA filesystem. It is not possible to convert a WEKA filesystem to an encrypted filesystem later\" supports option a; the page also says Local SSD disks \"are not encrypted\" and shared-filesystem encryption \"can't be disabled\".",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-6b9e2f4a17c3",
-      "content_sha256": "0e772397615b380e562db6582d266b69374606e963c4f7b455636be0cd7dcfb4",
-      "approved": true,
-      "reason": "\"Reranks documents based on their relevance to a query\" identifies the ranking step, while the cited descriptions of embeddings (\"Input text to embed\"), chat (\"Creates a model response for the given chat conversation\") and list models exclude the other three operations.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -147,13 +126,6 @@
       "content_sha256": "10d845fc189c6b61345844700eb54b97367bedf097a5e412b557c0b95f53c8e0",
       "approved": true,
       "reason": "The warning \"You cannot change the VM platform and preset or the GPU cluster of an existing node group. Create a new node group instead\" is verbatim and settles the item; the restriction covers platform and preset together.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-7b2d9f4a1c63",
-      "content_sha256": "c06de5d98341ea87036f27a5b505ea230382a722a3747389f0924c0f9d7ef943",
-      "approved": true,
-      "reason": "The EmbeddingRequest schema ends with \"required: - model - input\"; `encoding_format` and `dimensions` appear as optional properties, so only option a lists the required fields.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -241,13 +213,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-a94f1d2b7c3e",
-      "content_sha256": "5b81d9bd835163ecf72c8ada624d8612cafc6a03b868ba3ba9acb8bbc44195cc",
-      "approved": true,
-      "reason": "The EmbeddingRequest `dimensions` property is documented as \"The dimensions to use for the request\"; `encoding_format`, `service_tier` and `model` are separate properties that do not set vector size.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-b291d47ea6c3",
       "content_sha256": "baced552e4afb0abfe60e59c8de523b93bb9b8c19ecee15f0dc44c04e28fc5d0",
       "approved": true,
@@ -259,13 +224,6 @@
       "content_sha256": "8d3e41006c39046496fb4aca396d4723deade8fbf7d3aea3da1ba9db8a38ab14",
       "approved": true,
       "reason": "\"Nebius Tunnels secures the transport between the tunnel agent and Nebius edge, but it doesn't add user authentication or authorization to your application\" supports option a; the intro lists avoiding inbound ports, public IPs and DNS/TLS as benefits, excluding the rest.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-b58e3f9a2c71",
-      "content_sha256": "b872fce7f4a925802ca9bace98471b8d6151442b0540e90acf9aec5669a829d2",
-      "approved": true,
-      "reason": "The system_fingerprint description reads \"This fingerprint represents the backend configuration that the model runs with.; Can be used in conjunction with the `seed` request parameter to understand when backend changes have been made that might impact determinism\", and `user` and `usage` are documented separately.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -297,13 +255,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-c56f1a9d4e82",
-      "content_sha256": "7a28eae78c581963e6150ed56c960f9ad94fcf74bffeaa0f1672dc7b6deaa30f",
-      "approved": true,
-      "reason": "The RerankRequest schema ends with \"required: - model - query - documents\"; `user` and `service_tier` appear as optional properties, so only option a is right.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-c6e2a4918fd3",
       "content_sha256": "3cf143779dd85f865a0b2b223b4493d5337e3fb7bc2a4b48a9ee3683068932c4",
       "approved": true,
@@ -315,20 +266,6 @@
       "content_sha256": "73483fb135a02e2aaa732b34c4c17bccdea100bfeb47f1fcf33baca5cdb1a8bc",
       "approved": true,
       "reason": "\"Serverless AI deletes the underlying virtual machine (VM) and boot disk to avoid costs\" plus \"To keep the VM alive for debugging, run the deployment with a \\\"sleep-on-fail\\\" wrapper\" together support option a and exclude the pause/retry alternatives.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-cc01a1b2c3d4",
-      "content_sha256": "de2457fbf3858412f990fd3b5290efad103a0bbab4aad0d53006cbefc0b139e6",
-      "approved": true,
-      "reason": "The `stream` description says tokens \"will be sent as data-only [server-sent events] ... with the stream terminated by a `data: [DONE]` message\", and the captured response examples show `data: [DONE]`; no WebSocket or multipart transport is documented.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-cc02b2c3d4e5",
-      "content_sha256": "db9fc209af689c56aaf5aeb502bfd86b5154a627d7993093e1e12ce0bc8e6beb",
-      "approved": true,
-      "reason": "The temperature description reads \"Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\", which supports option b and rules out the guaranteed-identical-output claim.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -528,13 +465,6 @@
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
-      "id": "q-d49a1e7f3c82",
-      "content_sha256": "02dbbff8a84b3b1edee365c41e888cb1d3b9667cf32db5a45db8b578aa6109e2",
-      "approved": true,
-      "reason": "Under `max_tokens` the reference says \"If omitted or set to null, defaults to 8192 tokens\", and 100 appears only in that property's `examples`, so the numeric default is unambiguous.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
       "id": "q-d4f8a21c93b6",
       "content_sha256": "8cbf7331ba9bcb8f4f452d9c0b3d5748c39c37ee78aff6c85c2d5b03f04804a9",
       "approved": true,
@@ -630,27 +560,6 @@
       "content_sha256": "3e4a00177e7b5b3d7662167ab02b2668c0dc59578a1142d0c9398f6ed95b1791",
       "approved": true,
       "reason": "The quickstart's push sequence is \"Pull an image from the Docker Hub\" then \"Assign the image a tag:\" with `docker tag`, so tagging is the step between pull and push; registry creation and helper configuration are one-time earlier steps.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-ob02a9b0c1d2",
-      "content_sha256": "1bcaf4a95454342d1a4e847c8a064061a5072a69ddfba7d06c7c7489aa40721c",
-      "approved": true,
-      "reason": "The Usage schema defines \"completion_tokens ... Number of tokens in the generated completion\", \"prompt_tokens ... Number of tokens in the prompt\" and \"total_tokens ... Total number of tokens used in the request (prompt + completion)\"; the other options name metrics absent from the response.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-pf06a4b5c6d7",
-      "content_sha256": "fa68e5fbdee03421a3e925b0722047ce18220bc0fbf09acdd82bc5e2e9f3f64f",
-      "approved": true,
-      "reason": "\"To view an extended list of model parameters via the API, send a request to the **List models** endpoint with the query parameter `verbose=true`\", and the models reference includes \"context_length: type: integer title: Context Length\", supporting option a.",
-      "reviewed_at": "2026-11-30T20:06:42Z"
-    },
-    {
-      "id": "q-pf11f0a1b2c3",
-      "content_sha256": "1dc08eb100b1dee935694ebe7706438502bf0d40a9404efd612e3ed6f9db1241",
-      "approved": true,
-      "reason": "\"What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\" identifies `temperature`; the other options are not model parameters.",
       "reviewed_at": "2026-11-30T20:06:42Z"
     },
     {
@@ -830,6 +739,110 @@
       "reason": "The step-2 warning \"If your VM is a Managed Service for Kubernetes® node (that is, its name starts with `mk8snodegroup`), skip this step and proceed to the next step\" supports option a, and contacting support is documented only after the VM restart fails.",
       "reviewed_at": "2026-11-30T20:06:42Z",
       "superseded_at": "2027-01-01T21:17:02Z"
+    },
+    {
+      "id": "q-0f3d9a7c2b56",
+      "content_sha256": "4a967273c8a792037d2cb0843cf05affd3c51ed50edf4e5d2d698b45c070df74",
+      "approved": true,
+      "reason": "The captured GET /v1/models schema for the verbose query parameter reads \"type: boolean / default: false / title: Verbose\", which establishes `false` as the default; no other option matches a documented default for this parameter.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-5e8a2c91f06d",
+      "content_sha256": "9b8a13800698335131c191551060dd1a2b5abecc5a35de4e61ed80fefcfa4835",
+      "approved": true,
+      "reason": "The RerankResult schema documents `relevance_score` with \"description: Relevance score of the document\"; `total_tokens`, `embedding` and `owned_by` belong to other schemas in the captured references.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-6b9e2f4a17c3",
+      "content_sha256": "0e772397615b380e562db6582d266b69374606e963c4f7b455636be0cd7dcfb4",
+      "approved": true,
+      "reason": "\"Reranks documents based on their relevance to a query\" identifies the ranking step, while the cited descriptions of embeddings (\"Input text to embed\"), chat (\"Creates a model response for the given chat conversation\") and list models exclude the other three operations.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-7b2d9f4a1c63",
+      "content_sha256": "c06de5d98341ea87036f27a5b505ea230382a722a3747389f0924c0f9d7ef943",
+      "approved": true,
+      "reason": "The EmbeddingRequest schema ends with \"required: - model - input\"; `encoding_format` and `dimensions` appear as optional properties, so only option a lists the required fields.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-a94f1d2b7c3e",
+      "content_sha256": "5b81d9bd835163ecf72c8ada624d8612cafc6a03b868ba3ba9acb8bbc44195cc",
+      "approved": true,
+      "reason": "The EmbeddingRequest `dimensions` property is documented as \"The dimensions to use for the request\"; `encoding_format`, `service_tier` and `model` are separate properties that do not set vector size.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-b58e3f9a2c71",
+      "content_sha256": "b872fce7f4a925802ca9bace98471b8d6151442b0540e90acf9aec5669a829d2",
+      "approved": true,
+      "reason": "The system_fingerprint description reads \"This fingerprint represents the backend configuration that the model runs with.; Can be used in conjunction with the `seed` request parameter to understand when backend changes have been made that might impact determinism\", and `user` and `usage` are documented separately.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-c56f1a9d4e82",
+      "content_sha256": "7a28eae78c581963e6150ed56c960f9ad94fcf74bffeaa0f1672dc7b6deaa30f",
+      "approved": true,
+      "reason": "The RerankRequest schema ends with \"required: - model - query - documents\"; `user` and `service_tier` appear as optional properties, so only option a is right.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-cc01a1b2c3d4",
+      "content_sha256": "de2457fbf3858412f990fd3b5290efad103a0bbab4aad0d53006cbefc0b139e6",
+      "approved": true,
+      "reason": "The `stream` description says tokens \"will be sent as data-only [server-sent events] ... with the stream terminated by a `data: [DONE]` message\", and the captured response examples show `data: [DONE]`; no WebSocket or multipart transport is documented.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-cc02b2c3d4e5",
+      "content_sha256": "db9fc209af689c56aaf5aeb502bfd86b5154a627d7993093e1e12ce0bc8e6beb",
+      "approved": true,
+      "reason": "The temperature description reads \"Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\", which supports option b and rules out the guaranteed-identical-output claim.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-d49a1e7f3c82",
+      "content_sha256": "02dbbff8a84b3b1edee365c41e888cb1d3b9667cf32db5a45db8b578aa6109e2",
+      "approved": true,
+      "reason": "Under `max_tokens` the reference says \"If omitted or set to null, defaults to 8192 tokens\", and 100 appears only in that property's `examples`, so the numeric default is unambiguous.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-ob02a9b0c1d2",
+      "content_sha256": "1bcaf4a95454342d1a4e847c8a064061a5072a69ddfba7d06c7c7489aa40721c",
+      "approved": true,
+      "reason": "The Usage schema defines \"completion_tokens ... Number of tokens in the generated completion\", \"prompt_tokens ... Number of tokens in the prompt\" and \"total_tokens ... Total number of tokens used in the request (prompt + completion)\"; the other options name metrics absent from the response.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-pf06a4b5c6d7",
+      "content_sha256": "fa68e5fbdee03421a3e925b0722047ce18220bc0fbf09acdd82bc5e2e9f3f64f",
+      "approved": true,
+      "reason": "\"To view an extended list of model parameters via the API, send a request to the **List models** endpoint with the query parameter `verbose=true`\", and the models reference includes \"context_length: type: integer title: Context Length\", supporting option a.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
+    },
+    {
+      "id": "q-pf11f0a1b2c3",
+      "content_sha256": "1dc08eb100b1dee935694ebe7706438502bf0d40a9404efd612e3ed6f9db1241",
+      "approved": true,
+      "reason": "\"What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic\" identifies `temperature`; the other options are not model parameters.",
+      "reviewed_at": "2026-11-30T20:06:42Z",
+      "superseded_at": "2027-01-01T21:20:29Z"
     }
   ]
 }

@@ -1,6 +1,6 @@
 schema_version: 1
 id: q-6b9e2f4a17c3
-status: needs_review
+status: published
 domain: domain-2
 objective: domain-2/retrieval-pipelines
 stem: You are composing a retrieval pipeline. Candidate passages have already
@@ -35,22 +35,22 @@ options:
 evidence:
   - source_id: src-recovery-rerank
     excerpt: Reranks documents based on their relevance to a query.
-    source_sha256: bbb58a6682510221cbd03b2c6481a7c49b196f6ece5b65c7061e0f3779585c00
+    source_sha256: 1d79a48b8e6b312573872299c2a4ebafb3f149c411f9bd64007a79fdcdcd9c40
   - source_id: src-recovery-embedding
     excerpt: Input text to embed, encoded as a string or array of tokens.
-    source_sha256: b2d2460b293b49a1f01ae40ee632202a42dc8f0e979828c963fea837dd1dd9f6
+    source_sha256: 26fa26a1b76a7448bf4bdb76f849b29e467e19e38eb557c73b0b41c590dd1aa3
   - source_id: src-recovery-chat
     excerpt: Creates a model response for the given chat conversation.
-    source_sha256: a10717554869057f622b7ba2dd723e2e8da39ffce0e6fb462d5e7d0fd0e1099a
+    source_sha256: ac532a162de23271773b4712443c4488da3c28ad0b3e547046af562214a0774c
   - source_id: src-recovery-models
     excerpt: Lists the currently available models, and provides basic information
       about each one such as the owner and availability.
-    source_sha256: 63d3d505219468bb9f90866074ab9e979c05e14bc6ceb4a54a49fa345f60fa34
+    source_sha256: 2bed94a2178e131ca3c2020c369d79187b4c9ba915663004c1d17a83bbde56b3
 authored:
   by: agent:glm-author
   at: 2026-09-13T05:17:47Z
 course_id: agentic-ai-builder
 reviewed:
-  by: agent:claude-drift-reviewer-b3
-  at: 2026-12-23T00:12:14Z
-  content_sha256: 1eb96332d1789560aaf842deeb82ad72b0905484c84774668c00cbb658ee78bd
+  by: agent:claude-reviewer
+  at: 2027-01-01T21:20:29Z
+  content_sha256: 650558d3a34870a5defbf7a6403c7dbab5434391c9781a57a6a683df26a9935f
