@@ -1,0 +1,40 @@
+schema_version: 1
+id: q-50cbc497a8ac
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-cost-per-successful-task
+stem: A team proposes switching a Tavily Crawl pipeline to a new mapping
+  strategy. Extraction stays at 8 credits per run. Mapping falls from 6 to 4,
+  but verified reports fall from 7 to 4. Which decision minimizes spend per
+  useful report?
+options:
+  - id: a
+    text: Adopt the cheaper mapping stage
+    correct: false
+    explanation: The drop in useful output outweighs the lower mapping spend.
+  - id: b
+    text: Treat both as equally efficient
+    correct: false
+    explanation: Equal extraction costs do not imply equal overall efficiency.
+  - id: c
+    text: Wait for per-page list prices
+    correct: false
+    explanation: The measured stage totals and verified outputs already allow the
+      comparison.
+  - id: d
+    text: Keep the original pipeline
+    correct: true
+    explanation: The original costs 14/7 = 2 per useful report. The proposal costs 12/4 = 3.
+evidence:
+  - source_id: src-tv-api-credits
+    source_sha256: 5389452e88381c1d50fcb222a24982ec4946a352dadddb03b2309b6ce55426ff
+    excerpt: Tavily Crawl combines both mapping and extraction operations, so the
+      cost is the sum of both
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: 2210a0ad682ee784532dfe6dbfef21adb435814ecdf66003b33ee1c592097a41

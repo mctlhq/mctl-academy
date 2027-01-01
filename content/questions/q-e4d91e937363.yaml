@@ -1,0 +1,40 @@
+schema_version: 1
+id: q-e4d91e937363
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-tail-latency-quality
+stem: An inference rollout doubles throughput at unchanged answer quality. Its
+  p99 remains above the release limit. Which validation result would most
+  directly support investigating a per-request GPU bottleneck rather than queue
+  contention?
+options:
+  - id: a
+    text: Only the busiest queue shows high latency
+    correct: false
+    explanation: This leaves contention as a plausible explanation.
+  - id: b
+    text: Isolated slow calls with GPU shortfalls
+    correct: true
+    explanation: Removing competition isolates the per-request constraint that
+      replicas cannot fix.
+  - id: c
+    text: The average answer quality is stable
+    correct: false
+    explanation: Quality alone cannot identify a latency cause.
+  - id: d
+    text: The deployment now has more replicas
+    correct: false
+    explanation: Replica count describes topology rather than the bottleneck.
+evidence:
+  - source_id: src-recovery-best-practice
+    source_sha256: 2e9a2bf413a5c325ab70bbe949526496ea636781237e7ae42fb6c50fc8b610e0
+    excerpt: More replicas help concurrency, but they do not fix poor per-request
+      latency caused by insufficient GPU resources.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: 273cc01f1f234ed2684c1df131094c1dafea8cf6e935f23503dab05fb8e491f5

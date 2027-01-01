@@ -1,0 +1,47 @@
+schema_version: 1
+id: q-38c18e806347
+course_id: ai-native-system-design
+status: published
+domain: domain-5
+objective: domain-5/ands-resume-after-interruption
+stem: A worker handles successive tasks of the same workflow efficiently while
+  warm. After replacement the next task requires history replay. What
+  optimization explains the difference?
+options:
+  - id: a
+    text: Warm tasks had no link to the workflow history
+    correct: false
+    explanation: An optimization that avoids refetching does not eliminate the
+      history contract.
+  - id: b
+    text: The warm worker permanently deleted prior events
+    correct: false
+    explanation: Replay after replacement relies on preserved history.
+  - id: c
+    text: The replacement inherited the old process memory
+    correct: false
+    explanation: That would not explain the observed cold replay.
+  - id: d
+    text: The warm worker cached workflow state in memory
+    correct: true
+    explanation: The cache can avoid a full history fetch and replay on subsequent tasks.
+evidence:
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: When a Worker picks up a Workflow Task, it caches the Workflow's state
+      in memory.
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: During a Replay the Commands that are generated are checked against an
+      existing Event History.
+  - source_id: src-tm-workflow-execution
+    source_sha256: 6258bae946c017bad8912cabb779c388db1cf3ec579d102707bc70b959414327
+    excerpt: This allows the Worker to continue processing subsequent Tasks for that
+      Workflow without having to fetch the full Event History from the server
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:19Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: b4069d96470b860f8b39da2c135ee67c159d0ba7c477f7f24656601a580f7ef8

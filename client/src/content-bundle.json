@@ -128,6 +128,47 @@
     ]
   },
   {
+    "id": "q-05a7718bc951",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-single-vs-multi-agent",
+    "stem": "A multi-agent design separates tax and shipping responsibilities but sends the entire customer archive to both. The goal is to limit task context. Which measurement most directly checks whether the redesign works?",
+    "objectiveTitle": "Justifying a single agent or several coordinated agents",
+    "sources": [
+      {
+        "title": "Workflows overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md",
+        "excerpt": "Build complex processes more manageably by composing agents elements, separating task responsibilities, and limiting data contexts for given tasks."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The number of teams maintaining the service",
+        "correct": false,
+        "explanation": "Organization size does not describe runtime context."
+      },
+      {
+        "id": "b",
+        "text": "The length of the final combined response",
+        "correct": false,
+        "explanation": "A short response can follow an oversized input."
+      },
+      {
+        "id": "c",
+        "text": "Per-specialist input scope versus task",
+        "correct": true,
+        "explanation": "This measures the context boundary at the point of use."
+      },
+      {
+        "id": "d",
+        "text": "The total number of named agents",
+        "correct": false,
+        "explanation": "Separate names can still receive identical archives."
+      }
+    ]
+  },
+  {
     "id": "q-08603d3e9a28",
     "course_id": "ai-native-system-design",
     "domain": "domain-2",
@@ -1096,6 +1137,57 @@
     ]
   },
   {
+    "id": "q-217ff3d73c99",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-single-vs-multi-agent",
+    "stem": "A team wants to test whether splitting a research task addresses context overflow. Which comparison best isolates that change?",
+    "objectiveTitle": "Justifying a single agent or several coordinated agents",
+    "sources": [
+      {
+        "title": "Agents overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
+        "excerpt": "You can decide when to make that change based on the needs of your project, or as you discover limitations of a single-agent approach"
+      },
+      {
+        "title": "Agents overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/agents/index.md",
+        "excerpt": "You may discover that the amount of data required to perform an agent task exceeds the context window limitations of the AI model"
+      },
+      {
+        "title": "Workflows overview",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/workflows/index.md",
+        "excerpt": "Build complex processes more manageably by composing agents elements, separating task responsibilities, and limiting data contexts for given tasks."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Compare overflows on identical cases with and without scoped specialists",
+        "correct": true,
+        "explanation": "The workload stays fixed while the context partition changes."
+      },
+      {
+        "id": "b",
+        "text": "Give only short cases to the specialists",
+        "correct": false,
+        "explanation": "The workload change can explain fewer overflows."
+      },
+      {
+        "id": "c",
+        "text": "Increase the context window only for the specialists",
+        "correct": false,
+        "explanation": "The larger window confounds the architecture change."
+      },
+      {
+        "id": "d",
+        "text": "Measure only whether the specialists can start",
+        "correct": false,
+        "explanation": "Startup does not exercise the long inputs."
+      }
+    ]
+  },
+  {
     "id": "q-2a8c4e6f91b7",
     "course_id": "physical-ai",
     "domain": "domain-3",
@@ -1225,6 +1317,47 @@
         "text": "A Data Subject Request to Nebius AI Cloud support, since a DSR can restore objects that were deleted before versioning was enabled",
         "correct": false,
         "explanation": "Without versioning, deleted objects cannot be restored, so a request made afterwards is not a documented way to get them back."
+      }
+    ]
+  },
+  {
+    "id": "q-2c72a8d5979b",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-approval-expiry-on-change",
+    "stem": "Two confirmation requests for the same tool are pending with call IDs R7 and R8. The reviewer answers R7 after R8 was displayed. Which value belongs in the function response ID?",
+    "objectiveTitle": "Binding a human approval to what was approved and letting it expire",
+    "sources": [
+      {
+        "title": "Tool confirmation",
+        "url": "https://raw.githubusercontent.com/google/adk-docs/dfe55a07cf7e73ecfbfe6e181ec4ed9d1ba321b8/docs/tools-custom/confirmation.md",
+        "excerpt": "The `id` in the `function_response` should match the `function_call_id` from the `adk_request_confirmation` `FunctionCall` event."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "R8",
+        "correct": false,
+        "explanation": "Display order does not change the original request."
+      },
+      {
+        "id": "b",
+        "text": "A new ID generated when the reviewer replies",
+        "correct": false,
+        "explanation": "A new value cannot match the original call ID."
+      },
+      {
+        "id": "c",
+        "text": "The shared tool name",
+        "correct": false,
+        "explanation": "It cannot distinguish simultaneous calls."
+      },
+      {
+        "id": "d",
+        "text": "R7",
+        "correct": true,
+        "explanation": "The response links to the specific confirmation event being answered."
       }
     ]
   },
@@ -1527,6 +1660,103 @@
         "text": "Keep the queue unlimited but retry each request that has waited too long, so that stale entries are refreshed.",
         "correct": false,
         "explanation": "Retries add work to an already growing queue."
+      }
+    ]
+  },
+  {
+    "id": "q-38c18e806347",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-resume-after-interruption",
+    "stem": "A worker handles successive tasks of the same workflow efficiently while warm. After replacement the next task requires history replay. What optimization explains the difference?",
+    "objectiveTitle": "Resuming a long-running process after an interruption",
+    "sources": [
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "When a Worker picks up a Workflow Task, it caches the Workflow's state in memory."
+      },
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "During a Replay the Commands that are generated are checked against an existing Event History."
+      },
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "This allows the Worker to continue processing subsequent Tasks for that Workflow without having to fetch the full Event History from the server"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Warm tasks had no link to the workflow history",
+        "correct": false,
+        "explanation": "An optimization that avoids refetching does not eliminate the history contract."
+      },
+      {
+        "id": "b",
+        "text": "The warm worker permanently deleted prior events",
+        "correct": false,
+        "explanation": "Replay after replacement relies on preserved history."
+      },
+      {
+        "id": "c",
+        "text": "The replacement inherited the old process memory",
+        "correct": false,
+        "explanation": "That would not explain the observed cold replay."
+      },
+      {
+        "id": "d",
+        "text": "The warm worker cached workflow state in memory",
+        "correct": true,
+        "explanation": "The cache can avoid a full history fetch and replay on subsequent tasks."
+      }
+    ]
+  },
+  {
+    "id": "q-394e1b4726cc",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-4",
+    "objective": "domain-4/ands-retrieval-provenance",
+    "stem": "A citation pipeline receives HTTP 200 with no successful extractions. The batch contained valid URLs. Which diagnostic should precede declaring the articles empty?",
+    "objectiveTitle": "Keeping the provenance of retrieved context",
+    "sources": [
+      {
+        "title": "Tavily Extract API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
+        "excerpt": "Successful URLs appear in results; per-URL failures appear in failed_results. Check both arrays even when the response is HTTP 200."
+      },
+      {
+        "title": "Tavily Extract API reference",
+        "url": "https://docs.tavily.com/documentation/api-reference/endpoint/extract.md",
+        "excerpt": "HTTP 200 can have an empty results array when all valid URLs fail\n            during extraction; output order is not guaranteed."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Treat 200 as proof each article was parsed",
+        "correct": false,
+        "explanation": "Transport success does not establish per-page success."
+      },
+      {
+        "id": "b",
+        "text": "Inspect failed_results for per-URL extraction errors",
+        "correct": true,
+        "explanation": "Even valid inputs can all fail extraction within a successful HTTP response."
+      },
+      {
+        "id": "c",
+        "text": "Assume the last URL caused every failure",
+        "correct": false,
+        "explanation": "The return order cannot identify a common cause."
+      },
+      {
+        "id": "d",
+        "text": "Record every input as a successfully read blank page",
+        "correct": false,
+        "explanation": "No successful extraction supports that claim."
       }
     ]
   },
@@ -2641,6 +2871,47 @@
     ]
   },
   {
+    "id": "q-50cbc497a8ac",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-6",
+    "objective": "domain-6/ands-cost-per-successful-task",
+    "stem": "A team proposes switching a Tavily Crawl pipeline to a new mapping strategy. Extraction stays at 8 credits per run. Mapping falls from 6 to 4, but verified reports fall from 7 to 4. Which decision minimizes spend per useful report?",
+    "objectiveTitle": "Comparing designs by cost per successful task",
+    "sources": [
+      {
+        "title": "Tavily Credits and Pricing",
+        "url": "https://docs.tavily.com/documentation/api-credits.md",
+        "excerpt": "Tavily Crawl combines both mapping and extraction operations, so the cost is the sum of both"
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Adopt the cheaper mapping stage",
+        "correct": false,
+        "explanation": "The drop in useful output outweighs the lower mapping spend."
+      },
+      {
+        "id": "b",
+        "text": "Treat both as equally efficient",
+        "correct": false,
+        "explanation": "Equal extraction costs do not imply equal overall efficiency."
+      },
+      {
+        "id": "c",
+        "text": "Wait for per-page list prices",
+        "correct": false,
+        "explanation": "The measured stage totals and verified outputs already allow the comparison."
+      },
+      {
+        "id": "d",
+        "text": "Keep the original pipeline",
+        "correct": true,
+        "explanation": "The original costs 14/7 = 2 per useful report. The proposal costs 12/4 = 3."
+      }
+    ]
+  },
+  {
     "id": "q-5a3f7d9c1e48",
     "course_id": "physical-ai",
     "domain": "domain-2",
@@ -3077,6 +3348,47 @@
         "text": "Research, since the output should be cited synthesis across sources",
         "correct": false,
         "explanation": "The guide lists that criterion for Research, which produces a synthesized answer, not a map of a site's structure."
+      }
+    ]
+  },
+  {
+    "id": "q-61bfe6a75864",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-resume-after-interruption",
+    "stem": "A replay emits command B where recorded history expects command A. Which diagnostic most directly tests the replay contract?",
+    "objectiveTitle": "Resuming a long-running process after an interruption",
+    "sources": [
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "During a Replay the Commands that are generated are checked against an existing Event History."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Inspect only the latest model confidence score",
+        "correct": false,
+        "explanation": "Confidence is not a comparison with prior events."
+      },
+      {
+        "id": "b",
+        "text": "Compare only the final user-facing sentence",
+        "correct": false,
+        "explanation": "Similar output can conceal different commands."
+      },
+      {
+        "id": "c",
+        "text": "Compare the generated command sequence with the recorded history",
+        "correct": true,
+        "explanation": "Replay checks generated commands against earlier events."
+      },
+      {
+        "id": "d",
+        "text": "Count currently healthy workers",
+        "correct": false,
+        "explanation": "Fleet size does not show command agreement."
       }
     ]
   },
@@ -3532,6 +3844,47 @@
         "text": "Capacity can only move permanently from training to inference, never back again",
         "correct": false,
         "explanation": "The documentation describes moving capacity in both directions: from training to inference during high inference demand, and back to training when inference traffic drops."
+      }
+    ]
+  },
+  {
+    "id": "q-6eebbe333eff",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-6",
+    "objective": "domain-6/ands-cost-per-successful-task",
+    "stem": "A Tavily search batch using different depths reports credit usage of 2, 1, 2 and 1 across four calls. Three tasks pass independent verification. Counting all spend, what is the cost per verified task?",
+    "objectiveTitle": "Comparing designs by cost per successful task",
+    "sources": [
+      {
+        "title": "Tavily Credits and Pricing",
+        "url": "https://docs.tavily.com/documentation/api-credits.md",
+        "excerpt": "Your [search depth](https://docs.tavily.com/api-reference/endpoint/search.md#body-search-depth) determines the cost of your request."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "6 credits",
+        "correct": false,
+        "explanation": "This is the total before division."
+      },
+      {
+        "id": "b",
+        "text": "2 credits",
+        "correct": true,
+        "explanation": "Six credits divided by three verified tasks gives two."
+      },
+      {
+        "id": "c",
+        "text": "3 credits",
+        "correct": false,
+        "explanation": "This uses the success count as a cost."
+      },
+      {
+        "id": "d",
+        "text": "1.5 credits",
+        "correct": false,
+        "explanation": "That divides by calls rather than verified tasks."
       }
     ]
   },
@@ -4545,6 +4898,47 @@
         "text": "In the shared Activity, by returning an empty result on RecordLocked",
         "correct": false,
         "explanation": "This hides the failure from all callers and reports success for work that did not happen."
+      }
+    ]
+  },
+  {
+    "id": "q-932f24657ed3",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-5",
+    "objective": "domain-5/ands-resume-after-interruption",
+    "stem": "A worker recorded checkpoint B in Temporal history, computed step C locally and then failed before recording another event. Which point anchors recovery?",
+    "objectiveTitle": "Resuming a long-running process after an interruption",
+    "sources": [
+      {
+        "title": "Workflow Execution overview",
+        "url": "https://raw.githubusercontent.com/temporalio/documentation/2e888d25e0fb671248708659e5b8cfa31ca94918/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx",
+        "excerpt": "If a failure occurs, the Workflow Execution picks up where the last recorded event occurred in the Event History."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "The local completion of C",
+        "correct": false,
+        "explanation": "Local progress did not enter history."
+      },
+      {
+        "id": "b",
+        "text": "The event at B",
+        "correct": true,
+        "explanation": "Recovery starts from the last recorded event."
+      },
+      {
+        "id": "c",
+        "text": "The next planned step D",
+        "correct": false,
+        "explanation": "That assumes C was recorded."
+      },
+      {
+        "id": "d",
+        "text": "The original start event regardless of history",
+        "correct": false,
+        "explanation": "This ignores the later recorded checkpoint."
       }
     ]
   },
@@ -10458,6 +10852,47 @@
         "text": "Search, since it returns a ranked list of site URLs first",
         "correct": false,
         "explanation": "Search finds and ranks sources for a query across the web; it does not map a single site's URL structure."
+      }
+    ]
+  },
+  {
+    "id": "q-e4d91e937363",
+    "course_id": "ai-native-system-design",
+    "domain": "domain-6",
+    "objective": "domain-6/ands-tail-latency-quality",
+    "stem": "An inference rollout doubles throughput at unchanged answer quality. Its p99 remains above the release limit. Which validation result would most directly support investigating a per-request GPU bottleneck rather than queue contention?",
+    "objectiveTitle": "Weighing quality against tail latency",
+    "sources": [
+      {
+        "title": "Best Practices",
+        "url": "https://docs.tokenfactory.nebius.com/ai-models-inference/dedicated-endpoints/best-practice.md",
+        "excerpt": "More replicas help concurrency, but they do not fix poor per-request latency caused by insufficient GPU resources."
+      }
+    ],
+    "options": [
+      {
+        "id": "a",
+        "text": "Only the busiest queue shows high latency",
+        "correct": false,
+        "explanation": "This leaves contention as a plausible explanation."
+      },
+      {
+        "id": "b",
+        "text": "Isolated slow calls with GPU shortfalls",
+        "correct": true,
+        "explanation": "Removing competition isolates the per-request constraint that replicas cannot fix."
+      },
+      {
+        "id": "c",
+        "text": "The average answer quality is stable",
+        "correct": false,
+        "explanation": "Quality alone cannot identify a latency cause."
+      },
+      {
+        "id": "d",
+        "text": "The deployment now has more replicas",
+        "correct": false,
+        "explanation": "Replica count describes topology rather than the bottleneck."
       }
     ]
   },

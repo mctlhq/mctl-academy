@@ -1,0 +1,39 @@
+schema_version: 1
+id: q-6eebbe333eff
+course_id: ai-native-system-design
+status: published
+domain: domain-6
+objective: domain-6/ands-cost-per-successful-task
+stem: A Tavily search batch using different depths reports credit usage of 2, 1,
+  2 and 1 across four calls. Three tasks pass independent verification. Counting
+  all spend, what is the cost per verified task?
+options:
+  - id: a
+    text: 6 credits
+    correct: false
+    explanation: This is the total before division.
+  - id: b
+    text: 2 credits
+    correct: true
+    explanation: Six credits divided by three verified tasks gives two.
+  - id: c
+    text: 3 credits
+    correct: false
+    explanation: This uses the success count as a cost.
+  - id: d
+    text: 1.5 credits
+    correct: false
+    explanation: That divides by calls rather than verified tasks.
+evidence:
+  - source_id: src-tv-api-credits
+    source_sha256: 5389452e88381c1d50fcb222a24982ec4946a352dadddb03b2309b6ce55426ff
+    excerpt: Your [search
+      depth](https://docs.tavily.com/api-reference/endpoint/search.md#body-search-depth)
+      determines the cost of your request.
+authored:
+  by: agent:codex
+  at: '2027-01-01T15:34:20Z'
+reviewed:
+  by: agent:codex-reviewer
+  at: 2027-01-01T15:38:24Z
+  content_sha256: eeaeb0db0d0d19c9a833a6f67993359385df172f4320d623b7c6154e5ee4b631
