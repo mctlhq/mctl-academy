@@ -119,11 +119,13 @@ function stripped(request) {
  * @param {() => string | undefined} [deps.expectedOrigin]
  * @param {boolean} [deps.requestLog] one mcp_request line per message (ACADEMY_MCP_REQUEST_LOG)
  * @param {{ resolve: (authInfo: any) => Promise<boolean>, writes: (authInfo: any) => boolean,
- *   register: (server: McpServer, options: { writes: boolean }) => void,
+ *   voice?: (authInfo: any) => boolean,
+ *   register: (server: McpServer, options: { writes: boolean, voice?: boolean }) => void,
  *   challengeFor: (authInfo: any, body: any, started: number) => Promise<string[] | null> }} [deps.practice]
  *   the practice session tools (issue #746). Only a request for which `resolve` answers true gets them; every other
  *   request is served by a server built exactly as it was without this dependency. For a request that does get them,
- *   `writes` says whether the write tools are among them (the write phase is in effect), and `challengeFor` decides
+ *   `writes` says whether the write tools are among them (the write phase is in effect), `voice` whether
+ *   the submit tool is the model's too (a learner listed for voice answers, #971), and `challengeFor` decides
  *   the step-up: a scope list is answered with HTTP 403 `insufficient_scope` before any SDK sees the request.
  */
 export function createPersonalMcpRouter({
@@ -137,7 +139,8 @@ export function createPersonalMcpRouter({
 }) {
   /**
    * @param {import("./mcp-protocol.mjs").AcademyMcpServerClass} Server
-   * @param {"none" | "read" | "write"} tools the practice tools it has: none, the read tools, or read and write
+   * @param {"none" | "read" | "write" | "voice"} tools the practice tools it has: none, the read tools, read and write,
+   *   or read and write with the submit tool visible to the model too (a learner listed for voice answers, #971)
    */
   const buildServer = (Server, tools) => {
     const server = new Server(
@@ -145,14 +148,20 @@ export function createPersonalMcpRouter({
       { capabilities: { tools: {} } },
     );
     registerTools?.(server);
-    if (tools !== "none") practice?.register(server, { writes: tools === "write" });
+    if (tools !== "none") {
+      practice?.register(server, {
+        writes: tools === "write" || tools === "voice",
+        voice: tools === "voice",
+      });
+    }
     return server;
   };
-  // Three builders, made once here and picked per request after the bearer check.
+  // Four builders, made once here and picked per request after the bearer check.
   const modern = {
     none: createModernMcp((Server) => buildServer(Server, "none")),
     read: createModernMcp((Server) => buildServer(Server, "read")),
     write: createModernMcp((Server) => buildServer(Server, "write")),
+    voice: createModernMcp((Server) => buildServer(Server, "voice")),
   };
 
   const inv = MCP_AUTH_INVARIANTS;
@@ -250,8 +259,14 @@ export function createPersonalMcpRouter({
       }
     }
 
-    /** @type {"none" | "read" | "write"} */
-    const tools = !withPractice ? "none" : practice.writes(result.authInfo) ? "write" : "read";
+    /** @type {"none" | "read" | "write" | "voice"} */
+    const tools = !withPractice
+      ? "none"
+      : !practice.writes(result.authInfo)
+        ? "read"
+        : practice.voice?.(result.authInfo) === true
+          ? "voice"
+          : "write";
     // A write reads the token row again in its own transaction (R19): the row's id, never the token, goes with the
     // identity of a request that gets the practice tools, and of no other.
     const authInfo = withPractice
